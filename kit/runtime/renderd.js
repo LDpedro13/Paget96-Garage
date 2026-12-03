@@ -258,8 +258,11 @@ class RenderClient extends EventEmitter {
                     // 'full': the whole screen, on the whole-screen page the app's HMI page names (X_MODE 2 1), where
                     // the app asks for it and the renderer offers it; else the page box; else a layer
                     const eb = this.embedBox, fb = this.fullBox;
+                    // an app whose page names the whole-screen template never takes the page box: that page shows
+                    // no page box surface, so the app would be invisible there; without the whole screen it draws in
+                    // its layer, over the HMI
                     this.mode = this.opts.full && (this.modes & 2) && fb && fb.w > 0 && fb.h > 0 ? 'full'
-                        : this.opts.embed && (this.modes & 2) && eb && eb.w > 0 && eb.h > 0 ? 'embed' : 'layer';
+                        : !this.opts.full && this.opts.embed && (this.modes & 2) && eb && eb.w > 0 && eb.h > 0 ? 'embed' : 'layer';
                     this._write(this._u32msg(X.MODE, this.mode === 'full' ? [X_MODE_EMBED, 1] : [this.mode === 'embed' ? X_MODE_EMBED : X_MODE_LAYER]));
                     const bx = this.mode === 'full' ? fb : eb;
                     this.log.info('renderd: ' + this.mode + (this.mode !== 'layer' ? ' ' + bx.w + 'x' + bx.h + ' at ' + bx.x + ',' + bx.y : ''));
