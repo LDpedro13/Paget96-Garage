@@ -28,6 +28,37 @@ const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'Hi
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
+/*
+ * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
+ * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
+ * the ambient tint like the shared controls do.
+ */
+const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
+    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
+    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
+    if (kind === 'primary' || kind === 'bad') {
+        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
+        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
+        return;
+    }
+    if (kind === 'field') {
+        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
+        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
+        return;
+    }
+    const k = 1 - 0.35 * p;
+    if (dark) {
+        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
+    } else {
+        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
+        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
+    }
+};
 
 /* ---------- info popups: texts.INFO plus the animation ---------- */
 const infos = {};
@@ -186,7 +217,7 @@ function faults(cv, S, V, A, t) {
     const rows = M.byUnit(S.units).slice(0, 6);
     rows.forEach((r, i) => {
         const yy = TOP + 50 + i * 52, sel = V.unit === r.addr;
-        if (sel) cv.roundRect(X0 + 8, yy - 4, lw - 16, 48, 14, [255, 128, 40, 34]);
+        if (sel) UI.listBand(cv, X0 + 16, yy - 4, lw - 24, 48);
         UI.fitText(cv, r.name, X0 + 20, yy + 26, 19, C.text, { literal: true }, 230);
         cv.text(r.text, X0 + lw - 20, yy + 26, 16, col(r.color), { font: 'bold', align: 'right', literal: true });
         if (i < rows.length - 1) rule(cv, X0 + 20, yy + 46, lw - 40);
@@ -221,8 +252,8 @@ function faults(cv, S, V, A, t) {
     if (list.length > per) {
         // the pager at the bottom left, beside the buttons
         const ax = rx + 40, ay = by + 24;
-        chev(cv, ax, ay - 12, 14, 'up', first > 0 ? C.accent : '#3c4a62');
-        chev(cv, ax + 1, ay + 10, 14, 'down', first + per < list.length ? C.accent : '#3c4a62');
+        chev(cv, ax, ay - 12, 14, 'up', first > 0 ? C.accent : C.dead);
+        chev(cv, ax + 1, ay + 10, 14, 'down', first + per < list.length ? C.accent : C.dead);
         cv.text((first + 1) + '-' + Math.min(list.length, first + per) + ' of ' + list.length, ax + 26, ay + 5, 14, C.dim, { literal: true });
         if (cv.target) { cv.target(ax - 20, ay - 28, 40, 26, () => A.scroll(-1), 'up', 12); cv.target(ax - 20, ay - 2, 40, 26, () => A.scroll(1), 'down', 12); }
     }
@@ -235,8 +266,9 @@ function faults(cv, S, V, A, t) {
 function faultRow(cv, S, d, x, y, w, h, A) {
     const state = d.mem === 'info' ? 'info' : d.mem === 'perm' ? 'perm' : M.faultState(d.status);
     const c = state === 'active' ? 'bad' : state === 'info' ? 'info' : 'warm';
-    cv.roundRect(x, y, w, h, 18, UI.ink(8));
-    cv.strokeRoundRect(x, y, w, h, 18, 1.5, state === 'info' ? [80, 170, 255, 70] : state === 'active' ? [255, 75, 60, 90] : [255, 186, 70, 70]);
+    ctlFace(cv, x, y, w, h, 'ctl');
+    // its state's colour (D14) as a faint rim, in the theme's shade
+    cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
     cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
     UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
     const seen = S.seen && S.seen[d.code];
@@ -254,8 +286,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
 function faultDetail(cv, S, V, A, t, rx, rw) {
     const d = V.detail, x = rx + 20;
     const bw = Math.ceil(cv.textWidth('Back to the list', 18, { font: 'bold' })) + 76;
-    cv.roundRect(x, TOP + 14, bw, 48, 24, C.row);
-    cv.strokeRoundRect(x, TOP + 14, bw, 48, 24, 1.5, C.glassLine);
+    ctlFace(cv, x, TOP + 14, bw, 48, 'ctl');
     chev(cv, x + 26, TOP + 38, 16, 'left', C.accent);
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
@@ -295,14 +326,14 @@ function faultHistory(cv, S, V, A, t) {
     const xAt = (tt) => px + pw * Math.max(0, Math.min(1, 1 - (now - tt) / span));
     for (let w = 0; w <= 8; w++) {
         const gx = px + pw * w / 8;
-        cv.fillRect(Math.round(gx), TOP + 74, 1, 280, '#24272e');
+        cv.fillRect(Math.round(gx), TOP + 74, 1, 280, C.hair);
         cv.text(w === 8 ? 'now' : w === 0 ? '-8 w' : w === 7 ? '-1 w' : String(w - 8), gx, TOP + 370, 13, C.dim, { align: 'center', literal: true });
     }
     const KC = { first: C.red, again: C.amber, gone: C.green, cleared: C.blue };
     const sel = Math.min(V.histSel || 0, Math.max(0, rows.length - 1));
     rows.forEach((f, i) => {
         const yy = TOP + 76 + i * 64;
-        if (i === sel) cv.roundRect(X0 + 12, yy - 4, lw - 24, 54, 14, [255, 128, 40, 30]);
+        if (i === sel) UI.listBand(cv, X0 + 20, yy - 4, lw - 32, 54);
         cv.text(f.code, X0 + 28, yy + 18, 15, C.dim, { font: 'bold', spacing: 1, literal: true });
         UI.fitText(cv, T.faultShort(f.code), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
         const by = yy + 24;
@@ -317,9 +348,9 @@ function faultHistory(cv, S, V, A, t) {
         });
         f.events.forEach((e, k) => {
             const ex = xAt(e.t), mid = k > 0 && e.kind === 'again';
-            cv.circle(ex, by, 8, '#141414');
+            cv.circle(ex, by, 8, C.bgBottom);
             cv.circle(ex, by, 6, mid ? C.amber : KC[e.kind]);
-            if (mid) cv.circle(ex, by, 3, '#141414');
+            if (mid) cv.circle(ex, by, 3, C.bgBottom);
         });
         if (cv.target) cv.target(X0 + 12, yy - 4, lw - 24, 54, () => A.histSel(i), 'hist|' + i, 14);
     });
@@ -336,7 +367,7 @@ function faultHistory(cv, S, V, A, t) {
         evs.forEach((e, i) => {
             const yy = TOP + 62 + i * 70, c = KC[e.kind];
             cv.circle(rx + 26, yy + 8, 6, c);
-            if (i < evs.length - 1 || f.present) cv.line(rx + 26, yy + 22, rx + 26, yy + 60, 2, '#33496d');
+            if (i < evs.length - 1 || f.present) cv.line(rx + 26, yy + 22, rx + 26, yy + 60, 2, C.hair);
             cv.text(M.dayMonth(e.t) + (e.km != null ? ', ' + M.fmtThousands(e.km) + ' km' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
             const nth = f.events.slice(0, f.events.indexOf(e) + 1).filter((q) => q.kind === 'first' || q.kind === 'again').length;
             cv.text(M.EVENT_WORDS[e.kind] + (e.kind === 'again' && nth > 2 ? ', ' + nth + (nth === 3 ? 'rd' : 'th') + ' time' : ''), rx + 48, yy + 40, 19, C.text, { literal: true });
@@ -358,7 +389,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     cv.text(r.word, sx, TOP + 186, 20, col(r.color), { font: 'bold', spacing: 1, literal: true });
     UI.bar(cv, sx, TOP + 200, sw - 40, 10, r.total ? r.ready / r.total : 0, r.color, 'ready|bar');
     // the engine light: an engine glyph, lit amber when on
-    const ly = TOP + 252, lc = r.mil ? C.amber : '#4a4e56';
+    const ly = TOP + 252, lc = r.mil ? C.amber : C.dead;
     cv.strokeRoundRect(sx, ly - 18, 46, 30, 8, 3, lc);
     cv.line(sx + 46, ly - 3, sx + 54, ly - 3, 3, lc);
     cv.line(sx + 12, ly - 18, sx + 12, ly - 26, 3, lc);
@@ -374,7 +405,7 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     rows.forEach((m, i) => {
         const cx = mx + (i < per ? 0 : colW + 20), yy = TOP + 110 + (i % per) * rh;
         const c = m.complete ? 'ok' : 'warm';
-        cv.roundRect(cx, yy, colW, rh - 8, 14, UI.ink(8));
+        ctlFace(cv, cx, yy, colW, rh - 8, 'field');
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
         UI.fitText(cv, m.name, cx + 38, yy + (r.drive ? 22 : (rh - 8) / 2 + 7), 18, C.text, { font: 'bold', literal: true }, colW - 190);
         if (r.drive) cv.text(m.continuous ? 'checked all the time' : { done: 'done this drive', running: 'running this drive', off: 'not run this drive' }[m.drive],
@@ -401,12 +432,12 @@ function clearDialog(units, ticked, h) {
         const lw = UI.pw(470);
         cv.text('UNITS WITH FAULTS', x, y + 14, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
         const aw = Math.ceil(cv.textWidth('All but the engine', 15, { font: 'bold' })) + 30;
-        cv.strokeRoundRect(x + lw - aw, y - 6, aw, 30, 15, 1.5, C.accent);
+        ctlFace(cv, x + lw - aw, y - 6, aw, 30, 'ctl');
         cv.text('All but the engine', x + lw - aw / 2, y + 14, 15, C.accent, { font: 'bold', align: 'center', literal: true });
         if (cv.target) cv.target(x + lw - aw, y - 6, aw, 30, h.all, 'clearall', 15);
         units.slice(0, 5).forEach((u, i) => {
             const yy = y + 34 + i * 46, on = ticked.indexOf(u.addr) >= 0, eng = M.isEngine(u.addr);
-            cv.roundRect(x, yy, lw, 40, 14, on ? [255, 128, 40, 30] : C.row);
+            ctlFace(cv, x, yy, lw, 40, 'ctl');
             checkBox(cv, x + 10, yy + 7, on);
             const nf = u.dtcs.filter((q) => q.mem === 'fault').length;
             cv.text(M.unitName(u.addr), x + 48, yy + 27, 18, on ? C.text : C.dim, { font: on ? 'bold' : 'label', literal: true });
@@ -521,7 +552,7 @@ function serviceParts(cv, S, A, px, w3) {
     });
     if (!parts.length) cv.text('Nothing planned yet', px + 20, TOP + 80, 17, C.dim, { literal: true });
     const ay = TOP + 330, aw = w3 - 40;
-    cv.strokeRoundRect(px + 20, ay, aw, 44, 22, 2, C.accent);
+    ctlFace(cv, px + 20, ay, aw, 44, 'ctl');
     cv.text('+ Add a part', px + 20 + aw / 2, ay + 29, 18, C.accent, { font: 'bold', align: 'center' });
     if (cv.target) cv.target(px + 20, ay, aw, 44, A.addPart, 'addpart', 22);
 }
@@ -535,9 +566,8 @@ function addPartBody(S, V, A) {
             cv.text(g.toUpperCase(), gx, y + 12, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
             PARTS[g].forEach((p, i) => {
                 const yy = y + 24 + i * 36, on = (V.dialog.pick || []).indexOf(p) >= 0, had = (S.parts || []).indexOf(p) >= 0;
-                cv.roundRect(gx, yy, cw - 40, 30, 15, on ? [255, 128, 40, 70] : C.row);
-                if (on) cv.strokeRoundRect(gx, yy, cw - 40, 30, 15, 1.5, C.orange);
-                cv.text(p + (had ? '  (on the list)' : ''), gx + 16, yy + 21, 16, on ? C.text : had ? C.dim : '#b4bac4', { font: on ? 'bold' : 'label', literal: true });
+                ctlFace(cv, gx, yy, cw - 40, 30, on ? 'primary' : 'ctl');
+                cv.text(p + (had ? '  (on the list)' : ''), gx + 16, yy + 21, 16, on ? C.onAccent : had ? C.dim : C.soft, { font: on ? 'bold' : 'label', literal: true });
                 if (cv.target && !had) cv.target(gx, yy, cw - 40, 30, () => A.pick(p), 'pick|' + p, 16);
             });
         });
@@ -668,7 +698,7 @@ function engine(cv, S, V, A, t) {
         UI.fitText(cv, 'each cylinder in the colour of its worst value', X0 + 24, by + 48, 14, C.dim, { literal: true }, room);
         nums.forEach((c, i) => {
             const cx = cxOf(i), st = worst[c] || 'dim', col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
-            const fill = st === 'bad' ? [255, 70, 60, 60] : st === 'warm' ? [255, 176, 0, 55] : st === 'ok' ? [70, 210, 130, 40] : [60, 64, 72, 60];
+            const fill = st === 'bad' ? [255, 70, 60, 60] : st === 'warm' ? [255, 176, 0, 55] : st === 'ok' ? [70, 210, 130, 40] : UI.ink(14);
             cv.roundRect(cx - bw / 2, by, bw, bh, 10, fill);
             cv.strokeRoundRect(cx - bw / 2, by, bw, bh, 10, 2, col);
             const ph = 14 + 10 * (0.5 + 0.5 * Math.sin(t * 6 + i * Math.PI * 2 / n * (n > 4 ? 2 : 1)));
@@ -696,7 +726,7 @@ function engine(cv, S, V, A, t) {
                 const tw = Math.min(120, cw - 24), ty = y + band / 2 + 8;
                 const others = all.filter((x, j) => j !== nums.indexOf(c)).sort((a, b) => a - b), mid = others.length ? others[Math.floor(others.length / 2)] : v;
                 const lo = kind === 'ignition' ? -8 : f.lo, hi = kind === 'ignition' ? 8 : f.hi, val = kind === 'ignition' && v != null ? v - mid : v;
-                cv.roundRect(cx - tw / 2, ty, tw, 8, 4, '#30343b');
+                cv.roundRect(cx - tw / 2, ty, tw, 8, 4, C.track);
                 if (lo < 0) cv.fillRect(Math.round(cx) - 1, ty - 3, 2, 14, UI.ink(60));
                 if (val != null) {
                     const at = (q) => cx - tw / 2 + tw * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), z = lo < 0 ? 0 : lo;
@@ -728,7 +758,8 @@ function engine(cv, S, V, A, t) {
 /* ---------- Drive check (T35) ---------- */
 
 const DC_GROUPS = [['engine', 'Engine'], ['fuel', 'Fuel and air'], ['electric', 'Electrics'], ['cooling', 'Cooling'], ['mechanics', 'Mechanics']];
-const DC_COL = { ok: C.green, watch: C.amber, out: C.red, nodata: '#4a4f58' };
+// read when drawn: the palette changes in place with the theme
+const dcCol = (s) => ({ ok: C.green, watch: C.amber, out: C.red, nodata: C.dead })[s];
 /**
  * What must agree, checked while the car drives (owner, 2026-11-27 02:44 and 02:49): left, every check in its group
  * with a dot (green in step, amber seen once or twice, red out of step, grey not reported by this car); right, what
@@ -746,10 +777,10 @@ function driveCheck(cv, S, V, A, t) {
         const worst = rows.some((c) => c.state === 'out') ? 'out' : rows.some((c) => c.state === 'watch') ? 'watch' : rows.some((c) => c.state === 'ok') ? 'ok' : 'nodata';
         cv.roundRect(gx, gy, gw - 14, 34, 17, worst === 'out' ? [255, 70, 60, 50] : worst === 'watch' ? [255, 176, 0, 40] : worst === 'ok' ? [70, 210, 130, 32] : C.row);
         cv.text(g[1], gx + 16, gy + 23, 16, worst === 'nodata' ? C.dim : C.text, { font: 'bold', literal: true });
-        cv.circle(gx + gw - 34, gy + 17, 6, DC_COL[worst]);
+        cv.circle(gx + gw - 34, gy + 17, 6, dcCol(worst));
         rows.forEach((c, k) => {
             const y = gy + 56 + k * 41;
-            cv.circle(gx + 8, y - 5, 5, DC_COL[c.state]);
+            cv.circle(gx + 8, y - 5, 5, dcCol(c.state));
             UI.wrap(cv, c.label, 14, gw - 40).forEach((ln, j) => cv.text(ln, gx + 22, y + j * 17, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
         });
     });
@@ -791,7 +822,7 @@ function history(cv, S, V, A, t) {
     ch.forEach((c, i) => {
         const yy = TOP + 62 + i * 74;
         cv.circle(rx + 26, yy + 8, 6, col(c.kind));
-        if (i < ch.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 62, 2, '#33496d');
+        if (i < ch.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 62, 2, C.hair);
         cv.text(M.ago(c.t, S.at), rx + 48, yy + 13, 15, C.dim, { literal: true });
         UI.fitText(cv, c.text, rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
