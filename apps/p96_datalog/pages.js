@@ -996,10 +996,14 @@ const etaWords = (e) => (e === 0 ? 'warm' : isNum(e) ? 'warm in about ' + e + ' 
 function pageWarmup(cv, m, t) {
     const U = units(m), st = m.warmup(), W = M.W, eta = st.eta || {}, parts = st.parts;
     const hh = UI.hh(), RP = 48, rr = Math.min(150, Math.round(hh * 0.3)), cx = L + RP + rr - 22, cy = T + Math.round(hh / 2), x0 = L + 2 * (RP + rr);
-    /* the ring: the safe limit now, the red part up to the redline not allowed yet */
-    const sv = UI.glide('dlwu|red', st.rpm, null, 16), a = (v) => -135 + 270 * Math.max(0, Math.min(1, v / st.max));
-    UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: st.max, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
-        color: st.cold ? 'warm' : 'ok', scale: { step: 1000, decimals: 0 }, target: st.redline, info: INFO.warmLimit });
+    /* the ring: the safe limit now, the red part up to the redline not allowed yet. It ends at the redline, so "full
+       revs allowed" is the whole ring (owner 2026-12-03 20:23: allowed now, yet the ring stopped at 6 500 of 8 000) */
+    const top = st.redline > 0 ? st.redline : st.max, scale = [];
+    for (let v = 0; v <= top - 400; v += 1000) scale.push(v);
+    scale.push(top);
+    const sv = UI.glide('dlwu|red', st.rpm, null, 16), a = (v) => -135 + 270 * Math.max(0, Math.min(1, v / top));
+    UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: top, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
+        color: st.cold ? 'warm' : 'ok', scale: scale, info: INFO.warmLimit });
     if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
     const why = st.known === false ? 'no temperature yet' : st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
     if (why) UI.fitText(cv, why, cx, cy + 76, 18, st.cold ? C.amber : C.green, { font: 'bold', align: 'center', literal: true }, 2 * rr - 30);
