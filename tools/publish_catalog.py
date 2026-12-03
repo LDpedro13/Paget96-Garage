@@ -16,8 +16,9 @@ download against the size and sha256 listed here.
   only (build.py copies them into node_modules/oap-sdk, which is then dropped) and removed.
 - The renderer: the tool kit of renderer/prebuilt, packed by mgu-store's `deploy/hu artifact`
   so it is byte for byte what the Store's own tools are.
-- --publish: the release `catalog` (tag `catalog`) is created if missing, its old assets are
-  deleted and the new ones uploaded. Needs `gh` signed in with write access.
+- --publish: the release `catalog` (tag `catalog`) is created if missing; the packages are uploaded
+  first and catalog.json last, and every component keeps its previous version beside the new one, so a
+  car mid-update still finds what its catalog named. Needs `gh` signed in with write access.
 """
 import argparse
 import gzip
@@ -157,13 +158,31 @@ def publish(out):
                             '-f', 'name=MGU Store catalog', '-f', 'make_latest=false',
                             '-f', 'body=The MGU Store reads Paget96 Garage from this release: catalog.json lists every app '
                                   'and the renderer with its size and sha256. Rebuilt by tools/publish_catalog.py.'))
-    for a in rel.get('assets', []):
-        gh('repos/%s/releases/assets/%d' % (REPO, a['id']), '-X', 'DELETE')
+    # A car that read the catalog a minute ago downloads the versions it names: the packages go up first, the catalog
+    # last, and the previous version of every package stays, so a publish never fails an update in flight (owner
+    # 2026-12-03 21:59: every update "Failed" after four publishes in a row deleted what the car's catalog named).
+    have = {a['name']: a for a in rel.get('assets', [])}
     upload = rel['upload_url'].split('{')[0]
-    for name in sorted(os.listdir(out)):
+    names = sorted(n for n in os.listdir(out) if n != 'catalog.json') + ['catalog.json']
+    for name in names:
+        if name in have:
+            gh('repos/%s/releases/assets/%d' % (REPO, have[name]['id']), '-X', 'DELETE')
         ctype = 'application/json' if name.endswith('.json') else 'image/png' if name.endswith('.png') else 'application/gzip'
         gh(upload + '?name=' + name, '-X', 'POST', '-H', 'Content-Type: ' + ctype, '--input', os.path.join(out, name))
         print('uploaded', name)
+    # older packages: each component keeps the one just published and the one before it
+    def vkey(n):
+        v = n.split('@', 1)[1][:-len('.tgz')]
+        return tuple(int(x) if x.isdigit() else 0 for x in v.split('.'))
+    pkgs = {}
+    for n in list(have) + names:
+        if n.endswith('.tgz') and '@' in n:
+            pkgs.setdefault(n.split('@', 1)[0], set()).add(n)
+    for comp, ns in pkgs.items():
+        for n in sorted(ns, key=vkey, reverse=True)[2:]:
+            if n in have:
+                gh('repos/%s/releases/assets/%d' % (REPO, have[n]['id']), '-X', 'DELETE')
+                print('removed', n)
     print('release:', rel['html_url'])
 
 
