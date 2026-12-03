@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
-"""Pack the rendered car turntable into assets/car/garage_car.bin (read by lib/car3d.js).
+"""Pack the rendered car turntable into renderer/prebuilt/garage_car.bin (read by lib/car3d.js).
 
-    python tools/pack_car.py <render dir> [--out assets/car/garage_car.bin]
+    python tools/pack_car.py <render dir> [--out renderer/prebuilt/garage_car.bin]
 
 <render dir> holds side/ (14 degrees up) and top/ (from above) from tools/car/render.py (Blender): PNG frames with a transparent
 background and meta.json (where lamps, wheels and the exhaust land on each frame).
@@ -162,7 +162,7 @@ def main(argv):
     if not argv:
         sys.exit(__doc__)
     src = argv[0]
-    dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'assets', 'car', 'garage_car.bin')
+    dst = argv[argv.index('--out') + 1] if '--out' in argv else os.path.join(os.path.dirname(__file__), '..', 'renderer', 'prebuilt', 'garage_car.bin')
     index = {'v': 4, 'sets': {}}
     blobs, off = [], 0
     # the cabin from four heights all the way round, its roof cut away (render.py CUTZ): Ambient turns it up and down

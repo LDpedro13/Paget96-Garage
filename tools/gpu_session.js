@@ -26,7 +26,7 @@ function stage() {
     const APP = path.join(ROOT, 'apps', id);
     fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.copyFileSync(path.join(APP, f), path.join(dir, f)));
     Object.keys(LIB).forEach((f) => fs.copyFileSync(path.join(ROOT, 'lib', f), path.join(dir, LIB[f])));
-    const car = path.join(ROOT, 'assets', 'car', 'garage_car.bin');
+    const car = path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin');
     if (fs.existsSync(car)) fs.symlinkSync(car, path.join(dir, 'garage_car.bin'));
     fs.mkdirSync(path.join(dir, 'kit'));
     fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });

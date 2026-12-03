@@ -38,9 +38,13 @@ check('component.json: a needed, removable tool for iDrive 7 (owner 2026-11-26 2
     assert.strictEqual(comp.optional, false);
     assert.strictEqual(comp.uninstallable, true);
     assert.deepStrictEqual(comp.mguHmi, ['ID7', 'ID8']);
-    // garage_car.bin is copied in from assets/car by tools/publish_catalog.py (gitignored there, one 57 MB copy in git)
-    comp.files.forEach((f) => assert.ok(fs.existsSync(path.join(PRE, f.path))
-        || (f.path === 'garage_car.bin' && fs.existsSync(path.join(ROOT, 'assets', 'car', 'garage_car.bin'))), f.path));
+    // every file is in prebuilt/ and in git: the Store's repo source installs the folder as git has it (owner
+    // 2026-12-03 22:07: "file garage_car.bin is missing" while it was gitignored there)
+    comp.files.forEach((f) => {
+        assert.ok(fs.existsSync(path.join(PRE, f.path)), f.path);
+        const ign = require('child_process').spawnSync('git', ['check-ignore', '-q', path.join(PRE, f.path)], { cwd: ROOT });
+        assert.notStrictEqual(ign.status, 0, f.path + ' is gitignored: the Store would not find it');
+    });
     comp.units.forEach((u) => assert.ok(fs.existsSync(path.join(PRE, u.name)), u.name));
     // Windows has no executable bit on files: there git's own mode for the file says it
     const exe = process.platform === 'win32'

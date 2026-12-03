@@ -35,7 +35,7 @@ fs.writeFileSync(path.join(dir, 'garage_time.js'), fs.readFileSync(path.join(ROO
 fs.writeFileSync(path.join(dir, 'garage_paints.js'), fs.readFileSync(path.join(ROOT, 'lib', 'paints.js')));
 fs.writeFileSync(path.join(dir, 'garage_car3d.js'), fs.readFileSync(path.join(ROOT, 'lib', 'car3d.js')));
 fs.writeFileSync(path.join(dir, 'garage_warmup.js'), fs.readFileSync(path.join(ROOT, 'lib', 'warmup.js')));
-if (fs.existsSync(path.join(ROOT, 'assets', 'car', 'garage_car.bin'))) fs.copyFileSync(path.join(ROOT, 'assets', 'car', 'garage_car.bin'), path.join(dir, 'garage_car.bin'));
+if (fs.existsSync(path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin'))) fs.copyFileSync(path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin'), path.join(dir, 'garage_car.bin'));
 fs.mkdirSync(path.join(dir, 'kit'));
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
 let app = null;
