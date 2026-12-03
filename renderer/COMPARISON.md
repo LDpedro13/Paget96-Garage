@@ -41,6 +41,16 @@ The fixes in mgu-render's history that are about the same kinds of problem, and 
 | Another program sets the screen's layers without ours while an app is shown: our layer is off the screen until the app is shown again. | Fixed in 0.6.7 (the layer's `screen` event puts it back) | Had it (unsure how often it happens: ours puts the layer back at every show) | Fixed: the layer's `screen` event; shown, the layer goes back at once through a fresh connection, at most 10 times in 10 s, then at its next show. `src/main.c`, `src/layerback.h` | tested: the decision (`test/test_logic.c`); the compositor's event itself: read, car only |
 | A frame that repeats the one on screen is drawn again. Costs GPU time, not a bug. | Skipped since 0.6.26 | Drew it again | Skipped: the same words with nothing it draws changed since (no layer, atlas, ramp, image, place or show message) and no video stay on screen; the app gets its TICK one display frame (or its cap) later. `src/main.c`, `src/framesame.h` | tested: the decision (`test/test_logic.c`); the GPU time saved: car only |
 
+## Ideas ported from mgu-store pull requests (2026-12-03)
+
+Chosen in Paget96/Company `reports/2026-12-03-mgu-store-pr-review.md`. Upstream diffs do not apply to our fork, so
+each idea was written again into our code.
+
+| PR | What | Ours now | Checked |
+|---|---|---|---|
+| 125 | A value changed on the car was lost at the next update, which replaces the conf. | `local_conf` (`/var/opt/p96-renderd/p96-renderd.local.conf`, outside `current/`) is read last; absent is fine, a bad line is logged and skipped. `src/config.c` | tested: `test/test_popup.c` |
+| 215 | The journal said only "controller: held for an app". | It names the app (`controller: held for <app> (@mgu-renderd-ccu bound)`, again when another app takes it over), says `back to the HMI, @mgu-renderd-ccu released (was held for <app>)`, and logs the release when the renderer exits holding it. `src/main.c` | read (compiles; the log lines need a car or a gate to see) |
+
 ## What only p96-renderd does
 
 These are in `README.md` of this folder:
