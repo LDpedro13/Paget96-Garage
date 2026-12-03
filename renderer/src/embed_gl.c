@@ -54,7 +54,7 @@ static void *(*map_range)(GLenum, GLintptr, GLsizeiptr, GLbitfield);
 static GLboolean (*unmap)(GLenum);
 
 /* zero-copy */
-static struct { int fd; uint32_t stride; GLuint tex, fbo; EGLImageKHR img; uint8_t *map; } B[MAXBUF];
+static struct { int fd; uint32_t stride; GLuint tex, fbo; EGLImageKHR img; uint8_t *map; void *bo; } B[MAXBUF];
 static int nbuf, bw, bh;
 static char failed[160];                        /* making the buffers failed: why (not tried again) */
 
@@ -91,10 +91,13 @@ static struct {
     struct gbm_bo *(*bo_create)(struct gbm_device *, uint32_t, uint32_t, uint32_t, uint32_t);
     int (*bo_get_fd)(struct gbm_bo *);
     uint32_t (*bo_get_stride)(struct gbm_bo *);
+    void (*bo_destroy)(struct gbm_bo *);
 } gbm;
 #define GBM_BO_USE_RENDERING (1 << 2)
 #define GBM_BO_USE_LINEAR (1 << 4)
 
+static PFNEGLCREATEIMAGEKHRPROC create_image;
+static PFNEGLDESTROYIMAGEKHRPROC destroy_image;
 static int alloc_bo(int i, int w, int h, char *why, size_t len)
 {
     static struct gbm_device *dev;
@@ -105,6 +108,7 @@ static int alloc_bo(int i, int w, int h, char *why, size_t len)
         gbm.bo_create = (struct gbm_bo *(*)(struct gbm_device *, uint32_t, uint32_t, uint32_t, uint32_t))dlsym(lib, "gbm_bo_create");
         gbm.bo_get_fd = (int (*)(struct gbm_bo *))dlsym(lib, "gbm_bo_get_fd");
         gbm.bo_get_stride = (uint32_t (*)(struct gbm_bo *))dlsym(lib, "gbm_bo_get_stride");
+        gbm.bo_destroy = (void (*)(struct gbm_bo *))dlsym(lib, "gbm_bo_destroy");
         if (!gbm.create_device || !gbm.bo_create || !gbm.bo_get_fd || !gbm.bo_get_stride) {
             snprintf(why, len, "libgbm lacks gbm_bo_get_fd / gbm_bo_get_stride");
             return -1;
@@ -119,15 +123,16 @@ static int alloc_bo(int i, int w, int h, char *why, size_t len)
     }
     struct gbm_bo *bo = gbm.bo_create(dev, (uint32_t)w, (uint32_t)h, FOURCC_XRGB8888, GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
     if (!bo) { snprintf(why, len, "gbm_bo_create %dx%d XRGB8888 linear failed", w, h); return -1; }
+    B[i].bo = bo;
     B[i].fd = gbm.bo_get_fd(bo);               /* kept, with the bo and the image, for later connections */
     B[i].stride = gbm.bo_get_stride(bo);
     if (B[i].fd < 0) { snprintf(why, len, "gbm_bo_get_fd failed"); return -1; }
-    static PFNEGLCREATEIMAGEKHRPROC create_image;
     static PFNGLEGLIMAGETARGETTEXTURE2DOESPROC target_tex;
     if (!create_image) {
         const char *ext = eglQueryString(dpy, EGL_EXTENSIONS);
         if (!ext || !strstr(ext, "EGL_EXT_image_dma_buf_import")) { snprintf(why, len, "EGL lacks EGL_EXT_image_dma_buf_import"); return -1; }
         create_image = (PFNEGLCREATEIMAGEKHRPROC)eglGetProcAddress("eglCreateImageKHR");
+        destroy_image = (PFNEGLDESTROYIMAGEKHRPROC)eglGetProcAddress("eglDestroyImageKHR");
         target_tex = (PFNGLEGLIMAGETARGETTEXTURE2DOESPROC)eglGetProcAddress("glEGLImageTargetTexture2DOES");
         if (!create_image || !target_tex) { create_image = NULL; snprintf(why, len, "no eglCreateImageKHR / glEGLImageTargetTexture2DOES"); return -1; }
     }
@@ -158,11 +163,40 @@ static int alloc_bo(int i, int w, int h, char *why, size_t len)
 }
 #endif
 
+/* one buffer goes: its framebuffer, texture, image, GBM object and fd (the fake build: its mapping) */
+static void free_bo(int i, int h)
+{
+    if (B[i].fbo) { glDeleteFramebuffers(1, &B[i].fbo); B[i].fbo = 0; }
+    if (B[i].tex) { glDeleteTextures(1, &B[i].tex); B[i].tex = 0; }
+#ifndef MGU_FAKE_DMABUF
+    if (B[i].img != EGL_NO_IMAGE_KHR && B[i].img && destroy_image) destroy_image(dpy, B[i].img);
+    B[i].img = EGL_NO_IMAGE_KHR;
+    if (B[i].bo && gbm.bo_destroy) gbm.bo_destroy((struct gbm_bo *)B[i].bo);
+#else
+    if (B[i].map) { munmap(B[i].map, (size_t)B[i].stride * h); B[i].map = NULL; }
+#endif
+    B[i].bo = NULL;
+    if (B[i].fd > 0) close(B[i].fd);
+    B[i].fd = 0;
+    B[i].stride = 0;
+}
+
+/* the buffers made so far go: a connection for another size (the other page template) makes its own
+   (mgu-store PR 382) */
+static void free_bufs(void)
+{
+    current();
+    glFinish();                                 /* nothing of ours still draws into them */
+    for (int i = 0; i < nbuf; i++) free_bo(i, bh);
+    log_info("embed: the %d GPU buffers %dx%d freed", nbuf, bw, bh);
+    nbuf = 0; bw = 0; bh = 0;
+}
+
 int embed_gl_buffers(int n, int w, int h, int fd[], uint32_t stride[], char *why, size_t len)
 {
     if (n > MAXBUF) n = MAXBUF;
     if (failed[0]) { snprintf(why, len, "%s", failed); return -1; }
-    if (nbuf && (w != bw || h != bh)) { snprintf(why, len, "buffers made for %dx%d", bw, bh); return -1; }
+    if (nbuf && (w != bw || h != bh)) free_bufs();
     current();
     setup();
     for (int i = nbuf; i < n; i++) {
@@ -189,9 +223,18 @@ fail:                                           /* the buffer being made goes (i
 }
 
 /* ---------------- drawing ---------------- */
+static int rb_w, rb_h;                          /* the readback target's size */
 static int readback_target(int w, int h)
 {
+    if (rb_fbo && (w != rb_w || h != rb_h)) {        /* made for the other page template's size: made again */
+        pend_px = NULL;                                 /* a started readback was for the gone connection */
+        glDeleteFramebuffers(1, &rb_fbo); glDeleteTextures(1, &rb_tex);
+        if (pbo) glDeleteBuffers(1, &pbo);
+        free(rb_px);
+        rb_fbo = 0; rb_tex = 0; pbo = 0; rb_px = NULL;
+    }
     if (rb_fbo) { glBindFramebuffer(GL_FRAMEBUFFER, rb_fbo); return 0; }
+    rb_w = w; rb_h = h;
     if (!read_bgra && !(map_range && unmap) && !(rb_px = malloc((size_t)w * h * 4))) return -1;
     glGenTextures(1, &rb_tex); glBindTexture(GL_TEXTURE_2D, rb_tex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);

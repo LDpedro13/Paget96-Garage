@@ -48,9 +48,16 @@ check('component.json: a needed, removable tool for iDrive 7 (owner 2026-11-26 2
         : (fs.statSync(path.join(PRE, 'p96-renderd')).mode & 0o111) !== 0;
     assert.strictEqual(exe, true, 'binary executable in git');
 });
-check('it changes nothing that is not its own: no drop-ins, no install scripts, no HMI template, no preload', () => {
-    ['dropins', 'postInstall', 'activate', 'deactivate', 'preload'].forEach((k) => assert.ok(!(k in comp), k));
-    assert.strictEqual(ours.embed, '0', 'embed off: no page template mounted into the HMI');
+check('it changes nothing that is not its own: no drop-ins, no preload, no mount of its own', () => {
+    ['dropins', 'activate', 'deactivate', 'preload'].forEach((k) => assert.ok(!(k in comp), k));
+    // the whole-screen page (owner 2026-12-03 19:39, "nas renderer sve"): its template made at install, added at boot
+    // into the Store renderer's widget copy, never a mount of its own; the page box stays the Store renderer's
+    assert.deepStrictEqual(comp.postInstall, ['p96-renderd-hmi.sh', '--build']);
+    assert.strictEqual(ours.embed, '1');
+    assert.strictEqual(ours.embed_full_only, '1', 'the page box is never ours');
+    const sh = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'systemd', 'p96-renderd-hmi.sh'), 'utf8');
+    assert.ok(!/^\s*mount\b/m.test(sh), 'no mount of its own');
+    assert.ok(/strikes/.test(sh) && /MAX=2/.test(sh), 'out after two unhealthy HMI starts');
     assert.ok(!ours.shared_path, 'never the community socket');
     assert.ok(!ours.bridge_path, 'never display-bridge\'s socket');
 });

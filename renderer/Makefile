@@ -73,6 +73,9 @@ in-test: build/$(OUT)/mgu-render
 	build/$(OUT)/test_logic
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_p9 test/test_p9.c src/gfx.c src/log.c -lEGL -lGLESv2 -lm
 	LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless build/$(OUT)/test_p9
+	$(CC) $(CFLAGS) -o build/$(OUT)/test_pages test/test_pages.c src/pages.c
+	build/$(OUT)/test_pages
+	node test/test_template.js
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_dialect test/test_dialect.c src/dialect.c
 	build/$(OUT)/test_dialect
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_dbr test/test_dbr.c src/dbr.c

@@ -27,6 +27,14 @@
       "mode": "0644"
     },
     {
+      "path": "p96-renderd-hmi.sh",
+      "mode": "0644"
+    },
+    {
+      "path": "hmi_template.js",
+      "mode": "0644"
+    },
+    {
       "path": "garage_car.bin",
       "mode": "0644"
     },
@@ -50,16 +58,27 @@
   "units": [
     {
       "name": "p96-renderd.service"
+    },
+    {
+      "name": "p96-renderd-hmi.service"
     }
   ],
   "enable": [
     {
       "unit": "p96-renderd.service",
       "target": "oapcontroller.service"
+    },
+    {
+      "unit": "p96-renderd-hmi.service",
+      "target": "hmi.service"
     }
   ],
   "restart": [
     "p96-renderd.service"
   ],
-  "keepRunning": true
+  "keepRunning": true,
+  "postInstall": [
+    "p96-renderd-hmi.sh",
+    "--build"
+  ]
 }

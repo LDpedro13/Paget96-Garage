@@ -118,8 +118,11 @@ int main(void) {
     CHECK(cfg_set_pair(&c, "layer_base = 0x50390000") == 0 && c.layer_base == 0x50390000u, "layer_base");
     CHECK(cfg_set_pair(&c, "layer_base = 0x50390001") != 0, "layer_base refuses a base that is not a multiple of 0x10000");
     CHECK(cfg_load(&c, "p96-renderd.conf") == 0, "p96-renderd.conf loads");
-    CHECK(c.popup_watch == POPUP_LOG && c.layer_base == 0x50390000u && !c.shared_path[0] && !c.bridge_path[0] && !c.embed,
-          "p96-renderd.conf: log only, our ids, no community or display-bridge socket, no embed yet");
+    CHECK(c.popup_watch == POPUP_LOG && c.layer_base == 0x50390000u && !c.shared_path[0] && !c.bridge_path[0],
+          "p96-renderd.conf: log only, our ids, no community or display-bridge socket");
+    CHECK(c.embed && c.embed_full_only && c.embed_full_surface_id == 0x50390501u &&
+          !strcmp(c.embed_marker, "/run/p96-renderd-hmi/hmi-template"),
+          "p96-renderd.conf: embed in the whole-screen page only, our surface and marker (the page box is the Store's)");
     CHECK(!strcmp(c.socket_path, "/run/p96-renderd/render.sock") && c.touch_port == 30574 && !strcmp(c.touch_table, "p96_render"),
           "p96-renderd.conf: our socket and touch divert");
 
