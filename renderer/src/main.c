@@ -57,6 +57,7 @@
 #include <wayland-client.h>
 #include <wayland-egl.h>
 #include "config.h"
+#include "ctlgate.h"
 #include "damage.h"
 #include "dbr.h"
 #include "dialect.h"
@@ -179,6 +180,7 @@ typedef struct client {
     uint64_t min_us, last_draw;
     /* controller grab: last time the app asked for it, 0 = not */
     uint64_t grab_t;
+    uint32_t hold;          /* the parts it holds from the HMI (X_GRAB's second word, HOLD_*; 0 = all three) */
     /* native: the last X_STATE sent */
     int st_mode, st_on, st_front, st_sent;
     int on_screen;          /* shown at the last update: the watchdog counts silence from the moment it shows */
@@ -216,6 +218,7 @@ static int touch_on;
 static int ccu_fd = -1, ctl_gate_on;
 static uint64_t ctl_gate_t, ccu_retry;
 static void ccu_open(void);
+static int ctl_gate_loaded(void);
 static int ccu_free(void);
 
 static void c_screen(void *d, struct ivi_controller *c, uint32_t id, struct ivi_controller_screen *s) {
@@ -1230,6 +1233,10 @@ static void touch_defaults(int area[4]) {
 /* ---------------- controller gate (upstream inputgate) ---------------- */
 static int grabbing(const client *c, uint64_t t) { return c->grab_t && t - c->grab_t < GRAB_US && shown(c); }
 
+/* the parts the gate's file names now (HOLD_ALL: empty), and whether the loaded gate reads them (ctl_gate_loaded 2) */
+static uint32_t ctl_held = HOLD_ALL;
+static int ctl_gate_parts;
+
 /* The gate's file and event socket are upstream's interface, which upstream's renderer also uses: they are held
  * only while one of our apps grabs, and the file only while the event socket is ours. Bound by another renderer,
  * the controller stays the HMI's (and that renderer's) for our apps. */
@@ -1237,6 +1244,7 @@ static void ctl_gate_update(uint64_t t) {
     /* the app the controller was last held for: a car report then says which app kept the knob from the HMI, and
      * when the event socket was bound and let go (mgu-store PR 215) */
     static char holder[sizeof ((client *)0)->app];
+    static uint32_t held_logged = HOLD_ALL;
     if (!cfg.controller_gate[0]) return;
     const client *by = NULL;
     for (int i = 0; i < MAX_CLIENTS && !by; i++) if (clients[i] && grabbing(clients[i], t)) by = clients[i];
@@ -1246,22 +1254,30 @@ static void ctl_gate_update(uint64_t t) {
         if (ccu_fd < 0) ccu_retry = t + 5000000;
     }
     if (ccu_fd < 0) want = 0;
+    if (want && !ctl_gate_on) ctl_gate_parts = ctl_gate_loaded() == 2;
     if (want) {
         int was = ctl_gate_on;
-        if (!ctl_gate_on || t - ctl_gate_t >= GATE_TOUCH_US) {
-            /* emptied: an empty file holds the whole controller (gate 1.2.0 reads part words that another renderer
-             * may have left; older gates only look at its age) */
-            int fd = open(cfg.controller_gate, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0644);
-            if (fd >= 0) { futimens(fd, NULL); close(fd); }
+        uint32_t hold = by->hold ? by->hold : HOLD_ALL;
+        /* Rewritten at each refresh, words and all: an empty file holds the whole controller, so part words another
+         * renderer left (gate 1.2.0 reads them; older gates only look at the file's age) never make our apps hold
+         * less than they asked, and our own words outlive another renderer's start, which deletes the file. A gate
+         * without the marker reads no words and holds all three whatever the file says (mgu-store PR 307). */
+        if (!ctl_gate_on || t - ctl_gate_t >= GATE_TOUCH_US || hold != ctl_held) {
+            if (ctlgate_write(cfg.controller_gate, hold) == 0) ctl_held = hold;
             ctl_gate_on = 1; ctl_gate_t = t;
         }
         const char *app = by->app[0] ? by->app : "client";
-        if (!was || strcmp(holder, app)) {
-            log_info("controller: held for %s%s", app, was ? "" : " (@mgu-renderd-ccu bound)");
+        if (!was || strcmp(holder, app) || hold != held_logged) {
+            char parts[64] = "";
+            if (hold != HOLD_ALL)
+                snprintf(parts, sizeof parts, ", only%s%s%s%s", hold & HOLD_KNOB ? " knob" : "", hold & HOLD_PRESS ? " press" : "",
+                         hold & HOLD_TILT ? " tilt" : "", ctl_gate_parts ? "" : " asked, the gate holds all");
+            log_info("controller: held for %s%s%s", app, was ? "" : " (@mgu-renderd-ccu bound)", parts);
             snprintf(holder, sizeof holder, "%s", app);
+            held_logged = hold;
         }
     } else if (ctl_gate_on) {
-        unlink(cfg.controller_gate); ctl_gate_on = 0;
+        unlink(cfg.controller_gate); ctl_gate_on = 0; ctl_held = held_logged = HOLD_ALL;
         log_info("controller: back to the HMI, @mgu-renderd-ccu released (was held for %s)", holder);
     }
     if (!want && ccu_fd >= 0) { close(ccu_fd); ccu_fd = -1; }
@@ -1290,7 +1306,16 @@ static int ctl_gate_loaded(void) {
     int found = 0;
     while (f && !found && fgets(line, sizeof line, f)) found = strstr(line, cfg.controller_lib) != NULL;
     if (f) fclose(f);
-    return found;
+    /* 2: the library carries the marker of a gate that holds only the parts the file names (inputgate 1.2.0) */
+    char *lib = found ? strchr(line, '/') : NULL;
+    if (!lib) return found;
+    lib[strcspn(lib, "\n")] = 0;
+    FILE *so = fopen(lib, "rb");
+    if (!so) return 1;
+    static char buf[256 * 1024];
+    size_t n = fread(buf, 1, sizeof buf, so);
+    fclose(so);
+    return ctlgate_has_marker(buf, n) ? 2 : 1;
 }
 
 /* ---------------- messages ---------------- */
@@ -1376,11 +1401,11 @@ static void send_ready(client *c) {
         send_msg(c, P9_READY, x, sizeof x);
     }
     if (c->dialect == DIALECT_NATIVE) {
-        int emb = embed_available(), area[4];
+        int emb = embed_available(), area[4], ctl = ccu_free() ? ctl_gate_loaded() : 0;
         app_area(area);
         int full = emb && pages[LAYOUT_FULL].on;
         uint32_t caps = (full ? CAP_EMBED_FULL : 0) | CAP_PIXMAP | CAP_VIDEO | (touch_on ? CAP_TOUCH_ROUTE : 0) | (cfg.foreground_gate[0] ? CAP_FRONT_GATE : 0) |
-                        (ctl_gate_loaded() && ccu_free() ? CAP_CONTROLLER : 0) | (emb && embed_zero_copy() ? CAP_EMBED_ZERO_COPY : 0);
+                        (ctl ? CAP_CONTROLLER : 0) | (ctl == 2 ? CAP_CONTROLLER_HOLD : 0) | (emb && embed_zero_copy() ? CAP_EMBED_ZERO_COPY : 0);
         int page = emb && pages[LAYOUT_PAGE].on;
         uint32_t x[17] = { MGU_NATIVE_VERSION, (1u << (MODE_LAYER - 1)) | (page || full ? 1u << (MODE_EMBED - 1) : 0), caps };
         for (int k = 0; k < 4; k++) {
@@ -1475,6 +1500,7 @@ static int video(client *c, const uint8_t *p, uint32_t len) {
 static int grab(client *c, const uint32_t *w, size_t nw) {
     if (nw < 1) return -1;
     c->grab_t = w[0] ? now_us() : 0;
+    c->hold = nw >= 2 ? (w[1] & HOLD_ALL) : 0;
     return 0;
 }
 
@@ -2222,6 +2248,10 @@ int main(int argc, char **argv) {
 
     signal(SIGPIPE, SIG_IGN);
     signal(SIGTERM, on_sig); signal(SIGINT, on_sig);
+    /* part words a killed renderer left would make the next holder (any renderer's app) hold less than all; only when
+     * nobody holds the event socket, since a running renderer beside us (the Store's) may be holding parts right now */
+    if (cfg.controller_gate[0] && ccu_free() && ctlgate_clear(cfg.controller_gate))
+        log_info("controller: emptied the parts a previous run left in %s", cfg.controller_gate);
     /* on the community socket: stand down while IterioDev's renderer is installed or runs (its apps and ours then
      * draw on it), looked at again every 30 s; nothing of ours (socket, touch divert, layers) is set up meanwhile */
     if (!strcmp(cfg.socket_path, "/run/mgu-renderd/renderd.sock")) {

@@ -50,6 +50,7 @@ each idea was written again into our code.
 |---|---|---|---|
 | 125 | A value changed on the car was lost at the next update, which replaces the conf. | `local_conf` (`/var/opt/p96-renderd/p96-renderd.local.conf`, outside `current/`) is read last; absent is fine, a bad line is logged and skipped. `src/config.c` | tested: `test/test_popup.c` |
 | 215 | The journal said only "controller: held for an app". | It names the app (`controller: held for <app> (@mgu-renderd-ccu bound)`, again when another app takes it over), says `back to the HMI, @mgu-renderd-ccu released (was held for <app>)`, and logs the release when the renderer exits holding it. `src/main.c` | read (compiles; the log lines need a car or a gate to see) |
+| 307 | An app could hold only the whole controller: a tilt never left it to the HMI. | X_GRAB's second word (1 knob, 2 press, 4 tilt) goes into the gate's file as words where the loaded gate reads them (X_READY caps 128, the library's `mgu-inputgate-hold:` marker); elsewhere all three, as before. Words a killed renderer left are emptied at start only when nobody holds the event socket (the Store's renderer may run beside us). `js/mgu_render_client.js` `grab(on, parts)`. `src/ctlgate.c`, `src/main.c` | tested: the file and marker (`test/test_ctlgate.c`), the client's message (`test/test_client_grab.js`); the gate holding only those parts: car only (unsure) |
 
 ## What only p96-renderd does
 

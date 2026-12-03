@@ -71,6 +71,8 @@ in-test: build/$(OUT)/mgu-render
 	build/$(OUT)/test_popup
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_logic test/test_logic.c
 	build/$(OUT)/test_logic
+	$(CC) $(CFLAGS) -o build/$(OUT)/test_ctlgate test/test_ctlgate.c src/ctlgate.c
+	build/$(OUT)/test_ctlgate
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_p9 test/test_p9.c src/gfx.c src/log.c -lEGL -lGLESv2 -lm
 	LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless build/$(OUT)/test_p9
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_pages test/test_pages.c src/pages.c
@@ -98,6 +100,7 @@ in-test: build/$(OUT)/mgu-render
 	node test/test_gate_watch.js
 	node test/test_gate_iface.js
 	node test/test_client_place.js
+	node test/test_client_grab.js
 	node test/test_client_reconnect.js
 	sh test/test_hmi.sh
 	for x in ivi-application wayland-drm; do wayland-scanner server-header protocol/$$x.xml $(GEN_DIR)/$$x-server-protocol.h; done
