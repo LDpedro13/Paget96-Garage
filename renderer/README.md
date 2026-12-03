@@ -18,14 +18,18 @@ requires it: Paget96 Garage apps use it when it runs and the renderer they alway
 
 ## How the apps find it
 
-`lib/render.js` (shipped in every app as `garage_render.js`) puts our socket first in the kit's list:
+`lib/render.js` (shipped in every app as `garage_render.js`) puts the Store's renderer first in the kit's list and
+ours right after it (2026-11-26: on the owner's car no page tap arrived with ours first):
 
-1. `p96-renderd` at `/run/p96-renderd/render.sock`, when installed and running;
-2. the kit's own list as before (the Store's `mgu-render`, then the community socket);
-3. software drawing in the HMI's image when no renderer answers.
+1. the Store's `mgu-render` at `/run/mgu-render/render.sock`;
+2. `p96-renderd` at `/run/p96-renderd/render.sock`, when installed and running;
+3. the rest of the kit's list (the community socket);
+4. software drawing in the HMI's image when no renderer answers.
 
 A socket file nobody listens on (a stopped renderer) passes to the next one. On a car without p96-renderd nothing
-changes. `tests/render.test.js` checks all three cases with real sockets.
+changes. An app that fell to a later socket (the renderer ahead restarted, as on each Store update of it) goes back
+once something has listened on the one ahead for 5 s, held off 30 s and then 2 min if it is refused straight away,
+and stays after the third time. `tests/render.test.js` checks these cases with real sockets.
 
 ## The Store tool
 

@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * lib/render.js: our apps try p96-renderd first and fall back to the renderers they always used.
+ * lib/render.js: our apps try the Store's renderer first, then p96-renderd, then the rest of the kit's list, and go
+ * back to the one ahead once it listens again.
  * Real unix sockets in a temporary folder stand in for the renderers; the kit's own RenderClient connects.
  *   node tests/render.test.js
  */
@@ -54,7 +55,7 @@ function whoGets(servers, ms) {
 }
 
 (async () => {
-    await check('our socket first, then the Store renderer (mgu-render/1, touch), then the rest of the kit\'s list', () => {
+    await check('the Store renderer first (mgu-render/1, touch), then ours, then the rest of the kit\'s list', () => {
     const want = ['/run/mgu-render/render.sock', OURS].concat(kitList.filter((s) => s !== '/run/mgu-render/render.sock'));
     assert.strictEqual(R.installed, true);
     assert.deepStrictEqual(renderd.SOCKETS, want);
@@ -96,6 +97,87 @@ function whoGets(servers, ms) {
         delete process.env.MGU_RENDERD_SOCKET;
         assert.deepStrictEqual(renderd.SOCKETS, ['a', 'b']);
         renderd.SOCKETS.splice(0, 2, ...list);
+    });
+    await check('back home: after the renderer ahead restarts, the app moves back to it once it has listened 5 s', () => {
+        const list = renderd.SOCKETS.splice(0, renderd.SOCKETS.length, STORE, OURS);
+        // socket files for both (the kit's connect() counts the files that exist)
+        const files = [STORE, OURS].map((p) => require('child_process').execFileSync('python3', ['-c', 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])', p]));
+        assert.strictEqual(files.length, 2);
+        let reconnects = 0;
+        const c = { ready: true, path: OURS, opts: { native: true }, log, at: 1, reconnect() { reconnects++; } };
+        let up = new Set([OURS]);
+        const listen = () => up;
+        assert.strictEqual(R.homeTick(c, 0, listen), null, 'nothing ahead listens');
+        up = new Set([OURS, STORE]);
+        assert.strictEqual(R.homeTick(c, 1000, listen), null, 'just seen');
+        assert.strictEqual(R.homeTick(c, 5999, listen), null, 'not 5 s yet');
+        assert.strictEqual(R.homeTick(c, 6000, listen), STORE);
+        assert.strictEqual(c.at, 0, 'the first socket file');
+        assert.strictEqual(reconnects, 1);
+        // refused at once: back on ours within 30 s, held off 30 s, then 2 min, then it stays
+        c.path = OURS;
+        assert.strictEqual(R.homeTick(c, 8000, listen), null);
+        assert.strictEqual(c._home.backs, 1);
+        assert.strictEqual(R.homeTick(c, 14000, listen), null, 'held off');
+        assert.strictEqual(R.homeTick(c, 38000, listen), STORE, 'after 30 s');
+        assert.strictEqual(R.homeTick(c, 40000, listen), null);
+        assert.strictEqual(c._home.backs, 2);
+        assert.strictEqual(R.homeTick(c, 100000, listen), null, 'held off 2 min');
+        R.homeTick(c, 158000, listen);
+        assert.strictEqual(R.homeTick(c, 164000, listen), STORE, 'after 2 min');
+        R.homeTick(c, 166000, listen);
+        assert.strictEqual(c._home.stay, true, 'the third time it stays');
+        assert.strictEqual(R.homeTick(c, 999000, listen), null);
+        assert.strictEqual(reconnects, 3);
+        // a good move: on the first socket, nothing more to do; closed: the watch stops
+        const d = { ready: true, path: STORE, opts: {}, log, reconnect() { throw new Error('no'); } };
+        assert.strictEqual(R.homeTick(d, 0, () => new Set([STORE, OURS])), null);
+        assert.strictEqual(R.homeTick({ closed: true }, 0, listen), 'stop');
+        assert.strictEqual(R.homeTick({ ready: true, path: OURS, opts: { socket: OURS } }, 0, listen), null, 'one socket on purpose');
+        assert.strictEqual(R.homeTick(Object.assign({}, c, { _home: null, path: OURS }), 0, () => null), null, 'no table: stay');
+        [STORE, OURS].forEach((p) => fs.unlinkSync(p));
+        renderd.SOCKETS.splice(0, renderd.SOCKETS.length, ...list);
+    });
+    await check('listeningSockets reads the kernel\'s table: a listening socket is in it, a bound one is not', async () => {
+        if (!fs.existsSync('/proc/net/unix')) return;
+        const s = await server(OURS);
+        require('child_process').execFileSync('python3', ['-c', 'import socket,sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])', STORE]);
+        const up = R.listeningSockets();
+        assert.ok(up.has(OURS));
+        assert.ok(!up.has(STORE));
+        await close(s); fs.unlinkSync(STORE);
+    });
+    await check('back home, end to end: the kit\'s client moves to the Store renderer once it is back', async () => {
+        if (!fs.existsSync('/proc/net/unix')) return;
+        const list = renderd.SOCKETS.splice(0, renderd.SOCKETS.length, STORE, OURS);
+        const every = R.HOME.everyMs, steady = R.HOME.steadyMs;
+        R.HOME.everyMs = 50; R.HOME.steadyMs = 200;
+        const ready = (p) => new Promise((res) => {
+            const s = net.createServer((c) => {
+                s.got = true;
+                c.on('data', (d) => {
+                    if (d.readUInt32LE(0) !== 1) return;
+                    const r = Buffer.alloc(24); r.writeUInt32LE(101, 0); r.writeUInt32LE(16, 4); r.writeUInt32LE(4, 8); r.writeUInt32LE(1920, 12); r.writeUInt32LE(720, 16);
+                    c.write(r);
+                });
+            });
+            s.got = false;
+            s.listen(p, () => res(s));
+        });
+        const ours = await ready(OURS);
+        const c = new renderd.RenderClient('p96_test', log, { native: true });
+        const first = new Promise((res) => c.once('ready', res));
+        c.connect();
+        await first;
+        assert.strictEqual(c.path, OURS);
+        const store = await ready(STORE);
+        const t0 = Date.now();
+        while (!(c.ready && c.path === STORE) && Date.now() - t0 < 4000) await new Promise((res) => setTimeout(res, 25));
+        assert.strictEqual(c.path, STORE, 'moved back');
+        assert.ok(store.got);
+        c.close(); await close(ours); await close(store);
+        R.HOME.everyMs = every; R.HOME.steadyMs = steady;
+        renderd.SOCKETS.splice(0, renderd.SOCKETS.length, ...list);
     });
     await check('P9: the HELLO asks for it, P9_READY turns it on, another renderer leaves it off', async () => {
         const hellos = [];
