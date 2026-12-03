@@ -555,9 +555,9 @@ class Display {
             return;
         }
         if (this.own() && FULL.bare && this.gpu.mode === 'full') {
-            // the whole-screen page (mgu-render's `full`): the HMI draws its strip and its < over us, and a tap on them
-            // stays the HMI's; everything else is ours
-            this.gpu.claim([{ x: FULL_EMBED.left, y: FULL_EMBED.top, w: W - FULL_EMBED.left, h: pl.h - FULL_EMBED.top }].map(logical));
+            // the whole-screen page (mgu-render's `full`): the HMI draws its strip and its < over us; the strip stays the HMI's,
+            // the < column is claimed too and a tap there does nothing (owner 2026-12-03 19:53): only our own < leaves (lib/ui.js rail)
+            this.gpu.claim([{ x: 0, y: FULL_EMBED.top, w: W, h: pl.h - FULL_EMBED.top }].map(logical));
             return;
         }
         if (this.own() && FULL.bare) {
@@ -668,7 +668,7 @@ class Display {
         } else if (B && pl.full && this.gpu.mode === 'full') {
             // the whole-screen page (mgu-render PR 382, X_MODE 2 1): our surface is the screen, the HMI draws its title
             // strip (top FULL_EMBED.top px) and its < (left FULL_EMBED.left px) over it; the rail and the page go right of
-            // that < and under that strip, and our own < is left out (the HMI's is the way back)
+            // that < and under that strip, and our own < is the way back (the HMI's column is dead, owner 2026-12-03 19:53)
             const fb = this.gpu.fullBox;
             Object.assign(pl, { x: fb.x, y: fb.y, w: fb.w, h: fb.h });
             const hm = Object.assign({}, HMI, { left: FULL_EMBED.left, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
