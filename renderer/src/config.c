@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "log.h"
 
@@ -115,6 +116,7 @@ int cfg_set(struct cfg *c, const char *key, const char *value)
     STR("controller_gate", controller_gate);
     STR("controller_lib", controller_lib);
     STR("record_dir", record_dir);
+    STR("local_conf", local_conf);
     if (!strcmp(key, "embed_area")) {
         if (rect(c->embed_area, value) == 0 && c->embed_area[2] > 0 && c->embed_area[3] > 0)
             return 0;
@@ -252,5 +254,19 @@ int cfg_load(struct cfg *c, const char *path)
         }
     }
     fclose(f);
+    return rc;
+}
+
+/* A Store update replaces the version folder and p96-renderd.conf with it, so a value changed on the car (popup_watch
+ * while finding popups, touch_area while testing) was lost at the next update. The local file lives outside that
+ * folder and is read last. It is optional: absent is fine, a bad line is logged and the good ones still apply, so a
+ * typo there never keeps the renderer from starting. It may not name another local file. */
+int cfg_load_local(struct cfg *c)
+{
+    char path[sizeof c->local_conf];
+    snprintf(path, sizeof path, "%s", c->local_conf);
+    if (!path[0] || access(path, F_OK)) return 0;
+    int rc = cfg_load(c, path);
+    snprintf(c->local_conf, sizeof c->local_conf, "%s", path);
     return rc;
 }

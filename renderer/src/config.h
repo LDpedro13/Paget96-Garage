@@ -52,6 +52,8 @@ struct cfg {
     uint32_t popup_ignore[CFG_MAX_YIELD]; /* surfaces never taken for popups */
     int n_popup_ignore;
     uint32_t layer_base;        /* our ivi layer ids (base + slot; surfaces base + 0x100 + slot); 0: the built-in ones */
+    char local_conf[256];       /* this unit's own settings, outside the version folder: read last, kept across updates
+                                   (mgu-store PR 125); empty: none */
     char record_dir[128];       /* debug: each connection's incoming bytes to <dir>/<app>-<pid>-<n>.bin */
     int verbose;
 };
@@ -60,5 +62,6 @@ void cfg_defaults(struct cfg *c);
 int cfg_set(struct cfg *c, const char *key, const char *value);   /* 0, or -1 (logged) */
 int cfg_load(struct cfg *c, const char *path);
 int cfg_set_pair(struct cfg *c, const char *pair);
+int cfg_load_local(struct cfg *c);   /* 0, or -1 when a line was bad (logged; the good ones apply) */
 
 #endif

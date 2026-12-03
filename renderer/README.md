@@ -120,6 +120,7 @@ Settings (in `p96-renderd.conf`, or `-s key=value`):
 | `popup_max_ms` | ms, 0 = no limit | longer up than this: not a popup |
 | `popup_ignore` | surface ids | never taken for a popup |
 | `layer_base` | a multiple of 0x10000 | our layer ids; surfaces are `layer_base + 0x100` |
+| `local_conf` | a file | this car's own settings, same format, read last (`/var/opt/p96-renderd/p96-renderd.local.conf`): an update replaces `p96-renderd.conf` but leaves this file, so a value set on the car survives. Absent is fine; a bad line is logged and skipped (mgu-store PR 125) |
 
 **What it cannot do:** a popup that the HMI draws inside its own page (one surface for the whole HMI) is not a
 surface of its own, so no renderer can see it come and go. Which popups are which is only known from the car:

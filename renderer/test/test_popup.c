@@ -2,7 +2,9 @@
 /* Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage, p96-renderd. See NOTICE. */
 /* The popup watch (src/popup.c): which surfaces count as a popup, as the compositor would report them. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "config.h"
 #include "popup.h"
@@ -125,6 +127,25 @@ int main(void) {
           "p96-renderd.conf: embed in the whole-screen page only, our surface and marker (the page box is the Store's)");
     CHECK(!strcmp(c.socket_path, "/run/p96-renderd/render.sock") && c.touch_port == 30574 && !strcmp(c.touch_table, "p96_render"),
           "p96-renderd.conf: our socket and touch divert");
+
+    CHECK(!strcmp(c.local_conf, "/var/opt/p96-renderd/p96-renderd.local.conf"),
+          "p96-renderd.conf: the unit's own settings outside the version folder");
+
+    /* local_conf (mgu-store PR 125): read last, absent is fine, a bad line does not stop the good ones */
+    {
+        char p[] = "/tmp/p96-renderd-local-XXXXXX";
+        int fd = mkstemp(p);
+        FILE *f = fdopen(fd, "w");
+        fputs("popup_watch = yield\nnot a pair\nlocal_conf = /elsewhere\n", f);
+        fclose(f);
+        cfg_defaults(&c);
+        CHECK(cfg_load_local(&c) == 0 && c.popup_watch == 0, "built-in: no local file");
+        snprintf(c.local_conf, sizeof c.local_conf, "%s", p);
+        CHECK(cfg_load_local(&c) < 0 && c.popup_watch == POPUP_YIELD, "local file: good lines applied, the bad one reported");
+        CHECK(!strcmp(c.local_conf, p), "a local file cannot name another");
+        unlink(p);
+        CHECK(cfg_load_local(&c) == 0, "absent local file: nothing to do");
+    }
 
     printf("test_popup: %d checks, %s\n", checks, fails ? "FAILED" : "all passed");
     return fails != 0;

@@ -2190,6 +2190,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--screen") && i + 1 < argc) { if (cfg_set(&cfg, "screen_id", argv[++i])) return 2; }
         else { usage(argv[0]); return 2; }
     }
+    if (cfg_load_local(&cfg)) log_error("%s: bad lines skipped, the rest applied", cfg.local_conf);
     beside_binary(gate_given);
     if (cfg.layer_base) { layer_base = cfg.layer_base; surf_base = cfg.layer_base + 0x100u; }
     log_verbose = cfg.verbose;
