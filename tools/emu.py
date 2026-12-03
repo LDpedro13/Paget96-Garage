@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 """Every Paget96 Garage app in the upstream emulator (the car's own draw engine as WebAssembly, in the browser).
 
-    python tools/emu.py <idrive7-apps checkout> <emu dir> [--port 8099] [--app p96_exhaust] [--setup-only]
+    python tools/emu.py <idrive7-apps checkout> <emu dir> [--port 8099] [--app p96_exhaust] [--full] [--setup-only]
 
 The checkout gives kit/tools/emu.js and kit/emu/web; use the commit in kit/ORIGIN.json (Windows works from there:
 a named pipe for the renderer). The emu dir is rebuilt each time:
@@ -11,6 +11,9 @@ a named pipe for the renderer). The emu dir is rebuilt each time:
   - apps/:    all five apps, each with lib/*.js as garage_*.js, as tools/build.py ships them
   - oap-sdk/: a stub (the emulator's stubbed head unit never loads it)
 then emu.js starts on http://localhost:<port> with --app first; its app picker opens the others.
+The emulator itself (kit/tools/emu.js, kit/emu/web) is vendored here too: it adds the whole-screen page of mgu-store
+PR 382 (--full, as p96-renderd offers it: the HMI's back column claimed by an app that asks for it) and shows the
+page's title in the HMI's strip, right of the home cell, as the car's title bar does.
 Demo data is off by default in every app: turn it on in the app's Settings, Display, to see values without a car.
 """
 import json
@@ -64,6 +67,7 @@ def main(argv):
     ap.add_argument('emu')
     ap.add_argument('--port', default='8099')
     ap.add_argument('--app', default='p96_exhaust')
+    ap.add_argument('--full', action='store_true', help="offer the whole-screen page (an app's screen with embed 'full')")
     ap.add_argument('--setup-only', action='store_true')
     a = ap.parse_args(argv)
     emu = os.path.abspath(a.emu)
@@ -72,7 +76,8 @@ def main(argv):
     if a.setup_only:
         return
     print('open http://localhost:%s' % a.port)
-    sys.exit(subprocess.call(['node', os.path.join(emu, 'kit', 'tools', 'emu.js'), a.app, '--port', a.port], cwd=emu))
+    env = dict(os.environ, EMU_FULL='1') if a.full else None
+    sys.exit(subprocess.call(['node', os.path.join(emu, 'kit', 'tools', 'emu.js'), a.app, '--port', a.port], cwd=emu, env=env))
 
 
 if __name__ == '__main__':
