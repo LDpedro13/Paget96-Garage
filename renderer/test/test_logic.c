@@ -4,12 +4,14 @@
  * T24's two decisions, without GL or Wayland:
  *   framesame.h  a frame that repeats the one on screen is not drawn again
  *   layerback.h  a shown app's layer taken off the screen goes back, at most 10 times in 10 s
+ *   yieldprobe.h a camera surface yields only with a picture, and is asked again while visible without one
  *   build/host/test_logic
  */
 #include <stdio.h>
 #include <string.h>
 #include "framesame.h"
 #include "layerback.h"
+#include "yieldprobe.h"
 
 static int fails, checks;
 #define CHECK(cond, what) do { checks++; if (cond) printf("ok   %s\n", what); else { printf("FAIL %s\n", what); fails++; } } while (0)
@@ -35,6 +37,14 @@ int main(void) {
     }
     CHECK(put == 10 && gave == 1 && ign == 4, "shown: put back 10 times in 10 s, then it waits (said once)");
     CHECK(layerback_decide(2000000 + 10500000, 1, &wt, &n) == LAYERBACK_PUT, "a new 10 s window: put back again");
+
+    CHECK(!yield_picture(1, 0, 0), "visible with no size (0x198 from boot): no picture, apps stay");
+    CHECK(yield_picture(1, 1280, 720), "visible with a size: a picture, apps yield");
+    CHECK(!yield_picture(0, 1280, 720), "hidden: no picture");
+    CHECK(yield_reprobe_due(1, 1, 0, 0), "visible with no picture: asked again");
+    CHECK(!yield_reprobe_due(1, 1, 1280, 720), "a picture seen: not asked again");
+    CHECK(!yield_reprobe_due(1, 0, 0, 0), "hidden: the visibility event still comes, not asked again");
+    CHECK(!yield_reprobe_due(0, 1, 0, 0), "not watched (destroyed): nothing to ask");
 
     printf("%s: %d checks, %d failed\n", fails ? "FAIL" : "ok  ", checks, fails);
     return fails != 0;

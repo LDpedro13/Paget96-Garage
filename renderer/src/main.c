@@ -69,6 +69,7 @@
 #include "log.h"
 #include "popup.h"
 #include "layerback.h"
+#include "yieldprobe.h"
 #include "framesame.h"
 #include "proto.h"
 #include "share.h"
@@ -234,7 +235,7 @@ static void popup_unwatch(uint32_t id);
 static int popup_yielding(void);
 static void yield_update(int i) {
     int any = 0;
-    for (int k = 0; k < nyield; k++) any |= yield[k].visible && yield[k].w > 0 && yield[k].h > 0;
+    for (int k = 0; k < nyield; k++) any |= yield_picture(yield[k].visible, yield[k].w, yield[k].h);
     if (any != yielding) {
         yielding = any;
         log_info(any ? "surface %#x visible: layer apps yield the screen" : "surface %#x hidden: layer apps may show", yield[i].id);
@@ -270,6 +271,17 @@ static void y_destroyed(void *d, struct ivi_controller_surface *s) {
 static const struct ivi_controller_surface_listener yield_listener = {
     y_visibility, y_opacity, y_rect, y_rect, y_config, y_int, y_int, y_layer, y_stats, y_destroyed, y_int,
 };
+/* A yield surface visible with no picture is asked again (yieldprobe.h, mgu-store PR 206): the old proxy goes with a
+ * destructor, so none of its events reach us after, and the new one gets the current visibility and size at once. */
+static void yield_reprobe(void) {
+    for (int k = 0; k < nyield; k++) {
+        if (!yield_reprobe_due(yield[k].s != NULL, yield[k].visible, yield[k].w, yield[k].h)) continue;
+        struct ivi_controller_surface *old = yield[k].s;
+        yield[k].s = ivi_controller_surface_create(ictl, yield[k].id);
+        ivi_controller_surface_add_listener(yield[k].s, &yield_listener, (void *)(intptr_t)k);
+        ivi_controller_surface_destroy(old, 0);           /* our handle only: 0 leaves the HMI's surface alone */
+    }
+}
 
 /* The HMI's surface: each surface the compositor reports (until the HMI's is known) is asked for its process;
  * its position and buffer size come first, so they are kept until the answer says whose it is. */
@@ -2295,7 +2307,7 @@ int main(int argc, char **argv) {
     if (cfg.embed) embed_open();
     share_tick();
 
-    uint64_t gate_retry = 0, embed_retry = 0, share_next = 0;
+    uint64_t gate_retry = 0, embed_retry = 0, share_next = 0, reprobe_next = 0;
     while (!quit) {
         uint64_t tnow = now_us();
         int video_on = 0;
@@ -2321,6 +2333,7 @@ int main(int argc, char **argv) {
         ctl_gate_update(tnow);
         if (touch_on) touch_tick(any_claim());
         if (tnow >= share_next) { share_next = tnow + SHARE_US; share_tick(); }
+        if (ictl && tnow >= reprobe_next) { reprobe_next = tnow + YIELD_REPROBE_US; yield_reprobe(); }
         if (cfg.foreground_gate[0] && gate_fd() < 0 && tnow > gate_retry) {
             gate_retry = tnow + 5000000;
             gate_start(cfg.foreground_gate);
