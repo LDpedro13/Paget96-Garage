@@ -64,6 +64,10 @@ function garageLogs() {
             catch (e) { out.push({ app: app, why: (e && e.code) || String(e), dir: dir }); }
         });
     });
+    // the Garage renderer's own output (p96-renderd.service writes it there); it runs as root, the file is world-readable
+    const rlog = '/run/p96-renderd/renderd.log';
+    try { fs.accessSync(rlog, fs.constants.R_OK); out.push({ app: 'p96-renderd', file: rlog }); }
+    catch (e) { if (fs.existsSync('/var/opt/p96-renderd')) out.push({ app: 'p96-renderd', why: (e && e.code) || String(e), dir: '/run/p96-renderd' }); }
     return out.sort((a, b) => (a.app < b.app ? -1 : 1));
 }
 
