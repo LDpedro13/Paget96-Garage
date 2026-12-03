@@ -285,19 +285,35 @@ ART.rail = function (cv, x, y, w, h, t) {
 /** Drive check: a value and its target over a drive; they move together, three times the value leaves it (red), the
  *  third time makes it a finding. */
 ART.driveCheck = function (cv, x, y, w, h, t) {
-    const px = x + 40, pw = w - 80, top = y + 30, ph = h - 110, n = 120, sh = (t * 0.25) % 1;
-    // each time out of step is a smooth dip, never a step: the car's renderer drew the steps as a jagged double line
-    // with hatching (owner photo, 2026-12-01 15:44: "grafikon je sjeban")
-    const out = (f) => [0.22, 0.52, 0.8].reduce((a, c) => a + 0.22 * Math.exp(-Math.pow((f - c) / 0.035, 2)), 0);
-    const want = (f) => 0.5 + 0.3 * Math.sin(f * 9 + sh * 6.283), tgt = [], act = [];
-    for (let i = 0; i <= n; i++) { const f = i / n; tgt.push([px + f * pw, top + ph * (1 - want(f))]); act.push([px + f * pw, top + ph * (1 - want(f) + out(f) + 0.012 * Math.sin(f * 40))]); }
-    UI.curve(cv, tgt, 2, [150, 158, 170, 200]);
-    UI.curve(cv, act, 3, C.green);
-    [0.22, 0.52, 0.8].forEach((c, k) => { const xx = px + c * pw; cv.circle(xx, top + ph * (1 - want(c) + 0.22), 9, [255, 70, 60, 120]); cv.text(String(k + 1), xx, top + ph * (1 - want(c) + 0.22) - 14, 14, C.red, { font: 'bold', align: 'center', literal: true }); });
+    // a drive drawn as it happens (owner 2026-12-03 19:31: the old one wobbled and its dips slid along the wave): the
+    // grey target lies still, the green value is drawn from left to right over 7 s and holds 2 s, following the grey
+    // closely; three times it drops away from it, each marked with a soft red dot and its number as the line gets there
+    const px = x + 40, pw = w - 80, top = y + 34, ph = h - 120, n = 160;
+    const DIPS = [0.24, 0.53, 0.82];
+    const want = (f) => 0.58 + 0.16 * Math.sin(f * Math.PI * 3 + 0.6);
+    const out = (f) => DIPS.reduce((a, c) => a + 0.2 * Math.exp(-Math.pow((f - c) / 0.03, 2)), 0);
+    const Y = (v) => top + ph * (1 - v);
+    const cyc = t % 9, prog = Math.min(1, cyc / 7);
+    const tgt = [], act = [];
+    for (let i = 0; i <= n; i++) {
+        const f = i / n;
+        tgt.push([px + f * pw, Y(want(f))]);
+        if (f <= prog) act.push([px + f * pw, Y(want(f) - out(f))]);
+    }
+    if (prog < 1 && act.length) act.push([px + prog * pw, Y(want(prog) - out(prog))]);
+    UI.curve(cv, tgt, 2, [150, 158, 170, 170]);
+    if (act.length > 1) UI.curve(cv, act, 3, C.green);
+    if (act.length) { const hd = act[act.length - 1]; cv.circle(hd[0], hd[1], 5, C.green); }
+    DIPS.forEach((c, k) => {
+        if (prog < c) return;
+        const a = Math.min(1, (prog - c) / 0.04), xx = px + c * pw, yy = Y(want(c) - out(c));
+        cv.circle(xx, yy, 10, [255, 90, 80, Math.round(90 * a)]);
+        cv.circle(xx, yy, 4, [255, 110, 100, Math.round(230 * a)]);
+        cv.text(String(k + 1), xx, yy + 30, 15, a >= 1 ? C.red : UI.withAlpha(C.red, a), { font: 'label', align: 'center', literal: true });
+    });
     cv.text('grey: what the engine unit asks.   green: what the car does.   red: out of step', x + w / 2, y + h - 54, 14, K.DIM, { align: 'center', literal: true });
-    cv.text('the third time it comes back, it is a finding', x + w / 2, y + h - 28, 15, C.amber, { align: 'center', literal: true });
-};
-const BY_INFO = {
+    if (prog >= DIPS[2]) cv.text('the third time it comes back, it is a finding', x + w / 2, y + h - 28, 15, C.amber, { align: 'center', literal: true });
+};const BY_INFO = {
     driveCheck: 'driveCheck', driveFound: 'driveCheck',
     score: 'score', hist: 'score', changes: 'score', faults: 'faults', byUnit: 'faults', memories: 'faults', timeline: 'faults',
     battery12: 'rest', rest: 'rest', nights: 'rest', verdict: 'rest', charge: 'rest', start: 'start', oil: 'oil', levels: 'oil',
