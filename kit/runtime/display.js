@@ -437,23 +437,30 @@ class Display {
         return null;
     }
     /**
-     * The place nearest the controller's one in direction dir (N, S, E, W), by the places' centres: the
-     * distance that way, the sideways one counting double. Nothing focused yet: the page's tab (left: none).
+     * The place nearest the controller's one in direction dir (N, S, E, W), by the places' centres. A place in
+     * line (sharing some of the focused one's span across the tilt) comes first, the nearest ahead and of those
+     * the nearest to the side; else the distance that way, the sideways one counting double. Nothing focused
+     * yet: the page's tab (left: none).
+     * In line first (Paget96 Garage, after mgu-store PR 264): by centres alone a short last row, or a full-width
+     * button under narrow ones, scored worse than a place further on but closer to the side, and was skipped.
+     * 264's 45 degree limit for places not in line is not taken: it would leave some tilts with nowhere to go
+     * that reach a place today.
      */
     _toward(dir, here) {
         const ring = this._ring().filter((p) => !p.scroll || this.focusKey === 'scroll');
         const cur = ring.find((p) => p.k === this.focusKey), cr = cur && this._rectOf(cur);
         if (!cr) return dir === 'W' ? null : ring.find((p) => p.tab === here) || ring[0] || null;
-        const cx = cr.x + cr.w / 2, cy = cr.y + cr.h / 2;
+        const cx = cr.x + cr.w / 2, cy = cr.y + cr.h / 2, across = dir === 'E' || dir === 'W';
         let best = null, score = Infinity;
         ring.forEach((p) => {
             if (p === cur || p.scroll) return;
             const r = this._rectOf(p);
             if (!r) return;
             const dx = r.x + r.w / 2 - cx, dy = r.y + r.h / 2 - cy;
-            const ahead = dir === 'E' ? dx : dir === 'W' ? -dx : dir === 'S' ? dy : -dy, side = dir === 'E' || dir === 'W' ? Math.abs(dy) : Math.abs(dx);
+            const ahead = dir === 'E' ? dx : dir === 'W' ? -dx : dir === 'S' ? dy : -dy, side = across ? Math.abs(dy) : Math.abs(dx);
             if (ahead <= 4) return;
-            const sc = ahead + 2 * side;
+            const inLine = across ? r.y < cr.y + cr.h && cr.y < r.y + r.h : r.x < cr.x + cr.w && cr.x < r.x + r.w;
+            const sc = inLine ? ahead * 1e4 + side : 1e12 + ahead + 2 * side;
             if (sc < score) { score = sc; best = p; }
         });
         return best;
