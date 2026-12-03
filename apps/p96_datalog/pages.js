@@ -360,8 +360,8 @@ function pageCockpit(cv, m, t) {
         // an empty set says what to do with it, and opens its tiles
         UI.rowTile(cv, L, top, CW, Math.min(120, hh), { icon: '+', outline: true, title: 'Add tiles to ' + set.name, sub: 'Pick from 20 tiles and put them in the order you like', onPress: () => { m.ui.cedit = S.sel; }, key: 'ckempty' });
     }
-    if (m.ui.cname) renameDialog(cv, m, t, S);
-    else if (m.ui.carr) arrangeDialog(cv, m, t, S);
+    // the dialogs open and close with the motion table (OS X step 5): the last one fades out instead of vanishing
+    UI.dialogHold(cv, 'dlcockpit', m.ui.cname ? renameDialog(cv, m, t, S) : m.ui.carr ? arrangeDialog(cv, m, t, S) : null, t);
 }
 
 /** The tiles of a set, picked and ordered by dragging (a level down: the < goes back to the Cockpit). */
@@ -427,7 +427,7 @@ function cockpitEditor(cv, m, t, S) {
 /** The sets in order (held name or Arrange): each one up or down, renamed, its tiles edited, deleted. */
 function arrangeDialog(cv, m, t, S) {
     const n = S.list.length, rowH = 52;
-    UI.dialog(cv, {
+    return {
         label: 'Cockpit', title: 'Your sets', w: 900, h: 214 + n * rowH,
         body: (c, x, y, w) => {
             S.list.forEach((s, i) => {
@@ -444,14 +444,14 @@ function arrangeDialog(cv, m, t, S) {
             });
         },
         buttons: [{ label: 'Restore the ready sets', run: () => S.restore() }, { label: 'Done', kind: 'primary', run: () => { m.ui.carr = false; } }],
-    }, t);
+    };
 }
 
 /** A set's new name, typed on the screen (the head unit gives an app no keyboard of its own). */
 const KEYS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 function renameDialog(cv, m, t, S) {
     const e = m.ui.cname;
-    UI.dialog(cv, {
+    return {
         label: 'Rename', title: '', w: 900, h: 420,
         body: (c, x, y, w) => {
             const fy = y - 30;
@@ -479,7 +479,7 @@ function renameDialog(cv, m, t, S) {
             if (c.target) c.target(dx, sy, dw, kh, () => { e.text = e.text.slice(0, -1); }, 'ckkey|del', 4);
         },
         buttons: [{ label: 'Cancel', run: () => { m.ui.cname = null; } }, { label: 'Save', kind: 'primary', run: () => { S.rename(e.i, e.text); m.ui.cname = null; } }],
-    }, t);
+    };
 }
 const withA = (c, a) => UI.withAlpha(c, a);
 
