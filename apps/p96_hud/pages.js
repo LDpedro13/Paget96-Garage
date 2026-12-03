@@ -19,6 +19,37 @@ const { Canvas } = (function () { try { return require('./kit/canvas'); } catch 
 const H = require('./hud-draw');
 const PV = require('./preview');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
+/*
+ * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
+ * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
+ * the ambient tint like the shared controls do.
+ */
+const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
+    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
+    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
+    if (kind === 'primary' || kind === 'bad') {
+        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
+        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
+        return;
+    }
+    if (kind === 'field') {
+        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
+        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
+        return;
+    }
+    const k = 1 - 0.35 * p;
+    if (dark) {
+        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
+    } else {
+        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
+        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
+    }
+};
 const lit = { literal: true };
 const TITLE = 'HUD';
 const TABS = ['HUD', 'Position'];
@@ -54,10 +85,12 @@ function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
         REC.setImage(TILE_ID[id], H.IW, H.IH, c.d);
         tileKey[id] = key;
     }
-    cv.roundRect(x, y, w, h, 10, [3, 10, 24, 235]);
+    // the tile a control face (it is a choice), the picture on its own dark glass (black is the glass)
+    ctlFace(cv, x, y, w, h, 'ctl');
     const ih = Math.round((w - 16) * H.IH / H.IW);
+    cv.roundRect(x + 8, y + 8, w - 16, ih, 6, [3, 10, 24, 235]);
     if (cv.image) cv.image(TILE_ID[id], x + 8, y + 8, w - 16, ih);
-    if (on) cv.strokeRoundRect(x, y, w, h, 10, 2, C.accent);
+    if (on) cv.strokeRoundRect(x, y, w, h, 8, 2, C.accent);
     cv.text(name, x + 14, y + ih + 34, 18, on ? C.accent : C.text, { font: 'bold', literal: true });
     UI.fitText(cv, sub, x + 14, y + ih + 56, 14, C.sub || C.dim, lit, w - 28);
     if (cv.target) cv.target(x, y, w, h, onPress, 'hudlay|' + id, 10);
