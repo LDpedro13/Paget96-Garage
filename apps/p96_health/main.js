@@ -88,6 +88,7 @@ mgu.run({
         const getLink = () => linkReady || (linkReady = link.init().catch((e) => { log.warn('diagnostic link: ' + e); return link; }));
 
         UI.T.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
+        UI.T.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26)
         const useDemo = () => UI.demoOn(settings.get('demo'));
 

@@ -10,7 +10,7 @@
  * Signals (each optional): speed (Vehicle2), engine speed (CDS: a hybrid's engine on or off), outside
  * (EnvironmentalInformation), climate on / A/C / blower (ClimateMaster, Climate2), seat and wheel heating (Climate,
  * SteeringWheelClimate), the battery's temperature (Efficiencytainment2), the driving mode (FES), the trip
- * computer's average (KombiIF), the car locked and left (VehicleCondition).
+ * computer's average and the cluster's clock, for the car's time zone (KombiIF), the car locked and left (VehicleCondition).
  * Reads (kit/readonly-diag.js, which refuses anything that is not a read; identifiers in app.json config):
  *   the charge every 15 s (5 s while a page is shown), the pack's voltage and current every second while shown
  *   (every 5 s while driving, for this drive's energy), cells, temperatures and limits every 5 s while the Battery
@@ -143,7 +143,7 @@ mgu.run({
                 if (!v || !{ 1: true, VERBRAUCH_IN_L_S_100KM: true }[v.statusUnitOfMeasurementConsumptionBC]) return;
                 const c = v.consumptionAverage1BC1;
                 if (typeof c === 'number' && c < 65535) live.fuelAvg = c * 0.1;
-            } }],
+            }, statusShowTimeDate: (v) => UI.T.cluster(v) }],   // the cluster's clock: Time zone Auto (lib/cartime.js)
             ['de.bmw.infrastructure.VehicleCondition', { VehicleCondition: (v) => {
                 const raw = v && v.statusConditionVehicle, n = typeof raw === 'number' ? raw : null;
                 if (n !== null && n >= 1 && n <= 12) live.left = n <= 3;

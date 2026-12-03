@@ -64,9 +64,10 @@
       "statusFESVehicleDynamicSwitchHMI": "rs"
     },
     "de.bmw.infotainment.KombiIF": {
-      "_optional": "the fuel in the tank (refuels, fuel per drive) and the trip computer's average, for a hybrid",
+      "_optional": "the fuel in the tank (refuels, fuel per drive) and the trip computer's average, for a hybrid, and the time the cluster shows (Time zone, Auto)",
       "statusRangeTankStatus": "rs",
-      "statusBordcomputerAverage": "rs"
+      "statusBordcomputerAverage": "rs",
+      "statusShowTimeDate": "rs"
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_optional": "read-only requests to the battery unit",

@@ -10,6 +10,7 @@
  *   CDS.statusBattery2                                   12 V charge in % (the car's own figure)
  *   KombiIF.statusRangeTankStatus                        range, fuel in the tank
  *   KombiIF.statusBordcomputerAverage                    the trip computer's average consumption (trip 1)
+ *   KombiIF.statusShowTimeDate                           the cluster's clock, for the car's time zone (lib/cartime.js)
  *   Vehicle2.statusCarSpeed2                             speed, for this drive and today
  *   Vehicle.statusDayNightChangeOver                     the car's day / night, for the night colour
  *   DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus   doors (windows and lock when present)
@@ -104,6 +105,7 @@ mgu.run({
                     const c = v.consumptionAverage1BC1;
                     if (typeof c === 'number' && c < 65535) live.fuelAvg = c * 0.1;
                 },
+                statusShowTimeDate: (v) => UI.T.cluster(v),   // the cluster's clock: Time zone Auto (lib/cartime.js)
             }],
             ['de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: (v) => {
                 const k = v && v.speedVehicleCentreOfGravity;

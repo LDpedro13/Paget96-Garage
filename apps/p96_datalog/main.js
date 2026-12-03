@@ -36,6 +36,7 @@ mgu.run({
         const { ui, settings, log } = ctx;
         UI.attach(ctx);         // the layout setting, and touch in the Standard layout
         CT.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
+        CT.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
         let car = null;
         /* the engine (lib/engine.js): asked once, kept in engine.json; a V8's second engine unit gives bank 2 */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));

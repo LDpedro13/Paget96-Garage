@@ -24,6 +24,10 @@
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "statusCarSpeed2": "rs"
     },
+    "de.bmw.infotainment.KombiIF": {
+      "_optional": "the time the cluster shows, so times follow the car's own time zone (Time zone, Auto)",
+      "statusShowTimeDate": "rs"
+    },
     "de.bmw.infotainment.vehicle.CDS": {
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs"

@@ -173,10 +173,98 @@ test('the Time zone row opens a list to pick from (a dialog that scrolls), the p
     UI.look.pick = null;
 });
 
+/* ---------- the cluster's clock (KombiIF.statusShowTimeDate, mgu-store PR 210) ---------- */
+
+const NOW = utc(2026, 11, 7, 23, 22, 0) + 40000;
+const show = (o) => Object.assign({ displayHour: 0, displayMinute: 22, displaySecond: 41, displayDateDay: 8,
+    displayDateMonth: 11, displayDateYear: 2026, statusDisplayClockTimeDate: 1 }, o);
+const clear = () => T.cluster(show({ statusDisplayClockTimeDate: 0 }), NOW);
+
+test('cluster: the offset from the shown time, signed by the date, in quarter hours', () => {
+    clear();
+    assert.strictEqual(T.clusterOffset(), null);
+    assert.strictEqual(T.cluster(show({}), NOW), true);                     // 00:22 on the 8th: UTC+1 across midnight
+    assert.strictEqual(T.clusterOffset(), 60);
+    assert.strictEqual(T.cluster(show({ displayMinute: 23, displaySecond: 40 }), NOW + 60000), false);   // same offset
+    assert.strictEqual(T.cluster(show({ displaySecond: 30 }), NOW), false);  // a few seconds behind: still +1
+    T.cluster(show({ displayHour: 19, displayMinute: 52, displayDateDay: 7 }), NOW);
+    assert.strictEqual(T.clusterOffset(), -210);                            // Newfoundland
+    T.cluster(show({ displayHour: 5, displayMinute: 7, displayDateDay: 8 }), NOW);
+    assert.strictEqual(T.clusterOffset(), 345);                             // Nepal
+    T.cluster(show({ displayHour: 12, displayMinute: 22, displayDateDay: 8 }), NOW);
+    assert.strictEqual(T.clusterOffset(), 780);                             // New Zealand summer
+    clear();
+});
+
+test('cluster: no date, the time of day alone; unfilled, even and broken values', () => {
+    clear();
+    const undated = { displayDateDay: 255, displayDateMonth: 15, displayDateYear: 65535 };
+    T.cluster(show(Object.assign({ displayHour: 1 }, undated)), NOW);
+    assert.strictEqual(T.clusterOffset(), 120);
+    T.cluster(show(Object.assign({ displayHour: 18, displayMinute: 22 }, undated)), NOW);
+    assert.strictEqual(T.clusterOffset(), -300);                            // US Eastern, the day before
+    assert.strictEqual(T.cluster(show({ displayHour: 9, statusDisplayClockTimeDate: 15 }), NOW), false);
+    assert.strictEqual(T.clusterOffset(), -300, 'unfilled changes nothing');
+    assert.strictEqual(T.cluster(null, NOW), false);
+    assert.strictEqual(T.cluster({}, NOW), false);
+    assert.strictEqual(T.cluster(show({ displayHour: 255 }), NOW), true);   // shown but out of range: none
+    assert.strictEqual(T.clusterOffset(), null);
+    T.cluster(show({ displayHour: 3, statusDisplayClockTimeDate: 3 }), NOW);
+    assert.strictEqual(T.clusterOffset(), 240);
+    assert.strictEqual(T.cluster(show({ statusDisplayClockTimeDate: 0 }), NOW), true);   // --:-- on the cluster
+    assert.strictEqual(T.clusterOffset(), null);
+});
+
+test('Auto follows the cluster; a zone picked by name wins; Central Europe keeps its summer rule for old times', () => {
+    clear();
+    const winter = utc(2026, 11, 26, 19, 12), summer = utc(2026, 7, 15, 12);
+    T.cluster(show({ displayHour: 18, displayMinute: 22, displayDateDay: 7 }), NOW);   // US Eastern in November
+    assert.strictEqual(T.offsetMinutes('auto', winter, 0), -300);
+    assert.strictEqual(T.offsetMinutes('auto', summer, 0), -300, 'the cluster tells only now');
+    assert.strictEqual(T.offsetMinutes('cet', winter, 0), 60, 'a named zone is the driver\'s choice');
+    T.cluster(show({}), NOW);                                               // +1 in November: what Central Europe says
+    assert.strictEqual(T.offsetMinutes('auto', winter, 0), 60);
+    assert.strictEqual(T.offsetMinutes('auto', summer, 0), 120, 'summer time from the rule');
+    T.cluster(show({ displayHour: 3 }), NOW);                               // head unit keeps +4 and so does the cluster
+    assert.strictEqual(T.offsetMinutes('auto', winter, 240), 240);
+    clear();
+    assert.strictEqual(T.offsetMinutes('auto', winter, 0), 60, 'no cluster: the setting again');
+});
+
+test('watchCluster: subscribes KombiIF statusShowTimeDate, survives a missing signal', () => {
+    clear();
+    const calls = [], warns = [];
+    let changed = 0;
+    const log = { warn: (m) => warns.push(m) };
+    const d = new Date(Date.now() + 120 * MIN);   // the cluster two hours ahead of UTC, read now
+    const live = { displayHour: d.getUTCHours(), displayMinute: d.getUTCMinutes(), displaySecond: d.getUTCSeconds(),
+        displayDateDay: d.getUTCDate(), displayDateMonth: d.getUTCMonth() + 1, displayDateYear: d.getUTCFullYear(),
+        statusDisplayClockTimeDate: 1 };
+    const signals = { watch: (iface, inst, handlers) => {
+        calls.push([iface, inst, Object.keys(handlers)]);
+        handlers.statusShowTimeDate(live);
+        handlers.statusShowTimeDate(show({ statusDisplayClockTimeDate: 15 }));
+        return Promise.resolve({ available: true });
+    } };
+    return Promise.all([
+        T.watchCluster(signals, log, () => changed++).then(() => {
+            assert.deepStrictEqual(calls, [['de.bmw.infotainment.KombiIF', '1', ['statusShowTimeDate']]]);
+            assert.strictEqual(T.clusterOffset(), 120);
+            assert.strictEqual(changed, 1, 'unfilled after it changes nothing');
+        }),
+        T.watchCluster({ watch: () => Promise.resolve({ error: 'someip native module not available' }) }, log)
+            .then((s) => assert.ok(s && s.error)),
+        T.watchCluster({ watch: () => Promise.reject(new Error('no SOME/IP config')) }, log).then((s) => assert.strictEqual(s, null)),
+        T.watchCluster({ watch: () => { throw new Error('boom'); } }, log).then((s) => assert.strictEqual(s, null)),
+        T.watchCluster(null, log).then((s) => assert.strictEqual(s, null)),
+    ]).then(() => { assert.strictEqual(warns.length, 3); clear(); });
+});
+
 let failed = 0;
-for (const t of tests) {
-    try { t[1](); console.log('ok   ' + t[0]); }
-    catch (e) { failed++; console.log('FAIL ' + t[0] + '\n     ' + (e && e.stack || e)); }
-}
-console.log(tests.length + ' tests, ' + failed + ' failed');
-process.exit(failed ? 1 : 0);
+// one after another, a test that returns a promise is waited for (watchCluster)
+tests.reduce((p, t) => p.then(() => t[1]()).then(() => console.log('ok   ' + t[0]),
+    (e) => { failed++; console.log('FAIL ' + t[0] + '\n     ' + (e && e.stack || e)); }), Promise.resolve())
+    .then(() => {
+        console.log(tests.length + ' tests, ' + failed + ' failed');
+        process.exit(failed ? 1 : 0);
+    });

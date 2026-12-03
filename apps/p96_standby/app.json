@@ -22,9 +22,10 @@
       "statusBattery2": "rs"
     },
     "de.bmw.infotainment.KombiIF": {
-      "_optional": "range, fuel in the tank, the trip computer's average consumption",
+      "_optional": "range, fuel in the tank, the trip computer's average consumption, and the time the cluster shows (Time zone, Auto)",
       "statusRangeTankStatus": "rs",
-      "statusBordcomputerAverage": "rs"
+      "statusBordcomputerAverage": "rs",
+      "statusShowTimeDate": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "_optional": "speed, for this drive and today",
