@@ -31,6 +31,37 @@ const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim',
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
 const ACT_COL = { OPEN: 'ok', CLOSED: 'warm', OEM: 'dim' };
+/*
+ * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
+ * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
+ * the ambient tint like the shared controls do.
+ */
+const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
+    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
+    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
+    if (kind === 'primary' || kind === 'bad') {
+        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
+        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
+        return;
+    }
+    if (kind === 'field') {
+        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
+        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
+        return;
+    }
+    const k = 1 - 0.35 * p;
+    if (dark) {
+        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
+    } else {
+        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
+        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
+    }
+};
 const has = (S, k) => M.has(S.caps, k);
 const num = (v, d) => (v == null ? '--' : d ? v.toFixed(d) : R.thousands(v));
 
@@ -72,10 +103,10 @@ function chev(cv, x, y, s, dir, c) {
 /** A pill button: filled in `fill` when on (dark text), glass when off. Returns its rect and adds a target. */
 function choice(cv, x, y, w, h, label, on, fill, run, key, size) {
     size = size || 17;
-    // the car's newest system: tiles with small round corners, the chosen one in the accent with white
-    const r = 4;   // D30: small corners
-    if (on) cv.roundRect(x, y, w, h, r, fill || C.accent);
-    else cv.roundRect(x, y, w, h, r, C.glassFill);
+    // the shared control face (OS X pass): the chosen one the main action's face, or its flap colour (D14) when the
+    // choice means a state (open green, closed amber, the car's own grey)
+    if (on && fill && fill !== C.accent) cv.roundRect(x, y, w, h, Math.min(8, h / 2), fill);
+    else ctlFace(cv, x, y, w, h, on ? 'primary' : 'ctl');
     cv.text(label, x + w / 2, y + h / 2 + size * 0.36, size, on ? C.onAccent : (run ? C.text : C.dim), { font: 'bold', align: 'center', literal: true });
     if (run && cv.target) cv.target(x, y, w, h, run, key, h / 2);
 }
@@ -212,7 +243,7 @@ function rearLines(cv, f, cx, cy, k, t) {
     [-1, 1].forEach((q) => {
         const tx = cx + q * 70 * k, ty = cy + 42 * k, s = two ? (q < 0 ? 'left' : 'right') : 'both', hasFlap = two || q > 0;
         const vv = hasFlap ? f.views[s] : null, sh = vv ? (vv.confirmed !== 'UNKNOWN' ? vv.confirmed : vv.requested) : 'OEM';
-        const col = !vv ? '#7d8fab' : sh === 'OPEN' ? C.green : sh === 'CLOSED' ? C.amber : '#9fb0c8';
+        const col = !vv || (sh !== 'OPEN' && sh !== 'CLOSED') ? C.dim : sh === 'OPEN' ? C.green : C.amber;
         for (let g = 3; g >= 1; g--) cv.fill(ellipse(tx, ty, (18 + g * 3) * k, (8 + g * 2) * k), UI.withAlpha(col, 0.07));
         cv.stroke(ellipse(tx, ty, 18 * k, 8 * k).concat([ellipse(tx, ty, 18 * k, 8 * k)[0]]), lw, col);
         if (vv) {
@@ -567,7 +598,7 @@ function care(cv, S, V, A, t) {
         cv.text(String(n), x + cw / 2, base - h - 12, 16, C.text, { font: 'bold', align: 'center', literal: true });
         cv.text(dv.labels[i], x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
     });
-    cv.fillRect(bx, base, bw, 1, '#33496d');
+    cv.fillRect(bx, base, bw, 1, C.hair);
     cv.text('Tip: one steady drive of 15 to 20 minutes lets it regenerate. The car does it by itself.', bx, TOP + UI.hh() - 16, 15, C.green, { literal: true });
     if (!withAsh) return;
     // ash over km, the line to "about full" (an estimate)
@@ -677,7 +708,7 @@ function history(cv, S, V, A, t) {
     list.forEach((r, i) => {
         const yy = TOP + 62 + i * 76;
         cv.circle(rx + 26, yy + 8, 6, r.cut ? C.amber : C.green);
-        if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, '#33496d');
+        if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, C.hair);
         cv.text(M.ago(r.start, S.at) + (r.cut ? ', cut short' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
         UI.fitText(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + r.peak + ' °C', rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
