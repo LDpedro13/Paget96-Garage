@@ -816,14 +816,19 @@ def build(app_id, language='en', preview_only=False):
 
     # --- archives ---
     os.makedirs(DIST, exist_ok=True)
+    # no OS junk in a package (Paget96 Garage, after mgu-store PR 123): Thumbs.db and desktop.ini from Windows,
+    # .DS_Store and ._ AppleDouble files from macOS, which reach kit/runtime and app data folders on a PC's drive
+    def no_os_junk(ti):
+        n = os.path.basename(ti.name)
+        return None if n.lower() in ('thumbs.db', 'ehthumbs.db', 'desktop.ini', '.ds_store') or n.startswith('._') else ti
     bundle = os.path.join(DIST, f'{app_id}@{ver}.mgu')
     with gz_header_free(bundle) as gz, tarfile.open(fileobj=gz, mode='w') as tf:
         for n in ('meta.json', 'source', 'rhmiData', 'rhmiDataStartWidget', 'oapgen'):
             if os.path.exists(os.path.join(stage, n)):
-                tf.add(os.path.join(stage, n), arcname=n)
+                tf.add(os.path.join(stage, n), arcname=n, filter=no_os_junk)
     npm = os.path.join(DIST, f'{app_id}@{ver}.tgz')
     with gz_header_free(npm) as gz, tarfile.open(fileobj=gz, mode='w') as tf:
-        tf.add(src, arcname='package')
+        tf.add(src, arcname='package', filter=no_os_junk)
     print(f'{app_id} {ver}: {os.path.relpath(bundle, ROOT)} ({os.path.getsize(bundle) // 1024} KiB), '
           f'{len(uidesc["containers"])} screens, states {state_ids}')
 

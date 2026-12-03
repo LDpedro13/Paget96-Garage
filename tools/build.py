@@ -22,6 +22,23 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 STAGE = os.path.join(ROOT, '.stage')
+# Files the PC's own system leaves in folders, never part of an app (mgu-store PR 123's idea): Windows' thumbnail
+# cache and folder settings (builds run on Windows), macOS's Finder data and the ._ AppleDouble files it writes on
+# shared or FAT drives. They went into the package with everything else beside main.js; kit/tools/build.py drops
+# the same names from the archives, for its own runtime folders.
+OS_JUNK = ('thumbs.db', 'ehthumbs.db', 'desktop.ini', '.ds_store')
+
+
+def os_junk(name):
+    n = name.lower()
+    return n in OS_JUNK or name.startswith('._')
+
+
+def stage_ignore(folder, names):
+    """copytree's ignore for an app folder: README.md (docs, never shipped) and OS junk, at any depth."""
+    return set(n for n in names if os_junk(n) or n == 'README.md')
+
+
 LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js', 'paints.js': 'garage_paints.js'}
 
 
@@ -54,7 +71,7 @@ def stage(ids):
         dst = os.path.join(STAGE, 'apps', i)
         if os.path.exists(dst):
             shutil.rmtree(dst)
-        shutil.copytree(src, dst, ignore=shutil.ignore_patterns('README.md'))
+        shutil.copytree(src, dst, ignore=stage_ignore)
         for name, as_name in LIB.items():
             shutil.copy(os.path.join(ROOT, 'lib', name), os.path.join(dst, as_name))
         # the rendered car is not in the app: p96-renderd installs one copy for every app (owner 2026-12-03 10:52;
