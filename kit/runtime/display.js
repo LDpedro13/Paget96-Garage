@@ -674,11 +674,11 @@ class Display {
             pl.extra = Math.max(0, Math.floor((eb.h - PAGE_GAP - pl.oy) / s - PAGE.h));
         } else if (B && pl.full && this.gpu.mode === 'full') {
             // the whole-screen page (mgu-render PR 382, X_MODE 2 1): our surface is the screen, the HMI draws its title
-            // strip (top FULL_EMBED.top px) and its < (left FULL_EMBED.left px) over it; the rail and the page go right of
-            // that < and under that strip, and our own < is the way back (the HMI's column is dead, owner 2026-12-03 19:53)
+            // strip (top FULL_EMBED.top px) over it; its back column is claimed and dead, so the rail starts at the screen's
+            // left edge (owner 2026-12-03 22:15: "povuces ovaj celi meni u levo do kraja") and our own < is the way back
             const fb = this.gpu.fullBox;
             Object.assign(pl, { x: fb.x, y: fb.y, w: fb.w, h: fb.h });
-            const hm = Object.assign({}, HMI, { left: FULL_EMBED.left, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
+            const hm = Object.assign({}, HMI, { left: 0, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
             Object.assign(pl, barePlace(pl.w, pl.h, hm, Object.assign({}, B, { column: false })));
             B.hmiBack = true; pl.fullEmbed = true;
             delete pl.oyTop; delete pl.oyMid;
