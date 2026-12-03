@@ -100,7 +100,7 @@ in-test: build/$(OUT)/mgu-render
 	node test/test_gate_watch.js
 	node test/test_gate_iface.js
 	node test/test_client_place.js
-	node test/test_client_grab.js
+	node test/test_client_input.js
 	node test/test_client_reconnect.js
 	sh test/test_hmi.sh
 	for x in ivi-application wayland-drm; do wayland-scanner server-header protocol/$$x.xml $(GEN_DIR)/$$x-server-protocol.h; done

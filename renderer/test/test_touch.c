@@ -13,6 +13,8 @@ static int sent[16][4], nsent, outside;
 int touch_owner_at(int x, int y) { return x >= 1000 ? 0 : -1; }     /* slot 0 claims x >= 1000 */
 void touch_send(int slot, int phase, int x, int y) { if (nsent < 16) { int *s = sent[nsent++]; s[0] = slot; s[1] = phase; s[2] = x; s[3] = y; } }
 void touch_outside(void) { outside++; }
+static int fsent[16][5], nfsent;                                     /* X_FINGER: slot, phase, id, x, y */
+void touch_finger(int slot, int phase, int id, int x, int y) { if (nfsent < 16) { int *s = fsent[nfsent++]; s[0] = slot; s[1] = phase; s[2] = id; s[3] = x; s[4] = y; } }
 void touch_unmap(int *x, int *y) { (void)x, (void)y; }             /* the HMI at its design size */
 
 /* one touchscreen PDU: word type, finger count, first finger x/y, event (bits 4-5) with touch type (bits 6-7) */
@@ -27,6 +29,21 @@ static size_t pdu(unsigned char *b, int word, int fingers, int x, int y, int ev,
     p[44] = (unsigned char)(y >> 8); p[45] = (unsigned char)y;
     p[47] = (unsigned char)(ttype << 6 | ev << 4);
     return 16 + 48;
+}
+
+/* two fingers in one PDU (mgu-store PR 287's layout): the first where one finger always was, the second at payload
+ * [52] x, [54] y, [61] event and id; each finger's state byte is ev << 4 | id */
+static size_t pdu2(unsigned char *b, int x0, int y0, int ev0, int id0, int x1, int y1, int ev1, int id1)
+{
+    memset(b, 0, 16 + 64);
+    b[0] = 0xB0; b[1] = 0x04; b[2] = 0x80; b[3] = 0x02; b[7] = 64;
+    unsigned char *p = b + 16;
+    p[37] = 2;
+    p[38] = (unsigned char)(x0 >> 8); p[39] = (unsigned char)x0; p[44] = (unsigned char)(y0 >> 8); p[45] = (unsigned char)y0;
+    p[47] = (unsigned char)(ev0 << 4 | id0);
+    p[52] = (unsigned char)(x1 >> 8); p[53] = (unsigned char)x1; p[54] = (unsigned char)(y1 >> 8); p[55] = (unsigned char)y1;
+    p[61] = (unsigned char)(ev1 << 4 | id1);
+    return 16 + 64;
 }
 
 static int tx, hmi;
@@ -175,6 +192,37 @@ int main(void)
     unsigned char two[512];
     size_t n1 = pdu(two, 0, 1, 1500, 300, DOWN, 0), n2 = pdu(two + n1, 0, 0, 0, 0, 0, 0);
     CHECK(route(two, n1 + n2) == (ssize_t)n2 && nsent == 1, "mixed datagram: forwarded part");
+    n = pdu(b, 0, 1, 1500, 300, UP, 0); route(b, n);
+
+    /* every finger of a gesture in a claim stays the app's (mgu-store PR 287): a second finger outside the claims
+     * does not reach the HMI under the app, and the first lifting does not hand the second over */
+    nsent = nfsent = 0; int out0 = outside;
+    n = pdu(b, 0, 1, 1500, 300, DOWN, 0);
+    CHECK(route(b, n) == 0 && nsent == 1 && sent[0][1] == DOWN, "two fingers: the first DOWN in the claim");
+    n = pdu2(b, 1505, 300, MOVE, 0, 500, 200, DOWN, 1);
+    CHECK(route(b, n) == 0 && outside == out0, "two fingers: the second, outside the claims, is the app's too");
+    CHECK(nsent == 2 && sent[1][1] == MOVE && sent[1][2] == 1505, "two fingers: TOUCH stays the first finger's");
+    CHECK(nfsent == 3 && fsent[1][2] == 0 && fsent[1][1] == MOVE && fsent[2][2] == 1 && fsent[2][1] == DOWN && fsent[2][3] == 500,
+          "two fingers: X_FINGER for each, with its id (%d)", nfsent);
+    n = pdu2(b, 1505, 300, UP, 0, 510, 205, MOVE, 1);
+    CHECK(route(b, n) == 0 && nsent == 3 && sent[2][1] == UP, "two fingers: the first lifts, TOUCH UP");
+    n = pdu(b, 0, 1, 520, 210, MOVE, 0);           /* the report now lists only the second finger, id 1 (below) */
+    b[16 + 47] |= 1;
+    CHECK(route(b, n) == 0 && nsent == 3, "two fingers: the second alone, outside the claims, is still the app's");
+    CHECK(fsent[nfsent - 1][1] == MOVE && fsent[nfsent - 1][2] == 1 && fsent[nfsent - 1][3] == 520, "two fingers: its X_FINGER MOVE");
+    n = pdu(b, 0, 1, 520, 210, UP, 0); b[16 + 47] |= 1;
+    CHECK(route(b, n) == 0 && fsent[nfsent - 1][1] == UP && outside == out0, "two fingers: the gesture ends with the second's UP");
+    n = pdu(b, 0, 1, 500, 200, DOWN, 0);
+    CHECK(route(b, n) == (ssize_t)n && outside == out0 + 1, "after the gesture, a DOWN outside the claims is the HMI's again");
+    n = pdu(b, 0, 1, 500, 200, UP, 0); route(b, n);
+
+    /* a lost UP: the finger is let go with no TOUCH (an UP there would tap), X_FINGER cancel to the app */
+    nsent = nfsent = 0;
+    n = pdu(b, 0, 1, 1500, 300, DOWN, 0); route(b, n);
+    n = pdu(b, 0, 1, 1600, 300, DOWN, 0);
+    CHECK(route(b, n) == 0 && nsent == 2 && sent[0][1] == DOWN && sent[1][1] == DOWN, "lost UP: no TOUCH UP, the next gesture begins");
+    CHECK(nfsent == 3 && fsent[1][1] == CANCEL && fsent[1][3] == 1500, "lost UP: X_FINGER cancel where it was");
+    n = pdu(b, 0, 1, 1600, 300, UP, 0); route(b, n);
 
     /* the renderer dies with the rule in: its guard takes it out */
     failed = -1e9;                                            /* past the retry pause of the failed load above */

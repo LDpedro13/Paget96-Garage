@@ -182,6 +182,7 @@ typedef struct client {
     /* controller grab: last time the app asked for it, 0 = not */
     uint64_t grab_t;
     uint32_t hold;          /* the parts it holds from the HMI (X_GRAB's second word, HOLD_*; 0 = all three) */
+    int fingers;            /* native: every finger as X_FINGER (X_FINGERS), instead of TOUCH */
     /* native: the last X_STATE sent */
     int st_mode, st_on, st_front, st_sent;
     int on_screen;          /* shown at the last update: the watchdog counts silence from the moment it shows */
@@ -1197,7 +1198,7 @@ int touch_owner_at(int x, int y) {
 
 void touch_send(int slot, int phase, int x, int y) {
     client *c = clients[slot];
-    if (!c) return;
+    if (!c || c->fingers) return;                        /* it gets every finger as X_FINGER instead */
     float bx, by; origin(c, &bx, &by);
     uint32_t p[3] = { (uint32_t)phase };
     float lx = (x - bx - c->xf.ox) / c->xf.s, ly = (y - by - c->xf.oy) / c->xf.s;
@@ -1211,6 +1212,16 @@ void touch_send(int slot, int phase, int x, int y) {
     }
     memcpy(&p[1], &lx, 4); memcpy(&p[2], &ly, 4);
     send_msg(c, EI_TOUCH, p, sizeof p);
+}
+
+void touch_finger(int slot, int phase, int id, int x, int y) {
+    client *c = clients[slot];
+    if (!c || !c->fingers || (phase == 4 && !shown(c))) return;   /* CANCEL: only to an app still on screen */
+    float bx, by; origin(c, &bx, &by);
+    float lx = (x - bx - c->xf.ox) / c->xf.s, ly = (y - by - c->xf.oy) / c->xf.s;
+    uint32_t p[4] = { (uint32_t)phase, (uint32_t)id };
+    memcpy(&p[2], &lx, 4); memcpy(&p[3], &ly, 4);
+    send_msg(c, X_FINGER, p, sizeof p);
 }
 
 /* the HMI was touched: layer apps that claim close (an embed app's page is the HMI's to leave) */
@@ -1417,7 +1428,7 @@ static void send_ready(client *c) {
         app_area(area);
         int full = emb && pages[LAYOUT_FULL].on;
         uint32_t caps = (full ? CAP_EMBED_FULL : 0) | CAP_PIXMAP | CAP_VIDEO | (touch_on ? CAP_TOUCH_ROUTE : 0) | (cfg.foreground_gate[0] ? CAP_FRONT_GATE : 0) |
-                        (ctl ? CAP_CONTROLLER : 0) | (ctl == 2 ? CAP_CONTROLLER_HOLD : 0) | (emb && embed_zero_copy() ? CAP_EMBED_ZERO_COPY : 0);
+                        (ctl ? CAP_CONTROLLER : 0) | (ctl == 2 ? CAP_CONTROLLER_HOLD : 0) | (touch_on ? CAP_FINGERS : 0) | (emb && embed_zero_copy() ? CAP_EMBED_ZERO_COPY : 0);
         int page = emb && pages[LAYOUT_PAGE].on;
         uint32_t x[17] = { MGU_NATIVE_VERSION, (1u << (MODE_LAYER - 1)) | (page || full ? 1u << (MODE_EMBED - 1) : 0), caps };
         for (int k = 0; k < 4; k++) {
@@ -1523,7 +1534,7 @@ static int draws_nothing(const client *c, uint32_t type) {
     case M_FRAME: case MI_FPS: return 1;
     case 9: return c->dialect != DIALECT_UPSTREAM;          /* CLAIM (upstream: IMAGE) */
     case 10: return c->dialect == DIALECT_UPSTREAM;         /* upstream: GRAB (else IMAGE) */
-    case X_GRAB: return c->dialect == DIALECT_NATIVE;
+    case X_GRAB: case X_FINGERS: return c->dialect == DIALECT_NATIVE;
     default: return 0;
     }
 }
@@ -1665,6 +1676,10 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         return set_mode(c, w[0], nw > 1 ? w[1] : LAYOUT_PAGE);
     case X_GRAB:
         return grab(c, w, nw);
+    case X_FINGERS:
+        if (nw < 1) return -1;
+        c->fingers = w[0] != 0;
+        return 0;
     case X_PIXMAP:
         if (nw < 5) return -1;
         make_current_any(c);

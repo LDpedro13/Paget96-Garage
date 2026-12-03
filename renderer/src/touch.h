@@ -26,7 +26,11 @@ void touch_stop(void);               /* at exit: a running nft stopped, the rule
 
 /* provided by main.c */
 int touch_owner_at(int x, int y);                   /* the client slot claiming design pixel x, y, or -1 */
-void touch_send(int slot, int phase, int x, int y); /* E_TOUCH to it (phase 1 down, 2 move, 3 up; design px) */
+void touch_send(int slot, int phase, int x, int y); /* E_TOUCH to it (phase 1 down, 2 move, 3 up; design px): the
+                                                       finger that began the gesture */
+void touch_finger(int slot, int phase, int id, int x, int y); /* X_FINGER to it, if it asked (X_FINGERS): every
+                                                       finger, id = the display's finger id (0..15); phase 4 (CANCEL)
+                                                       a finger whose UP was lost, only while the app is shown */
 void touch_outside(void);                           /* a gesture went to the HMI: the claiming apps close */
 void touch_unmap(int *x, int *y);                   /* screen px -> the design px apps and claims are in */
 

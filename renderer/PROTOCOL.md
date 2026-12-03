@@ -125,14 +125,16 @@ Client to daemon:
 | 0x4d520003 | X_PIXMAP | u32 id, w, h (1..2048), format (1 premultiplied RGBA, 2 RGBA shown opaque, 3 INDEX8), filter (0 nearest, 1 linear): an image written in regions, drawn with op 18 |
 | 0x4d520004 | X_PIXELS | u32 id, n (1..64), n × u32 x, y, w, h, then each rect's pixels in turn, rows top-down, packed (w × 1 or 4 bytes a row) |
 | 0x4d520005 | X_PALETTE | u32 id, 768 bytes RGB: an INDEX8 pixmap's colours, for the whole picture from now on |
+| 0x4d520006 | X_FINGERS | u32 on: every finger of a gesture in a claim comes as X_FINGER, instead of TOUCH (mgu-store PR 287) |
 
 Daemon to client:
 
 | Type | Name | Payload |
 |---|---|---|
-| 0x4d520101 | X_READY | u32 version (1), modes (bit 0 layer, bit 1 embed: offered now), caps (1 touch routing, 2 controller gate loaded in the HMI and its event socket ours or free, 4 front gate, 8 pixmaps, 16 video, 32 embed frames drawn zero-copy, 128 the loaded gate holds only the parts X_GRAB's hold names, 512 the whole-screen page (mgu-store PR 382)), i32 embed box x, y, w, h (0 when no embed, or p96-renderd's whole-screen-only embed), i32 app area x, y, w, h, u32 largest pixmap side, refresh mHz, and with caps 512 i32 whole-screen box x, y, w, h. X_MODE takes a second word: 0 the page box, 1 the whole screen (only with caps 512) |
+| 0x4d520101 | X_READY | u32 version (1), modes (bit 0 layer, bit 1 embed: offered now), caps (1 touch routing, 2 controller gate loaded in the HMI and its event socket ours or free, 4 front gate, 8 pixmaps, 16 video, 32 embed frames drawn zero-copy, 64 X_FINGERS, 128 the loaded gate holds only the parts X_GRAB's hold names, 512 the whole-screen page (mgu-store PR 382)), i32 embed box x, y, w, h (0 when no embed, or p96-renderd's whole-screen-only embed), i32 app area x, y, w, h, u32 largest pixmap side, refresh mHz, and with caps 512 i32 whole-screen box x, y, w, h. X_MODE takes a second word: 0 the page box, 1 the whole screen (only with caps 512) |
 | 0x4d520102 | X_STATE | u32 mode, on screen, in front (the HMI shows the app's screen); sent whenever one changes |
 | 0x4d520103 | X_CCU | as upstream's CCU |
+| 0x4d520104 | X_FINGER | u32 phase (1 down, 2 move, 3 up, 4 cancel), u32 finger id (0..15, the display's), f32 x, y logical px: one finger of a gesture that began in a claim (after X_FINGERS 1). Cancel: the finger's lift was never seen; drop it, never act on it as a tap or a release |
 
 Pixmaps share the id space of IMAGE pictures. Pictures, upstream images and
 pixmaps count towards 64 per app and 96 MiB for all apps; pictures also
