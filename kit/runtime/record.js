@@ -262,11 +262,11 @@ class Recorder {
             u[head] = OP.GLYPHS; u[head + 1] = aid; u[head + 2] = colour; u[head + 3] = cnt;
         };
         for (const ch of s) {
-            const cp = ch.codePointAt(0), g = f.glyphs[cp] || f.glyphs[63];
+            const cp = ch.codePointAt(0), g = fonts.glyph(f, cp);
             if (!g) continue;
             const gx = g[0], gw = g[2], gh = g[3];
             if (gw && gh) {
-                const p = fonts.piece(f, f.glyphs[cp] ? cp : 63), gy = g[1] - (p.y0 || 0);
+                const p = fonts.piece(f, fonts.code(f, cp)), gy = g[1] - (p.y0 || 0);
                 if (p !== run) { if (run) close(); run = p; head = i; i += 4; cnt = 0; }
                 fl[i++] = pen + g[4] * sc; fl[i++] = y + g[5] * sc; fl[i++] = gw * sc; fl[i++] = gh * sc;
                 fl[i++] = gx; fl[i++] = gy; fl[i++] = gx + gw; fl[i++] = gy + gh;

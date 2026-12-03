@@ -26,7 +26,7 @@ function family(name) {
 
 /** True when every character of text has a glyph in this baked size (the biggest sizes hold only numbers). */
 function covers(f, text) {
-    for (const ch of text) if (!f.glyphs[ch.codePointAt(0)]) return false;
+    for (const ch of text) { const cp = ch.codePointAt(0); if (!f.glyphs[cp] && !(STAND_IN[cp] != null && f.glyphs[STAND_IN[cp]])) return false; }
     return true;
 }
 
@@ -104,10 +104,18 @@ function piece(f, cp) {
 /** Whether a family's atlas is there (get() falls back to 'label' for one that isn't). */
 function has(name) { return !!family(name); }
 
+/*
+ * A character's glyph: the baked one, else its plain stand-in (mgu-store PR 214: curly quotes, the no-break space and
+ * hyphens drew as '?' where the font has no glyph for them), else '?'.
+ */
+const STAND_IN = { 0x2018: 39, 0x2019: 39, 0x201A: 44, 0x201C: 34, 0x201D: 34, 0x201E: 34, 0x00A0: 32, 0x202F: 32, 0x2009: 32, 0x2010: 45, 0x2011: 45, 0x2212: 45 };
+function code(f, cp) { return f.glyphs[cp] ? cp : STAND_IN[cp] != null && f.glyphs[STAND_IN[cp]] ? STAND_IN[cp] : 63; }
+function glyph(f, cp) { return f.glyphs[code(f, cp)]; }
+
 function measure(f, s) {
     let w = 0;
-    for (const ch of s) { const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63]; if (g) w += g[6]; }
+    for (const ch of s) { const g = glyph(f, ch.codePointAt(0)); if (g) w += g[6]; }
     return w;
 }
 
-module.exports = { get, has, measure, piece, PIECE_H };
+module.exports = { get, has, measure, piece, glyph, code, PIECE_H };
