@@ -15,6 +15,37 @@ function lib() {
 }
 const UI = lib();
 const C = UI.C;
+/*
+ * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
+ * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
+ * the ambient tint like the shared controls do.
+ */
+const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
+    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
+    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
+    if (kind === 'primary' || kind === 'bad') {
+        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
+        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
+        return;
+    }
+    if (kind === 'field') {
+        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
+        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
+        return;
+    }
+    const k = 1 - 0.35 * p;
+    if (dark) {
+        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
+    } else {
+        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
+        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
+    }
+};
 const M = require('./maths');
 const { column } = require('./runs');
 const { sheet, power: hpOf } = require('./dyno');
@@ -287,7 +318,7 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
             cv.text(U.pressU, vx + sw + 3, wy + q[2] * 22, 16, C.strong, { font: 'bold', literal: true });
             if (m.has('tyreTemp')) cv.text(isNum(ty.t[k]) ? Math.round(U.temp(ty.t[k])) + U.tempU : '--', tx, wy - q[2] * 34, 16, C.soft, { font: 'bold', align: al, literal: true });
             const lx0 = sx < 0 ? x + 18 : (hub ? hub.x + 8 : cx + w * 0.08), lx1 = sx < 0 ? (hub ? hub.x - 8 : cx - w * 0.08) : x + w - 18;
-            cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, [235, 245, 255, 210]);
+            cv.roundRect(lx0, wy + (q[2] < 0 ? 8 : -10), lx1 - lx0, 2.5, 1.2, withA(C.strong, 0.82));
         });
         if (en.a < 1) cv.alpha(1);
         const g = go('Tyres');
@@ -342,7 +373,7 @@ function pageCockpit(cv, m, t) {
         if (x + w > R - aw - 20) return;
         const on = !plus && i === S.sel, cx = x + w / 2;
         cv.text(n, cx, ty + (plus ? 32 : 28), size, on ? C.accent : C.soft, { font: plus ? 'light' : 'label', align: 'center', literal: true });
-        if (on) { cv.roundRect(cx - 16, ty + 38, 32, 3, 1.5, C.accent); cv.roundRect(cx - 26, ty + 36, 52, 7, 3.5, withA(C.accent, 0.18)); }
+        if (on) UI.glowLine(cv, cx, ty + 40, 32);
         const run = plus ? () => { const k = S.add(); if (k >= 0) m.ui.cedit = k; } : () => S.select(i);
         CK.tabs.push({ x: x, y: ty, w: w, h: th, i: plus ? -1 : i });
         if (cv.target) cv.target(x, ty, w, th, run, 'cktab|' + i, 6);
@@ -386,7 +417,7 @@ function cockpitEditor(cv, m, t, S) {
         if (CK.over === k && CK.drag && !lifted) cv.strokeRoundRect(x - 3, y - 3, pw + 6, ph + 6, 8, 3, C.accent);
         // its own take-away button, top right
         const bx = x + pw - 22, by = y + 22;
-        cv.circle(bx, by, 15, [0, 0, 0, 110]);
+        ctlFace(cv, bx - 15, by - 15, 30, 30, 'ctl');
         cv.line(bx - 6, by - 6, bx + 6, by + 6, 2.4, C.text); cv.line(bx + 6, by - 6, bx - 6, by + 6, 2.4, C.text);
         if (cv.target) cv.target(bx - 22, by - 22, 44, 44, () => S.take(i, p.key), 'ckx|' + p.key, 22);
         CK.grid.push({ x, y, w: pw, h: ph, key: p.key, idx: k, xb: { x: bx - 22, y: by - 22, w: 44, h: 44 } });
@@ -404,7 +435,7 @@ function cockpitEditor(cv, m, t, S) {
     cv.text(set.tiles.length + ' in this set', px + pw, T + 22, 16, C.dim, { font: 'label', align: 'right', literal: true });
     CKS.TILES.forEach((tl, k) => {
         const x = px + (k % pcol) * (cw + 10), y = T + 36 + Math.floor(k / pcol) * ih, inSet = set.tiles.indexOf(tl.key) >= 0, room = inSet || CKS.fits(set.tiles, tl.key);
-        if (inSet) cv.roundRect(x, y + 2, cw, ih - 4, 4, withA(C.accent, 0.16));
+        if (inSet) UI.listBand(cv, x + 8, y + 2, cw - 8, ih - 4);
         const col = inSet ? C.accent : room ? C.text : withA(C.text, 0.42);
         if (tl.art && UI.TILE_ART[tl.art]) UI.TILE_ART[tl.art](cv, x + 20, y + ih / 2, ih * 0.62, 0); else UI.drawIcon(cv, tl.icon, x + 20, y + ih / 2, Math.min(22, ih * 0.55), col);
         UI.fitText(cv, tl.name + (tl.span[0] > 1 ? ', wide' : tl.span[1] > 1 ? ', tall' : ''), x + 42, y + ih / 2 + 6, 17, col, { font: 'label', literal: true }, cw - 70);
@@ -416,7 +447,7 @@ function cockpitEditor(cv, m, t, S) {
     // the tile under the finger while it is dragged
     if (CK.drag && CK.drag.moved) {
         const tl = CKS.BY[CK.drag.key], dw = 220, dh = 52, dx = CK.drag.x - dw / 2, dy = CK.drag.y - dh / 2;
-        cv.roundRect(dx, dy, dw, dh, 6, C.panel); cv.strokeRoundRect(dx, dy, dw, dh, 6, 2, C.accent);
+        ctlFace(cv, dx, dy, dw, dh, 'ctl'); cv.strokeRoundRect(dx, dy, dw, dh, 8, 2, C.accent);
         UI.drawIcon(cv, tl.icon, dx + 28, dy + dh / 2, 22, C.accent);
         UI.fitText(cv, tl.name, dx + 52, dy + dh / 2 + 6, 18, C.text, { font: 'label', literal: true }, dw - 64);
     }
@@ -432,7 +463,7 @@ function arrangeDialog(cv, m, t, S) {
         body: (c, x, y, w) => {
             S.list.forEach((s, i) => {
                 const yy = y + i * rowH, on = i === S.sel;
-                if (on) c.roundRect(x - 12, yy, w + 24, rowH - 6, 4, withA(C.accent, 0.14));
+                if (on) UI.listBand(c, x - 4, yy, w + 16, rowH - 6);
                 UI.fitText(c, s.name + '  (' + s.tiles.length + ' tiles)', x, yy + 31, 19, on ? C.accent : C.text, { font: 'label', literal: true }, w - 520);
                 let bx = x + w;
                 const btn = (label, run, key) => { const bw = Math.ceil(c.textWidth(label, 17, { font: 'bold' })) + 44; bx -= bw; UI.button(c, bx, yy + 1, label, run, { key }); bx -= 10; };
@@ -455,7 +486,7 @@ function renameDialog(cv, m, t, S) {
         label: 'Rename', title: '', w: 900, h: 420,
         body: (c, x, y, w) => {
             const fy = y - 30;
-            c.roundRect(x, fy, w, 52, 4, [0, 0, 0, 70]);
+            ctlFace(c, x, fy, w, 52, 'field');
             const tw = c.text(e.text || ' ', x + 18, fy + 35, 24, C.text, { font: 'label', literal: true });
             if (Math.floor(Date.now() / 500) % 2) c.fillRect(x + 20 + (typeof tw === 'number' ? tw : c.textWidth(e.text, 24, { font: 'label' })), fy + 12, 2, 28, C.accent);
             c.text(e.text.length + ' / ' + CKS.NAME_MAX, x + w - 16, fy + 33, 16, C.dim, { font: 'label', align: 'right', literal: true });
@@ -464,17 +495,17 @@ function renameDialog(cv, m, t, S) {
                 const rx = x + (w - (row.length * (kw + 6) - 6)) / 2;
                 row.split('').forEach((ch, k) => {
                     const kx = rx + k * (kw + 6), ky = fy + 66 + r * (kh + 6), lower = e.text.length > 0 && e.text[e.text.length - 1] !== ' ', shown = lower ? ch.toLowerCase() : ch;
-                    c.roundRect(kx, ky, kw, kh, 4, C.row);
+                    ctlFace(c, kx, ky, kw, kh, 'ctl');
                     c.text(shown, kx + kw / 2, ky + 29, 20, C.text, { font: 'label', align: 'center', literal: true });
                     if (c.target) c.target(kx, ky, kw, kh, () => { if (e.text.length < CKS.NAME_MAX) e.text += shown; }, 'ckkey|' + ch, 4);
                 });
             });
             // space and delete either side of the last row of letters (one row less: the dialog fits a short screen)
             const sy = fy + 66 + 3 * (kh + 6), rx3 = x + (w - (7 * (kw + 6) - 6)) / 2, sw = rx3 - x - 12, dx = rx3 + 7 * (kw + 6) + 6, dw = x + w - dx;
-            c.roundRect(x, sy, sw, kh, 4, C.row);
+            ctlFace(c, x, sy, sw, kh, 'ctl');
             c.text('space', x + sw / 2, sy + 29, 18, C.soft, { font: 'label', align: 'center', literal: true });
             if (c.target) c.target(x, sy, sw, kh, () => { if (e.text && e.text.length < CKS.NAME_MAX && !/ $/.test(e.text)) e.text += ' '; }, 'ckkey|space', 4);
-            c.roundRect(dx, sy, dw, kh, 4, C.row);
+            ctlFace(c, dx, sy, dw, kh, 'ctl');
             c.text('delete', dx + dw / 2, sy + 29, 18, C.soft, { font: 'label', align: 'center', literal: true });
             if (c.target) c.target(dx, sy, dw, kh, () => { e.text = e.text.slice(0, -1); }, 'ckkey|del', 4);
         },
@@ -551,7 +582,7 @@ function runTable(cv, m, x, y, w, runs, opts) {
     shown.forEach((r, i) => {
         const ry = y + 38 + i * 52, fk = M.finalKey(r.length), raw = r.result[fk];
         const isBest = r === best, sel = opts.selected === r.at;
-        if (isBest || sel) cv.roundRect(x + 10, ry - 32, w - 20, 46, 18, sel ? C.row : [70, 210, 130, 28]);
+        if (sel) UI.listBand(cv, x + 18, ry - 32, w - 28, 46); else if (isBest) cv.roundRect(x + 10, ry - 32, w - 20, 46, 18, [70, 210, 130, 28]);
         ltext(cv, String(first + i + 1), cols[0], ry, 20, C.dim);
         ltext(cv, secs(raw) + ' s', cols[1], ry, 20, C.text);
         if (hasCorr) ltext(cv, isNum(r.cf) ? secs(M.correctTime(raw, r.cf, true)) + ' s' : '--', cols[2], ry, 20, C.text, 'bold');
@@ -897,7 +928,7 @@ function pageBottleneck(cv, m, t) {
         ltext(cv, 'Upgrade first: ' + d.first.label, L + 30, by + 26, 19, C.text, 'bold');
         ltext(cv, d.first.upgrade, L + 30, by + 49, 14, C.soft, null, lw - 60);
     } else {
-        cv.roundRect(L + 14, by, lw - 28, 62, 18, C.row);
+        ctlFace(cv, L + 14, by, lw - 28, 62, 'field');
         ltext(cv, d.stretches ? 'Nothing holds it back yet' : 'Nothing to judge yet', L + 30, by + 26, 19, d.stretches ? C.green : C.dim, 'bold');
         ltext(cv, d.stretches ? 'Amber rows are close to their limit; more hard pulls make it surer.' : 'Every value below is judged only under hard load, never at a cruise.', L + 30, by + 49, 14, C.dim);
     }
@@ -906,7 +937,7 @@ function pageBottleneck(cv, m, t) {
     const cw = (lw - 40) / 2, ry0 = by + 76, rh = Math.min(42, (T + UI.hh() - 12 - ry0) / 5);
     d.checks.forEach((c, i) => {
         const cx = L + 14 + Math.floor(i / 5) * (cw + 12), ry = ry0 + (i % 5) * rh, sel = c.key === ui.bnSel;
-        if (sel) cv.roundRect(cx, ry, cw, rh - 4, 14, C.row);
+        if (sel) UI.listBand(cv, cx + 8, ry, cw - 8, rh - 4);
         cv.circle(cx + 18, ry + rh / 2 - 2, 6, BN_COL[c.state]);
         ltext(cv, c.label, cx + 34, ry + rh / 2 - 6, 16, c.state === 'nodata' ? C.dim : C.text, c.state === 'limit' ? 'bold' : null, cw - 40);
         ltext(cv, BN_STATE[c.state], cx + 34, ry + rh / 2 + 12, 12, BN_COL[c.state]);
@@ -955,7 +986,7 @@ function pageBottleneck(cv, m, t) {
     const lyB = T + UI.hh() - 14, n = Math.max(1, live.length), lwid = (w - 48) / n;
     live.forEach((q, i) => {
         const lx = x + 24 + i * lwid;
-        cv.roundRect(lx, lyB - 44, lwid - 10, 44, 14, C.row);
+        ctlFace(cv, lx, lyB - 44, lwid - 10, 44, 'field');
         ltext(cv, q[1], lx + 12, lyB - 27, 12, C.dim);
         ltext(cv, bnValue(U, q[2], v[q[0]]), lx + 12, lyB - 8, 17, C.text, 'bold');
     });
@@ -1068,7 +1099,7 @@ function pageLog(cv, m) {
     ses.slice(off, off + per).forEach((s, k) => {
         const i = off + k, ry = T + 58 + k * 68, sel = i === ui.logSession, len = s.runs[s.runs.length - 1].length;
         const best = M.bestRun(s.runs, len, true), fk = M.finalKey(len);
-        if (sel) cv.roundRect(L + 10, ry, lw - 20, 60, 20, C.row);
+        if (sel) UI.listBand(cv, L + 18, ry, lw - 28, 60);
         ltext(cv, dayName(s.start, now) + ', ' + clock(s.start), L + 26, ry + 27, 19, C.text, 'bold');
         ltext(cv, s.runs.length + (s.runs.length === 1 ? ' run, ' : ' runs, ') + U.dist(len) + ', air ' + fix(U.temp(s.runs[0].intake), 0) + ' ' + U.tempU + ', ' + fix(U.baro(s.runs[0].kPa), U.baroD) + ' ' + U.baroU, L + 26, ry + 50, 15, C.dim);
         rtext(cv, best ? secs(best.result[fk]) + ' s' : '--', L + lw - 26, ry + 38, 22, sel ? C.green : C.text, 'bold');
@@ -1095,7 +1126,7 @@ function pageLog(cv, m) {
 function runDetail(cv, m, x, y, w, h, run, s) {
     const U = units(m), ui = m.ui, idx = s ? s.runs.indexOf(run) + 1 : 0;
     const half = Math.round(w * 0.5);
-    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + clock(run.at), outline: '#33496d' });
+    runCard(cv, m, x, y, half, h, run, { label: 'Run ' + (idx || '') + ', ' + clock(run.at), outline: C.hair });
     const cx = x + half + 14, cw = w - half - 14;
     const rl = runLabels(run.trace && run.trace.length ? run.trace[run.trace.length - 1][0] : 12);
     const withBoost = m.has('boost'), ch = withBoost ? (h - 74) / 2 : h - 60;
