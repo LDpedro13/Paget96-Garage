@@ -15,37 +15,8 @@ function lib() {
 }
 const UI = lib();
 const C = UI.C;
-/*
- * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
- * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
- * the ambient tint like the shared controls do.
- */
-const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
-    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
-    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
-    if (kind === 'primary' || kind === 'bad') {
-        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
-        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
-        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
-        return;
-    }
-    if (kind === 'field') {
-        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
-        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
-        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
-        return;
-    }
-    const k = 1 - 0.35 * p;
-    if (dark) {
-        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
-        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
-        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
-    } else {
-        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
-        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
-        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
-    }
-};
+// the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
+const ctlFace = UI.ctlFace;
 const M = require('./maths');
 const { column } = require('./runs');
 const { sheet, power: hpOf } = require('./dyno');
