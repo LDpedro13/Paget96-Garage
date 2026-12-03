@@ -27,6 +27,37 @@ const { drawCarView, MAX_PITCH, MAX_ROLL } = require('./carview');
 const LIN = require('./lin');
 const SC = require('./scenes');
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
+/*
+ * The shared control face of the OS X pass (lib/ui.js ctlFace: buttons, pickers, inset fields). UI.ctlFace once
+ * lib/ui.js exports it; until then the same drawing from the exported tokens, so this page follows light, dark and
+ * the ambient tint like the shared controls do.
+ */
+const ctlFace = UI.ctlFace || function (cv, x, y, w, h, kind, pressed) {
+    const dark = UI.look.theme !== 'light', r = Math.min(8, h / 2), p = pressed || 0, tn = UI.tint;
+    const rgba = (c) => (Array.isArray(c) ? c.slice(0, 3).concat([c.length > 3 ? c[3] : 255]) : UI.withAlpha(c, 1));
+    if (kind === 'primary' || kind === 'bad') {
+        const b = kind === 'bad' ? UI.C.red : UI.C.accent;
+        cv.card(x, y, w, h, r, [[0, rgba(UI.mix(b, '#ffffff', 0.16 - 0.12 * p))], [1, rgba(UI.mix(b, '#000000', 0.06 + 0.1 * p))]]);
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, 70]);
+        return;
+    }
+    if (kind === 'field') {
+        if (dark) cv.card(x, y, w, h, r, [[0, [0, 8, 22, 130]], [1, [0, 10, 26, 90]]]);
+        else cv.card(x, y, w, h, r, [[0, [225, 232, 242, 200]], [1, [245, 248, 252, 210]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, UI.C.hair);
+        return;
+    }
+    const k = 1 - 0.35 * p;
+    if (dark) {
+        cv.card(x, y, w, h, r, [[0, tn([70, 160, 255, Math.round(120 * k)])], [1, tn([40, 130, 240, Math.round(90 * k)])]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, tn([180, 220, 255, 34]));
+        cv.fillRect(x + r, y, w - 2 * r, 1, [255, 255, 255, Math.round(50 * k)]);
+    } else {
+        cv.card(x, y, w, h, r, [[0, [255, 255, 255, Math.round(225 * k)]], [1, [250, 252, 255, Math.round(170 * k)]]]);
+        cv.strokeRoundRect(x, y, w, h, r, 1, [255, 255, 255, 230]);
+        cv.strokeRoundRect(x - 0.5, y - 0.5, w + 1, h + 1, r + 0.5, 1, UI.withAlpha(UI.C.ink, 0.06));
+    }
+};
 const lit = { literal: true };
 const TITLE = 'LIGHTS';
 const TABS = ['Ambient', 'Shows', 'Outside'];
@@ -113,8 +144,8 @@ function stopAll(cv, v, x, y, act) {
     const busy = (v.lamps && v.lamps.running) || (v.ambient && v.ambient.ours);
     if (!busy) return 0;
     const w = 170;
-    cv.roundRect(x - w, y, w, 48, 24, C.red);
-    cv.text('Stop all', x - w / 2, y + 31, 19, C.text, { font: 'bold', align: 'center', literal: true });
+    ctlFace(cv, x - w, y, w, 48, 'bad');
+    cv.text('Stop all', x - w / 2, y + 31, 19, C.onAccent, { font: 'bold', align: 'center', literal: true });
     if (cv.target) cv.target(x - w, y, w, 48, act.stopAll, 'lstopall', 24);
     return w;
 }
@@ -192,10 +223,9 @@ function pageAmbient(cv, v, st, t, act) {
     regs.forEach((r) => {
         const own = rc2[r[0]], ww = Math.ceil(cv.textWidth(r[1], 14, { font: 'bold' })) + 26 + (own ? 16 : 0), on = r[0] === reg;
         if (cx0 + ww > x + w - 20) { cx0 = x + 20; cy0 += 38; }
-        cv.roundRect(cx0, cy0, ww, 30, 15, on ? [120, 165, 230, 70] : C.glassFill);
-        if (on) cv.strokeRoundRect(cx0, cy0, ww, 30, 15, 1.5, C.accent);
+        ctlFace(cv, cx0, cy0, ww, 30, on ? 'primary' : 'ctl');
         if (own) cv.circle(cx0 + 15, cy0 + 15, 5, own.rgb.concat([255]));
-        cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + 20, 14, on ? C.text : C.dim, { font: 'bold', align: 'center', literal: true });
+        cv.text(r[1], cx0 + ww / 2 + (own ? 8 : 0), cy0 + 20, 14, on ? C.onAccent : C.soft, { font: 'bold', align: 'center', literal: true });
         if (cv.target) cv.target(cx0, cy0 - 6, ww, 42, () => act.region(r[0]), 'lreg|' + r[0], 15);
         cx0 += ww + 8;
     });
@@ -275,7 +305,7 @@ function pageParty(cv, v, st, t, act) {
     const per = Math.ceil(list.length / 2), cw = (w - 30) / 2, rh = Math.min(48, (UI.hh() - 180) / Math.max(1, per));
     list.forEach((q, i) => {
         const cx = x + 10 + Math.floor(i / per) * (cw + 10), yy = T + 100 + (i % per) * rh, sel = i === (v.preset || 0);
-        if (sel) cv.roundRect(cx, yy, cw, rh - 4, 16, C.row);
+        if (sel) UI.listBand(cv, cx + 8, yy, cw - 8, rh - 4);
         cv.text(q.name, cx + 16, yy + rh / 2 + 4, 17, sel ? C.text : C.dim, { font: 'bold', literal: true });
         cv.text((v.msOf ? v.msOf(q) : q.beatMs) + ' ms', cx + cw - 16, yy + rh / 2 + 3, 13, C.dim, { align: 'right', literal: true });
         if (cv.target) cv.target(cx, yy, cw, rh - 4, () => act.pick(i), 'lpre|' + (q.id || i), 16);
@@ -466,7 +496,7 @@ function colourBall(cv, cx, cy, r, name, rgb, sel, custom) {
     // every hue round the colour picked
     for (let k = 6; k >= 1; k--) cv.circle(cx, cy, r + k * 2.2, rgb.concat([sel ? 14 : 8]));
     if (custom) for (let a = 0; a < 360; a += 5) cv.arc(cx, cy, r + 2.5, r + 5.5, a, a + 5.5, hsv(a).concat([255]));
-    else if (sel) cv.arc(cx, cy, r + 4, r + 6, 0, 360, [255, 255, 255, 235]);
+    else if (sel) cv.arc(cx, cy, r + 4, r + 6, 0, 360, UI.withAlpha(C.strong, 0.92));
     const lift = (c, f) => c.map((v) => Math.round(v + (255 - v) * f));
     cv.circle(cx, cy, r, mixRgb(rgb, [0, 0, 0], 0.12).concat([255]));
     for (let k = 1; k <= 8; k++) cv.circle(cx, cy - k * r * 0.035, r * (1 - k * 0.07), lift(rgb, k * 0.018).concat([255]));
@@ -498,8 +528,8 @@ function palette(cv, x, y, w, h, cur, act) {
     // Done, and the colour picked now as a lens above it
     const bx = x + w - dw + 8, bw = dw - 8;
     if (cur) { cv.circle(bx + bw / 2, y + h / 2 - 30, 18, cur.concat([255])); cv.circle(bx + bw / 2 - 6, y + h / 2 - 36, 6, [255, 255, 255, 90]); }
-    cv.roundRect(bx, y + h - 44, bw, 44, 22, C.accent);
-    cv.text('Done', bx + bw / 2, y + h - 16, 16, C.dark, { font: 'bold', align: 'center', literal: true });
+    ctlFace(cv, bx, y + h - 44, bw, 44, 'primary');
+    cv.text('Done', bx + bw / 2, y + h - 16, 16, C.onAccent, { font: 'bold', align: 'center', literal: true });
     if (cv.target) cv.target(bx, y + h - 48, bw, 52, act.customOpen, 'lpaldone', 22);
 }
 function same(a, b) { return !!a && !!b && a.every((x, i) => Math.abs(x - b[i]) < 4); }
