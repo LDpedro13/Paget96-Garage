@@ -243,6 +243,9 @@ class RenderClient extends EventEmitter {
                 this.embedBox = p.length >= 28 ? { x: p.readInt32LE(12), y: p.readInt32LE(16), w: p.readInt32LE(20), h: p.readInt32LE(24) } : null;
                 // the app area (where the HMI leaves room for apps, in screen px): after the embed box
                 this.area = p.length >= 44 ? { x: p.readInt32LE(28), y: p.readInt32LE(32), w: p.readInt32LE(36), h: p.readInt32LE(40) } : null;
+                // the whole-screen embed page (mgu-render PR 382: caps 512, its box after the largest pixmap side and
+                // the refresh rate), offered only where the HMI loaded that template
+                this.fullBox = (caps & 512) && p.length >= 68 ? { x: p.readInt32LE(52), y: p.readInt32LE(56), w: p.readInt32LE(60), h: p.readInt32LE(64) } : null;
             } else if (type === E.READY) {
                 this.ready = true; this.errLogged = false;
                 this.screen = { w: p.readUInt32LE(4), h: p.readUInt32LE(8) };
@@ -252,10 +255,14 @@ class RenderClient extends EventEmitter {
                 if (this.native) {
                     // Paget96 Garage: embed (drawn inside the app's HMI page, under its title bar and popups, as the MGU
                     // Store does) where the app asks for it and the renderer offers it; layer otherwise
-                    const eb = this.embedBox;
-                    this.mode = this.opts.embed && (this.modes & 2) && eb && eb.w > 0 && eb.h > 0 ? 'embed' : 'layer';
-                    this._write(this._u32msg(X.MODE, [this.mode === 'embed' ? X_MODE_EMBED : X_MODE_LAYER]));
-                    this.log.info('renderd: ' + this.mode + (this.mode === 'embed' ? ' ' + eb.w + 'x' + eb.h + ' at ' + eb.x + ',' + eb.y : ''));
+                    // 'full': the whole screen, on the whole-screen page the app's HMI page names (X_MODE 2 1), where
+                    // the app asks for it and the renderer offers it; else the page box; else a layer
+                    const eb = this.embedBox, fb = this.fullBox;
+                    this.mode = this.opts.full && (this.modes & 2) && fb && fb.w > 0 && fb.h > 0 ? 'full'
+                        : this.opts.embed && (this.modes & 2) && eb && eb.w > 0 && eb.h > 0 ? 'embed' : 'layer';
+                    this._write(this._u32msg(X.MODE, this.mode === 'full' ? [X_MODE_EMBED, 1] : [this.mode === 'embed' ? X_MODE_EMBED : X_MODE_LAYER]));
+                    const bx = this.mode === 'full' ? fb : eb;
+                    this.log.info('renderd: ' + this.mode + (this.mode !== 'layer' ? ' ' + bx.w + 'x' + bx.h + ' at ' + bx.x + ',' + bx.y : ''));
                 }
                 else if (this.grabbing && this.opts.native) this._write(this._u32msg(M.GRAB, [1]));
                 this.emit('ready', this.screen);

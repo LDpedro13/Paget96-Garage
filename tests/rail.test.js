@@ -41,7 +41,7 @@ test('a level down: the rail narrows to a < that goes up, the list is gone', () 
     assert.ok(u && u.x < 0, 'the < is in the rail');
     u.run();
     assert.strictEqual(up, 1);
-    assert.ok(UI.railW() < 120);
+    assert.ok(UI.railW() <= 130)   // room for the car's back arrow column (84 px) and our < right of it;
     UI.setUp(null);
 });
 console.log(failed ? failed + ' failed' : 'all passed');

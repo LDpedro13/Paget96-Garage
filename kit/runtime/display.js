@@ -106,6 +106,9 @@ const FULL = {
     // top is the logical y shown at the strip's bottom); null keeps the kit's own layout.
     bare: null,
 };
+/* mgu-render's whole-screen page (PR 382, README "embed, the whole screen"): the HMI's title strip over the top 88 px
+ * and its < arrow over the left 104 px of our surface; a tap there is the HMI's unless claimed, and we leave it so. */
+const FULL_EMBED = { left: 104, top: 88 };
 const LAYOUTS = ['full', 'standard'];
 const CTL_RETRIES = 3, CTL_RETRY_MS = 30000;   // connecting again for the controller (_ctlRetry)
 
@@ -196,7 +199,9 @@ class Display {
         // mgu-render/1 for every app that draws no pixel images (Doom: "chrome": false)
         const native = this.screen.chrome !== false && process.env.MGU_RENDERD_PROTO !== 'upstream';
         const embed = !!(this.spec.screens || []).some((s) => s.embed);
-        const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native, embed }, file ? { file } : {}));
+        // embed: 'full' asks for the whole-screen page (its HMI page names that template, kit/tools/build.py)
+        const full = !!(this.spec.screens || []).some((s) => s.embed === 'full');
+        const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native, embed, full }, file ? { file } : {}));
         gpu.on('ready', () => { if (this.gpu !== gpu) return; this._place(); this._syncVisible(); this._grab(); });
         gpu.on('tick', () => { if (this.gpu === gpu) { this.tickT = Date.now(); this.tickHandlers.forEach((fn) => fn()); } });
         gpu.on('close', () => { if (this.gpu === gpu) { clearTimeout(this.frontTimer); this.blocked = false; this._lost(); } });
@@ -549,6 +554,12 @@ class Display {
             this.gpu.claim([{ x: 0, y: 0, w: pl.w, h: pl.h }].map(logical));
             return;
         }
+        if (this.own() && FULL.bare && this.gpu.mode === 'full') {
+            // the whole-screen page (mgu-render's `full`): the HMI draws its strip and its < over us, and a tap on them
+            // stays the HMI's; everything else is ours
+            this.gpu.claim([{ x: FULL_EMBED.left, y: FULL_EMBED.top, w: W - FULL_EMBED.left, h: pl.h - FULL_EMBED.top }].map(logical));
+            return;
+        }
         if (this.own() && FULL.bare) {
             // no header: the page under the status strip; the strip and the back column stay the HMI's (iDrive 8:
             // none of either in the app's area, so the whole area)
@@ -654,7 +665,18 @@ class Display {
             pl = { x: eb.x, y: eb.y, w: eb.w, h: eb.h, full: true, embed: true, scale: s,
                 ox: Math.round((B.rail || 0) * s), oy: Math.round(PAGE_GAP - (B.top || 0) * s) };
             pl.extra = Math.max(0, Math.floor((eb.h - PAGE_GAP - pl.oy) / s - PAGE.h));
+        } else if (B && pl.full && this.gpu.mode === 'full') {
+            // the whole-screen page (mgu-render PR 382, X_MODE 2 1): our surface is the screen, the HMI draws its title
+            // strip (top FULL_EMBED.top px) and its < (left FULL_EMBED.left px) over it; the rail and the page go right of
+            // that < and under that strip, and our own < is left out (the HMI's is the way back)
+            const fb = this.gpu.fullBox;
+            Object.assign(pl, { x: fb.x, y: fb.y, w: fb.w, h: fb.h });
+            const hm = Object.assign({}, HMI, { left: FULL_EMBED.left, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
+            Object.assign(pl, barePlace(pl.w, pl.h, hm, Object.assign({}, B, { column: false })));
+            B.hmiBack = true; pl.fullEmbed = true;
+            delete pl.oyTop; delete pl.oyMid;
         } else if (B && pl.full) {
+            B.hmiBack = false;
             Object.assign(pl, barePlace(pl.w, pl.h, HMI, B));
             delete pl.oyTop; delete pl.oyMid;
         }
@@ -953,7 +975,7 @@ class Display {
             c.strokeRoundRect(fx - 8, fy - 8, fw + 16, fh + 16, fr + 8, 6, G.withAlpha(S, 0.55));
             c.strokeRoundRect(fx - 4, fy - 4, fw + 8, fh + 8, fr + 4, 2.5, '#ffffff');
         }
-        if (!pl.embed) {
+        if (!pl.embed && !pl.fullEmbed) {
             if (HMI.status.h) c.clip(0, 0, W, HMI.status.h).clear(0).noclip();
             // the back column shows the HMI's arrow, unless the app draws its own strip there (FULL.bare.column)
             if (hx > 0 && !FULL.bare.column) c.clip(0, 0, hx, HMI.colEnd - pl.y).clear(0).noclip();
