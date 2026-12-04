@@ -303,6 +303,7 @@ class RenderClient extends EventEmitter {
                 this.emit('stats', this.stats);
             } else if (type === E.ERROR) {
                 this.log.warn('renderd error: ' + p.toString());
+                this.lastError = p.toString().slice(0, 120);   // the last refusal, for the app's report
             }
         }
     }
