@@ -102,11 +102,10 @@ const INFO = {
         label: 'Last run', title: 'Times and splits', draw: A.splitsArt,
         text: 'The time over the run length, and the moments on the way: 0 to 100 km/h, 60 to 100 km/h, 201 m, the trap ' +
             'speed (the speed at the line) and your reaction.\n\n' +
-            'Times are measured from the car\'s own speed, many times a second, and the crossing moments are worked out ' +
-            'between samples, so they do not depend on how often the car sends speed.',
-        note: 'The green line is the time corrected to standard air (SAE J1349). Road: the slope the car\'s acceleration ' +
-            'sensor felt during the run, and the time on a flat road beside the time as driven. Slope unknown: the car ' +
-            'sent no acceleration for the run, so only the time as driven is shown.',
+            'Times come from the car\'s own speed, and each crossing is worked out between samples, so they do not ' +
+            'depend on how often the car sends speed.',
+        note: 'Green line: the time in standard air (SAE J1349). Road: the slope the car\'s acceleration sensor felt, ' +
+            'with the time on a flat road beside the time as driven. Slope unknown: no acceleration for the run, time as driven only.',
     },
     runsToday: {
         label: 'Runs today', title: 'Every run of this session', draw: A.logArt,
