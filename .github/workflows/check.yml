@@ -22,4 +22,4 @@ jobs:
       - name: Python 3.12 syntax
         run: python -m py_compile tools/*.py
       - name: Icon tool
-        run: pip install pillow && python tools/make_icon.py clock /tmp/icon.png
+        run: pip install pillow && python tools/make_icon.py garage /tmp/icon.png
