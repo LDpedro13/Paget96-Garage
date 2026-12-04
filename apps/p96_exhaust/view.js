@@ -429,7 +429,7 @@ function ruleBody(S, V, A) {
             choice(cv, x + 154, ry + 2, 110, 40, 'below', c.op === 'below', C.accent, () => A.op('below'), 'op|below', 16);
             UI.stepper(cv, x + 500, ry + 22, null, { text: R.valueText(c), key: 'cval', onMinus: () => A.step(-1), onPlus: () => A.step(1) });
             const h1 = R.hystOf(c);
-            if (h1) cv.text('back after it ' + (c.op === 'above' ? 'drops ' : 'rises ') + R.thousands(h1) + (K.unit ? ' ' + K.unit : '') + ' (no flapping)', x + 530, ry + 28, 15, C.dim, { literal: true });
+            if (h1) cv.text('back after it ' + (c.op === 'above' ? 'drops ' : 'rises ') + R.amountText(c.kind, h1, true) + ' (no flapping)', x + 530, ry + 28, 15, C.dim, { literal: true });
         }
         // then the flap
         const ty = ry + 54;
@@ -770,6 +770,7 @@ function draw(cv, S, V, A, t) {
     ART.setEngine(ENG);
     U = UNITS.of((V.values || {}).units);
     ART.setUnits(U);
+    R.setUnits(U);
     if (V.mode === 'help') {
         UI.howToUse(cv, helpTopics(), V.helpSel || 0, t, { title: 'EXHAUST', onSelect: A.helpTopic, onBack: A.back, onSettings: A.settings });
     } else if (V.mode === 'settings' && V.report && V.report.active()) {

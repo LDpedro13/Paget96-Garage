@@ -333,7 +333,7 @@ mgu.run({
             if (c.kind === 'time') return 'at ' + R.hhmm(x);
             if (c.kind === 'gear') return (ORD[x] || x + 'th') + ' gear';
             const k = R.KINDS[c.kind];
-            return k.label.toLowerCase().replace(' temp', '') + ' ' + R.thousands(x) + (k.unit ? ' ' + k.unit : '');
+            return k.label.toLowerCase().replace(' temp', '') + ' ' + R.amountText(c.kind, x);
         }
         /** A few times a second: what the rules and the buttons want, and the flap sent there when it changed. */
         function flapTick() {

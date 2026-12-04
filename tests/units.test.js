@@ -176,6 +176,39 @@ test('Lights: the headlights\' temperature in the Strobe notes follows Units; th
     assert.strictEqual(new Strobe({}).deg(95), '95 °C', 'no Units given: °C');
 });
 
+test('Exhaust: the flap rules show mph and °F in Imperial; an edit there round-trips and stays metric inside', () => {
+    const R = require(path.join(APPS, 'p96_exhaust', 'rules'));
+    const speed = { kind: 'speed', op: 'below', value: 40 }, cool = { kind: 'coolant', op: 'below', value: 50 }, egt = { kind: 'egt', op: 'above', value: 400 };
+    try {
+        R.setUnits(U.of('imperial'));
+        assert.strictEqual(R.valueText(speed), '25 mph');
+        assert.strictEqual(R.valueText(cool), '122 °F');
+        assert.strictEqual(R.valueText(egt), '752 °F');
+        assert.strictEqual(R.amountText('egt', 30, true), '54 °F', 'the hysteresis is a difference: no +32');
+        assert.strictEqual(R.describe({ action: 'CLOSED', when: speed }), 'Close below 25 mph, back above 31');
+        assert.strictEqual(R.amountText('rpm', 3000), '3 000 rpm', 'rpm has no unit to convert');
+        // the stepper walks whole mph and °F; the value stored is metric
+        const c = { kind: 'speed', op: 'below', value: 40 };
+        R.stepCond(c, 1); assert.strictEqual(R.valueText(c), '30 mph'); near(c.value, 48.28, 'stored in km/h');
+        R.stepCond(c, 1); assert.strictEqual(R.valueText(c), '35 mph');
+        R.stepCond(c, -1); R.stepCond(c, -1); assert.strictEqual(R.valueText(c), '25 mph');
+        const back = c.value;
+        for (let i = 0; i < 20; i++) { R.stepCond(c, 1); R.stepCond(c, -1); }
+        assert.strictEqual(c.value, back, 'twenty steps up and down: no drift');
+        const t = { kind: 'coolant', op: 'below', value: 50 };
+        R.stepCond(t, 1); assert.strictEqual(R.valueText(t), '130 °F'); near(t.value, 54.44, 'stored in °C');
+        R.stepCond(t, -1); assert.strictEqual(R.valueText(t), '120 °F');
+        // the rules still decide on the metric value
+        assert.ok(R.holds(c, 39, false) && !R.holds(c, 41, false), '25 mph is about 40 km/h');
+        R.setUnits(U.of('metric'));
+        assert.strictEqual(R.valueText(speed), '40 km/h');
+        assert.strictEqual(R.valueText(cool), '50 °C');
+        assert.strictEqual(R.amountText('egt', 30, true), '30 °C');
+        const m = { kind: 'speed', op: 'below', value: 40 };
+        R.stepCond(m, 1); assert.strictEqual(m.value, 45, 'Metric steps as before');
+    } finally { R.setUnits(null); }
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }
