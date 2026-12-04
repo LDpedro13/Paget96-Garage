@@ -192,6 +192,27 @@ test('pages: only what the car reports (outside and range only)', () => {
     assert.deepStrictEqual(c.map((x) => x.g.label), ['Outside', 'Range']);
     assert.strictEqual(c[0].g.color, 'info');
 });
+test('pages: Units (T52): Imperial shows °F, miles and mph; the ice colour still goes by °C', () => {
+    // every string drawn, so the test can read the words on the pages
+    const drawn = [], text0 = Recorder.prototype.text;
+    Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); };
+    const texts = () => { const s = drawn.join(' | '); drawn.length = 0; return s; };
+    const v = M.Demo.values(baseSt.now);
+    v.outside = 1; v.range = 160.9344; v.outsideHist = [5, 1]; v.voltsHist = [12.6, 12.6]; v.drives = M.Demo.drives(baseSt.now); v.has = () => true;
+    const imp = Object.assign({}, baseSt, { settings: Object.assign({}, P.DEFAULTS, { units: 'imperial' }) });
+    drawn.length = 0; drawAll(v, imp); const out = texts();
+    assert.ok(/°F/.test(out) && !/°C/.test(out), 'Imperial: °F and no °C');
+    assert.ok(/ mi\b/.test(out) && /mph/.test(out) && !/ km\b/.test(out.replace(/l\/100 km/g, '')), 'Imperial: miles and mph');
+    const c = P.glanceCards(v);
+    const o = c.find((x) => x.g.label === 'Outside'), rg = c.find((x) => x.g.label === 'Range');
+    assert.strictEqual(o.g.unit, '°F'); assert.ok(Math.abs(o.g.value - 33.8) < 1e-9); assert.strictEqual(o.g.color, 'info');
+    assert.ok(/below 37 °F/.test(o.g.sub)); assert.ok(Math.abs(o.g.history[0] - 41) < 1e-9);
+    assert.strictEqual(rg.g.unit, 'mi'); assert.ok(Math.abs(rg.g.value - 100) < 1e-9);
+    drawAll(v, baseSt); const met = texts();
+    Recorder.prototype.text = text0;
+    assert.ok(/°C/.test(met) && !/°F/.test(met), 'Metric: back to °C');
+    assert.strictEqual(P.glanceCards(v).find((x) => x.g.label === 'Range').g.unit, 'km');
+});
 test('pages: with the menu faded the tabs and buttons are no targets, a tap anywhere wakes it', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     const rec = new Recorder(1600, 520);
@@ -222,7 +243,7 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'menuDelay']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'menuDelay', 'units']);
 });
 
 let failed = 0;

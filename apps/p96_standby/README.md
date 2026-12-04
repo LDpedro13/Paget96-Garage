@@ -56,7 +56,8 @@ A card, a row or a small value appears only once your car has sent its value.
   sends them, and under which names, is not known yet. Without them the card shows the doors only.
 - The distance of a drive comes from the speed signal, not the odometer: close, not exact.
 - Fuel on Last drive is the car's trip computer average (trip 1), and only in l/100 km.
-- Range is shown in km as the car sends it.
+- Range comes from the car in km; with Units on Imperial it is shown in miles.
+- The info texts and their drawings still say km and °C.
 - Drives are kept on the head unit for today, in the app's data folder.
 
 ## Works with
@@ -74,3 +75,5 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Clock:** 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
 - **Hide the menu after:** 5, 10 or 30 seconds, or Never.
+- **Units:** Metric, Metric with psi or Imperial, one setting shared with the other Garage apps. The outside
+  temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.

@@ -28,6 +28,9 @@ const G = kit('gauges');
 const A = require('./art');
 const M = require('./model');
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
+// the shared Units choice (lib/units.js, T52), set each frame by draw(): values stay metric, only the screen converts
+let U = UNITS.of();
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN, CW = R - L;
 const isNum = M.isNum;
 const lit = { literal: true };
@@ -41,6 +44,8 @@ const APP_ROWS = [
         options: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] },
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
+    // the one Units choice of every Garage app (lib/units.js, T52)
+    UNITS.ROW,
 ];
 
 /* ---------- the info popups ---------- */
@@ -81,6 +86,11 @@ function hm(min) {
     const m = Math.round(min);
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
 }
+/** Temperature, distance and speed in the chosen units, with the unit. */
+const deg = (c, d) => f(U.temp(c), d) + ' ' + U.tempU;
+const dist = (km, d) => f(U.dist(km), d) + ' ' + U.distU;
+/** The ice warning's words: the rule is 3 °C, said in the chosen units. */
+function iceText(r) { return r && r.level === 'possible' ? 'ice possible below ' + deg(M.ICE_BELOW) : r ? r.text : ''; }
 function iceColour(t) { const r = M.iceRisk(t); return !r ? 'dim' : r.level === 'none' ? 'ok' : 'info'; }
 /** The 12 V battery's colour by lib/engine.js batteryLevel, the same levels as Health (F69). */
 function voltColour(v) { return E.batteryLevel(v) || 'dim'; }
@@ -153,10 +163,10 @@ function pageClock(cv, v, st) {
     cv.text(M.dateText(now), cxs, 438 + clockDy, 24, small, { align: 'center', literal: true });
     // the small values under the date, only those the car reports
     const items = [];
-    if (v.has('outside')) items.push([f(v.outside, 0) + ' °C', 'outside', M.iceRisk(v.outside) && M.iceRisk(v.outside).level !== 'none' && p < 0.5 ? C.blue : val]);
+    if (v.has('outside')) items.push([deg(v.outside), 'outside', M.iceRisk(v.outside) && M.iceRisk(v.outside).level !== 'none' && p < 0.5 ? C.blue : val]);
     if (v.has('volts')) items.push([f(v.volts, 1) + ' V', 'battery', val]);
     else if (v.has('charge')) items.push([f(v.charge, 0) + ' %', 'battery', val]);
-    if (v.has('range')) items.push([f(v.range, 0) + ' km', 'range', val]);
+    if (v.has('range')) items.push([dist(v.range), 'range', val]);
     if (v.has('electric') && v.electric && isNum(v.electric.soc)) items.push([f(v.electric.soc, 0) + ' %', v.electric.charging ? 'charging' : 'battery charge', val]);
     const gap = 240, xs = cxs - (items.length - 1) * gap / 2;
     items.forEach((it, i) => {
@@ -201,8 +211,9 @@ function glanceCards(v) {
     const out = [];
     if (v.has('outside')) {
         const r = M.iceRisk(v.outside);
-        out.push({ kind: 'stat', g: { label: 'Outside', value: v.outside, decimals: 0, unit: '°C', sub: r ? r.text : '', color: iceColour(v.outside),
-            history: v.outsideHist, minSpan: 2, spanLabel: '-10 min', seq: v.histSeq, slots: 60, every: 10000, info: INFO.outside } });
+        // the colour and the warning go by the real °C; the number, its chart and the words follow Units
+        out.push({ kind: 'stat', g: { label: 'Outside', value: U.temp(v.outside), decimals: 0, unit: U.tempU, sub: iceText(r), color: iceColour(v.outside),
+            history: U.imperial && v.outsideHist ? v.outsideHist.map(U.temp) : v.outsideHist, minSpan: 2, spanLabel: '-10 min', seq: v.histSeq, slots: 60, every: 10000, info: INFO.outside } });
     }
     if (v.has('volts')) {
         out.push({ kind: 'stat', g: { label: '12 V battery', value: v.volts, decimals: 1, unit: 'V', color: voltColour(v.volts),
@@ -213,11 +224,11 @@ function glanceCards(v) {
     }
     // a range warning per drive type (F69): under 60 km with a tank, under 50 km on an electric car (lib/engine.js)
     const el = v.has('electric') && v.electric && isNum(v.electric.soc) ? v.electric : null, warnKm = E.rangeWarnKm(el ? el.kind : null);
-    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: v.range, unit: 'km', sub: v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate', color: v.range < warnKm ? 'warm' : 'ok', info: INFO.range } });
+    if (v.has('range')) out.push({ kind: 'stat', g: { label: 'Range', value: U.dist(v.range), unit: U.distU, sub: v.has('fuelL') ? 'fuel ' + f(v.fuelL) + ' l' : 'the car\'s own estimate', color: v.range < warnKm ? 'warm' : 'ok', info: INFO.range } });
     // the high-voltage battery (from the Electric app): charge, electric range, charging
     if (el) {
         const sub = el.charging ? 'charging' + (isNum(el.kw) ? ' ' + f(Math.abs(el.kw), 1) + ' kW' : '') + (isNum(el.eta) ? ', ' + hm(el.eta) + ' to ' + (el.target || 80) + ' %' : '')
-            : el.kind === 'phev' && isNum(el.range) ? 'electric range ' + f(el.range) + ' km' : 'not charging';
+            : el.kind === 'phev' && isNum(el.range) ? 'electric range ' + dist(el.range) : 'not charging';
         out.push({ kind: 'stat', g: { label: el.kind === 'phev' ? 'Hybrid battery' : 'Battery', value: el.soc, unit: '%', sub: sub, color: el.charging ? 'ok' : el.soc < 20 ? 'warm' : 'ok', info: INFO.electric } });
     }
     if (v.has('doors')) {
@@ -289,10 +300,10 @@ function pageDrive(cv, v, st) {
         cv.text('No drive yet today', L + lw / 2, T + 190, 30, C.dim, { font: 'bold', align: 'center', literal: true });
         cv.text('It starts by itself when the car moves.', L + lw / 2, T + 226, 16, C.dim, { align: 'center', literal: true });
     } else {
-        const rows = [['Distance', f(s.km, 1) + ' km'], ['Time', hm(s.min)]];
-        if (isNum(s.avg)) rows.push(['Average', f(s.avg, 0) + ' km/h']);
+        const rows = [['Distance', dist(s.km, 1)], ['Time', hm(s.min)]];
+        if (isNum(s.avg)) rows.push(['Average', f(U.speed(s.avg), 0) + ' ' + U.speedU]);
         if (isNum(s.fuel)) rows.push(['Fuel (trip computer)', f(s.fuel, 1) + ' l/100 km']);
-        if (isNum(s.lo)) rows.push(['Outside', Math.round(s.lo) === Math.round(s.hi) ? f(s.lo) + ' °C' : f(s.lo) + ' to ' + f(s.hi) + ' °C']);
+        if (isNum(s.lo)) { const lo = U.temp(s.lo), hi = U.temp(s.hi); rows.push(['Outside', Math.round(lo) === Math.round(hi) ? deg(s.lo) : f(lo) + ' to ' + deg(s.hi)]); }
         rows.push(['Started', M.shortTime(s.start, st.settings.clock) + (s.live ? ', still going' : '')]);
         rows.forEach((r, i) => {
             const y = T + 76 + i * 52;
@@ -318,12 +329,12 @@ function pageDrive(cv, v, st) {
             km = 0;
             for (let k = 0; k < day.pts.length && day.pts[k][0] <= t; k++) km = day.pts[k][1];
         }
-        vals.push(km);
+        vals.push(U.dist(km));
     }
     const nl = 5, xl = [];
     for (let i = 0; i < nl; i++) xl.push(M.shortTime(t0 + (t1 - t0) * i / (nl - 1), st.settings.clock));
-    UI.chart(cv, rx, T, rw, UI.hh() - 40, [{ values: vals, color: 'accent' }], { label: 'Today', info: INFO.today, min: 0, max: Math.max(5, day.km * 1.15), yUnit: 'km', xLabels: xl });
-    cv.text(day.n + (day.n === 1 ? ' drive, ' : ' drives, ') + f(day.km, 1) + ' km, ' + hm(day.min), rx + 20, T + UI.hh() - 14, 17, C.text, lit);   // under the chart, which ends 40 above the card's bottom
+    UI.chart(cv, rx, T, rw, UI.hh() - 40, [{ values: vals, color: 'accent' }], { label: 'Today', info: INFO.today, min: 0, max: Math.max(5, U.dist(day.km) * 1.15), yUnit: U.distU, xLabels: xl });
+    cv.text(day.n + (day.n === 1 ? ' drive, ' : ' drives, ') + dist(day.km, 1) + ', ' + hm(day.min), rx + 20, T + UI.hh() - 14, 17, C.text, lit);   // under the chart, which ends 40 above the card's bottom
 }
 
 /* ---------- How to use ---------- */
@@ -351,6 +362,7 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 const PAGES = [pageClock, pageGlance, pageDrive];
 
 function draw(cv, v, st, t, act) {
+    U = UNITS.of((st.settings || {}).units);
     if (st.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
     } else if (st.page === 'settings' && st.report && st.report.active()) {
