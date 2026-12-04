@@ -304,6 +304,28 @@ if (P) {
             });
         });
     });
+    test('pages: Units (T52): Imperial shows miles, mph and °F on every page; per 100 km stays; Metric goes back', () => {
+        const now = new Date(2026, 11, 2, 18, 30).getTime();
+        // every string drawn, so the test can read the words on the pages
+        const words = (kind, units) => {
+            const S = P.sample(now, kind, true, { units: units });
+            const out = [], text0 = Recorder.prototype.text;
+            Recorder.prototype.text = function (s) { out.push(String(s)); return text0.apply(this, arguments); };
+            try {
+                P.tabsFor(S).forEach((tab, i) => P.draw(new Recorder(1600, 600), S, { page: 'main', tab: i, topic: 0 }, 1.5, P.NOOP));
+            } finally { Recorder.prototype.text = text0; }
+            return out.join(' | ');
+        };
+        ['phev', 'bev'].forEach((kind) => {
+            const imp = words(kind, 'imperial');
+            assert.ok(/ mi\b/.test(imp) && /mph/.test(imp) && /°F/.test(imp), kind + ': miles, mph and °F');
+            assert.ok(!/°C/.test(imp), kind + ': no °C');
+            assert.ok(!/ km\b/.test(imp.replace(/100 km/g, '')) && !/km\/h/.test(imp), kind + ': no km outside per 100 km');
+            const met = words(kind, 'metric');
+            assert.ok(/ km\b/.test(met) && /km\/h/.test(met) && /°C/.test(met) && !/°F/.test(met) && !/ mi\b/.test(met), kind + ': Metric back to km and °C');
+        });
+        assert.ok(P.APP_ROWS.some((r) => r.key === 'units'), 'the Units row is in Settings');
+    });
 }
 
 test('F90: power is held within the pack\'s limits, with 10 % slack; unknown limits pass it as it is', () => {
