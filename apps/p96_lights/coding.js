@@ -60,7 +60,7 @@ function reader(diag, log) {
     async function ask1(addr, did) {
         st.at = Date.now();
         try {
-            const r = await within(diag.physical(addr, 0x22, [did >> 8, did & 255], 1500, echo(did)), ASK_MS);
+            const r = await within(diag.physical(addr, 0x22, [did >> 8, did & 255], 600, echo(did)), ASK_MS);
             if (r && r[0] === 0x62 && r[1] === (did >> 8) && r[2] === (did & 255)) return { data: hexBytes(r.slice(3)) };
             if (r && r[0] === 0x7F) return { nrc: r[2] };
             return null;
@@ -77,40 +77,45 @@ function reader(diag, log) {
         if (st.running) return st.dump;
         st.running = true; stop = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
         const dump = { kind: 'p96-coding-read', version: 1, at: new Date().toISOString(), units: {} };
-        try {
-            for (const u of UNITS) {
-                if (stop) break;
-                st.unit = u[1];
-                const unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
-                lastErr = null;
-                const svk1 = async () => { const r = await ask1(u[0], SVK); return r === FAILED ? null : r; };
-                let s = await svk1();
-                if (!s) s = await svk1();                 // once more: a unit may wake slowly
-                st.done++;
-                if (s && s.data) unit.svk = s.data;
-                // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
-                if (!s) { unit.missing = true; unit.error = lastErr; st.done += LAST - FIRST + 1; dump.units[hex(u[0])] = unit; st.units.push(unit); continue; }
-                const range = async () => {
-                    let n = 0;
-                    for (let did = FIRST; did <= LAST && !stop; did++) {
-                        const a = await ask(u[0], did);
-                        st.done++;
-                        if (a && a.data) { unit.records[hex(did, 4)] = a.data; st.found++; n++; }
-                        else if (a && a.nrc != null) unit.refused[hex(a.nrc)] = (unit.refused[hex(a.nrc)] || 0) + 1;
-                        else unit.silent++;
-                        if (unit.session === 'extended' && (did & 31) === 0) await tester(u[0]);
-                    }
-                    return n;
-                };
-                const n = await range();
-                // nothing given in the default session: once more in the extended one (2026-12-04, the owner's G20 read 0)
-                if (!n && !stop && await extended(u[0])) {
-                    unit.session = 'extended'; unit.refused = {}; unit.silent = 0; st.done -= LAST - FIRST + 1;
-                    await range();
+        // the three units at once (each its own address; owner 2026-12-04 03:42: 6 % after 15 minutes), each range
+        // ended once the records have stopped: GAP identifiers with nothing after the last record found, or nothing at
+        // all in the first EMPTY ones (in the default session and then the extended one)
+        const GAP = 2048, EMPTY = 1024, SPAN = LAST - FIRST + 1;
+        async function readUnit(u) {
+            const unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
+            const svk1 = async () => { const r = await ask1(u[0], SVK); return r === FAILED ? null : r; };
+            let s = await svk1();
+            if (!s) s = await svk1();                 // once more: a unit may wake slowly
+            st.done++;
+            if (s && s.data) unit.svk = s.data;
+            // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
+            if (!s) { unit.missing = true; unit.error = lastErr; st.done += SPAN; return unit; }
+            const range = async () => {
+                let n = 0, last = -1, did = FIRST;
+                for (; did <= LAST && !stop; did++) {
+                    const a = await ask(u[0], did);
+                    st.done++;
+                    if (a && a.data) { unit.records[hex(did, 4)] = a.data; st.found++; n++; last = did; }
+                    else if (a && a.nrc != null) unit.refused[hex(a.nrc)] = (unit.refused[hex(a.nrc)] || 0) + 1;
+                    else unit.silent++;
+                    if (unit.session === 'extended' && (did & 31) === 0) await tester(u[0]);
+                    if (last >= 0 ? did - last >= GAP : did - FIRST + 1 >= EMPTY) { did++; break; }
                 }
-                dump.units[hex(u[0])] = unit;
-                st.units.push(unit);
+                if (did <= LAST) { unit.endedAt = hex(did - 1, 4); st.done += LAST - did + 1; }
+                return n;
+            };
+            const n = await range();
+            // nothing given in the default session: once more in the extended one (2026-12-04, the owner's G20 read 0)
+            if (!n && !stop && await extended(u[0])) {
+                unit.session = 'extended'; unit.refused = {}; unit.silent = 0; st.total += SPAN;
+                await range();
             }
+            return unit;
+        }
+        try {
+            st.unit = UNITS.map((u) => u[1]).join(', ');
+            const units = await Promise.all(UNITS.map((u) => readUnit(u)));
+            units.forEach((unit, i) => { dump.units[hex(UNITS[i][0])] = unit; st.units.push(unit); });
             dump.complete = !stop;
             st.dump = dump;
             st.note = stop ? 'Stopped: what was read so far is kept' : null;
