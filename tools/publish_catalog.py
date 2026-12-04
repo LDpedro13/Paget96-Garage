@@ -16,6 +16,8 @@ download against the size and sha256 listed here.
   only (build.py copies them into node_modules/oap-sdk, which is then dropped) and removed.
 - The renderer: the tool kit of renderer/prebuilt, packed by mgu-store's `deploy/hu artifact`
   so it is byte for byte what the Store's own tools are.
+- Offers: the apps still being built (app.json "draft") are listed as offers with a status, so a car sees what is
+  coming as Pending; they carry no download until they leave draft.
 - --publish: the release `catalog` (tag `catalog`) is created if missing; the packages are uploaded
   first and catalog.json last, and every component keeps its previous version beside the new one, so a
   car mid-update still finds what its catalog named. Needs `gh` signed in with write access.
@@ -46,15 +48,41 @@ def sha256(path):
     return h.hexdigest()
 
 
-def apps():
+def specs():
     out = []
     for name in sorted(os.listdir(os.path.join(ROOT, 'apps'))):
         f = os.path.join(ROOT, 'apps', name, 'app.json')
         if os.path.isfile(f):
-            spec = json.load(open(f, encoding='utf-8'))
-            if not spec.get('draft'):   # an app still being built never reaches the Store
-                out.append(spec)
+            out.append(json.load(open(f, encoding='utf-8')))
     return out
+
+
+def apps():
+    return [s for s in specs() if not s.get('draft')]   # an app still being built never reaches the Store as a download
+
+
+# What an offer's page says while the app is still being built (mgu-store docs/PUBLISHING.md, "Offers and codes"): an
+# offer with a status shows only that status, no buy link and no code entry. Garage apps are free, so there is no buyUrl.
+OFFER_STATUS = 'In development. Free when it is ready.'
+
+
+def offers(out):
+    """The apps still being built (app.json "draft"), listed as offers: a car sees them as Pending with OFFER_STATUS,
+    and an updater that does not know offers ignores them. The icon goes beside the catalog like a component's."""
+    res = []
+    for app in specs():
+        if not app.get('draft'):
+            continue
+        icon_src = os.path.join(ROOT, 'apps', app['id'], 'icon.png')
+        o = {'id': app['id'], 'kind': 'app', 'title': app['title'], 'description': app.get('description', ''),
+             'author': app.get('author', 'Danijel Markov (Paget96)'), 'mguHmi': ['ID7'], 'status': OFFER_STATUS}
+        if os.path.isfile(icon_src) and os.path.getsize(icon_src) <= 128 * 1024:
+            icon = '%s.png' % app['id']
+            shutil.copy(icon_src, os.path.join(out, icon))
+            o['icon'] = icon
+            o['iconSha256'] = sha256(os.path.join(out, icon))
+        res.append(o)
+    return res
 
 
 def build_app(app, out):
@@ -141,6 +169,9 @@ def build(mgu_store, out):
     for c in components:  # artifact last, so the catalog reads id, kind, version first
         c['artifact'] = c.pop('artifact')
     catalog = {'schema': 2, 'components': components}
+    off = offers(out)
+    if off:
+        catalog['offers'] = off
     with open(os.path.join(out, 'catalog.json'), 'w', encoding='utf-8', newline='\n') as fh:
         json.dump(catalog, fh, indent=1, ensure_ascii=False)
         fh.write('\n')
@@ -196,6 +227,8 @@ def main():
     cat = build(os.path.abspath(a.mgu_store), os.path.abspath(a.out))
     for c in cat['components']:
         print('%-12s %-8s %8d %s' % (c['id'], c['version'], c['artifact']['size'], c['artifact']['sha256'][:16]))
+    for o in cat.get('offers', []):
+        print('%-12s offer    %s' % (o['id'], o['status']))
     if a.publish:
         publish(os.path.abspath(a.out))
 

@@ -104,6 +104,11 @@ On Releases the Store reads the [`catalog` release](https://github.com/Paget96/P
 ready packages, each checked against the size and sha256 its `catalog.json` lists, so nothing is built in the car.
 A branch of this repository works too; then the Store builds each app on the head unit from source.
 `python tools/publish_catalog.py --mgu-store <checkout of mgu-store> --publish` rebuilds the catalog.
+Apps still being built are listed there as offers: the Store shows them as Pending, with no download until they are ready.
+
+**Usage statistics.** Every app's Settings has Statistics, Share usage statistics, Off by default. Its note says what
+would be counted (which Garage apps are installed, their versions, iDrive 7 or 8; never the VIN, location, driving data
+or faults). Nothing is sent today, On or Off: there is no place to send counts yet, so the switch only keeps your choice.
 
 Updates arrive in the Store like any other source's. The Store installs the Garage renderer
 ([Our renderer](#our-renderer)) with the first app.
