@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.43",
+  "version": "0.1.44",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -111,17 +111,17 @@
     },
     {
       "key": "layout",
-      "label": "Full screen",
+      "label": "Screen layout",
       "type": "choice",
       "default": "full",
       "options": [
         [
           "full",
-          "On"
+          "Whole screen"
         ],
         [
-          "standard",
-          "Off"
+          "framed",
+          "Car frame"
         ]
       ]
     },

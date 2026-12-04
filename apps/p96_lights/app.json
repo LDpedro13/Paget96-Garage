@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.64",
+  "version": "0.6.65",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -95,17 +95,17 @@
     },
     {
       "key": "layout",
-      "label": "Full screen",
+      "label": "Screen layout",
       "type": "choice",
       "default": "full",
       "options": [
         [
           "full",
-          "On"
+          "Whole screen"
         ],
         [
-          "standard",
-          "Off"
+          "framed",
+          "Car frame"
         ]
       ]
     },

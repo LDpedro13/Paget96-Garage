@@ -181,21 +181,23 @@ test('Settings: the Send a report button; the report pages: their buttons, the V
     });
 });
 
-test('every app: always full screen (no Full screen row, the kit\'s layout setting defaults to full), and the report wired in', () => {
-    assert.ok(!UI.DISPLAY_SETTINGS.some((s) => s.key === 'layout'));
+test('every app: one Screen layout row (I56), whole screen by default, never the car\'s frame, and the report wired in', () => {
+    const row = UI.DISPLAY_SETTINGS.filter((s) => s.key === 'layout')[0];
+    assert.ok(row && row.default === 'full' && row === UI.LAYOUT_ROW);
+    assert.deepStrictEqual(row.options.map((o) => o[0]), ['full', 'framed']);
     APPS.forEach((id) => {
         const s = spec(id).settings.filter((x) => x.key === 'layout')[0];
         assert.ok(s && s.default === 'full', id + ': layout setting');
+        assert.deepStrictEqual(s.options, row.options, id + ': the same choices as lib/ui.js');
         const src = fs.readdirSync(path.join(ROOT, 'apps', id)).filter((f) => /\.js$/.test(f))
             .map((f) => fs.readFileSync(path.join(ROOT, 'apps', id, f), 'utf8')).join('\n');
         ['UI.attach(ctx)', 'forApp(ctx', 'UI.reportPage(', 'onReport', 'REPORT_TOPIC'].forEach((k) => assert.ok(src.indexOf(k) >= 0, id + ': no ' + k));
     });
 });
 
-test('Full screen is never offered: the apps are always full screen (owner, 2026-11-26 21:37)', () => {
-    const rows = (vals) => { const r = new Recorder(UI.W, UI.H); UI.settingsPage(r, [], vals, () => {}, { title: 'X' }); return r.targets.map((q) => q.key).join(' '); };
-    assert.ok(!/set\|layout/.test(rows({})));
-    assert.ok(!/set\|layout/.test(rows({ renderer: 'software' })));
+test('the car\'s own frame (standard) is never offered: both Screen layout choices are the whole screen (owner, 2026-11-26 21:37)', () => {
+    assert.ok(!UI.LAYOUT_ROW.options.some((o) => o[0] === 'standard'));
+    assert.strictEqual(UI.LAYOUT_ROW.aliases.standard, 'full');
 });
 
 test('the Standard layout: no app name and no clock (the car shows its own), the tabs from the margin', () => {

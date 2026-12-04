@@ -248,6 +248,10 @@ metric and converted only on the screen. A change made in one app is written as 
 folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
 ever writes another app's files. The Units row shows only in apps that convert values today (Datalog, Health, Exhaust).
 
+Screen layout is one setting for every app too (`layout`, `UI.LAYOUT_ROW`, shared through the same notes as Units):
+Whole screen (the default) or Car frame. Both use the whole screen; on the whole-screen page Car frame leaves the car's
+back arrow column (x < 104) and its title strip (y < 88) to the car, with no touch target there.
+
 | Key | Setting | Choices | Default |
 |---|---|---|---|
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |
