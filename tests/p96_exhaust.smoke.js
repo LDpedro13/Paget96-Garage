@@ -205,6 +205,10 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     for (let i = 0; i < 15; i++) await frame();
     await tap('p96settings');
     await tap('p96sec|settings|About');   // Send a report sits in Settings, About (D30)
+    // the page's fade ends on a Settings section that is not the app's page index (owner's photo 2026-12-04 03:29:
+    // the background lay over the section for good, the fade started again every frame)
+    { const UIx = require(path.join(dir, 'garage_ui.js')); const until = Date.now() + 450; while (Date.now() < until) await frame();
+      assert.strictEqual(UIx.pageProgress(), 1, 'Settings, About: the page fade never ended (' + UIx.pageProgress() + ')'); }
     await tap('p96button|report');
     cv = await frame();
     assert.ok(cv.targets.some((q) => q.key === 'p96button|repmake'), 'no Make QR code on the report page');

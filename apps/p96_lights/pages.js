@@ -267,7 +267,13 @@ function pageParty(cv, v, st, t, act) {
     for (let i = 0; i < PF.BEATS; i++) cv.roundRect(L + 20 + i * bw + 2, T + UI.hh() - 46, bw - 4, 8, 4, i === (v.beat || 0) ? C.accent : p.beats[i].length || PF.ambAt(p, i) ? UI.withAlpha(C.accent, 0.38) : C.row);   // in the page's blues, no grey (owner 2026-12-01 23:38)
     const g = gateLine(v, 'sequence');
     if (g) cv.text(g[0], L + 20, T + UI.hh() - 16, 14, g[1], lit);
-    stopAll(cv, v, L + lw - 20, T + 52, act);
+    const sw = stopAll(cv, v, L + lw - 20, T + 52, act);
+    // the same Read coding as on Outside (owner 2026-12-04 03:31: both pages need what the car's units say), to the
+    // same reading page
+    if (act.coding) {
+        const rw = Math.ceil(cv.textWidth('Read coding', 17, { font: 'bold' })) + 44;
+        UI.button(cv, L + lw - 20 - (sw ? sw + 12 : 0) - rw, T + 52, 'Read coding', act.coding, { key: 'lcoding2' });
+    }
     // right: the shows, ready made or yours, in two columns; a ready one is copied into Yours to be edited
     const x = L + lw + 14, w = R - x, mine = v.group === 'Yours';
     UI.card(cv, x, T, w, UI.hh(), 'Light shows', { info: INFO.party });
