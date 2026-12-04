@@ -31,6 +31,12 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
 headlights' temperature in the Strobe notes follows it; the 90 °C limit itself does not change.
 
+**Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
+light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
+10 %, amber when low and green near full, then every light goes back to the car. It reads the charge from the Electric
+app, so Electric has to be installed and running; nothing is lit while the car is locked and left. Not tried on a car
+yet.
+
 ## Reading the coding
 
 Outside, **Read coding** reads the coding of the body controller and both headlight units with UDS

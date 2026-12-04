@@ -37,6 +37,9 @@ const TABS = ['Ambient', 'Shows', 'Outside'];
 const APP_ROWS = [
     { key: 'doorRed', label: 'Open door red', hint: 'The lights on an open door blink red, as the car\'s own warning does', type: 'choice', default: 'on',
         options: [['on', 'On'], ['off', 'Off']] },
+    // the charge light (charge.js, D43): off by default
+    { key: 'chargeLight', label: 'Charge light', hint: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
     UNITS.ROW,
 ];

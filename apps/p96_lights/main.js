@@ -20,7 +20,10 @@ const P = require('./pages');
 const C3 = (function () { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } })();
 const PR = require('./presets');
 const PF = require('./profiles');
-const CV = require('./carview');
+// (named CARV: start() has its own CV, the coding read, which hid this one from the flow show)
+const CARV = require('./carview');
+const CH = require('./charge');
+const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 
 
 mgu.run({
@@ -115,7 +118,7 @@ mgu.run({
         const stopAll = (why) => {
             V.playAt = null; V.paused = null;
             try { if (lamps && lamps.running) lamps.stop(); } catch (e) { /* stopping */ }
-            try { if (lights) { lights.overlay('party', null); lights.lights.forEach((l, i) => lights.overlay('flow|' + i, null)); Object.keys(V.regionColours).forEach((k) => lights.overlay('reg|' + k, null)); lights.carColour(); } } catch (e) { /* stopping */ }
+            try { if (lights) { lights.overlay('party', null); lights.lights.forEach((l, i) => { lights.overlay('flow|' + i, null); lights.overlay('charge|' + i, null); }); Object.keys(V.regionColours).forEach((k) => lights.overlay('reg|' + k, null)); lights.carColour(); } } catch (e) { /* stopping */ }
             V.regionColours = {}; V.scene = Object.assign({}, V.scene, { own: true }); V.ours = false;
             if (why) log.info('lights: stopped, ' + why);
         };
@@ -139,6 +142,29 @@ mgu.run({
                 });
             },
         }, log).catch(() => {});
+
+        /*
+         * The charge light (charge.js, D43): while a hybrid or electric car charges (the Electric app's shared values),
+         * the cabin fills to the charge level for a few seconds when charging starts and at each 10 % step, then every
+         * light goes back to the car. Setting Charge light, off by default; the gate above (locked and left: nothing)
+         * still applies, and a show playing is not interrupted.
+         */
+        const charge = new CH.ChargeLight();
+        const chargeClear = () => { if (lights) lights.lights.forEach((l, i) => lights.overlay('charge|' + i, null)); };
+        setInterval(() => {
+            const t = now();
+            if (!charge.tick(E.electricShare(require('fs'), t), armed() && val('chargeLight') === 'on', t)) return;
+            if (V.playAt != null) return;
+            const soc = charge.soc, at0 = charge.at;
+            link().then(() => {
+                if (!lights || allowed('ambient')) return;
+                lights.lights.forEach((l, i) => {
+                    const u = CH.cabinU(CARV.lightU(l));
+                    lights.overlay('charge|' + i, (x) => x === l, (ms) => CH.lightAt(u, ms, soc));
+                });
+                setTimeout(() => { if (charge.at === at0) chargeClear(); }, CH.SHOW_MS + 100);
+            }).catch((e) => log.warn('charge light: ' + e));
+        }, 5000);
 
         /* ---------- the lamps as the car drives them now: reads only, while Lamps now is on ---------- */
         // Reading changes nothing in the car, so it needs no arming (owner, 2026-12-01 15:17, a photo of Lamps now
@@ -291,7 +317,7 @@ mgu.run({
                         const at0 = V.playAt, ms = PF.msOf(p, store), rgb = V.scene.upper.rgb;
                         lights.lights.forEach((l, i) => lights.overlay('flow|' + i, (x) => x === l, () => {
                             const w = V.playAt === at0 ? PF.flowW(((now() - at0) / ms) % PF.BEATS) : -1;
-                            return { rgb: rgb, bright: Math.round(100 * CV.flowAt(CV.lightU(l), w)) };
+                            return { rgb: rgb, bright: Math.round(100 * CARV.flowAt(CARV.lightU(l), w)) };
                         }));
                     } else if (lights && p.amb && p.amb.some(Boolean) && !allowed('ambient')) {
                         const at0 = V.playAt;
