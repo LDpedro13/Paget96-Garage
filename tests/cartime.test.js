@@ -231,6 +231,22 @@ test('Auto follows the cluster; a zone picked by name wins; Central Europe keeps
     assert.strictEqual(T.offsetMinutes('auto', winter, 0), 60, 'no cluster: the setting again');
 });
 
+test('Auto: the kit\'s fixed car zone (TZ CAR-2) is no zone of its own, summer time still from the rule', () => {
+    clear();
+    const was = process.env.TZ;
+    const winter = utc(2026, 11, 26, 19, 12), summer = utc(2026, 7, 15, 12);
+    try {
+        process.env.TZ = 'CAR-2';
+        assert.strictEqual(T.offsetMinutes('auto', winter), 60, 'Central Europe in winter, not the kit\'s +2');
+        assert.strictEqual(T.offsetMinutes('auto', summer), 120);
+        assert.strictEqual(T.hhmm(winter, 'auto'), '20:12', 'the shown time undoes the process zone');
+        process.env.TZ = 'Etc/GMT-3';                                      // a zone set on purpose: trusted
+        assert.strictEqual(T.offsetMinutes('auto', winter, 180), 180);
+    } finally {
+        if (was === undefined) delete process.env.TZ; else process.env.TZ = was;
+    }
+});
+
 test('watchCluster: subscribes KombiIF statusShowTimeDate, survives a missing signal', () => {
     clear();
     const calls = [], warns = [];

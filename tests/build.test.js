@@ -53,7 +53,8 @@ check('tools/build.py stages an app without OS junk, at any depth, and without R
 
 check('the kit\'s archive filter drops the same names and keeps the rest', () => {
     // the filter is local to the kit's build(); read it from the source and run it on tar entries
-    const src = fs.readFileSync(path.join(ROOT, 'kit', 'tools', 'build.py'), 'utf8');
+    // (CRLF in a Windows checkout)
+    const src = fs.readFileSync(path.join(ROOT, 'kit', 'tools', 'build.py'), 'utf8').replace(/\r\n/g, '\n');
     const m = /\n( {4}def no_os_junk\(ti\):\n(?: {8}.*\n)+)/.exec(src);
     assert.ok(m, 'no_os_junk in kit/tools/build.py');
     assert.ok((src.match(/filter=no_os_junk/g) || []).length === 2, 'both archives filtered');

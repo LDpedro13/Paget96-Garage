@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/cauliflowermossgrape/idrive7-apps",
-  "commit": "54f9f74890d6653d0cf9bd5d505fa58901f25073",
-  "date": "2026-11-26T15:10:23+01:00",
+  "commit": "fa3889af1030acb8815f093da8415757c0aafe51",
+  "date": "2026-12-04T18:31:16+01:00",
   "paths": [
     "LICENSE",
     "kit/runtime",
