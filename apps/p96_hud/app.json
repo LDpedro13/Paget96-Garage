@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -84,7 +84,7 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "garage", "options": [["garage", "Garage GPU"], ["auto", "Store GPU"], ["software", "Software"]]},
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
     {
       "key": "fps",
       "label": "Frame rate",

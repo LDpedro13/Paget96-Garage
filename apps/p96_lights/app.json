@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.50",
+  "version": "0.6.51",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -68,7 +68,7 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "garage", "options": [["garage", "Garage GPU"], ["auto", "Store GPU"], ["software", "Software"]]},
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
     {
       "key": "fps",
       "label": "Frame rate",

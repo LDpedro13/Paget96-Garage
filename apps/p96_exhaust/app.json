@@ -3,7 +3,7 @@
   "title": "Exhaust",
   "name": "Exhaust",
   "description": "Paget96 Garage: the exhaust from the engine to the tail pipe. The exhaust flap with your own rules, the particulate filter and its regenerations, short drives and ash, the catalyst warm-up, how the sound is made and a better sound without changing anything",
-  "version": "1.2.43",
+  "version": "1.2.44",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "PGE1",
@@ -65,7 +65,7 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "garage", "options": [["garage", "Garage GPU"], ["auto", "Store GPU"], ["software", "Software"]]},
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
     {"key": "fps", "label": "Frame rate", "type": "choice", "default": "auto", "options": [["auto", "Auto"], [15, "15"], [30, "30"], [60, "60 fps"]]},
     {"key": "layout", "label": "Full screen", "type": "choice", "default": "full", "options": [["full", "On"], ["standard", "Off"]]},
     {"key": "followAmbient", "label": "Follow ambient lighting", "type": "bool", "default": true},
