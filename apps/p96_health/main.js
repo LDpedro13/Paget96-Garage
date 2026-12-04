@@ -40,6 +40,8 @@ const DEMO = require('./demo');
 const E = require('./garage_engine');
 const Live = require('./garage_live');     // units that went quiet, asked again (T51)
 const DC = require('./drivecheck');
+const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
+const UN = require('./garage_units');
 const { HealthLink, ENGINE } = require('./diaglink');
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', TPMS = 'de.bmw.infotainment.vehicle.TPMS';
@@ -411,7 +413,16 @@ mgu.run({
          * asked again with one read every few seconds, not with every value.
          */
         const unitWatch = new Live.Units();
-        const readU = (addr, did) => link.read(addr, did).catch(() => null).then((r) => { unitWatch.asked(addr, Date.now(), r); return r; });
+        const plaus = new PL.Plausible();
+        const readU = (addr, did) => {
+            const t0 = Date.now();
+            return link.read(addr, did).catch(() => null).then((r) => { const t = Date.now(); unitWatch.asked(addr, t, r); plaus.asked(addr, t, t - t0, r); return r; });
+        };
+        /** Temperatures and pressures in the sentences as the shared Units setting shows them. */
+        const unitFmt = () => {
+            const u = UN.of(settings.get('units'));
+            return { temp: (c) => Math.round(u.temp(c)) + ' ' + u.tempU, press: (b) => u.press(b).toFixed(u.pressD) + ' ' + u.pressU };
+        };
         const answers = (addr) => unitWatch.answering(addr, Date.now());
         const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
@@ -506,6 +517,7 @@ mgu.run({
                 if (Date.now() - live.pAt < 60000) x.tyres = M.WHEELS.map((w) => pr[w]);
                 if (dcStart == null) dcStart = x.t;
                 dc.feed(x);
+                plaus.feed(x, p, unitFmt());
             } catch (e) { log.warn('drive check: ' + e); } finally { readingDrive = false; changed(); }
         }
         /**
@@ -526,7 +538,7 @@ mgu.run({
             log.info('drive check: ' + dc.n + ' readings, ' + f.length + ' findings');
         }
         /** A new drive: a fresh Drive check from what was learned. */
-        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; }
+        function newDrive() { dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }); dcStart = null; dcSaid = {}; plaus.clear(); }
         setInterval(sampleDrive, 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */
@@ -621,7 +633,8 @@ mgu.run({
                     scores: P.scores, changes: P.changes, obd: P.obd, eng: eng,
                     // the engine unit stopped answering (lib/live.js): the Engine page names it and says it is asked again
                     engineQuiet: unitWatch.quiet(ENGINE, now) ? Live.unitName(ENGINE) : null,
-                    dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400 },
+                    dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400,
+                        units: plaus.lines(now, { quiet: quietNow, name: Live.unitName }) },
                 };
             }
             S.engine = engineNow();

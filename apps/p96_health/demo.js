@@ -190,7 +190,11 @@ function driveCheck(now, car) {
             knock: p.knock ? 0.5 : null, lambda: p.diesel ? null : 1 + 0.01 * w, lambdaTarget: p.diesel ? null : 1, boost: 0.5 + 0.4 * load / 65, boostTarget: 0.52 + 0.4 * load / 65,
             tyres: [2.42, 2.41, 2.33 - i * 0.0004, 2.32] });
     }
+    // how the engine unit answers: about 0.15 s a question, every value plausible (T55)
+    const PL = need('./plausible', './plausible'), pc = new PL.Plausible();
+    if (p.engine !== false) for (let i = 0; i < 20; i++) pc.asked(0x12, (now || 0) - (20 - i) * 1000, 120 + (i % 5) * 15, [0x62]);
     const v = { checks: dc.checks(), findings: dc.findings(), readings: dc.n, minutes: 35, driving: true,
+        units: pc.lines(now || 0, { name: () => 'the engine unit (DME)' }),
         drives: [{ at: (now || 0) - 2 * 86400000, minutes: 24, readings: 480, findings: [] },
             { at: (now || 0) - 4 * 86400000, minutes: 41, readings: 820, findings: [{ check: 'rough', words: 'Cylinder 3 runs rougher than the others 2 000 to 3 500 rpm, high load', evidence: '3 times this drive, up to 11.2 rad/s² off' }] }] };
     dcCache = { key: key, v: v };

@@ -84,6 +84,12 @@ never by themselves:
 - If the engine unit stops answering, the Engine page says so in amber and keeps its last values; Health asks it
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).
+- The Drive check's Found card starts with one plain sentence per unit Health reads from: how fast it answers (late
+  above 0.7 s a question on average, over its last 20 questions), how many questions it left unanswered, and values
+  that cannot be right at all (a mixture far off lambda 1 on a warm petrol engine under load, boost at idle, oil cold
+  with the coolant hot or the reverse, intake air much colder than outside, fuel pressure below half the engine's
+  lowest, a value exactly the same for 90 s while the revs moved). Each needs three moments 8 s apart before it is
+  said. The limits are estimates, not BMW figures.
 - Units (Metric, Metric with psi, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
   temperatures, the oil temperature, the warm-up chart and every distance (service items, your intervals, where a fault
   was seen, the report) follow the choice. The interval steppers in a service item's dialog stay in km (500 km steps).

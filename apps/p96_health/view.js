@@ -764,6 +764,13 @@ function driveCheck(cv, S, V, A, t) {
     const rx = X0 + lw + 14, rw = X1 - rx;
     UI.card(cv, rx, top, rw, UI.hh(), 'Found', { info: info('driveFound') });
     let y = top + 60;
+    // each unit Health reads from, in a plain sentence: answers in time, values that make sense (T55)
+    (d.units || []).slice(0, 3).forEach((u) => {
+        const lines = UI.wrap(cv, u.words, 15, rw - 84).slice(0, 3);
+        cv.circle(rx + 26, y + 9, 6, u.state === 'out' ? C.red : u.state === 'watch' ? C.amber : C.green);
+        lines.forEach((ln, j) => cv.text(ln, rx + 42, y + 14 + j * 20, 15, u.state === 'ok' ? C.dim : C.text, { literal: true }));
+        y += lines.length * 20 + 16;
+    });
     if (!d.findings.length) {
         cv.text(d.readings ? 'Nothing out of step' : 'Nothing yet', rx + 20, y + 14, 22, d.readings ? C.green : C.dim, { font: 'bold', literal: true });
         y += 40;
