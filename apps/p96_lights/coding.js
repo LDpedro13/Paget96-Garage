@@ -77,8 +77,7 @@ function reader(diag, log) {
         if (st.running) return st.dump;
         st.running = true; stop = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
         const dump = { kind: 'p96-coding-read', version: 1, at: new Date().toISOString(), units: {} };
-        // the three units at once (each its own address; owner 2026-12-04 03:42: 6 % after 15 minutes), each range
-        // ended once the records have stopped: GAP identifiers with nothing after the last record found, or nothing at
+        // each range ended once the records have stopped (owner 2026-12-04 03:42: 6 % after 15 minutes): GAP identifiers with nothing after the last record found, or nothing at
         // all in the first EMPTY ones (in the default session and then the extended one)
         const GAP = 2048, EMPTY = 1024, SPAN = LAST - FIRST + 1;
         async function readUnit(u) {
@@ -113,8 +112,10 @@ function reader(diag, log) {
             return unit;
         }
         try {
-            st.unit = UNITS.map((u) => u[1]).join(', ');
-            const units = await Promise.all(UNITS.map((u) => readUnit(u)));
+            // one unit after another: three at once filled the car's diagnostics and the app's screen went black during a
+            // read (owner 2026-12-04 03:51); the early end of each range is what makes it fast
+            const units = [];
+            for (const u of UNITS) { if (stop) break; st.unit = u[1]; units.push(await readUnit(u)); }
             units.forEach((unit, i) => { dump.units[hex(UNITS[i][0])] = unit; st.units.push(unit); });
             dump.complete = !stop;
             st.dump = dump;
