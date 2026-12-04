@@ -516,9 +516,17 @@ test('Warm-up: the shared model (lib/warmup.js), its page only for a car that re
     const cold = m.warmup();
     assert(cold.cold && cold.rpm < cold.redline, 'cold: a limit under the redline (' + cold.rpm + ')');
     assert(cold.rpm >= 3000, 'never below the cold floor');
+    // the shift point lowered with it and why in a word, the HUD's rule (lib/warmup.js shift, I54)
+    assert(cold.shift.cold && cold.shift.rpm === cold.rpm - M.W.SHIFT_GAP && cold.shift.word === 'COLD OIL', 'cold shift: ' + JSON.stringify(cold.shift));
+    m.ui.page = 'Warm-up';
+    const r0 = new Recorder(1920, 720), drawn0 = [], text0 = r0.text;
+    r0.text = function (s) { drawn0.push(String(s)); return text0.apply(this, arguments); };
+    P.draw(r0, m, 1);
+    assert(drawn0.join(' ').indexOf('COLD OIL') >= 0, 'the page shows the word (' + drawn0.filter((w) => /shift/.test(w)) + ')');
     m.v.oil = 100; m.v.coolant = 95; m.v.gearbox = 70;
     const warm = m.warmup();
     assert(warm.warm && warm.rpm === warm.redline, 'warm: the full revs');
+    assert(!warm.shift.cold && warm.shift.word === null && warm.shift.rpm === warm.redline - M.W.SHIFT_GAP, 'warm: the engine\'s shift point');
     m.ui.page = 'Warm-up';
     const rec = new Recorder(1920, 720);
     P.draw(rec, m, 1);

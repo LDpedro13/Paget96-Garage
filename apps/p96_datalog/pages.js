@@ -1037,6 +1037,10 @@ function pageWarmup(cv, m, t) {
     if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
     const why = st.known === false ? 'no temperature yet' : st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
     if (why) UI.fitText(cv, why, cx, cy + 76, 18, st.cold ? C.amber : C.green, { font: 'bold', align: 'center', literal: true }, 2 * rr - 30);
+    // the shift point now, lowered while the oil is cold, and why in a word: the HUD's shift cue shows the same (I54)
+    const sh = st.shift || { rpm: st.redline, cold: false, word: null };
+    UI.fitText(cv, 'shift ' + rpmText(sh.rpm) + ' rpm' + (sh.cold && sh.word ? '  ' + sh.word : ''), cx, cy + 100, 16, sh.cold ? C.amber : C.soft,
+        { font: 'bold', align: 'center', literal: true }, 2 * rr - 40);
     cv.text('redline ' + rpmText(st.redline) + ' rpm', cx, Math.min(cy + rr + 46, T + hh - 6), 15, C.dim, { align: 'center', literal: true });
     /* one card for each part this car reports */
     const gap = 18, ks = ['oil', 'coolant', 'gearbox'].filter((k) => parts[k]), th = Math.floor((hh - 14) * 0.56), bh = hh - 14 - th;

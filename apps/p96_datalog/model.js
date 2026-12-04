@@ -223,12 +223,14 @@ class Model {
     /**
      * The Warm-up page's state, from the one warm-up model (lib/warmup.js, D34): the safe rev limit now, what holds it,
      * each part's warmth, and eta: minutes until each part is warm (0 warm, null not warming yet). The redline is the
-     * engine's (lib/engine.js revScale), never a number of Datalog's own.
+     * engine's (lib/engine.js revScale), never a number of Datalog's own. shift: { rpm, cold, word }, the shift point.
      */
     warmup() {
         const p = this.car() || {}, v = this.v || {}, rs = E.revScale(p);
         const st = W.state({ oil: v.oil, coolant: v.coolant, gearbox: v.gearbox, redline: rs.redline, fuel: p.diesel ? 'diesel' : 'petrol' });
         st.max = rs.max;
+        // the shift point now and why, in a word: the same rule the HUD's shift cue uses (lib/warmup.js shift, I54)
+        st.shift = W.shift(rs, st);
         // the pace is fed once a second: a part read cold now is never called warm from the last reading
         const eta = this.warmTrack.eta() || {};
         Object.keys(st.parts).forEach((k) => { if (eta[k] === 0 && !st.parts[k].warm) eta[k] = null; });

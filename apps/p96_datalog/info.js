@@ -175,7 +175,8 @@ const INFO = {
         label: 'Safe limit now', title: 'How far you can rev it now', draw: A.warmLimitArt,
         text: 'Cold oil is thick and protects less, so the limit starts low: ' + W.COLD_LIMIT.petrol + ' rpm on a petrol, ' +
             W.COLD_LIMIT.diesel + ' rpm on a diesel. It climbs with the engine oil from ' + W.FROM.oil + ' to ' + W.WARM.oil +
-            ' °C and with the gearbox oil from ' + W.FROM.gearbox + ' to ' + W.WARM.gearbox + ' °C; the colder one holds it.',
+            ' °C and with the gearbox oil from ' + W.FROM.gearbox + ' to ' + W.WARM.gearbox + ' °C; the colder one holds it. ' +
+            'The shift point sits ' + W.SHIFT_GAP + ' rpm under it, with the reason in a word (COLD OIL); the HUD\'s shift cue uses the same.',
         note: 'The coolant warms first and never sets the limit. Warm: your engine\'s redline.',
     },
     warmEta: {

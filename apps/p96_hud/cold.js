@@ -8,7 +8,8 @@
  *
  *   guard(rev, { oil, coolant, gearbox }, fuel)
  *     rev: { redline, shift, max } (engine.js revScale or the learned limit); fuel: 'petrol' | 'diesel' | 'electric'
- *     -> { redline, shift, max, cold: null | { rpm, by, redline } }   (cold.redline: the engine's own, for the mark)
+ *     -> { redline, shift, max, cold: null | { rpm, by, word, redline } }   (cold.redline: the engine's own, for the mark;
+ *        shift and word from W.shift, the one rule Datalog's Warm-up page shows too, I54)
  *
  * Node 8: no optional chaining, no object spread, no class fields.
  */
@@ -16,7 +17,7 @@ const W = (function () {
     try { return require('./garage_warmup'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/warmup'); }
 })();
 
-const SHIFT_GAP = 300;   // the shift cue this far under the safe limit, as under the learned limit (main.js rev())
+const SHIFT_GAP = W.SHIFT_GAP;   // the shift cue this far under the safe limit (lib/warmup.js shift)
 
 function guard(rev, temps, fuel) {
     const t = temps || {};
@@ -24,11 +25,12 @@ function guard(rev, temps, fuel) {
     if (fuel === 'electric') return { redline: rev.redline, shift: rev.shift, max: rev.max, cold: null };
     const st = W.state({ oil: t.oil, coolant: t.coolant, gearbox: t.gearbox, redline: rev.redline, fuel: fuel === 'diesel' ? 'diesel' : 'petrol' });
     if (!st.cold) return { redline: rev.redline, shift: rev.shift, max: rev.max, cold: null };
+    const sh = W.shift(rev, st);
     return {
         redline: st.rpm,
-        shift: Math.min(rev.shift, st.rpm - SHIFT_GAP),
+        shift: sh.rpm,
         max: rev.max,
-        cold: { rpm: st.rpm, by: st.by, redline: rev.redline, known: st.known },
+        cold: { rpm: st.rpm, by: st.by, word: sh.word, redline: rev.redline, known: st.known },
     };
 }
 

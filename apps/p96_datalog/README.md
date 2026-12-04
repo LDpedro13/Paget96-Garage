@@ -7,7 +7,7 @@ Your car's strip day in one app. Datalog times 201 m, 402 m and 1/2 mile runs fr
 on different days compare fairly. Next to that: a dyno sheet from a full throttle pull, Bottleneck (what holds the car
 back under hard load and what to upgrade first), the boost and the wastegate, the three air
 temperatures from the mirror to the throttle, the tyres from cold to hot, the fluids, a log of every run and two runs
-side by side. After a cold start, Warm-up shows how far you may rev while the oil warms, which fluid holds the
+side by side. After a cold start, Warm-up shows how far you may rev while the oil warms, the shift point for now with its reason in a word (the HUD's shift cue uses the same), which fluid holds the
 limit, when full revs are allowed and what to do meanwhile.
 
 **Home-screen widget.** Datalog's widget shows the Warm-up page's safe rev limit now, what holds it and when full revs

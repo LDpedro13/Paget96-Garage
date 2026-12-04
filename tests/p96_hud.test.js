@@ -68,6 +68,13 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(C.guard({ redline: 4800, shift: 4500, max: 5000 }, { oil: 20 }, 'diesel').redline, 3000, 'cold diesel: 3000');
     assert.strictEqual(C.guard(rev, {}, 'petrol').redline, 4500, 'no temperature yet: the cold limit, never the redline');
     assert.strictEqual(C.guard(rev, {}, 'electric').cold, null, 'an electric car: no oil, no guard');
+    // the shift point and its word come from the one rule Datalog's Warm-up page shows too (lib/warmup.js shift, I54)
+    assert.strictEqual(cold.cold.word, 'COLD OIL', 'cold oil: the word');
+    assert.strictEqual(mid.shift, Wm.shift(rev, Wm.state({ oil: 60, coolant: 80, redline: 6500, fuel: 'petrol' })).rpm, 'the same shift point as Datalog');
+    assert.strictEqual(C.guard(rev, { coolant: 30 }, 'petrol').cold.word, 'COLD ENGINE', 'no oil value: held by the coolant');
+    assert.strictEqual(C.guard(rev, {}, 'petrol').cold.word, 'NO TEMP', 'no temperature yet');
+    assert.deepStrictEqual(Wm.shift(rev, Wm.state({ oil: 95, coolant: 88, redline: 6500 })), { rpm: 6200, cold: false, word: null }, 'warm: the engine\'s own shift point');
+    assert.ok(C.guard({ redline: 6500, shift: 4000, max: 7000 }, { oil: 60 }, 'petrol').shift <= 4000, 'never above the engine\'s own shift point');
     // the picture draws with a cold frame in every layout
     H.LAYOUTS.forEach((layout) => {
         const cv = new Canvas(H.IW, H.IH);

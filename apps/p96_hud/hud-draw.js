@@ -23,7 +23,8 @@
  *
  * f = { layout, gear, rpm, shift, redline, max, peak, readouts: [{ label, value, unit, tone }],
  *       lap: { name, time, delta }, cue: { from, at, shift, limiter }, blink, turn: { dir, dist, unit, road, eta },
- *       mode, cold: null | { rpm, by, redline } (cold.js: redline is then the safe limit, cold.redline the engine's) }
+ *       mode, cold: null | { rpm, by, word, redline } (cold.js: redline is then the safe limit, cold.redline the engine's;
+ *       word: why the shift point is lowered, from lib/warmup.js shift, I54) }
  */
 const { ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
@@ -83,6 +84,10 @@ function tach(cv, x, y, w, h, f) {
     }
     if (isNum(f.peak) && f.peak > rpm + 50) { const px = X(Math.min(f.peak, max)); cv.line(px + slant, y, px, y + h, 2, P.text); }
 }
+/** While it warms: why the shift point and the red zone are lowered, in a word (lib/warmup.js shift, I54). */
+function coldWord(cv, x, y, f, align) {
+    if (f.cold && f.cold.word) T(cv, f.cold.word, x, y, 18, P.mid, { font: 'bold', align: align || 'left' });
+}
 /** The revs as a number: big digits with "rpm" under them. */
 function rpmText(cv, x, y, f, align) {
     const v = isNum(f.rpm) ? Math.round(f.rpm / 10) * 10 : null;
@@ -124,6 +129,7 @@ function drive(cv, f) {
     rs.forEach((r, i) => readout(cv, at[i], 82, r));
     [cx - 250, cx - 90, cx + 90, cx + 250].forEach((x, i) => { if (rs.length > (i < 2 ? i + 1 : i)) cv.fillRect(x, 76, 1.5, 84, P.line); });
     tach(cv, cx - 320, 234, 560, 16, f);
+    coldWord(cv, cx - 320, 274, f);
     rpmText(cv, cx + 262, 252, f);
 }
 function track(cv, f) {
@@ -139,6 +145,7 @@ function track(cv, f) {
     const dl = lap.delta, dcol = !isNum(dl) ? P.text : dl <= 0 ? P.good : P.high;
     T(cv, isNum(dl) ? (dl > 0 ? '+' : '') + dl.toFixed(2) : '--', cx + 124, 174, 48, dcol, { font: 'bold' });
     tach(cv, cx - 320, 262, 560, 12, f);
+    coldWord(cv, cx - 320, 298, f);
     rpmText(cv, cx + 262, 278, f);
 }
 function turn(cv, f) {
@@ -150,6 +157,7 @@ function turn(cv, f) {
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
     T(cv, f.gear == null ? '-' : f.gear, cx - 270, 266, 64, P.text, { font: 'bold', align: 'center' });
     tach(cv, cx - 220, 252, 470, 14, f);
+    coldWord(cv, cx - 220, 290, f);
     rpmText(cv, cx + 262, 264, f);
 }
 
@@ -196,6 +204,7 @@ function minimal(cv, f) {
     T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
     T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
     ticks(cv, cx - 280, 214, 560, f);
+    coldWord(cv, cx, 300, f, 'center');
 }
 
 const LAYOUTS = { drive, track, turn, minimal };
