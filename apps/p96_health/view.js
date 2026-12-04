@@ -20,6 +20,7 @@ const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const T = require('./texts');
 const E = need('./garage_engine', '../../lib/engine');
+const UNITS = need('./garage_units', '../../lib/units');
 const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
@@ -156,7 +157,7 @@ function overviewCards(S) {
             frac: b.rest != null ? M.restCharge(b.rest) / 100 : null, sub: b.rest != null ? 'about ' + M.restCharge(b.rest) + ' % charged' : bv.word.toLowerCase() },
         { cap: 'oilLevel', label: 'Engine oil', info: 'oil', color: oil.oilCl == null ? 'dim' : oil.oilCl < 20 ? 'bad' : 'ok', value: oil.oilCl == null ? '--' : oil.oilCl < 20 ? 'LOW' : 'OK',
             unit: 'level', frac: oil.oilCl == null ? null : Math.min(1, oil.oilCl / 100),
-            sub: has('oilTemp') && oil.oilTemp != null ? Math.round(oil.oilTemp) + ' °C, ' + (oil.oilTemp >= 80 ? 'warm' : 'warming up') : 'level from the engine unit' },
+            sub: has('oilTemp') && oil.oilTemp != null ? Math.round(UNITS.of((S.values || {}).units).temp(oil.oilTemp)) + ' ' + UNITS.of((S.values || {}).units).tempU + ', ' + (oil.oilTemp >= 80 ? 'warm' : 'warming up') : 'level from the engine unit' },
         { cap: 'cbs', label: 'Service', info: 'service', color: svc ? svc.color : 'dim', value: svc ? (svc.kmLeft != null ? M.fmtThousands(svc.kmLeft) : String(svc.monthsLeft)) : '--',
             unit: svc ? (svc.kmLeft != null ? 'km' : 'months') : '', frac: svc ? svc.frac : null, sub: svc ? svc.name.toLowerCase() + ' is next' : 'no service list yet' },
         { cap: 'tpms', label: 'Tyres', info: 'tyres', color: ty.color || 'dim', value: low || (ty.color === 'ok' ? 'OK' : '--'),
@@ -549,7 +550,7 @@ function addPartBody(S, V, A) {
 /* ---------- Tyres ---------- */
 
 function tyres(cv, S, V, A, t) {
-    const lw = UI.pw(700), pr = S.pressures || {}, ty = S.tyres || {};
+    const lw = UI.pw(700), pr = S.pressures || {}, ty = S.tyres || {}, u = UNITS.of((S.values || {}).units);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'Pressure now' + (S.coldNow ? ' (cold)' : ''), { info: info('pressure') });
     const cx = X0 + lw / 2, cy = TOP + Math.round(UI.hh() / 2) + 8, ck = Math.min(1.5, (UI.hh() - 60) / 310), cols = {};
     const tyc = (w) => (pr[w] == null ? 'dim' : ty.leak === w || ty.low === w ? 'warm' : 'ok');
@@ -559,22 +560,22 @@ function tyres(cv, S, V, A, t) {
         const w = q[0], v = pr[w], ty0 = cy + q[2] * 92 * ck;
         const v2 = v == null ? null : UI.glide('tyre|' + w, v, null, 10);
         const ax = cx + q[1] * 112 * ck, al = q[1] < 0 ? 'right' : 'left';
-        cv.text(v2 == null ? '--' : v2.toFixed(2) + ' bar', ax, ty0 - 2, 26, C.text, { font: 'bold', align: al, literal: true });
+        cv.text(v2 == null ? '--' : u.press(v2).toFixed(u.pressD) + ' ' + u.pressU, ax, ty0 - 2, 26, C.text, { font: 'bold', align: al, literal: true });
         // under it the tyre's temperature from the same sensor, where the car sends it
         const tt = (S.tyreTemps || {})[w];
-        cv.text((tt == null ? '' : Math.round(tt) + ' °C  ') + w, ax, ty0 + 28, 16, C.dim, { align: al, literal: true });
+        cv.text((tt == null ? '' : Math.round(u.temp(tt)) + ' ' + u.tempU + '  ') + w, ax, ty0 + 28, 16, C.dim, { align: al, literal: true });
     });
     // the trend of the wheel that matters (the leaking or low one, else rear left), with the others' mean
     const rx = X0 + lw + 14, rw = X1 - rx, w = ty.leak || ty.low || 'RL';
-    const cold = S.cold || {}, mine = (cold[w] || []).map((p) => p[1]);
+    const cold = S.cold || {}, mine = (cold[w] || []).map((p) => u.press(p[1]));
     const others = (cold.FL || []).map((p, i) => {
         const o = M.WHEELS.filter((q) => q !== w).map((q) => cold[q] && cold[q][i] ? cold[q][i][1] : null).filter((x) => x != null);
-        return o.length ? o.reduce((a, b) => a + b, 0) / o.length : null;
+        return o.length ? u.press(o.reduce((a, b) => a + b, 0) / o.length) : null;
     });
     UI.chart(cv, rx, TOP, rw, 268, [
         { name: M.WHEEL_NAMES[w].toLowerCase(), color: ty.leak === w || ty.low === w ? 'warm' : 'ok', values: mine.length ? mine : [null, null] },
         { name: 'the other three', color: '#8c94a0', values: others.length ? others : [null, null] },
-    ], { label: M.WHEEL_NAMES[w] + ', last 4 weeks', info: info('trend'), yTicks: 3, yUnit: 'bar', xLabels: ['-4 w', '-3 w', '-2 w', '-1 w', 'now'], fill: false, legend: 'right' });
+    ], { label: M.WHEEL_NAMES[w] + ', last 4 weeks', info: info('trend'), yTicks: 3, yUnit: u.pressU, xLabels: ['-4 w', '-3 w', '-2 w', '-1 w', 'now'], fill: false, legend: 'right' });
     UI.card(cv, rx, TOP + 282, rw, 110, 'What it means', { info: info('tyres') });
     cv.text(ty.text || 'Waiting for the tyre pressure sensors', rx + 20, TOP + 348, 19, col(ty.color === 'ok' ? 'ok' : ty.color || 'dim'), { font: 'bold', literal: true });
     cv.text(ty.hint || '', rx + 20, TOP + 376, 16, C.dim, { literal: true });
@@ -606,12 +607,13 @@ function fluids(cv, S, V, A, t) {
     });
     if (!warmCol) return;
     const wx = shownRows.length ? X0 + lw + 14 : X0;
-    const wu = S.warm || {}, n = Math.max(2, (wu.oil || []).length), mins = wu.minutes || 10;
+    const wu = S.warm || {}, n = Math.max(2, (wu.oil || []).length), mins = wu.minutes || 10, u = UNITS.of((S.values || {}).units);
     const xl = []; for (let k = 0; k <= 5; k++) xl.push(k === 5 ? Math.round(mins) + ' min' : String(Math.round(mins * k / 5)));
+    const temps = (a) => (a && a.length > 1 ? a.map(u.temp) : new Array(n).fill(null));
     UI.chart(cv, wx, TOP, X1 - wx, UI.hh(), [
-        M.has(cp, 'oilTemp') && { name: 'oil', color: 'ok', values: wu.oil && wu.oil.length > 1 ? wu.oil : new Array(n).fill(null) },
-        M.has(cp, 'coolantTemp') && { name: 'coolant', color: 'info', values: wu.coolant && wu.coolant.length > 1 ? wu.coolant : new Array(n).fill(null) },
-    ].filter(Boolean), { label: 'Warm-up, ' + (wu.when || 'today'), info: info('warmup'), min: 0, max: 120, yTicks: 6, yUnit: '°C', xLabels: xl, fill: false });
+        M.has(cp, 'oilTemp') && { name: 'oil', color: 'ok', values: temps(wu.oil) },
+        M.has(cp, 'coolantTemp') && { name: 'coolant', color: 'info', values: temps(wu.coolant) },
+    ].filter(Boolean), { label: 'Warm-up, ' + (wu.when || 'today'), info: info('warmup'), min: u.imperial ? 32 : 0, max: u.imperial ? 248 : 120, yTicks: 6, yUnit: u.tempU, xLabels: xl, fill: false });
 }
 
 /* ---------- Engine (per cylinder) ---------- */
@@ -856,7 +858,8 @@ const APP_ROWS = [
     { key: 'batteryWarn', label: 'Battery warning at', hint: 'Warn when resting voltage stays below', type: 'number', default: 12.4, steps: [11.8, 11.9, 12.0, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6], decimals: 2, unit: 'V' },
     { key: 'tyreWarn', label: 'Tyre warning at', hint: 'Warn when a tyre is this much lower than the others', type: 'number', default: 0.1, steps: [0.05, 0.1, 0.15, 0.2, 0.25, 0.3], decimals: 2, unit: 'bar' },
     E.LIMIT_ROWS.railMax,
-    { key: 'units', label: 'Units', hint: 'Pressure and temperature', type: 'choice', default: 'metric', options: [['metric', 'Metric'], ['imperial', 'Imperial']] },
+    // the one Units choice of every Garage app (lib/units.js, T52)
+    UNITS.ROW,
     { key: 'intervals', label: 'Our intervals', hint: 'Oil, plugs, air filter, gearbox oil, coolant', type: 'choice', default: 'strict', options: [['strict', 'Strict'], ['car', 'As the car']] },
 ];
 

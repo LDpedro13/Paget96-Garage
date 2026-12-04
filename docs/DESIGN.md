@@ -243,6 +243,11 @@ one probe every 5 s instead of with every read, and the app names it in plain wo
 answering"). A value is taken as "this car does not have it" only from a unit that answers; a sleeping or quiet unit
 never hides a page or a card for good.
 
+Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with psi, or Imperial. Values are kept in
+metric and converted only on the screen. A change made in one app is written as a small note in that app's own data
+folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
+ever writes another app's files. The Units row shows only in apps that convert values today (Datalog, Health).
+
 | Key | Setting | Choices | Default |
 |---|---|---|---|
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |

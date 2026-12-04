@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.62",
+  "version": "0.6.63",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",

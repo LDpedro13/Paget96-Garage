@@ -27,6 +27,7 @@ function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
 const E = need('./garage_engine', '../../lib/engine');
+const UNITS = need('./garage_units', '../../lib/units');
 
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
@@ -59,18 +60,18 @@ const isNum = (x) => typeof x === 'number' && isFinite(x);
 
 /* ---------- units ---------- */
 
-/** Converters for the units setting: values stay metric inside, only the screen converts. */
+/** Converters for the one Units setting of every Garage app (lib/units.js): values stay metric inside, only the screen converts. */
 function units(m) {
-    const imp = m.setting('units') === 'imperial';
+    const u = UNITS.of(m.setting('units')), imp = u.imperial;
     return {
         imp: imp,
-        speed: (v) => (isNum(v) ? (imp ? v / 1.609344 : v) : null), speedU: imp ? 'mph' : 'km/h',
-        press: (b) => (isNum(b) ? (imp ? b * 14.5038 : b) : null), pressU: imp ? 'psi' : 'bar', pressD: imp ? 1 : 2,
-        temp: (c) => (isNum(c) ? (imp ? c * 9 / 5 + 32 : c) : null), tempU: imp ? '°F' : '°C',
-        dtemp: (c) => (isNum(c) ? (imp ? c * 9 / 5 : c) : null),
+        speed: u.speed, speedU: u.speedU,
+        press: u.press, pressU: u.pressU, pressD: u.pressD,
+        temp: u.temp, tempU: u.tempU,
+        dtemp: u.dtemp,
         baro: (kPa) => (isNum(kPa) ? (imp ? kPa * 0.2953 : kPa * 10) : null), baroU: imp ? 'inHg' : 'hPa', baroD: imp ? 2 : 0,
         // the least a small chart's range spans, per unit (owner, 2026-11-26 20:16): a wobble of a degree or a hPa stays small
-        tempSpan: imp ? 10 : 6, baroSpan: imp ? 0.3 : 10, pressSpan: imp ? 7 : 0.5,
+        tempSpan: imp ? 10 : 6, baroSpan: imp ? 0.3 : 10, pressSpan: u.psi ? 7 : 0.5,
         dist: (len) => (imp ? { 201: '1/8 mile', 402: '1/4 mile', 804: '1/2 mile' }[len] : M.LENGTH_NAME[len]),
     };
 }
