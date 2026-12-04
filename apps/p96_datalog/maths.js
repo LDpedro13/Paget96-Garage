@@ -303,6 +303,64 @@ function tyreNote(p) {
 
 /* ---------- runs ---------- */
 
+/* ---------- the road's slope (T57) ---------- */
+
+const G = 9.80665;
+const SLOPE_MAX = 0.12;      // a grade above 12 % is not a place for a run: a reading like that is a fault, not a hill
+const SLOPE_COVER = 0.8;     // the acceleration sensor must have answered for 80 % of the run's time
+
+/**
+ * Collects what the slope needs while a run goes on. The car's longitudinal acceleration (the DSC sensor at the centre
+ * of gravity, kit car.js gLong, in g) feels gravity's share along the road; the change of the speed does not. Their
+ * difference, averaged over the run, is the road's grade. Nothing is guessed: no sensor value, or too few, gives null.
+ *
+ *   const s = new SlopeMeter(); s.start(tMs, kmh); s.feed(tMs, kmh, gLong) every sample; s.grade() -> fraction or null
+ */
+class SlopeMeter {
+    constructor() { this.t = null; }
+    start(t, kmh) { this.t = t; this.v0 = kmh; this.v = kmh; this.T = 0; this.cov = 0; this.g = 0; }
+    feed(t, kmh, gLong) {
+        if (this.t === null || typeof t !== 'number') return;
+        const dt = (t - this.t) / 1000;
+        this.t = t;
+        if (!(dt > 0) || dt > 1) return;                     // a gap of a second or more: not counted
+        this.T += dt;
+        if (typeof kmh === 'number' && isFinite(kmh)) this.v = kmh;
+        if (typeof gLong === 'number' && isFinite(gLong) && Math.abs(gLong) < 2) { this.g += gLong * dt; this.cov += dt; }
+    }
+    /** The grade as a fraction (0.02: 2 % uphill, negative downhill), or null when the slope is unknown. */
+    grade() {
+        if (this.t === null || this.T < 1 || this.cov < this.T * SLOPE_COVER) return null;
+        const sensed = this.g * G / this.cov, moved = (this.v - this.v0) / 3.6 / this.T;
+        const s = (sensed - moved) / G;
+        return isFinite(s) && Math.abs(s) <= SLOPE_MAX ? Math.round(s * 1000) / 1000 : null;
+    }
+}
+
+/**
+ * A split's time on a flat road, from its raw time and the road's grade: gravity's share along the road is put back
+ * into the car's acceleration. A speed window: the same speed change at the flat road's acceleration. A distance from
+ * a standstill: the same distance at an even acceleration (d = a t^2 / 2), which is close enough for a few percent of
+ * grade. null when the grade is unknown or the result is not plausible.
+ */
+function flatTime(key, raw, grade) {
+    if (typeof raw !== 'number' || !(raw > 0) || typeof grade !== 'number' || !isFinite(grade)) return null;
+    const sp = splitsFor(804).filter((x) => x.key === key)[0];
+    if (!sp) return null;
+    if (sp.dist) {
+        const a = 2 * sp.dist / (raw * raw), af = a + G * grade;
+        return af > 0.2 ? raw * Math.sqrt(a / af) : null;
+    }
+    const dv = (sp.to - sp.from) / 3.6, af = dv / raw + G * grade;
+    return af > 0.2 ? dv / af : null;
+}
+/** The grade in words: '2.1 % uphill', '1.4 % downhill', 'flat' (under 0.3 %), or 'slope unknown'. */
+function slopeWords(grade) {
+    if (typeof grade !== 'number' || !isFinite(grade)) return 'slope unknown';
+    if (Math.abs(grade) < 0.003) return 'flat';
+    return (Math.abs(grade) * 100).toFixed(1) + ' % ' + (grade > 0 ? 'uphill' : 'downhill');
+}
+
 /** The best of a list of runs by their final time (the corrected one when corrected is true), or null. */
 function bestRun(runs, length, corrected) {
     const k = finalKey(length);
@@ -336,4 +394,5 @@ module.exports = {
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
+    SlopeMeter, flatTime, slopeWords,
 };

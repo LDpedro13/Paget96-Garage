@@ -90,7 +90,9 @@ const INFO = {
             'speed (the speed at the line) and your reaction.\n\n' +
             'Times are measured from the car\'s own speed, many times a second, and the crossing moments are worked out ' +
             'between samples, so they do not depend on how often the car sends speed.',
-        note: 'The green line is the time corrected to standard air (SAE J1349).',
+        note: 'The green line is the time corrected to standard air (SAE J1349). Road: the slope the car\'s acceleration ' +
+            'sensor felt during the run, and the time on a flat road beside the time as driven. Slope unknown: the car ' +
+            'sent no acceleration for the run, so only the time as driven is shown.',
     },
     runsToday: {
         label: 'Runs today', title: 'Every run of this session', draw: A.logArt,

@@ -14,7 +14,7 @@
  *
  * A run (saved as JSON):
  *   { at, length, result: { '0-100': s, 'd201': s, ... }, trap: { d201: km/h, ... }, reaction,
- *     intake, charge, outside, kPa, cf, da, boostPeak, boostTarget, trace: [[t, v, boost, manifold, ambient,
+ *     intake, charge, outside, kPa, cf, da, grade (the road, + uphill, null unknown), boostPeak, boostTarget, trace: [[t, v, boost, manifold, ambient,
  *     intake, charge, outside, wastegate]] } (wastegate % open, null when the car does not report it; older runs lack it)
  * the air (intake, charge, outside in °C, kPa) as it was at the launch; trace every 0.2 s of the run.
  */
@@ -70,7 +70,10 @@ class RunLog {
     sample(t, d) {
         if (this.timer.state !== 'run' && this.len !== this.length()) this._timer();
         this.reaction.feed(t, d.rpm, d.torque, this.timer.state === 'ready');
+        // the slope (T57): counted up to and with this sample, before the timer may end the run in feed()
+        if (this.slope && this.timer.state === 'run') this.slope.feed(t, d.speed, d.gLong);
         this.tLast = t;
+        this.vLast = d.speed;
         this.timer.feed(t, d.speed);
         if (this.timer.state === 'run' && this.trace && this.timer.t0 !== null) {
             const rt = (t - this.timer.t0) / 1000, tr = this.trace;
@@ -90,6 +93,8 @@ class RunLog {
         this.atLaunch = { intake: a.intake, charge: a.charge, outside: a.outside, kPa: a.kPa, boostTarget: a.boostTarget };
         this.react = this.reaction.launch(this.tLast != null ? this.tLast : Date.now());
         this.trace = [this._row(0, 0)];
+        this.slope = new M.SlopeMeter();
+        this.slope.start(this.tLast != null ? this.tLast : Date.now(), typeof this.vLast === 'number' ? this.vLast : 0);
     }
 
     _done(r) {
@@ -104,9 +109,11 @@ class RunLog {
             intake: num(air.intake), charge: num(air.charge), outside: num(air.outside), kPa: num(air.kPa),
             cf: cf === null ? null : Math.round(cf * 10000) / 10000, da: M.densityAltitude(air.intake, air.kPa),
             boostPeak: peak, boostTarget: num(air.boostTarget), trace: trace,
+            // the road's grade (fraction, + uphill) from the car's acceleration sensor, null: unknown (T57)
+            grade: this.slope ? this.slope.grade() : null,
         };
         if (run.da !== null) run.da = Math.round(run.da);
-        this.trace = null; this.atLaunch = null;
+        this.trace = null; this.atLaunch = null; this.slope = null;
         // a run that never reached the first distance is not kept (a launch that was given up)
         if (typeof r.result.d201 !== 'number') return;
         this.add(run);
@@ -126,7 +133,7 @@ class RunLog {
     }
 
     /** Throw the run going on away (a reset), wait for the next standstill. */
-    reset() { this.timer.reset(); this.trace = null; this.reaction.reset(); }
+    reset() { this.timer.reset(); this.trace = null; this.slope = null; this.reaction.reset(); }
 }
 
 /** A column of a run's trace by name ('t', 'boost', 'charge' ...): its values in order. */

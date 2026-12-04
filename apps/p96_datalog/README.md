@@ -61,6 +61,11 @@ the bus; runs are still timed from the broadcasts.
 - Weather correction: SAE J1349 from the intake air temperature and the outside pressure at the launch, as dry air.
   Distances are corrected by the cube root of the factor, speed windows by the factor, the trap speed the other way.
   The raw time is always shown next to the corrected one.
+- Road slope: the car's longitudinal acceleration sensor feels gravity's share along the road, the speed does not;
+  their difference over the run is the grade. The run card shows the grade (Road) and each time on a flat road beside
+  the time as driven; Compare has a flat road row. No acceleration from the car for most of the run, or a grade over
+  12 %, gives "slope unknown" and the time as driven only. Distances use an even acceleration, close enough for a
+  few percent of grade.
 - Boost = intake manifold pressure minus the outside pressure, so it is below zero (vacuum) at idle.
 - Wastegate: its position, 0 % shut to 100 % open, on the Boost page and as its own line on the right axis of the
   pressure chart. The card says in words when it opened and closed in the last run (shut while the boost builds,

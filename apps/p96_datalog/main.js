@@ -91,7 +91,7 @@ mgu.run({
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
-            m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
+            m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
         });
 
         // tyres: the car's TPMS, pressure 0.1 a step in the car's own unit, temperature + 40 (as M Vitals reads them)

@@ -77,6 +77,8 @@ class Demo {
         this.power = P_M * Math.min(2.3, this.kW) * (0.975 + this.rand() * 0.04) / cf * (1 - 0.003 * Math.max(0, this.charge - 30));
         this.react = 0.32 + this.rand() * 0.2;
         this.grip = TRACTION * (0.97 + this.rand() * 0.05);
+        // the road: flat, a little up or a little down, so the flat road times have something to correct
+        this.grade = [0, 0.012, -0.008, 0.02][this.runNo % 4];
     }
 
     /** The exhaust gas after the catalyst (the engine unit's model): about 450 °C at idle, 850 °C at full load. */
@@ -127,7 +129,10 @@ class Demo {
             a = this.v > 0 ? -6 : 0;
             if (this.v <= 0) { this.phase = 'idle'; this.phaseT = 0; }
         }
-        this.v = Math.max(0, this.v + a * dt);
+        // the acceleration sensor feels gravity's share along the road too (the slope), the speed does not
+        const grade = this.grade || 0, aRoad = this.v > 0 || a > 0 ? a - 9.80665 * grade : 0;
+        this.gLong = (aRoad + 9.80665 * grade) / 9.80665;
+        this.v = Math.max(0, this.v + aRoad * dt);
         this.d += this.v * dt;
         const kmh = this.v * 3.6;
 
@@ -180,7 +185,7 @@ class Demo {
         }
         const twin = this.twin ? { boost2: M.boost(manifold, ambientBar) - 0.03 + 0.02 * Math.sin(t / 700), wastegate2: clampN(this.wg + 4 * Math.sin(t / 900), 0, 100) } : {};
         const out = Object.assign(twin, {
-            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, pedal: throttle ? 100 : 0, steer: Math.round(kmh > 2 ? 18 * Math.sin(t / 2300) : 0),
+            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, gLong: this.gLong, pedal: throttle ? 100 : 0, steer: Math.round(kmh > 2 ? 18 * Math.sin(t / 2300) : 0),
             oil: this.oil, coolant: this.coolant, gearbox: this.gearbox, outside: this.air.intake - 2.5 + 0.3 * Math.sin(t / 90000),
             intake: this.intake, charge: this.charge, manifold: manifold, ambient: ambientBar, kPa: ambientBar * 100,
             boost: M.boost(manifold, ambientBar), boostTarget: throttle ? this.boostTo + 0.03 : null, egt: this.egtNow(throttle, dt),

@@ -37,7 +37,8 @@ function launch(log, opts) {
     const tl = t;
     for (; t < tl + o.until * 1000; t += o.step) {
         const s = (t - tl) / 1000;
-        log.sample(t, { speed: o.acc * s * 3.6, rpm: 3000 + s * 200 });
+        // the acceleration sensor (g) feels the road's grade on top of the speed change; none unless o.grade is set
+        log.sample(t, { speed: o.acc * s * 3.6, rpm: 3000 + s * 200, gLong: typeof o.grade === 'number' ? (o.acc + 9.80665 * o.grade) / 9.80665 : undefined });
         log.idle(t);
         if (log.state !== 'run' && s > 1) break;
     }
@@ -653,6 +654,42 @@ test('a dyno pull that never ends is cut, its arrays never grow without end', ()
     const p = new DY.PullLog({});
     for (let i = 0; i < 5000; i++) p.feed(i * 50, { rpm: 3000 + i * 0.01, torque: 400, gear: 3, pedal: 100 });
     assert(!p.cur || p.cur.rpm.length < 3000);
+});
+
+test('T57: the road grade from the acceleration sensor, times on a flat road, unknown without the sensor', () => {
+    const up = [], none = [], down = [];
+    launch(new RunLog({ length: () => 402, onDone: (r) => up.push(r) }), { acc: 5, grade: 0.02 });
+    launch(new RunLog({ length: () => 402, onDone: (r) => down.push(r) }), { acc: 5, grade: -0.015 });
+    launch(new RunLog({ length: () => 402, onDone: (r) => none.push(r) }), { acc: 5 });
+    near(up[0].grade, 0.02, 0.0015, 'uphill grade');
+    near(down[0].grade, -0.015, 0.0015, 'downhill grade');
+    assert.strictEqual(none[0].grade, null, 'no sensor: slope unknown');
+    // uphill the car would have accelerated at 5 + g * 0.02 on a flat road
+    const af = 5 + 9.80665 * 0.02;
+    near(M.flatTime('0-100', up[0].result['0-100'], up[0].grade), (100 / 3.6) / af, 0.03, 'flat 0-100');
+    near(M.flatTime('d402', up[0].result.d402, up[0].grade), Math.sqrt(2 * M.MILE_4 / af), 0.04, 'flat 402 m');
+    assert(M.flatTime('d402', down[0].result.d402, down[0].grade) > down[0].result.d402, 'downhill: slower on the flat');
+    assert.strictEqual(M.flatTime('0-100', 4, null), null);
+    assert.strictEqual(M.slopeWords(null), 'slope unknown');
+    assert.strictEqual(M.slopeWords(0.001), 'flat');
+    assert.strictEqual(M.slopeWords(0.021), '2.1 % uphill');
+    assert.strictEqual(M.slopeWords(-0.014), '1.4 % downhill');
+    // a sensor that answers for too little of the run, or a grade no road has, is unknown, never a guess
+    const sm = new M.SlopeMeter();
+    sm.start(0, 0);
+    for (let t = 50; t <= 5000; t += 50) sm.feed(t, t / 1000 * 18, t < 2000 ? 0.6 : undefined);
+    assert.strictEqual(sm.grade(), null, 'too little sensor time');
+    const bad = new M.SlopeMeter();
+    bad.start(0, 0);
+    for (let t = 50; t <= 5000; t += 50) bad.feed(t, t / 1000 * 18, 1.5);
+    assert.strictEqual(bad.grade(), null, 'implausible grade');
+});
+test('T57: the demo drives on a slope and its runs carry the grade', () => {
+    const d = new DM.Demo(7, 0, null, E.demoCar('b48')), runs = [];
+    const log = new RunLog({ length: () => 402, onDone: (r) => runs.push(r) });
+    for (let t = 0; t < 200000 && runs.length < 3; t += 50) { log.sample(t, d.sample(t)); log.idle(t); }
+    assert(runs.length >= 2, 'demo runs: ' + runs.length);
+    runs.forEach((r) => assert(typeof r.grade === 'number' && [0, 0.012, -0.008, 0.02].some((g) => Math.abs(r.grade - g) < 0.002), 'grade ' + r.grade));
 });
 
 (async () => {
