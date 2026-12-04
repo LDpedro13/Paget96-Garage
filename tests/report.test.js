@@ -272,6 +272,28 @@ test('the Log page: every entry newest first, levels, a VIN masked, stack lines 
     assert.strictEqual(fs.readFileSync(f, 'utf8'), ''); assert.strictEqual(fl.log.entries.length, 0);
 });
 
+test('the app\'s own report (I46): its lines in the same issue, cleaned, cut from its end after the log to fit', () => {
+    const own = ['Health 82 of 100, good. Checked 4 Dec 2026, 52 300 km.', 'Faults: 2 stored, 1 active.', '  2A82 VANOS intake (engine), seen 3 times.',
+        '', 'Fault for ' + VIN + ' in the body unit.', '12 V battery: rests at 12.45 V, good.'];
+    const f = facts({ details: own.join('\n') });
+    assert.strictEqual(f.details.length, 5);
+    assert.ok(f.details.every((x) => x.indexOf(VIN) < 0));
+    const b = R.build(f, {});
+    const body = decode(b.url).body;
+    assert.ok(/Health report( \(\d+ lines left out to fit\))?:\n  Health 82 of 100/.test(body));
+    assert.ok(body.indexOf('2A82 VANOS intake') > 0 && body.indexOf('App: ') < body.indexOf('Health report'));
+    assert.ok(R.bodyLines(facts(), {}).every((x) => !/report:/.test(x)));
+    // a long own report: the log goes first, then the own lines from the end; the car facts stay and the body says so
+    const long = []; for (let i = 0; i < 30; i++) long.push('P0' + (100 + i) + ' a long fault text that fills the line to its end, unit ' + i);
+    const g = facts({ details: long }), c = R.build(g, {});
+    assert.ok(c.qr.version <= R.MAX_VERSION);
+    assert.ok(Buffer.byteLength(c.url, 'utf8') <= QR.capacity(R.MAX_VERSION, c.ecl));
+    assert.strictEqual(c.logN, 0);
+    assert.ok(c.detailN > 0 && c.detailN < 14 && c.trimmed);
+    const gb = decode(c.url).body;
+    assert.ok(/lines left out to fit/.test(gb) && /Engine: petrol/.test(gb) && /P0100/.test(gb));
+});
+
 test('Node 8: no optional chaining, nullish coalescing or object spread in lib/report.js', () => {
     const src = fs.readFileSync(path.join(ROOT, 'lib', 'report.js'), 'utf8').replace(/\/\/.*$/gm, '');
     assert.ok(!/\?\.[a-zA-Z_(]/.test(src) && !/\?\?/.test(src) && !/\{\s*\.\.\./.test(src));

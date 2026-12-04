@@ -650,7 +650,9 @@ mgu.run({
         /* ---------- where the user is, and what the taps do ---------- */
         const V = { page: 0, mode: 'main', mem: 'fault', unit: null, first: 0, detail: null, histSel: 0, dialog: null, helpSel: 0, values: {} };
         // Settings, Send a report (lib/report.js): the VIN only when Health read it from the car and the user ticks it
-        V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null) });
+        // and the page's own report (faults, battery, service, tyres) in the issue, the same lines Share shows (I46)
+        V.report = Report.forApp(ctx, { vin: () => (/^[A-HJ-NPR-Z0-9]{17}$/.test(P.carKey || '') ? P.carKey : null),
+            details: () => (!S ? null : S.demo ? ['Demo data on: no values from the car'] : String(S.report || '').split('\n').slice(1)) });
         let S = null;
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; changed(); };
