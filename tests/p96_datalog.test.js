@@ -502,6 +502,37 @@ test('only what the car reports: tabs, and remembered per car', () => {
     assert.strictEqual(P.tabsFor(demo).length, P.TABS.length, 'the demo shows everything');
 });
 
+test('the highest boost target and boost are kept between drives, the demo never adds to them (T32)', () => {
+    const { Model } = require(path.join(APP, 'model'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dl-peak-')), vals = { demo: 'off' };
+    const settings = { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } };
+    let demoOn = false;
+    const m = new Model({ settings, dataDir: dir, demo: () => demoOn });
+    const first = m.boostTop();
+    m.live.speed = 50; m.live.rpm = 4000; m.live.boostTarget = 2.3; m.live.boost = 2.6;
+    m.tick(1000);
+    assert.strictEqual(m.boostTarget(), 2.3);
+    const grown = m.boostTop();
+    assert(grown > first, 'the scale grew this drive');
+    m.live.boostTarget = 9; m.live.boost = 40;
+    m.tick(1100);
+    assert.strictEqual(m.boostTarget(), 2.3, 'a stray reading is not kept');
+    const again = new Model({ settings, dataDir: dir, demo: () => false });
+    assert.strictEqual(again.boostTarget(), 2.3, 'the next start begins at what the car showed');
+    assert.strictEqual(again.boostTop(), grown);
+    assert(again.has('boost'), 'what the car reports is still remembered beside it');
+    const saved = JSON.parse(fs.readFileSync(path.join(dir, 'datalog_car.json'), 'utf8'));
+    assert.deepStrictEqual(saved.scales, { boostTarget: 2.3, boost: 2.6 });
+    // the demo keeps its own peaks in memory only
+    demoOn = true; vals.demo = 'on';
+    for (let t = 2000; t < 30000; t += 50) m.tick(t);
+    m.boostTop();
+    demoOn = false; vals.demo = 'off';
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(dir, 'datalog_car.json'), 'utf8')).scales, { boostTarget: 2.3, boost: 2.6 }, 'the demo wrote nothing');
+    vals.boostTarget = 1.8;
+    assert.strictEqual(again.boostTarget(), 1.8, 'the setting still wins');
+});
+
 test('Warm-up: the shared model (lib/warmup.js), its page only for a car that reports a fluid', () => {
     const { Model } = require(path.join(APP, 'model'));
     const P = require(path.join(APP, 'pages'));

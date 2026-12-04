@@ -50,6 +50,8 @@ function demoHas(p, k) {
     return true;
 }
 const N1 = 60, N10 = 120;            // 60 s at 1 a second, 10 min at one every 5 s
+/** A boost or boost target reading worth keeping (bar): a stray value never stretches the scale for good. */
+function barOk(x) { return typeof x === 'number' && isFinite(x) && x > 0.2 && x < 4; }
 
 class Model {
     constructor(o) {
@@ -85,7 +87,14 @@ class Model {
         // what this car reports (owner rule, 2026-11-26 18:21: show only what the car supports), remembered in the data folder
         this.carFile = this.o.dataDir ? path.join(this.o.dataDir, 'datalog_car.json') : null;
         this.seen = {};
-        if (this.carFile) { try { (JSON.parse(fs.readFileSync(this.carFile, 'utf8')).seen || []).forEach((k) => { this.seen[k] = true; }); } catch (e) { /* a new car */ } }
+        let kept0 = {};
+        if (this.carFile) { try { kept0 = JSON.parse(fs.readFileSync(this.carFile, 'utf8')) || {}; } catch (e) { /* a new car */ } }
+        (kept0.seen || []).forEach((k) => { this.seen[k] = true; });
+        // the highest boost target and boost this car showed, kept between drives (T32), so an Auto boost scale does not
+        // start at the engine's figure again at every start; the demo keeps its own, in memory only
+        const sc = kept0.scales || {};
+        this.peak = { real: { target: barOk(sc.boostTarget) ? sc.boostTarget : 0, boost: barOk(sc.boost) ? sc.boost : 0 }, demo: { target: 0, boost: 0 } };
+        this.peakSaved = { target: this.peak.real.target, boost: this.peak.real.boost };
         this.ui = { page: 'Now', view: 'main', topic: 0, logSession: 0, logOff: 0, logRun: null, cmpA: null, cmpB: null };
     }
 
@@ -108,7 +117,22 @@ class Model {
         const ty = v.tyres || {};
         if (ty.p && M.WHEELS.some((w) => typeof ty.p[w] === 'number')) mark('tyres');
         if (ty.t && M.WHEELS.some((w) => typeof ty.t[w] === 'number')) mark('tyreTemp');
-        if (added && this.carFile) { try { fs.writeFileSync(this.carFile, JSON.stringify({ v: 1, seen: Object.keys(this.seen) })); } catch (e) { if (this.o.log) this.o.log.warn('car: ' + e.message); } }
+        if (added) this._saveCar();
+    }
+    _saveCar() {
+        if (!this.carFile) return;
+        const r = this.peak.real;
+        this.peakSaved = { target: r.target, boost: r.boost };
+        try { fs.writeFileSync(this.carFile, JSON.stringify({ v: 1, seen: Object.keys(this.seen), scales: { boostTarget: r.target, boost: r.boost } })); } catch (e) { if (this.o.log) this.o.log.warn('car: ' + e.message); }
+    }
+    /** The highest boost target and boost so far: the car's (kept in datalog_car.json) or the demo's. */
+    _peak() {
+        const demo = this.isDemo(), pk = demo ? this.peak.demo : this.peak.real, v = this.v || {};
+        if (barOk(v.boostTarget)) pk.target = Math.max(pk.target, v.boostTarget);
+        if (barOk(v.boost)) pk.boost = Math.max(pk.boost, v.boost);
+        // written only when a peak grew by 0.05 bar or more: a few writes over the car's life, never one per frame
+        if (!demo && (pk.target >= this.peakSaved.target + 0.05 || pk.boost >= this.peakSaved.boost + 0.05)) this._saveCar();
+        return pk;
     }
 
     setting(k) {
@@ -117,21 +141,20 @@ class Model {
     }
     /**
      * The boost target the pages mark (F65): the setting when it is set (above 0), else the highest target the car's
-     * engine unit asked for so far (DID 4AB0), else the engine's own figure (a demo car's, 1.45 bar for a B48).
+     * engine unit asked for so far (DID 4AB0, kept between drives), else the engine's own figure (a demo car's, 1.45 bar for a B48).
      */
     boostTarget() {
         const set = Number(this.setting('boostTarget'));
+        const pk = this._peak();
         if (set > 0) return set;
-        const now = this.v && this.v.boostTarget;
-        if (typeof now === 'number' && isFinite(now) && now > 0.2 && now < 4) this.targetSeen = Math.max(this.targetSeen || 0, now);
-        if (this.targetSeen) return Math.round(this.targetSeen * 100) / 100;
+        if (pk.target) return Math.round(pk.target * 100) / 100;
         const c = this.isDemo() ? E.demoCar(this.setting('demoCar')) : this.car && this.car();
         return c && c.boost && c.id !== 'b48' ? Math.round((c.boost - 0.05) * 20) / 20 : 1.45;
     }
     /** The boost ring's top: the Boost scale setting, else the engine's, grown to hold the target and the boost seen. */
     boostTop() {
-        if (this.v && typeof this.v.boost === 'number') this.boostSeen = Math.max(this.boostSeen || 0, this.v.boost);
-        return E.limits(this.car(), (k) => this.setting(k), { boostTarget: this.boostTarget(), boost: this.boostSeen }).boostMax;
+        const target = this.boostTarget();
+        return E.limits(this.car(), (k) => this.setting(k), { boostTarget: target, boost: this._peak().boost || undefined }).boostMax;
     }
     /** Demo data on (the setting, D26): never by itself. */
     isDemo() { return !!(this.o.demo && this.o.demo()); }
@@ -144,7 +167,7 @@ class Model {
 
     _demoOn(t) {
         const car = E.demoCar(this.setting('demoCar'));
-        if (this.demo && this.demo.car !== car) { this.demo = null; HIST.forEach((k) => { this.h1[k].length = 0; this.h10[k].length = 0; }); }
+        if (this.demo && this.demo.car !== car) { this.demo = null; this.peak.demo = { target: 0, boost: 0 }; HIST.forEach((k) => { this.h1[k].length = 0; this.h10[k].length = 0; }); }
         if (!this.demo) {
             this.demo = new Demo(7, t, null, car);
             this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), air: () => this.v });
