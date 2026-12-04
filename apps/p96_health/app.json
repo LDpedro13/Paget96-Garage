@@ -3,7 +3,7 @@
   "title": "Health",
   "name": "Health",
   "description": "Paget96 Garage: one look at the whole car. Faults by unit with their history, the emission readiness and a clear, the 12 V battery, the car's service items with reset, tyres, fluids, a score from 0 to 100 and a report to share as a QR code",
-  "version": "1.3.38",
+  "version": "1.3.39",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "OB48",
@@ -93,10 +93,15 @@
     {"key": "railMax", "label": "Fuel rail scale", "type": "choice", "default": "auto", "options": [["auto", "Auto"], [200, "200 bar"], [350, "350 bar"], [500, "500 bar"], [2000, "2 000 bar"], [2500, "2 500 bar"], [3000, "3 000 bar"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["imperial", "Imperial"]]},
     {"key": "intervals", "label": "Our intervals", "type": "choice", "default": "strict", "options": [["strict", "Strict"], ["car", "As the car"]]},
-    {"key": "ivOil", "label": "Our interval: engine oil", "type": "number", "unit": "km", "default": 10000, "steps": [5000, 7500, 10000, 12500, 15000, 20000, 30000]},
-    {"key": "ivPlugs", "label": "Our interval: spark plugs", "type": "number", "unit": "km", "default": 40000, "steps": [20000, 30000, 40000, 50000, 60000]},
-    {"key": "ivAir", "label": "Our interval: air filter", "type": "number", "unit": "km", "default": 30000, "steps": [15000, 20000, 30000, 40000, 60000]},
-    {"key": "ivGearbox", "label": "Our interval: gearbox oil", "type": "number", "unit": "km", "default": 60000, "steps": [40000, 50000, 60000, 80000, 100000]},
-    {"key": "ivCoolant", "label": "Our interval: coolant", "type": "number", "unit": "years", "default": 4, "steps": [2, 3, 4, 5, 6]}
+    {"key": "ivOil", "label": "Your interval: engine oil", "type": "number", "unit": "km", "default": 10000, "steps": [3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 13500, 14000, 14500, 15000, 15500, 16000, 16500, 17000, 17500, 18000, 18500, 19000, 19500, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 23500, 24000, 24500, 25000, 25500, 26000, 26500, 27000, 27500, 28000, 28500, 29000, 29500, 30000]},
+    {"key": "fvOil", "label": "Factory interval: engine oil", "type": "number", "unit": "km", "default": 15000, "zero": "None", "steps": [0, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500, 10000, 10500, 11000, 11500, 12000, 12500, 13000, 13500, 14000, 14500, 15000, 15500, 16000, 16500, 17000, 17500, 18000, 18500, 19000, 19500, 20000, 20500, 21000, 21500, 22000, 22500, 23000, 23500, 24000, 24500, 25000, 25500, 26000, 26500, 27000, 27500, 28000, 28500, 29000, 29500, 30000]},
+    {"key": "ivPlugs", "label": "Your interval: spark plugs", "type": "number", "unit": "km", "default": 40000, "steps": [10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000]},
+    {"key": "fvPlugs", "label": "Factory interval: spark plugs", "type": "number", "unit": "km", "default": 60000, "zero": "None", "steps": [0, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000]},
+    {"key": "ivAir", "label": "Your interval: air filter", "type": "number", "unit": "km", "default": 30000, "steps": [10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000]},
+    {"key": "fvAir", "label": "Factory interval: air filter", "type": "number", "unit": "km", "default": 60000, "zero": "None", "steps": [0, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000, 105000, 110000, 115000, 120000]},
+    {"key": "ivGearbox", "label": "Your interval: gearbox oil", "type": "number", "unit": "km", "default": 60000, "steps": [20000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 110000, 120000, 130000, 140000, 150000]},
+    {"key": "fvGearbox", "label": "Factory interval: gearbox oil", "type": "number", "unit": "km", "default": 0, "zero": "None", "steps": [0, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 110000, 120000, 130000, 140000, 150000, 160000, 170000, 180000, 190000, 200000]},
+    {"key": "ivCoolant", "label": "Your interval: coolant", "type": "number", "unit": "years", "default": 4, "steps": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]},
+    {"key": "fvCoolant", "label": "Factory interval: coolant", "type": "number", "unit": "years", "default": 0, "zero": "None", "steps": [0, 2, 3, 4, 5, 6, 8, 10]}
   ]
 }

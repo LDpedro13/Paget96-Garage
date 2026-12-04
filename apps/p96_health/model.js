@@ -327,26 +327,59 @@ function resetRequest(id) {
  * 4404, spark plug km 4163), else from the km this app counted since the user marked it done.
  */
 const OURS = [
-    { key: 'oil', name: 'Engine oil', unit: 'km', every: 10000, setting: 'ivOil' },
-    { key: 'plugs', name: 'Spark plugs', unit: 'km', every: 40000, setting: 'ivPlugs' },
-    { key: 'air', name: 'Air filter', unit: 'km', every: 30000, setting: 'ivAir' },
-    { key: 'gearbox', name: 'Gearbox oil', unit: 'km', every: 60000, setting: 'ivGearbox' },
-    { key: 'coolant', name: 'Coolant', unit: 'years', every: 4, setting: 'ivCoolant' },
+    { key: 'oil', name: 'Engine oil', unit: 'km', every: 10000, setting: 'ivOil', fac: 15000, facSetting: 'fvOil' },
+    { key: 'plugs', name: 'Spark plugs', unit: 'km', every: 40000, setting: 'ivPlugs', fac: 60000, facSetting: 'fvPlugs' },
+    { key: 'air', name: 'Air filter', unit: 'km', every: 30000, setting: 'ivAir', fac: 60000, facSetting: 'fvAir' },
+    { key: 'gearbox', name: 'Gearbox oil', unit: 'km', every: 60000, setting: 'ivGearbox', fac: 0, facSetting: 'fvGearbox' },
+    { key: 'coolant', name: 'Coolant', unit: 'years', every: 4, setting: 'ivCoolant', fac: 0, facSetting: 'fvCoolant' },
 ];
-/** [{ key, name, every, left, leftText, everyText, frac (left share), color }]. used: { key: km or years }. */
+/** After your interval has passed, a reminder each REMIND_KM km until the work is marked done (owner 2026-12-04 03:18). */
+const REMIND_KM = 500;
+/**
+ * Your interval and the factory's for each item (owner 2026-12-04 03:18: both on the screen, both changeable, a
+ * reminder for each). [{ key, name, every (yours), fac (the factory's, 0 none), left, leftText, everyText, frac,
+ * color, stage, remindKey, remindText }]. stage: 'yours' before your interval, 'factory' past yours and before the
+ * factory's, 'over' past both. remindKey: one per REMIND_KM km once yours has passed (a reminder each), else null.
+ * used: { key: km or years }.
+ */
 function ourItems(values, used, caps) {
     // oil and plugs need the engine unit's counters; the others count the km Health sees (the speed signal)
     const src = { oil: 'oilKm', plugs: 'plugKm', air: 'speed', gearbox: 'speed', coolant: null };
+    const km = (n) => fmtThousands(n) + ' km';
     return OURS.filter((o) => !caps || src[o.key] === null || has(caps, src[o.key])).map((o) => {
         const every = values && values[o.setting] != null ? values[o.setting] : o.every;
-        const u = used && used[o.key] != null ? used[o.key] : null;
+        const fac = values && values[o.facSetting] != null ? values[o.facSetting] : o.fac;
+        const isKm = o.unit === 'km', u = used && used[o.key] != null ? used[o.key] : null;
         const left = u == null ? null : every - u;
         const frac = left == null ? null : Math.max(0, Math.min(1, left / every));
-        const leftText = left == null ? '--' : o.unit === 'km' ? (left < 0 ? fmtThousands(-left) + ' km over' : fmtThousands(left) + ' km')
-            : (left < 0 ? 'over by ' + (-left).toFixed(1) + ' y' : left >= 1 ? Math.round(left) + (Math.round(left) === 1 ? ' year' : ' years') : Math.round(left * 12) + ' months');
-        const everyText = 'every ' + (o.unit === 'km' ? fmtThousands(every) + ' km' : every + ' years');
-        const color = frac == null ? 'dim' : left < 0 ? 'bad' : frac < 0.34 ? 'warm' : 'ok';
-        return { key: o.key, name: o.name, every: every, left: left, leftText: leftText, everyText: everyText, frac: frac, color: color };
+        const unitText = (n) => (isKm ? km(n) : n + (n === 1 ? ' year' : ' years'));
+        const everyText = 'yours ' + unitText(every) + ', factory ' + (fac ? unitText(fac) : 'none');
+        let leftText, color, stage = 'yours', remindKey = null, remindText = null;
+        if (u == null) { leftText = '--'; color = 'dim'; }
+        else if (left >= 0) {
+            stage = 'yours';
+            leftText = isKm ? km(left) : left >= 1 ? Math.round(left) + (Math.round(left) === 1 ? ' year' : ' years') : Math.round(left * 12) + ' months';
+            color = frac < 0.34 ? 'warm' : 'ok';
+        } else if (fac > every && u < fac) {
+            stage = 'factory';
+            leftText = isKm ? km(fac - u) + ' to factory' : (fac - u).toFixed(1) + ' y to factory';
+            color = 'warm';
+        } else {
+            stage = 'over';
+            const over = u - Math.max(every, fac || 0);
+            leftText = isKm ? km(over) + ' over' : 'over by ' + over.toFixed(1) + ' y';
+            color = 'bad';
+        }
+        if (u != null && left < 0) {
+            // a reminder at your interval, then every REMIND_KM km (by year items: once a month) until it is done
+            const past = -left, step = isKm ? REMIND_KM : 1 / 12;
+            remindKey = o.key + '|' + Math.floor(past / step);
+            remindText = stage === 'factory'
+                ? 'your interval passed ' + (isKm ? km(past) : past.toFixed(1) + ' y') + ' ago; the factory\'s comes in ' + (isKm ? km(fac - u) : (fac - u).toFixed(1) + ' y')
+                : (fac ? 'the factory interval passed too: ' : 'your interval passed: ') + leftText;
+        }
+        return { key: o.key, name: o.name, every: every, fac: fac, left: left, leftText: leftText, everyText: everyText, frac: frac, color: color,
+            stage: stage, remindKey: remindKey, remindText: remindText };
     });
 }
 
@@ -781,7 +814,7 @@ module.exports = {
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
-    CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, resettableNow, resetRequest, OURS, ourItems, PARTS, partsFor,
+    CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,

@@ -501,7 +501,7 @@ function serviceCar(cv, S, A, X0, w1) {
     cv.text(S.serviceMsg || (canReset ? 'From the car (CBS). Tap an item to reset it after the work.' : 'From the car (CBS).'), X0 + 20, TOP + 374, 14, S.serviceMsgColor ? col(S.serviceMsgColor) : C.dim, { literal: true });
 }
 function serviceOurs(cv, S, A, ox, w2) {
-    UI.card(cv, ox, TOP, w2, UI.hh(), 'Our intervals', { info: info('ours') });
+    UI.card(cv, ox, TOP, w2, UI.hh(), 'Your intervals', { info: info('ours') });
     (S.ours || []).forEach((o, i) => {
         const yy = TOP + 50 + i * 58;
         cv.text(o.name, ox + 20, yy + 24, 19, C.text, { font: 'bold', literal: true });
@@ -510,7 +510,7 @@ function serviceOurs(cv, S, A, ox, w2) {
         UI.bar(cv, ox + 200, yy + 34, w2 - 220, 10, o.frac == null ? 0 : o.frac, o.color, 'ours|' + o.key);
         if (cv.target) cv.target(ox + 8, yy, w2 - 16, 54, () => A.askDone(o), 'ours|' + o.key, 14);
     });
-    cv.text('Ours: stricter, for harder driving. Change any in Settings.', ox + 20, TOP + 374, 14, C.dim, { literal: true });
+    cv.text('Yours and the factory\'s: tap one to change them or mark it done.', ox + 20, TOP + 374, 14, C.dim, { literal: true });
 }
 function serviceParts(cv, S, A, px, w3) {
     UI.card(cv, px, TOP, w3, UI.hh(), 'Next service: parts', { info: info('parts') });

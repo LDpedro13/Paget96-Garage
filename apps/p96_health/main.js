@@ -813,15 +813,23 @@ mgu.run({
         function askDone(o) {
             const def = M.OURS.filter((x) => x.key === o.key)[0];
             const byEngine = o.key === 'oil' || o.key === 'plugs';
-            const step = def.unit === 'km' ? 5000 : 1, min = def.unit === 'km' ? 5000 : 1, max = def.unit === 'km' ? 120000 : 10;
-            const dlg = { label: 'Our interval', title: o.name + ', ' + o.everyText, h: 380,
+            const step = def.unit === 'km' ? 500 : 1, min = def.unit === 'km' ? 1000 : 1, max = def.unit === 'km' ? 200000 : 10;
+            const u = def.unit === 'km' ? 'km' : 'y';
+            const get = (k, d) => { const v = settings.get(k); return v == null ? d : v; };
+            const bump = (k, d, dir, lo) => { settings.set(k, Math.max(lo, Math.min(max, get(k, d) + dir * step)), 'user'); changed(); };
+            const dlg = { label: 'Service interval', title: o.name, h: 440,
                 body: (cv, x, y, w, h) => {
                     UI.wrap(cv, byEngine ? 'The engine unit counts this one itself: it starts again when the car\'s ' + (o.key === 'oil' ? 'oil service' : 'spark plug item') + ' is reset.'
                         : 'Mark it done when the work was done: Health counts the km (or years) again from today.', 17, 560).forEach((ln, i) => cv.text(ln, x, y + 4 + i * 28, 17, UI.C.soft, { literal: true }));
-                    cv.text('Interval', x, y + 120, 18, UI.C.text, { font: 'bold', literal: true });
-                    UI.stepper(cv, x + 360, y + 114, settings.get(def.setting) || def.every, { decimals: 0, unit: def.unit === 'km' ? 'km' : 'y', key: 'iv|' + o.key,
-                        onMinus: () => { settings.set(def.setting, Math.max(min, (settings.get(def.setting) || def.every) - step), 'user'); changed(); },
-                        onPlus: () => { settings.set(def.setting, Math.min(max, (settings.get(def.setting) || def.every) + step), 'user'); changed(); } });
+                    // yours and the factory's, each changeable; past yours a reminder every 500 km until it is done
+                    cv.text('Your interval', x, y + 120, 18, UI.C.text, { font: 'bold', literal: true });
+                    UI.stepper(cv, x + 360, y + 114, get(def.setting, def.every), { decimals: 0, unit: u, key: 'iv|' + o.key,
+                        onMinus: () => bump(def.setting, def.every, -1, min), onPlus: () => bump(def.setting, def.every, 1, min) });
+                    cv.text('Factory interval', x, y + 190, 18, UI.C.text, { font: 'bold', literal: true });
+                    UI.stepper(cv, x + 360, y + 184, get(def.facSetting, def.fac), { decimals: 0, unit: u, key: 'fv|' + o.key, text: get(def.facSetting, def.fac) ? undefined : 'None',
+                        onMinus: () => bump(def.facSetting, def.fac, -1, 0), onPlus: () => bump(def.facSetting, def.fac, 1, 0) });
+                    cv.text(def.unit === 'km' ? 'Past your interval: a reminder every ' + M.REMIND_KM + ' km until it is done.' : 'Past your interval: a reminder every month until it is done.',
+                        x, y + 250, 15, UI.C.dim, { literal: true });
                 },
                 buttons: byEngine ? [{ label: 'Close', kind: 'primary', run: closeDialog }] : [{ label: 'Close', run: closeDialog }, { label: 'Done today', kind: 'primary', run: () => {
                     P.done[o.key] = { km: P.km, t: Date.now() };
@@ -836,7 +844,7 @@ mgu.run({
         function reminders(S0) {
             const due = [];
             (S0.service || []).forEach((s) => { if (s.color !== 'ok') due.push(s.name + ': ' + s.left); });
-            (S0.ours || []).forEach((o) => { if (o.color === 'bad' || (o.frac != null && o.frac < 0.1)) due.push(o.name + ' (our interval): ' + o.leftText); });
+            (S0.ours || []).forEach((o) => { if (o.remindText) due.push(o.name + ': ' + o.remindText); else if (o.frac != null && o.frac < 0.1) due.push(o.name + ' (your interval): ' + o.leftText); });
             if (S0.tyres && S0.tyres.leak) due.push(M.WHEEL_NAMES[S0.tyres.leak] + ' tyre: losing about ' + S0.tyres.perWeek.toFixed(2) + ' bar a week');
             const bv = M.batteryVerdict(S0.battery && S0.battery.rest, S0.values.batteryWarn);
             if (bv.color === 'warm' || bv.color === 'bad') due.push('12 V battery: ' + bv.word.toLowerCase());
@@ -845,9 +853,13 @@ mgu.run({
         function remindOnOpen() {
             if (useDemo()) return;
             const S0 = build(), day = Math.floor(Date.now() / DAY);
-            const fresh = reminders(S0).filter((r) => P.reminded[r.split(':')[0]] !== day);
+            // an interval past yours: once per 500 km step (its remindKey), whatever the day; the rest once a day
+            const stepOf = {};
+            (S0.ours || []).forEach((o) => { if (o.remindKey) stepOf[o.name] = o.remindKey; });
+            const keyOf = (r) => { const n = r.split(':')[0]; return stepOf[n] ? 'step|' + stepOf[n] : n; };
+            const fresh = reminders(S0).filter((r) => { const k = keyOf(r); return k.indexOf('step|') === 0 ? !P.reminded[k] : P.reminded[k] !== day; });
             if (!fresh.length || V.dialog) return;
-            fresh.forEach((r) => { P.reminded[r.split(':')[0]] = day; });
+            fresh.forEach((r) => { P.reminded[keyOf(r)] = keyOf(r).indexOf('step|') === 0 ? 1 : day; });
             save();
             okDialog('Reminder', fresh.length === 1 ? 'Coming up' : fresh.length + ' things coming up', fresh.slice(0, 4).join('\n\n'), 'warm');
         }
@@ -876,6 +888,8 @@ mgu.run({
             return cv.canvas;
         }
         if (ctx.widget) ctx.widget.loop(1, renderWidget);
+        // the reminders also while Health is open: a 500 km step passed on this drive shows without opening it again
+        setInterval(() => { if (shown) { try { remindOnOpen(); } catch (e) { log.warn('reminder: ' + e); } } }, 30000);
 
         /* ---------- drawing ---------- */
         let lastFrame = 0, drawnVersion = -1;
