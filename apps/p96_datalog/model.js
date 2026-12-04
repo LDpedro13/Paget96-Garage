@@ -30,7 +30,7 @@ const W = need('./garage_warmup', '../../lib/warmup');
 
 /** The values the pages use. Temperatures °C, pressures bar absolute (kPa for the air), speed km/h, wastegate % open. */
 const FIELDS = ['speed', 'rpm', 'torque', 'gear', 'oil', 'coolant', 'gearbox', 'outside', 'intake', 'charge', 'manifold',
-    'ambient', 'kPa', 'boost', 'boostTarget', 'egt', 'pedal', 'wastegate', 'wgDuty', 'boost2', 'wastegate2', 'knock', 'lambda', 'rail', 'steer', 'gLong', 'gLat'];
+    'ambient', 'kPa', 'boost', 'boostTarget', 'egt', 'pedal', 'wastegate', 'wgDuty', 'boost2', 'wastegate2', 'knock', 'lambda', 'rail', 'steer', 'gLong', 'gLat', 'ethanol'];
 const HIST = ['kPa', 'intake', 'outside', 'charge', 'boost', 'manifold', 'ambient', 'oil', 'coolant', 'gearbox', 'speed', 'wastegate', 'boost2', 'wastegate2'];
 /**
  * What a demo car reports (lib/engine.js DEMO_CARS): an electric car no engine values at all (no boost, no engine
@@ -38,6 +38,8 @@ const HIST = ['kPa', 'intake', 'outside', 'charge', 'boost', 'manifold', 'ambien
  * only a V8 with two engine units bank 2's boost and wastegate.
  */
 function demoHas(p, k) {
+    // the demo never shows an ethanol share: it shows the calculator, as a car without the sensor (I49)
+    if (k === 'ethanol') return false;
     if (!p) return true;
     if (p.engine === false) return ['speed', 'gear', 'outside', 'tyres', 'tyreTemp', 'coolant'].indexOf(k) >= 0;
     if (k === 'wastegate' || k === 'wgDuty') return p.ewg !== false;
@@ -267,6 +269,8 @@ const APP_ROWS = [
     // Auto (0): the car's own target, read from the engine unit (F65); a number set here wins
     { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring; Auto: the car\'s own target', type: 'number', default: 0, steps: TARGET_STEPS, decimals: 2, unit: 'bar', zero: 'Auto' },
     { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar' },
+    // the Fuel mix page's E85 blend calculator fills up to it (I49), litres
+    { key: 'tankSize', label: 'Fuel tank', hint: 'The Fuel mix calculator fills up to it', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l' },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,
 ];

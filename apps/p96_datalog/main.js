@@ -141,7 +141,9 @@ mgu.run({
         }
         const onValues = (v) => {
             L.dmeT = Date.now();
-            Object.keys(v).forEach((k) => dmeVals.put(k, v[k], L.dmeT));
+            // the ethanol share changes only at a fill: kept as read (every 10 s), not aged like the live values
+            if (typeof v.ethanol === 'number') L.ethanol = v.ethanol;
+            Object.keys(v).forEach((k) => { if (k !== 'ethanol') dmeVals.put(k, v[k], L.dmeT); });
             applyDme(L.dmeT);
         };
         const onBank2 = (v) => {

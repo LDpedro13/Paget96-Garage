@@ -8,6 +8,7 @@
 const A = require('./art');
 const M = require('./maths');
 const W = M.W;
+const FM = require('./fuelmix');
 
 const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES[kind].cold != null ? ['warming', 'ready', 'warm', 'too hot'] : ['', 'cool', 'warm', 'too hot']);
 
@@ -250,6 +251,22 @@ const INFO = {
     cmpAir: { label: 'Air difference', title: 'Was it the driver or the air?', draw: A.correctionArt,
         text: 'The intake air, outside pressure and correction factor of both runs, and how much of the time difference the air explains.',
         note: 'When the corrected times are closer than the raw ones, the air made the difference.' },
+    ethanol: {
+        label: 'Ethanol in the tank', title: 'How much ethanol the fuel holds', draw: FM.fuelArt,
+        text: 'Some engines have an ethanol sensor in the fuel line and report the share through the standard OBD read ' +
+            '(PID 52). Datalog asks the engine unit whether it has it, and reads it only then.\n\n' +
+            'Most BMW engines have no such sensor. Then Datalog shows -- and never guesses a share: set what is in the ' +
+            'tank in the calculator instead.',
+        note: 'Pump petrol is E5 or E10; E85 is 70 to 85 % ethanol, depending on the season and the station.',
+    },
+    blend: {
+        label: 'E85 blend calculator', title: 'How much E85 and petrol to add', draw: FM.fuelArt,
+        text: 'Set the tank size, how full it is now, the ethanol share of what is in it and the share you want. The ' +
+            'calculator says how many litres of E85 and of petrol fill the tank to that share.\n\n' +
+            'It assumes you fill up to full. When the engine reports its ethanol share, that reading is used for what is ' +
+            'in the tank.',
+        note: 'Only run a blend your engine and its tune are made for.',
+    },
 };
 
 /** The How to use topics: [{ title, text, note, draw }]. */
@@ -290,6 +307,10 @@ const TOPICS = [
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
             'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +
             'There, drag any of the 20 tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
+    { title: 'Fuel mix', needs: 'petrol', draw: FM.fuelArt, note: 'Only run a blend your engine and its tune are made for.',
+        text: 'Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.\n\n' +
+            'The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want ' +
+            'when you fill up. Set the tank size with the first row; it is kept.' },
     { title: 'Log and compare', draw: A.compareArt, note: 'Demo runs are never saved.',
         text: 'Log keeps every run, by session. Tap a run to open it, then pick it as A or B.\n\n' +
             'Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.' },

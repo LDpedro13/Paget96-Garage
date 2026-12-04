@@ -20,6 +20,8 @@
  *             wastegate % open, wgDuty %, knock ° pulled back, lambda, rail bar }
  */
 const M = require('./maths');
+// the ethanol share (Fuel mix page, I49): asked only when the engine unit lists OBD PID 52
+const FM = require('./fuelmix');
 // the one rule for values that keep coming (lib/live.js, T51): which unit answers, which went quiet
 const Live = (function () { try { return require('./garage_live'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/live'); } })();
 
@@ -152,11 +154,38 @@ class DmeReader {
                     if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name] && this.units.answering(ECU, Date.now())) this.tries[name] = (this.tries[name] || 0) + 1;
                 }
             }
+            // the ethanol share every 10 s, only from a unit that lists it (fuelmix.js); never guessed
+            if (this.ethanol !== false && Date.now() >= (this.nextEth || 0) && this.link.physical && this.units.answering(ECU, Date.now())) {
+                this.nextEth = Date.now() + 10000;
+                const e = await this.readEthanol();
+                if (!this.on || gen !== this.gen) return;
+                if (e != null) v.ethanol = e;
+            }
             if (!this.on || gen !== this.gen) return;
             Object.assign(this.values, v);
             if (this.o.onValues) this.o.onValues(v);
             await new Promise((res) => setTimeout(res, this.o.gapMs == null ? 40 : this.o.gapMs));
         }
+    }
+
+    /**
+     * The ethanol share, %: first OBD 01 40 (is PID 52 listed?), then 01 52. this.ethanol: null not known yet, true
+     * listed, false not listed (or no answer SINGLE_TRIES times while the unit answers other reads): then never asked again.
+     * Not counted in the unit's answers (lib/live.js): a unit may stay silent on an OBD read it does not support.
+     */
+    async readEthanol() {
+        const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
+        try {
+            if (this.ethanol == null) {
+                const r = await obd(0x40);
+                const listed = FM.ethanolListed(r);
+                if (listed === false || (r && r[0] === 0x7F)) { this.ethanol = false; return null; }
+                if (listed !== true) { if ((this.ethTries = (this.ethTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false; return null; }
+                this.ethanol = true;
+                if (this.o.log) this.o.log.info('dme: the engine unit reports the ethanol share (PID 52)');
+            }
+            return FM.parseEthanol(await obd(0x52));
+        } catch (e) { return null; }
     }
 
     /** A value this car never gave, though it was asked on its own SINGLE_TRIES times. */

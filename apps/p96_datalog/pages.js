@@ -23,6 +23,7 @@ const { sheet, power: hpOf } = require('./dyno');
 const { INFO, TOPICS } = require('./info');
 const { APP_ROWS } = require('./model');
 const ART = require('./art');
+const FM = require('./fuelmix');
 function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
@@ -32,11 +33,16 @@ const UNITS = need('./garage_units', '../../lib/units');
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
 // Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
-const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Log'];
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log'];
 /** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
 function hasWarmup(m) {
     const p = m.car ? m.car() : null;
     return !(p && p.engine === false) && ['oil', 'gearbox', 'coolant'].some((k) => m.has(k));
+}
+/** A petrol engine, as the engine unit answered it (OBD fuel type, lib/engine.js): E85 is petrol's, never a diesel's. */
+function hasPetrol(m) {
+    const p = m.car ? m.car() : null;
+    return !!(p && p.engine !== false && p.petrol);
 }
 /**
  * The tabs this car gets (owner rule, 2026-11-26 18:21: show only what the car supports): Dyno needs torque,
@@ -52,6 +58,8 @@ function tabsFor(m) {
         Temps: () => ['oil', 'coolant', 'gearbox', 'intake', 'charge', 'egt'].some((k) => m.has(k)),
         Bottleneck: () => m.has('torque') || m.has('boost'),
         Cockpit: () => ['tyres', 'kPa', 'pedal', 'boost'].some((k) => m.has(k)),
+        // Fuel mix (I49): a petrol engine; never a diesel, an electric car or one whose fuel is not known yet
+        'Fuel mix': () => hasPetrol(m),
     };
     return TABS.filter((n) => !need[n] || need[n]());
 }
@@ -1210,16 +1218,78 @@ function pageCompare(cv, m) {
     UI.wrap(cv, words, 15, aw - 40).forEach((ln, i) => ltext(cv, ln, ax + 20, y2 + 160 + i * 20, 15, C.amber));
 }
 
+/* ---------- Fuel mix (I49): the engine's ethanol share when it reports one, else the E85 blend calculator ---------- */
+
+/** The calculator's inputs, kept while Datalog runs (the tank size is a setting). Percent. */
+const FUEL_IN = [
+    ['level', 'Fuel in the tank now', 25, 0, 100, 5],
+    ['now', 'Its ethanol share', 10, 0, 100, 5],
+    ['target', 'Ethanol share wanted', 30, 0, 100, 5],
+    ['e85', 'E85 at the pump', 85, 50, 100, 1],
+    ['petrol', 'Ethanol in the petrol', 5, 0, 10, 5],
+];
+const GAL = 3.785411784;
+/** The engine's ethanol share now, or null (only a real reading; the demo never has one). */
+function ethanolNow(m) { return !m.isDemo() && m.has('ethanol') && isNum(m.v.ethanol) ? m.v.ethanol : null; }
+function fuelInputs(m) {
+    const f = m.ui.fuel || (m.ui.fuel = {});
+    FUEL_IN.forEach((r) => { if (!isNum(f[r[0]])) f[r[0]] = r[2]; });
+    const eth = ethanolNow(m);
+    return Object.assign({}, f, { tank: Number(m.setting('tankSize')) || 60, now: eth != null ? eth : f.now, sensor: eth != null });
+}
+function pageFuel(cv, m) {
+    const U = units(m), lw = UI.pw(560), rx = L + lw + 14, rw = R - rx, H = UI.hh();
+    const vol = (l) => (U.imp ? (l / GAL).toFixed(1) + ' gal' : l.toFixed(1) + ' l');
+    const inp = fuelInputs(m), res = FM.blend(inp), eth = ethanolNow(m);
+    // left: the share in the tank, from the engine only
+    UI.card(cv, L, T, lw, H, 'Ethanol in the tank', { info: INFO.ethanol });
+    if (eth != null) {
+        ltext(cv, 'E' + Math.round(UI.glide('dleth', eth)), L + 22, T + 104, 52, C.green, 'bold');
+        rtext(cv, eth.toFixed(1) + ' %', L + lw - 22, T + 104, 22, C.text, 'bold');
+        UI.bar(cv, L + 22, T + 124, lw - 44, 10, eth / 100, C.green, 'dlethbar');
+        ltext(cv, 'Read from the engine unit (its ethanol sensor).', L + 22, T + 160, 15, C.dim, null, lw - 44);
+    } else {
+        ltext(cv, '--', L + 22, T + 104, 52, C.dim, 'bold');
+        UI.wrap(cv, m.has('ethanol') ? 'The engine unit has not sent the share yet.' : 'This engine does not report the ethanol share. Set what is in the tank in the calculator.', 16, lw - 44)
+            .slice(0, 3).forEach((ln, i) => ltext(cv, ln, L + 22, T + 136 + i * 21, 16, C.soft));
+    }
+    // the result of the calculator, under it
+    const ry = T + 222;
+    ltext(cv, 'To fill up to E' + Math.round(inp.target), L + 22, ry, 16, C.soft);
+    if (res.reach === 'full') ltext(cv, 'The tank is full.', L + 22, ry + 36, 22, C.text, 'bold', lw - 44);
+    else {
+        ltext(cv, 'E85', L + 22, ry + 36, 19, C.green, 'bold'); rtext(cv, vol(res.e85), L + lw - 22, ry + 36, 24, C.green, 'bold');
+        ltext(cv, 'Petrol', L + 22, ry + 68, 19, C.orange, 'bold'); rtext(cv, vol(res.petrol), L + lw - 22, ry + 68, 24, C.orange, 'bold');
+    }
+    const note = res.reach === 'low' ? 'Already over the target: petrol only gets closest.' : res.reach === 'high' ? 'E85 only cannot reach the target.' : '';
+    ltext(cv, 'Mix after: E' + Math.round(res.result) + (note ? '. ' + note : ''), L + 22, ry + 104, 15, res.reach === 'ok' || res.reach === 'full' ? C.dim : C.amber, null, lw - 44);
+    // right: the inputs
+    UI.card(cv, rx, T, rw, H, 'E85 blend calculator', { info: INFO.blend });
+    const pitch = Math.min(52, (H - 80) / 6), set = (k, val) => { if (m.settings) m.settings.set(k, val); };
+    const tank = Number(m.setting('tankSize')) || 60, cy0 = T + 74;
+    ltext(cv, 'Fuel tank', rx + 22, cy0 + 6, 18, C.soft, null, rw - 250);
+    UI.stepper(cv, rx + rw - 18, cy0, U.imp ? tank / GAL : tank, { decimals: U.imp ? 1 : 0, unit: U.imp ? 'gal' : 'l', key: 'dlfuel|tank',
+        onMinus: () => set('tankSize', Math.max(30, tank - 1)), onPlus: () => set('tankSize', Math.min(120, tank + 1)) });
+    FUEL_IN.forEach((r, i) => {
+        const cy = cy0 + (i + 1) * pitch, k = r[0];
+        ltext(cv, r[1], rx + 22, cy + 6, 18, C.soft, null, rw - 250);
+        if (k === 'now' && inp.sensor) { rtext(cv, 'from the engine', rx + rw - 22, cy + 6, 17, C.green); return; }
+        const f = m.ui.fuel;
+        UI.stepper(cv, rx + rw - 18, cy, f[k], { decimals: 0, unit: '%', key: 'dlfuel|' + k,
+            onMinus: () => { f[k] = Math.max(r[3], f[k] - r[5]); }, onPlus: () => { f[k] = Math.min(r[4], f[k] + r[5]); } });
+    });
+}
+
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, Log: pageLog, Compare: pageCompare };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {
     const ui = m.ui;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
-        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
+        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
         if (ui.topic >= topics.length) ui.topic = 0;
         UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });
@@ -1229,7 +1299,7 @@ function draw(cv, m, t) {
         const vals = {};
         UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { vals[r.key] = m.setting(r.key); });
         vals.demoCar = m.setting('demoCar');
-        const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : true)));
+        const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' ? hasPetrol(m) : true)));
         UI.settingsPage(cv, rows, vals, (k, val) => { if (m.settings) m.settings.set(k, val); }, { car: true, title: NAME, appLabel: 'Datalog',
             onBack: () => { ui.view = 'main'; }, onHelp: () => { ui.view = 'help'; }, onReport: m.report ? () => m.report.open() : null, onLog: m.report ? () => m.report.openLog() : null });
     } else {
@@ -1239,4 +1309,4 @@ function draw(cv, m, t) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets };
+module.exports = { draw, TABS, tabsFor, NAME, units, splitRows, PAGES, CK, sets, fuelInputs };
