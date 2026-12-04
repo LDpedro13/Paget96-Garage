@@ -34,6 +34,11 @@ diaglink.js, auto.js) and the gear decoding of its kit (kit/runtime/car.js): the
 probe of the engine units, the hold and the safety model. Those parts are used under the MIT license
 below (Copyright (c) 2026 cauliflowermossgrape); the files say which parts they are.
 
+Datalog's xDrive by Cancel hold (apps/p96_datalog: xdrive.js, xdlink.js) adapts the xDrive control of
+idrive7-apps' Engine Config (apps/live_adjustments/xdrive.js): the DSC variants and their conditions, the
+LMV_FUNKTION request and its read back. Those parts are used under the MIT license below (Copyright (c) 2026
+cauliflowermossgrape); the files say which parts they are.
+
 Electric (apps/p96_electric: range.js, and parts of model.js and main.js) adapts eDrive of
 idrive7-apps (apps/edrive: range.js, main.js, live.js): the range model as it is, the charge session
 rules, the reading plan and the battery units' identifiers in app.json. The fully electric cars'
