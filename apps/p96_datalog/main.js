@@ -71,9 +71,13 @@ mgu.run({
                     const raw = v && v.valueTemperatureTransmissionOil;
                     if (typeof raw !== 'number' || raw === 255) return;
                     const c = raw - 48;
-                    if (L.gearboxFirst === undefined) L.gearboxFirst = c;
+                    // shown from the first value (owner 2026-12-04 03:16: the gearbox belongs in Warm-up from the start);
+                    // a car that never fills it stays at one number while the engine oil warms 25 °C: then it is dropped
+                    if (L.gearboxFirst === undefined) { L.gearboxFirst = c; L.oilAtGearbox = L.oil; }
                     if (c !== L.gearboxFirst) L.gearboxMoved = true;
-                    if (L.gearboxMoved) L.gearbox = c;
+                    const stuck = !L.gearboxMoved && typeof L.oil === 'number' && typeof L.oilAtGearbox === 'number' && L.oil - L.oilAtGearbox >= 25;
+                    if (typeof L.oilAtGearbox !== 'number' && typeof L.oil === 'number') L.oilAtGearbox = L.oil;
+                    L.gearbox = stuck ? undefined : c;
                 },
             },
         };

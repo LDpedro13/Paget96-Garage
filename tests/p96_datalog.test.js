@@ -510,7 +510,7 @@ test('Warm-up widget (T45): the page\'s numbers, no number without a car or a te
     const st = m.warmup();
     s = WG.state(m);
     assert(s.kind === 'cold' && s.rpm === st.rpm && s.rpm < st.redline, 'cold: the page\'s limit ' + s.rpm);
-    assert(/^Safe now [\d ]+ rpm$/.test(s.line) && /Held by the engine oil\./.test(s.sub) && /not known yet/.test(s.sub), s.line + ' / ' + s.sub);
+    assert(/^Safe now [\d ]+ rpm$/.test(s.line) && /Held by the engine oil\./.test(s.sub) && /not known yet|in about \d+ min/.test(s.sub), s.line + ' / ' + s.sub);
     near(s.progress, st.rpm / st.redline, 1e-9, 'progress');
     const small = WG.cells(m, false), big = WG.cells(m, true);
     assert(small.Title[0] === 'Warm-up' && small.TextRecordings[0] === s.line && small.ProgressbarVisible[0] === true, 'small cells');
