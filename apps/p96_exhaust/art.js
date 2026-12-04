@@ -45,6 +45,11 @@ const E = need('./garage_engine', '../../lib/engine');
 /** The engine the drawings show (view.js sets it each frame from the car or the demo car); null: a generic one. */
 let ENGINE = null;
 function setEngine(p) { ENGINE = p || null; }
+/** The shared Units choice (lib/units.js of(), view.js sets it each frame): temperatures drawn in it, colours by °C. */
+const UNITS = need('./garage_units', '../../lib/units');
+let UNIT = UNITS.of('metric');
+function setUnits(u) { UNIT = u && u.temp ? u : UNITS.of(u); }
+const deg = (c) => Math.round(UNIT.temp(c)) + ' ' + UNIT.tempU;
 /**
  * How many pipes the drawing has: two where the engine has two turbos or two banks, else one (owner, 2026-11-27 00:18:
  * a car with one turbo has one pipe, even with two flaps; its pipe splits only at the rear silencer, into the two tail
@@ -228,7 +233,7 @@ function exhaustPath(cv, x0, x1, cy, o) {
         });
         const top = rows[0], bot = rows[rows.length - 1], off = two ? S(34) * k : 0;
         if (o.labels !== false) cv.text(q.name, X, bot + off + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
-        if (o.numbers !== false && tc != null) cv.text(Math.round(tc) + ' °C', X, top - off - (small ? (i % 2 ? 40 : 62) * Math.max(0.75, sc) : two ? 12 : 52), small ? 16 : 19, C.text, { font: 'bold', align: 'center', literal: true });
+        if (o.numbers !== false && tc != null) cv.text(deg(tc), X, top - off - (small ? (i % 2 ? 40 : 62) * Math.max(0.75, sc) : two ? 12 : 52), small ? 16 : 19, C.text, { font: 'bold', align: 'center', literal: true });
     });
     // the gas, in each pipe
     // the gas: along the pipe; in a valved rear silencer the way the flap sets: open (or removed) mostly straight through
@@ -280,12 +285,13 @@ function wave(cv, x, y, w, a, t, c) {
 
 /* ---------- the info popup and How to use animations ---------- */
 
-/** Axes for a small chart: y values right aligned at x, one grid line each. */
+/** Axes for a small chart: y values right aligned at x, one grid line each. A '°C' axis is labelled in the chosen unit. */
 function axes(cv, x, y, w, h, lo, hi, step, unit) {
+    const tmp = unit === '°C';
     for (let v = lo; v <= hi + 1e-6; v += step) {
         const yy = y + h - (v - lo) / (hi - lo) * h;
         cv.fillRect(x, Math.round(yy), w, 1, K.GRID);
-        cv.text(String(Math.round(v)) + (v + step > hi + 1e-6 && unit ? ' ' + unit : ''), x - 10, yy + 5, 13, K.DIM, { align: 'right', literal: true });
+        cv.text(String(Math.round(tmp ? UNIT.temp(v) : v)) + (v + step > hi + 1e-6 && unit ? ' ' + (tmp ? UNIT.tempU : unit) : ''), x - 10, yy + 5, 13, K.DIM, { align: 'right', literal: true });
     }
 }
 /** A curve drawn up to progress p (0..1) of f(0..1) -> value, in a box with lo..hi. */
@@ -306,7 +312,7 @@ const ART = {
         const p = Math.min(1, loop(t, 5) * 1.25);
         const f = (k) => (k < 0.5 ? 120 + 500 * (1 - Math.exp(-k * 6)) : k < 0.75 ? 620 + 180 * ease((k - 0.5) / 0.25) : 800 - 160 * ease((k - 0.75) / 0.25));
         const last = grow(cv, px, py, pw, ph, 0, 800, f, p, C.amber);
-        if (last) { cv.circle(last[0], last[1], 7, heat(f(p))); cv.text(Math.round(f(p)) + ' °C', x + w / 2, y + 36, 28, C.text, { font: 'bold', align: 'center', literal: true }); }
+        if (last) { cv.circle(last[0], last[1], 7, heat(f(p))); cv.text(deg(f(p)), x + w / 2, y + 36, 28, C.text, { font: 'bold', align: 'center', literal: true }); }
         ['start', 'cruise', 'full load', 'cruise'].forEach((s, i) => cv.text(s, px + pw * [0.02, 0.3, 0.62, 0.9][i], py + ph + 24, 13, K.DIM, { align: 'center', literal: true }));
     },
     load(cv, x, y, w, h, t) {
@@ -549,4 +555,4 @@ ART.scr = function (cv, x, y, w, h, t) {
 };
 function artFor(key) { return ART[key] || ART.path; }
 
-module.exports = { exhaustPath, layout, pipeRows, setEngine, engineBlock, flapGlyph, wave, heat, levelColour, artFor, ART, tempAt };
+module.exports = { exhaustPath, layout, pipeRows, setEngine, setUnits, engineBlock, flapGlyph, wave, heat, levelColour, artFor, ART, tempAt };

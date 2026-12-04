@@ -24,6 +24,7 @@ const F = require('./flap');
 const T = require('./texts');
 const ART = require('./art');
 const E = need('./garage_engine', '../../lib/engine');
+const UNITS = need('./garage_units', '../../lib/units');
 // the same size as every other app (owner 2026-12-01 22:46: one look; it was 1.5 times bigger)
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
@@ -35,6 +36,14 @@ const ACT_COL = { OPEN: 'ok', CLOSED: 'warm', OEM: 'dim' };
 const ctlFace = UI.ctlFace;
 const has = (S, k) => M.has(S.caps, k);
 const num = (v, d) => (v == null ? '--' : d ? v.toFixed(d) : R.thousands(v));
+// the shared Units choice (lib/units.js, T52), set each frame: values stay metric, only the screen converts
+let U = UNITS.of('metric');
+/** A temperature for the screen: "412 °C" or "774 °F". */
+const deg = (c) => Math.round(U.temp(c)) + ' ' + U.tempU;
+/** A distance for the screen: "1 200 km" or "746 mi"; step: rounded to it (10: "750 mi"). */
+const dist = (km, step) => { const d = U.dist(km); return R.thousands(step ? Math.round(d / step) * step : d) + ' ' + U.distU; };
+/** A list of temperatures for a chart or a stat's history. */
+const temps = (a) => (a ? a.map((x) => (x == null ? null : U.temp(x))) : a);
 
 /* ---------- info popups ---------- */
 const infos = {};
@@ -126,9 +135,9 @@ function now(cv, S, V, A, t) {
     const h = S.hist || {}, y = TOP + Math.round(UI.hh() * 0.5) + 14, ch = UI.hh() - Math.round(UI.hh() * 0.5) - 14;
     const cards = [];
     // the catalysts' own temperatures when the car answers them (OBD 01 3C, 3D: T33), else the engine unit's model
-    const catSub = has(S, 'catT1') && v.catT1 != null ? 'catalyst ' + Math.round(v.catT1) + ' °C' + (has(S, 'catT2') && v.catT2 != null ? ', bank 2 ' + Math.round(v.catT2) + ' °C' : '') : 'model from the engine unit';
-    if (has(S, 'egt')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Exhaust after cat', value: v.egt, decimals: 0, unit: '°C', sub: catSub,
-        color: 'warm', history: h.egt, minSpan: 20, seq: h.seq, every: 1000, info: info('egt') }));
+    const catSub = has(S, 'catT1') && v.catT1 != null ? 'catalyst ' + deg(v.catT1) + (has(S, 'catT2') && v.catT2 != null ? ', bank 2 ' + deg(v.catT2) : '') : 'model from the engine unit';
+    if (has(S, 'egt')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Exhaust after cat', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: catSub,
+        color: 'warm', history: temps(h.egt), minSpan: U.dtemp(20), seq: h.seq, every: 1000, info: info('egt') }));
     if (has(S, 'load')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: fname() + ' load', value: v.load, decimals: 0, unit: '%',
         sub: (v.soot != null ? 'soot ' + v.soot.toFixed(1) + ' g' : '') + (has(S, 'ash') && v.ash != null ? ', ash ' + Math.round(v.ash) + ' g' : ''),
         color: v.load != null && v.load >= 80 ? 'warm' : 'ok', history: h.load, minSpan: 4, seq: h.seq, every: 1000, info: info('opfLoad') }));
@@ -322,7 +331,7 @@ function home(cv, S, V, A, t) {
         { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
     // three values flat on the page, thin lines between
     const tiles = [];
-    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: v.egt, decimals: 0, unit: '°C', sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt'), go: () => A.tab(0) });
+    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt'), go: () => A.tab(0) });
     if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad'), go: () => A.tab(3) });
     else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad'), go: () => A.tab(3) });
     if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
@@ -501,7 +510,7 @@ function opf(cv, S, V, A, t) {
     const bits = [];
     if (v.soot != null) bits.push('soot ' + v.soot.toFixed(1) + ' g');
     if (has(S, 'ash') && v.ash != null) bits.push('ash ' + Math.round(v.ash) + ' g');
-    if (has(S, 'pfTemp') && v.pfTemp != null) bits.push(Math.round(v.pfTemp) + ' °C');
+    if (has(S, 'pfTemp') && v.pfTemp != null) bits.push(deg(v.pfTemp));
     cv.text(bits.join('   .   '), cx, TOP + 328, 15, C.dim, { align: 'center', literal: true });
     // the pressure across the filter (OBD 01 7A, 7B: T33), per bank on a car with two
     if (has(S, 'dp1') && v.dp1 != null) cv.text('pressure across it ' + Math.round(v.dp1) + ' mbar' + (has(S, 'dp2') && v.dp2 != null ? ', bank 2 ' + Math.round(v.dp2) + ' mbar' : ''), cx, TOP + 300, 15, C.text, { align: 'center', literal: true });
@@ -513,7 +522,7 @@ function opf(cv, S, V, A, t) {
     if (rn) {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [255, 128, 40, 40]);
         cv.text('REGENERATING NOW', bx + 20, TOP + 88, 22, C.orange, { font: 'bold', literal: true });
-        UI.fitText(cv, 'filter at ' + Math.round(rn.temp) + ' °C, soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
+        UI.fitText(cv, 'filter at ' + deg(rn.temp) + ', soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
     } else {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [70, 210, 130, 30]);
         cv.text('Not regenerating', bx + 20, TOP + 88, 22, C.green, { font: 'bold', literal: true });
@@ -525,9 +534,9 @@ function opf(cv, S, V, A, t) {
         pairs.push(['Running for', rn.mins + ' min'], ['Soot burnt so far', rn.burnt.toFixed(1) + ' g'], ['Keep driving', '10 to 15 more minutes, steady, above 2 000 rpm'], ['Do not', 'switch off now if you can avoid it']);
     } else {
         const u = S.until, last = (S.regens || [])[0], gap = M.averageGap(S.regens);
-        pairs.push(['Until the next one', u && u.km != null ? 'about ' + R.thousands(u.km) + ' km, if you drive like the last weeks' : u ? 'about ' + Math.round(u.left) + ' % more load' : '--']);
+        pairs.push(['Until the next one', u && u.km != null ? 'about ' + dist(u.km) + ', if you drive like the last weeks' : u ? 'about ' + Math.round(u.left) + ' % more load' : '--']);
         pairs.push(['Last one', last ? M.ago(last.start, S.at) + ', ' + last.mins + ' min, ' + Math.round(last.loadBefore) + ' % to ' + Math.round(last.loadAfter) + ' %' : 'none seen yet']);
-        pairs.push(['Average gap', gap ? 'every ' + Math.round(gap.days) + ' days' + (gap.km != null ? ', about ' + R.thousands(Math.round(gap.km / 10) * 10) + ' km' : '') : 'after two, here']);
+        pairs.push(['Average gap', gap ? 'every ' + Math.round(gap.days) + ' days' + (gap.km != null ? ', about ' + dist(gap.km, 10) : '') : 'after two, here']);
         pairs.push(['Helps it finish', '15 min of steady driving, above 2 000 rpm']);
     }
     pairs.forEach((p, i) => {
@@ -543,10 +552,10 @@ function opf(cv, S, V, A, t) {
     ['when', 'load', 'time', 'peak'].forEach((h, i) => cv.text(h, cols[i], TOP + 62, 14, C.dim, { font: 'bold', literal: true }));
     (S.regens || []).slice(0, 5).forEach((r, i) => {
         const yy = TOP + 92 + i * 58;
-        UI.fitText(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + R.thousands(Math.max(0, S.kmNow - r.km)) + ' km ago' : ''), cols[0], yy, 16, C.text, { literal: true }, 226);
+        UI.fitText(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + dist(Math.max(0, S.kmNow - r.km)) + ' ago' : ''), cols[0], yy, 16, C.text, { literal: true }, 226);
         cv.text(Math.round(r.loadBefore) + ' > ' + Math.round(r.loadAfter) + ' %', cols[1], yy, 16, C.text, { literal: true });
         cv.text(r.mins + ' min', cols[2], yy, 16, C.text, { literal: true });
-        cv.text(r.peak + ' °C', cols[3], yy, 16, C.text, { literal: true });
+        cv.text(deg(r.peak), cols[3], yy, 16, C.text, { literal: true });
         cv.text(r.cut ? 'cut short: engine switched off, finished later' : 'complete', cols[0], yy + 20, 13, r.cut ? C.amber : C.green, { literal: true });
         if (i < 4) rule(cv, tx + 20, yy + 32, tw - 40);
     });
@@ -585,7 +594,8 @@ function care(cv, S, V, A, t) {
     const fy = py + ph - M.ASH_FULL / hi * ph;
     cv.line(px, fy, px + pw, fy, 2, C.red);
     cv.text('about full (' + M.ASH_FULL + ' g, an estimate)', px + 6, fy - 8, 13, C.red, { literal: true });
-    for (let k = 0; k <= 4; k++) cv.text(k === 4 ? R.thousands(Math.round(kmMax / 1000)) + 'k km' : R.thousands(Math.round(kmMax * k / 4 / 1000)) + (k ? 'k' : ''), px + pw * k / 4, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
+    // the axis in the chosen distance unit; the points stay placed by km
+    for (let k = 0; k <= 4; k++) cv.text(k === 4 ? R.thousands(U.dist(kmMax) / 1000) + 'k ' + U.distU : R.thousands(U.dist(kmMax * k / 4) / 1000) + (k ? 'k' : ''), px + pw * k / 4, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
     const pts = (S.ash || []).map((p) => [px + pw * Math.min(1, p[0] / kmMax), py + ph - Math.min(hi, p[1]) / hi * ph]);
     if (pts.length > 1) UI.curve(cv, pts, 3, '#9fb0c8');
     if (af && af.kmLeft != null && pts.length) {
@@ -596,12 +606,12 @@ function care(cv, S, V, A, t) {
     const tx = px + pw + 30;
     cv.text(af ? Math.round(af.now) + ' g now' : '--', tx, TOP + 98, 24, C.text, { font: 'bold', literal: true });
     if (af && af.per1000 != null) {
-        cv.text('grows about ' + af.per1000.toFixed(1) + ' g', tx, TOP + 126, 15, C.dim, { literal: true });
-        cv.text('per 1 000 km', tx, TOP + 146, 15, C.dim, { literal: true });
+        cv.text('grows about ' + (af.per1000 / U.dist(1)).toFixed(1) + ' g', tx, TOP + 126, 15, C.dim, { literal: true });
+        cv.text('per 1 000 ' + U.distU, tx, TOP + 146, 15, C.dim, { literal: true });
     }
     cv.text('Full of ash in', tx, TOP + 192, 15, C.dim, { literal: true });
-    cv.text(af && af.kmLeft != null ? 'about ' + R.thousands(af.kmLeft) + ' km' : 'not known yet', tx, TOP + 220, 21, af && af.kmLeft != null ? C.green : C.dim, { font: 'bold', literal: true });
-    cv.text('An estimate from how fast the ash grew so far (km counted by the app). Ash never', rx + 20, TOP + 330, 14, C.dim, { literal: true });
+    cv.text(af && af.kmLeft != null ? 'about ' + dist(af.kmLeft) : 'not known yet', tx, TOP + 220, 21, af && af.kmLeft != null ? C.green : C.dim, { font: 'bold', literal: true });
+    cv.text('An estimate from how fast the ash grew so far (distance counted by the app). Ash never', rx + 20, TOP + 330, 14, C.dim, { literal: true });
     cv.text('burns off; a filter full of ash is cleaned or replaced at a workshop.', rx + 20, TOP + 352, 14, C.dim, { literal: true });
 }
 
@@ -615,16 +625,16 @@ function cold(cv, S, V, A, t) {
     const lw = UI.pw(1000), warm = S.warm || [], lo = M.lightOff(warm.map((p) => [p[0], p[1]]));
     const egtS = warm.map((p) => p[1]), clS = warm.map((p) => p[2]);
     const series = [];
-    if (has(S, 'egt')) series.push({ name: 'exhaust after cat', color: 'warm', values: egtS.length > 1 ? egtS : [null, null] });
-    if (has(S, 'coolant')) series.push({ name: 'coolant', color: 'info', values: clS.length > 1 ? clS : [null, null] });
+    if (has(S, 'egt')) series.push({ name: 'exhaust after cat', color: 'warm', values: egtS.length > 1 ? temps(egtS) : [null, null] });
+    if (has(S, 'coolant')) series.push({ name: 'coolant', color: 'info', values: clS.length > 1 ? temps(clS) : [null, null] });
     const mins = warm.length ? Math.round(warm[warm.length - 1][0] / 60) : 5;
     const xl = ['start']; for (let k = 1; k <= mins; k++) xl.push(k + ' min');
-    UI.chart(cv, X0, TOP, lw, UI.hh(), series, { label: (S.warmWhen || 'Last cold start') + ': catalyst warm-up', info: info('warmup'), min: 0, max: warmTop(egtS), yTicks: 5, yUnit: '°C',
+    UI.chart(cv, X0, TOP, lw, UI.hh(), series, { label: (S.warmWhen || 'Last cold start') + ': catalyst warm-up', info: info('warmup'), min: U.temp(0), max: U.temp(warmTop(egtS)), yTicks: 5, yUnit: U.tempU,
         xLabels: xl, fill: false, legend: 'right',
-        note: lo != null ? 'Catalyst working after ' + Math.floor(lo / 60) + ' min ' + (lo % 60) + ' s (about ' + M.LIGHT_OFF + ' °C). Until then the engine runs a bit richer and louder.' : 'Waiting for a cold start.' });
+        note: lo != null ? 'Catalyst working after ' + Math.floor(lo / 60) + ' min ' + (lo % 60) + ' s (about ' + deg(M.LIGHT_OFF) + '). Until then the engine runs a bit richer and louder.' : 'Waiting for a cold start.' });
     const rx = X0 + lw + 14, rw = X1 - rx, offs = (S.lightOffs || []).map((s) => s / 60);
     if (has(S, 'egt')) UI.stat(cv, rx, TOP, rw, Math.floor((UI.hh() - 14) / 2), { label: 'Catalyst ready in', value: lo != null ? Math.floor(lo / 60) + ':' + ('0' + (lo % 60)).slice(-2) : null, unit: 'min',
-        sub: (S.warmWhen || '').toLowerCase() + (S.warmOutside != null ? ', outside ' + Math.round(S.warmOutside) + ' °C' : ''), color: 'ok', history: offs, minSpan: 1, spanLabel: '-' + offs.length + ' starts', nowLabel: 'last', info: info('ready') });
+        sub: (S.warmWhen || '').toLowerCase() + (S.warmOutside != null ? ', outside ' + deg(S.warmOutside) : ''), color: 'ok', history: offs, minSpan: 1, spanLabel: '-' + offs.length + ' starts', nowLabel: 'last', info: info('ready') });
     const cw = M.coldWeek(S.starts, S.at), cy = has(S, 'egt') ? TOP + Math.floor((UI.hh() - 14) / 2) + 14 : TOP, chh = has(S, 'egt') ? UI.hh() - Math.floor((UI.hh() - 14) / 2) - 14 : UI.hh();
     UI.card(cv, rx, cy, rw, chh, 'Cold starts', { info: info('coldstarts') });
     const vw = cv.text(String(cw.count), rx + 20, cy + 98, 48, C.text, { font: 'num', literal: true });
@@ -651,7 +661,7 @@ function soundPage(cv, S, V, A, t) {
 /* ---------- Better sound ---------- */
 function better(cv, S, V, A, t) {
     const v = S.v || {}, tp = M.tips({ engine: S.engine, hasFlap: has(S, 'flap') && (S.setup || {}).flaps !== 'removed', hasOpf: has(S, 'load') && (S.setup || {}).opf !== 'none', flap: has(S, 'flap') ? flapShown(S) : null,
-        egt: has(S, 'egt') ? v.egt : null, load: has(S, 'load') ? v.load : null, rpm: has(S, 'rpm') ? v.rpm : null, mode: has(S, 'mode') ? v.mode : null });
+        egt: has(S, 'egt') ? v.egt : null, deg: deg, load: has(S, 'load') ? v.load : null, rpm: has(S, 'rpm') ? v.rpm : null, mode: has(S, 'mode') ? v.mode : null });
     const lw = UI.pw(960);
     UI.card(cv, X0, TOP, lw, UI.hh(), 'Better sound, no changes to the car', { info: info('tips') });
     tp.list.forEach((x, i) => {
@@ -682,11 +692,11 @@ function history(cv, S, V, A, t) {
         cv.circle(rx + 26, yy + 8, 6, r.cut ? C.amber : C.green);
         if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, C.hair);
         cv.text(M.ago(r.start, S.at) + (r.cut ? ', cut short' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
-        UI.fitText(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + r.peak + ' °C', rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
+        UI.fitText(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + deg(r.peak), rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
     if (!list.length) cv.text('None seen yet.', rx + 20, TOP + 80, 17, C.dim, { literal: true });
     const gap = M.averageGap(S.regens), af = M.ashFuture(S.ash);
-    const sum = (S.regens || []).length + ' regenerations' + (gap ? ', every ' + Math.round(gap.days) + ' days' : '') + (af && af.per1000 ? '. Ash grows about ' + af.per1000.toFixed(1) + ' g per 1 000 km.' : '.');
+    const sum = (S.regens || []).length + ' regenerations' + (gap ? ', every ' + Math.round(gap.days) + ' days' : '') + (af && af.per1000 ? '. Ash grows about ' + (af.per1000 / U.dist(1)).toFixed(1) + ' g per 1 000 ' + U.distU + '.' : '.');
     UI.wrap(cv, sum, 14, rw - 40).forEach((ln, i, a) => cv.text(ln, rx + 20, TOP + UI.hh() - 18 - (a.length - 1 - i) * 20, 14, C.dim, { literal: true }));
 }
 
@@ -745,6 +755,8 @@ const APP_ROWS = [
     { key: 'openAction', group: 'When the app opens', label: 'When the app opens', hint: 'Put Exhaust on a favourite button: one press does this', type: 'choice', default: 'none',
         options: [['none', 'Nothing'], ['open', 'Open'], ['toggle', 'Open / auto'], ['close', 'Close']] },
     { key: 'leftIs', group: 'Flap control', label: 'Left flap is', hint: 'Which engine unit drives the left flap (check by ear)', type: 'choice', default: '1', options: [['1', 'Bank 1'], ['2', 'Bank 2']] },
+    // the one Units choice of every Garage app (lib/units.js, T52)
+    UNITS.ROW,
 ];
 function appRowsFor(S) {
     return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
@@ -756,6 +768,8 @@ const PAGES = [now, flapPage, flapLog, opf, care, cold, soundPage, better, histo
 function draw(cv, S, V, A, t) {
     ENG = S.engine || null;
     ART.setEngine(ENG);
+    U = UNITS.of((V.values || {}).units);
+    ART.setUnits(U);
     if (V.mode === 'help') {
         UI.howToUse(cv, helpTopics(), V.helpSel || 0, t, { title: 'EXHAUST', onSelect: A.helpTopic, onBack: A.back, onSettings: A.settings });
     } else if (V.mode === 'settings' && V.report && V.report.active()) {

@@ -3,7 +3,7 @@
   "title": "Exhaust",
   "name": "Exhaust",
   "description": "Paget96 Garage: the exhaust from the engine to the tail pipe. The exhaust flap with your own rules, the particulate filter and its regenerations, short drives and ash, the catalyst warm-up, how the sound is made and a better sound without changing anything",
-  "version": "1.2.56",
+  "version": "1.2.57",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "PGE1",
@@ -74,6 +74,7 @@
     {"key": "demoCar", "label": "Demo car", "type": "choice", "default": "b48", "options": [["b48", "B48"], ["b58", "B58"], ["s58", "S58"], ["s63", "S63 V8"], ["b57", "B57 diesel"], ["phev", "PHEV"], ["ev", "EV"]]},
     {"key": "hold", "label": "Hold OPEN and CLOSE", "type": "bool", "default": true},
     {"key": "closeLimit", "label": "Keep CLOSED up to", "type": "choice", "default": "4000", "options": [["3000", "3 000 rpm"], ["4000", "4 000 rpm"], ["5000", "5 000 rpm"], ["0", "Never"]]},
-    {"key": "leftIs", "label": "Left flap is", "type": "choice", "default": "1", "options": [["1", "Bank 1 (engine unit 0x12)"], ["2", "Bank 2 (engine unit 0x13)"]]}
+    {"key": "leftIs", "label": "Left flap is", "type": "choice", "default": "1", "options": [["1", "Bank 1 (engine unit 0x12)"], ["2", "Bank 2 (engine unit 0x13)"]]},
+    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["imperial", "Imperial"]]}
   ]
 }

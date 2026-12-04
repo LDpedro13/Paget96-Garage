@@ -35,6 +35,10 @@ fs.writeFileSync(path.join(dir, 'garage_time.js'), fs.readFileSync(path.join(ROO
 fs.writeFileSync(path.join(dir, 'garage_paints.js'), fs.readFileSync(path.join(ROOT, 'lib', 'paints.js')));
 fs.writeFileSync(path.join(dir, 'garage_car3d.js'), fs.readFileSync(path.join(ROOT, 'lib', 'car3d.js')));
 fs.writeFileSync(path.join(dir, 'garage_warmup.js'), fs.readFileSync(path.join(ROOT, 'lib', 'warmup.js')));
+fs.writeFileSync(path.join(dir, 'garage_units.js'), fs.readFileSync(path.join(ROOT, 'lib', 'units.js')));
+// every string drawn, so a test can look at the words on the page
+const drawn = [];
+{ const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
 if (fs.existsSync(path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin'))) fs.copyFileSync(path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin'), path.join(dir, 'garage_car.bin'));
 fs.mkdirSync(path.join(dir, 'kit'));
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
@@ -195,6 +199,19 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     // demo: every page draws
     settings.set('demo', 'on');
     for (let p = 0; p < 11; p++) { await tap('p96tab' + p); await frame(); }
+    // Units (T52): Imperial shows the exhaust temperature in °F on Home and Now, Metric in °C again
+    settings.set('units', 'imperial');
+    for (const p of [0, 1]) {
+        await tap('p96tab' + p);
+        drawn.length = 0;
+        for (let i = 0; i < 3; i++) await frame();
+        assert.ok(drawn.some((s) => /°F/.test(s)), 'Imperial: no °F on page ' + p);
+        assert.ok(!drawn.some((s) => /°C/.test(s)), 'Imperial: °C still on page ' + p + ': ' + drawn.filter((s) => /°C/.test(s)).join(' | '));
+    }
+    settings.set('units', 'metric');
+    drawn.length = 0;
+    for (let i = 0; i < 3; i++) await frame();
+    assert.ok(drawn.some((s) => /°C/.test(s)) && !drawn.some((s) => /°F/.test(s)), 'Metric: not back to °C');
     await tap('p96tab2');
     await tap('addrule');
     cv = await frame();

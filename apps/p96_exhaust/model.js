@@ -306,7 +306,7 @@ function tips(v) {
     if (v.hasFlap) list.push({ key: 'flap', w: 30, title: 'Flap open', ok: v.flap == null ? null : v.flap === 'OPEN',
         text: v.flap === 'OPEN' ? 'It is open now: the shorter way out, less damping' : 'Sport, or OPEN on Home, opens it' });
     list.push({ key: 'warm', w: 20, title: 'Exhaust warm', ok: v.egt == null ? null : v.egt >= 400,
-        text: v.egt == null ? 'A warm exhaust sounds deeper' : 'A warm exhaust sounds deeper; it is at ' + Math.round(v.egt) + ' °C' });
+        text: v.egt == null ? 'A warm exhaust sounds deeper' : 'A warm exhaust sounds deeper; it is at ' + (v.deg ? v.deg(v.egt) : Math.round(v.egt) + ' °C') });
     if (v.hasOpf) list.push({ key: 'fresh', w: 15, title: 'Filter fresh', ok: v.load == null ? null : v.load < 25,
         text: 'Right after a regeneration the ' + E.filterName(v.engine && v.engine.fuel ? v.engine : { filter: 'opf' }) + ' damps a little less' + (v.load == null ? '' : '; now ' + Math.round(v.load) + ' % full') });
     list.push({ key: 'revs', w: 20, title: 'Revs 3 000 to 5 000', ok: v.rpm == null ? null : v.rpm >= 3000 && v.rpm <= 5000,
