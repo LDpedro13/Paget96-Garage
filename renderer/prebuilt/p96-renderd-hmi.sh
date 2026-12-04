@@ -39,11 +39,18 @@ fid=$(sed -n 's/^[[:space:]]*embed_full_surface_id[[:space:]]*=[[:space:]]*\([0-
 	"$DIR/p96-renderd.conf" 2>/dev/null | tail -n 1)
 fid=${fid:-0x50390501}
 
+# at boot every exit leaves one line in $OUT/boot (time, then why), so the app report can say where it stopped;
+# no file there after a boot means the unit never ran
+say() {
+	echo "p96-renderd-hmi: $1"
+	[ "$MODE" = boot ] && [ -d "$OUT" ] && echo "$(date +%s) $1" > "$OUT/boot" 2>/dev/null
+	:
+}
 if [ "$MODE" = boot ]; then
 	rm -f "$MARKER"
 	mkdir -p "$(dirname "$MARKER")"
 fi
-[ -e "$HMI" ] || exit 0                  # iDrive 8: no HmiMain3D, no page templates
+[ -e "$HMI" ] || { say "no HmiMain3D"; exit 0; }   # iDrive 8: no HmiMain3D, no page templates
 stamp="$(stat -L -c '%s %Y' "$HMI") $(md5sum < "$DIR/hmi_template.js" | cut -d' ' -f1) $fid"
 
 if [ "$MODE" = build ]; then
@@ -76,29 +83,37 @@ if [ "$MODE" = build ]; then
 fi
 
 # ---- boot ----
-if [ "$(cat "$OUT/stamp" 2>/dev/null)" != "$stamp" ] || [ ! -s "$OUT/$FILE" ]; then
-	echo "p96-renderd-hmi: no template for this HmiMain3D (made at install)"
+if [ ! -s "$OUT/$FILE" ]; then
+	say "no template made at install"
 	exit 0
 fi
-if ! grep -q " $WIDGETS " /proc/mounts 2>/dev/null || [ ! -d "$RUN" ]; then
-	echo "p96-renderd-hmi: the Store renderer mounted no page template this boot: nothing added"
+if [ "$(cat "$OUT/stamp" 2>/dev/null)" != "$stamp" ]; then
+	say "stamp differs: made for [$(cat "$OUT/stamp" 2>/dev/null)], now [$stamp]"
+	exit 0
+fi
+if [ ! -d "$RUN" ]; then
+	say "no Store widget copy ($RUN)"
+	exit 0
+fi
+if ! grep -q " $WIDGETS " /proc/self/mountinfo 2>/dev/null && ! grep -q " $WIDGETS " /proc/mounts 2>/dev/null; then
+	say "the Store widget copy is not mounted over $WIDGETS"
 	exit 0
 fi
 if [ -e "$RUN/$FILE" ]; then
-	echo "p96-renderd-hmi: the Store renderer has its own whole-screen template: ours stays out"
+	say "the Store renderer has its own whole-screen template: ours stays out"
 	exit 0
 fi
 N=$OUT/strikes
 n=$(cat "$N" 2>/dev/null || echo 0)
 case $n in ''|*[!0-9]*) n=0 ;; esac
 if [ "$n" -ge $MAX ]; then
-	echo "p96-renderd-hmi: template left out: the HMI did not come up healthy with it $MAX times in a row"
+	say "left out: the HMI did not come up healthy with it $MAX times in a row"
 	exit 0
 fi
 echo $((n + 1)) > "$N"
-cp "$OUT/$FILE" "$RUN/$FILE" && chmod 0644 "$RUN/$FILE" || { rm -f "$RUN/$FILE"; exit 0; }
-cp "$OUT/boxes" "$MARKER.tmp" && mv -f "$MARKER.tmp" "$MARKER"
-echo "p96-renderd-hmi: $FILE added to the HMI's widgets (surface $fid)"
+cp "$OUT/$FILE" "$RUN/$FILE" && chmod 0644 "$RUN/$FILE" || { rm -f "$RUN/$FILE"; say "copy into $RUN failed"; exit 0; }
+cp "$OUT/boxes" "$MARKER.tmp" && mv -f "$MARKER.tmp" "$MARKER" || { say "marker not written"; exit 0; }
+say "added (surface $fid)"
 # the same HMI process running for a minute, checked two minutes after the start, clears the strike
 ( sleep 60; p=$(pidof HmiMain3D | cut -d' ' -f1); sleep 60
   [ -n "$p" ] && [ "$(pidof HmiMain3D | cut -d' ' -f1)" = "$p" ] && echo 0 > "$N"
