@@ -132,6 +132,24 @@ test('our intervals: left, colours, a setting overrides the default', () => {
     assert.strictEqual(o[2].leftText, '--');
     assert.strictEqual(o[4].leftText, '2 years');
 });
+test('distances follow the shared Units setting; km stay inside (T52)', () => {
+    assert.strictEqual(M.distText(4200), '4 200 km');
+    assert.strictEqual(M.distText(4200, 'metric_psi'), '4 200 km');
+    assert.strictEqual(M.distText(4200, 'imperial'), '2 610 mi');
+    const now = new Date(2026, 10, 26).getTime();
+    const it = M.cbsItems([{ id: 0x01, way: '4 200 km', date: '', colour: 3 }, { id: 0x02, way: '-1 609 km', date: '', colour: 1 }], now, 'imperial');
+    assert.strictEqual(it[0].kmLeft, 4200);
+    assert.strictEqual(it[0].left, '2 610 mi left');
+    assert.strictEqual(it[1].left, '1 000 mi over');
+    const o = M.ourItems({ ivOil: 8000, units: 'imperial' }, { oil: 7200 });
+    assert.strictEqual(o[0].left, 800);
+    assert.strictEqual(o[0].leftText, '497 mi');
+    assert.ok(/yours 4 971 mi, factory 9 321 mi/.test(o[0].everyText), o[0].everyText);
+    const s = DEMO.state(Date.now());
+    const txt = M.report({ at: s.at, km: s.km, units: 'imperial', score: { value: 86, word: 'GOOD' }, tyres: M.tyreCheck(s.pressures, s.cold), pressures: s.pressures });
+    assert.ok(/Checked .*29 919 mi\./.test(txt), txt);
+    assert.ok(txt.indexOf('rear left 30.5 psi, slowly losing air') >= 0, txt);
+});
 
 /* ---------- battery, tyres ---------- */
 test('battery verdicts', () => {

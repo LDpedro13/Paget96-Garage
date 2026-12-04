@@ -85,7 +85,8 @@ never by themselves:
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).
 - Units (Metric, Metric with psi, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
-  temperatures, the oil temperature and the warm-up chart follow the choice. Distances in km are not converted yet.
+  temperatures, the oil temperature, the warm-up chart and every distance (service items, your intervals, where a fault
+  was seen, the report) follow the choice. The interval steppers in a service item's dialog stay in km (500 km steps).
 - Tested on the PC preview with demo data only. ID7 head units only for now.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 head unit. The Engine page has one bar for each of the car's

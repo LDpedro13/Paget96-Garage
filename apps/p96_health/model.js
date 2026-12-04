@@ -22,6 +22,7 @@ function need(local, repo) {
 }
 const E = need('./garage_engine', '../../lib/engine');
 const CT = need('./garage_time', '../../lib/cartime');   // the car's time (the head unit keeps UTC)
+const UN = need('./garage_units', '../../lib/units');    // the shared Units setting (T52)
 const DAY = 86400000, WEEK = 7 * DAY;
 
 /* ---------- control units ---------- */
@@ -275,7 +276,7 @@ const CBS_COLOURS = { DEFAULT: 0, RED: 1, YELLOW: 2, GREEN: 3, ORANGE: 4 };
  * The car's CBS list as our items: [{ id, name, kmLeft, monthsLeft, left (text), frac (0..1 left), color, resettable }],
  * in the order oil, brakes, fluid, check, then the rest. list: [{ id, name, way, date, colour }] as the cluster sends it.
  */
-function cbsItems(list, now) {
+function cbsItems(list, now, units) {
     const order = [0x01, 0x02, 0x06, 0x03, 0x64, 0x11, 0x0A, 0x20];
     return (list || []).filter((e) => e && e.id != null).map((e) => {
         const def = CBS[e.id] || { name: e.name || 'Service item ' + e.id, km: 0, months: 0 };
@@ -286,7 +287,7 @@ function cbsItems(list, now) {
         const frac = fr.length ? Math.max(0, Math.min(1, Math.min.apply(null, fr))) : null;
         let left = '';
         if (kmLeft != null && (monthsLeft == null || (def.km && (!def.months || kmLeft / def.km <= monthsLeft / def.months)))) {
-            left = kmLeft < 0 ? fmtThousands(-kmLeft) + ' km over' : fmtThousands(kmLeft) + ' km left';
+            left = kmLeft < 0 ? distText(-kmLeft, units) + ' over' : distText(kmLeft, units) + ' left';
         } else if (monthsLeft != null) {
             left = monthsLeft < 0 ? -monthsLeft + (monthsLeft === -1 ? ' month' : ' months') + ' over'
                 : monthsLeft === 0 ? 'this month' : monthsLeft + (monthsLeft === 1 ? ' month' : ' months') + ' left';
@@ -306,6 +307,11 @@ function cbsItems(list, now) {
 function fmtThousands(n) {
     const s = String(Math.round(Math.abs(n)));
     return (n < 0 ? '-' : '') + s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+/** A distance kept in km, as the Units setting shows it: 4200 -> "4 200 km", or "2 610 mi" in Imperial. */
+function distText(km, units) {
+    const u = UN.of(units);
+    return fmtThousands(u.dist(km)) + ' ' + u.distU;
 }
 
 /** A cluster reply to 22 10 02 (which items may be reset): 62 10 02 [id reason reserve]... -> ids it allows now. */
@@ -345,7 +351,7 @@ const REMIND_KM = 500;
 function ourItems(values, used, caps) {
     // oil and plugs need the engine unit's counters; the others count the km Health sees (the speed signal)
     const src = { oil: 'oilKm', plugs: 'plugKm', air: 'speed', gearbox: 'speed', coolant: null };
-    const km = (n) => fmtThousands(n) + ' km';
+    const km = (n) => distText(n, values && values.units);
     return OURS.filter((o) => !caps || src[o.key] === null || has(caps, src[o.key])).map((o) => {
         const every = values && values[o.setting] != null ? values[o.setting] : o.every;
         const fac = values && values[o.facSetting] != null ? values[o.facSetting] : o.fac;
@@ -752,7 +758,7 @@ function report(s) {
     const sc = s.score || {};
     L.push('Paget96 Garage Health report');
     L.push('Health ' + (sc.value == null ? '--' : sc.value) + ' of 100, ' + String(sc.word || '').toLowerCase() + '. Checked ' +
-        dateText(s.at) + (s.km != null ? ', ' + fmtThousands(s.km) + ' km' : '') + '.');
+        dateText(s.at) + (s.km != null ? ', ' + distText(s.km, s.units) : '') + '.');
     const f = (s.faults || []).filter((d) => d.mem !== 'info');
     const act = f.filter((d) => d.status & 1).length;
     if (s.faults) L.push('Faults: ' + (f.length ? f.length + ' stored, ' + (act ? act + ' active' : 'none active') : 'none') + '.');
@@ -764,9 +770,9 @@ function report(s) {
     const oilL = s.oil === 'low' ? 'Oil: level low.' : s.oil === 'ok' ? 'Oil: level OK.' : '';
     const svcL = svc ? 'Service: ' + svc.name.toLowerCase() + ' ' + svc.left.replace(' left', '') + '.' : '';
     if (oilL || svcL) L.push((oilL + ' ' + svcL).trim());
-    const ty = s.tyres;
-    if (ty && ty.leak) L.push('Tyres: ' + WHEEL_NAMES[ty.leak].toLowerCase() + ' ' + (s.pressures && s.pressures[ty.leak] != null ? s.pressures[ty.leak].toFixed(2) + ' bar, ' : '') + 'slowly losing air.');
-    else if (ty && ty.low) L.push('Tyres: ' + WHEEL_NAMES[ty.low].toLowerCase() + ' ' + ty.lowBy.toFixed(2) + ' bar low.');
+    const ty = s.tyres, pu = UN.of(s.units), bar = (b) => pu.press(b).toFixed(pu.pressD) + ' ' + pu.pressU;
+    if (ty && ty.leak) L.push('Tyres: ' + WHEEL_NAMES[ty.leak].toLowerCase() + ' ' + (s.pressures && s.pressures[ty.leak] != null ? bar(s.pressures[ty.leak]) + ', ' : '') + 'slowly losing air.');
+    else if (ty && ty.low) L.push('Tyres: ' + WHEEL_NAMES[ty.low].toLowerCase() + ' ' + bar(ty.lowBy) + ' low.');
     else if (ty && ty.color === 'ok') L.push('Tyres: all four OK.');
     const rd = s.ready;
     if (rd) L.push('Readiness: ' + rd.ready + ' of ' + rd.total + ' ready' + (rd.ready < rd.total ? ' (not: ' + rd.rows.filter((r) => !r.complete)
@@ -786,7 +792,7 @@ function derive(S, values, textOf) {
     const vals = values || {}, now = S.at || Date.now();
     const caps = S.caps = S.caps || ALL_CAPS;
     S.values = vals;
-    S.service = has(caps, 'cbs') ? cbsItems(S.cbs, now) : [];
+    S.service = has(caps, 'cbs') ? cbsItems(S.cbs, now, vals.units) : [];
     // an item can be reset only when the cluster lists it (22 10 02, read when the screen first shows)
     S.service.forEach((it) => { if (caps.cbsIds && caps.cbsIds.indexOf(it.id) < 0) it.resettable = false; if (!caps.cbsIds && caps !== ALL_CAPS) it.resettable = false; });
     S.ours = vals.intervals === 'car' ? [] : ourItems(vals, S.used, caps);
@@ -802,7 +808,7 @@ function derive(S, values, textOf) {
     // readiness (I22): shown on its own, never part of the score: "not ready" after a clear is normal, not a fault
     S.ready = has(caps, 'readiness') && S.obd ? readiness(S.obd.r01, has(caps, 'readinessDrive') ? S.obd.r41 : null) : null;
     const rep = fl && fl.map((f) => Object.assign({}, f, { text: textOf ? textOf(f.code) : '', count: S.seen && S.seen[f.code] ? S.seen[f.code].count : null }));
-    S.report = report({ at: now, km: S.km, score: S.score, faults: rep, battery: bat, oil: oil, service: S.service, tyres: S.tyres,
+    S.report = report({ at: now, km: S.km, units: vals.units, score: S.score, faults: rep, battery: bat, oil: oil, service: S.service, tyres: S.tyres,
         pressures: S.pressures, parts: S.parts, ready: S.ready });
     S.cards = null;
     return S;
@@ -814,7 +820,7 @@ module.exports = {
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
-    CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
+    CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
     CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,

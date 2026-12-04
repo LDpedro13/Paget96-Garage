@@ -158,8 +158,8 @@ function overviewCards(S) {
         { cap: 'oilLevel', label: 'Engine oil', info: 'oil', color: oil.oilCl == null ? 'dim' : oil.oilCl < 20 ? 'bad' : 'ok', value: oil.oilCl == null ? '--' : oil.oilCl < 20 ? 'LOW' : 'OK',
             unit: 'level', frac: oil.oilCl == null ? null : Math.min(1, oil.oilCl / 100),
             sub: has('oilTemp') && oil.oilTemp != null ? Math.round(UNITS.of((S.values || {}).units).temp(oil.oilTemp)) + ' ' + UNITS.of((S.values || {}).units).tempU + ', ' + (oil.oilTemp >= 80 ? 'warm' : 'warming up') : 'level from the engine unit' },
-        { cap: 'cbs', label: 'Service', info: 'service', color: svc ? svc.color : 'dim', value: svc ? (svc.kmLeft != null ? M.fmtThousands(svc.kmLeft) : String(svc.monthsLeft)) : '--',
-            unit: svc ? (svc.kmLeft != null ? 'km' : 'months') : '', frac: svc ? svc.frac : null, sub: svc ? svc.name.toLowerCase() + ' is next' : 'no service list yet' },
+        { cap: 'cbs', label: 'Service', info: 'service', color: svc ? svc.color : 'dim', value: svc ? (svc.kmLeft != null ? M.fmtThousands(UNITS.of((S.values || {}).units).dist(svc.kmLeft)) : String(svc.monthsLeft)) : '--',
+            unit: svc ? (svc.kmLeft != null ? UNITS.of((S.values || {}).units).distU : 'months') : '', frac: svc ? svc.frac : null, sub: svc ? svc.name.toLowerCase() + ' is next' : 'no service list yet' },
         { cap: 'tpms', label: 'Tyres', info: 'tyres', color: ty.color || 'dim', value: low || (ty.color === 'ok' ? 'OK' : '--'),
             unit: low ? (pr[low] != null && ty.lowBy ? ty.lowBy.toFixed(2) + ' bar low' : 'losing air') : '',
             sub: low ? 'others fine' : ty.color === 'ok' ? 'all four hold' : 'no pressures yet' },
@@ -245,7 +245,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
     UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
-        ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.fmtThousands(seen.km) + ' km' : '')
+        ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
         : M.statusWords(d.status).slice(0, 2).join(', ').toLowerCase();
     const fc = M.faultCost(d), pts = Math.round(fc.cost);
     cv.text(M.unitName(d.addr) + '   .   ' + how + '   .   ' + (state === 'info' ? 'no effect on the score' : pts ? '-' + pts + ' score' : 'no effect on the score'), x + 20, y + 93, 16, C.dim, { literal: true });
@@ -284,7 +284,7 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     // events
     const f = S.log && S.log.faults && S.log.faults[M.fkey(d.addr, d)];
     const evs = f ? f.events.slice(-3) : [];
-    cv.text(evs.length ? evs.map((e) => M.EVENT_WORDS[e.kind] + ' ' + M.dayMonth(e.t) + (e.km != null ? ' (' + M.fmtThousands(e.km) + ' km)' : '')).join('   .   ') : 'First seen at this scan',
+    cv.text(evs.length ? evs.map((e) => M.EVENT_WORDS[e.kind] + ' ' + M.dayMonth(e.t) + (e.km != null ? ' (' + M.distText(e.km, (S.values || {}).units) + ')' : '')).join('   .   ') : 'First seen at this scan',
         x, TOP + 372, 15, C.dim, { literal: true });
 }
 
@@ -340,7 +340,7 @@ function faultHistory(cv, S, V, A, t) {
             const yy = TOP + 62 + i * 70, c = KC[e.kind];
             cv.circle(rx + 26, yy + 8, 6, c);
             if (i < evs.length - 1 || f.present) cv.line(rx + 26, yy + 22, rx + 26, yy + 60, 2, C.hair);
-            cv.text(M.dayMonth(e.t) + (e.km != null ? ', ' + M.fmtThousands(e.km) + ' km' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
+            cv.text(M.dayMonth(e.t) + (e.km != null ? ', ' + M.distText(e.km, (S.values || {}).units) : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
             const nth = f.events.slice(0, f.events.indexOf(e) + 1).filter((q) => q.kind === 'first' || q.kind === 'again').length;
             cv.text(M.EVENT_WORDS[e.kind] + (e.kind === 'again' && nth > 2 ? ', ' + nth + (nth === 3 ? 'rd' : 'th') + ' time' : ''), rx + 48, yy + 40, 19, C.text, { literal: true });
         });

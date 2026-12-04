@@ -850,7 +850,7 @@ mgu.run({
                     cv.text('Factory interval', x, y + 190, 18, UI.C.text, { font: 'bold', literal: true });
                     UI.stepper(cv, x + 360, y + 184, get(def.facSetting, def.fac), { decimals: 0, unit: u, key: 'fv|' + o.key, text: get(def.facSetting, def.fac) ? undefined : 'None',
                         onMinus: () => bump(def.facSetting, def.fac, -1, 0), onPlus: () => bump(def.facSetting, def.fac, 1, 0) });
-                    cv.text(def.unit === 'km' ? 'Past your interval: a reminder every ' + M.REMIND_KM + ' km until it is done.' : 'Past your interval: a reminder every month until it is done.',
+                    cv.text(def.unit === 'km' ? 'Past your interval: a reminder every ' + M.distText(M.REMIND_KM, settings.get('units')) + ' until it is done.' : 'Past your interval: a reminder every month until it is done.',
                         x, y + 250, 15, UI.C.dim, { literal: true });
                 },
                 buttons: byEngine ? [{ label: 'Close', kind: 'primary', run: closeDialog }] : [{ label: 'Close', run: closeDialog }, { label: 'Done today', kind: 'primary', run: () => {
