@@ -39,7 +39,7 @@ const INFO = {
         note: '' },
     misfire: { label: 'Misfires per cylinder', title: 'Misfires: a cylinder that did not fire',
         text: 'The engine unit counts every time a cylinder does not burn its fuel: a worn spark plug or coil, a leaking injector, a bad mix. The bars show the count per cylinder since it was last cleared, one bar for each of this engine\'s cylinders (on a V8 bank 1 and bank 2 side by side).\n\nOne cylinder far above the others points at that cylinder\'s plug, coil or injector.',
-        note: 'Normal: 0 on every cylinder, a few after a cold start are fine.' },
+        note: 'Normal: 0 on every cylinder, a few after a cold start are fine. For an engine Health knows (B48, B58, S58 and others) the page shows what is usually normal for it: our estimate, as BMW publishes no figure. For other engines it says the band is not known.' },
     rough: { label: 'Rough running per cylinder', title: 'Rough running: how evenly each cylinder pulls',
         text: 'Every firing speeds the crankshaft up a little. The engine unit measures that kick for each cylinder; a cylinder that pulls less makes the crankshaft wobble. Bars above and below the line are pulling more or less than average.\n\nOn a diesel the engine unit uses the same measurement to even out its injectors.',
         note: 'Normal: all close to the line, within about 2.' },

@@ -459,13 +459,44 @@ function decodeNum(fmt, did, r) {
     return v < fmt.min || v > fmt.max ? null : v;
 }
 /**
+ * What is normal for the misfire counters Health reads (since the last clear, per cylinder), per engine family (I55).
+ * BMW publishes no such figure, so every band here is our own conservative estimate (estimate: true) and the words
+ * on screen say "usually". A family not in this table, or an engine whose family the car did not tell: no band.
+ */
+const MISFIRE_NORMS = {
+    B38: { max: 2, estimate: true }, B46: { max: 2, estimate: true }, B48: { max: 2, estimate: true },
+    B58: { max: 2, estimate: true }, N20: { max: 2, estimate: true }, N55: { max: 2, estimate: true },
+    S55: { max: 3, estimate: true }, S58: { max: 3, estimate: true }, S63: { max: 3, estimate: true },
+    N63: { max: 3, estimate: true }, B47: { max: 1, estimate: true }, B57: { max: 1, estimate: true },
+};
+/** The engine family of a profile (lib/engine.js) as far as the car or the demo car names it, else null. */
+function engineFamily(p) {
+    if (!p || p.engine === false) return null;
+    const src = [p.family, p.engineCode, p.id, p.label, p.name];
+    for (let i = 0; i < src.length; i++) {
+        const m = /\b([BNS]\d{2})\b/i.exec(String(src[i] == null ? '' : src[i]));
+        if (m) return m[1].toUpperCase();
+    }
+    return null;
+}
+/** The misfire band for this engine: { family, min: 0, max, estimate }, or null when the band is not known. */
+function misfireNorm(p) {
+    const fam = engineFamily(p), n = fam && MISFIRE_NORMS[fam];
+    return n ? { family: fam, min: 0, max: n.max, estimate: !!n.estimate } : null;
+}
+/** The band in words, "usually 0 to 2 since cleared on a B58", or that it is not known for this engine. */
+function misfireNormWords(norm) {
+    if (!norm) return 'normal band not known for this engine';
+    return (norm.estimate ? 'usually ' : 'normal ') + norm.min + ' to ' + norm.max + ' since cleared on a ' + norm.family;
+}
+/**
  * A cylinder's state on the Engine page, in the fixed data colours: misfires since the last clear (0 ok, a few amber,
  * many red), rough running (the crankshaft's wobble: small ok), an ignition angle well below the others' (amber: the
  * knock control pulls it back on that cylinder). (unsure: the bands are ours, from the scale BMW's tables give.)
  */
-function cylStatus(kind, v, all) {
+function cylStatus(kind, v, all, norm) {
     if (v == null) return 'dim';
-    if (kind === 'misfire') return v === 0 ? 'ok' : v < 20 ? 'warm' : 'bad';
+    if (kind === 'misfire') return v === 0 || (norm && v <= norm.max) ? 'ok' : v < 20 ? 'warm' : 'bad';
     if (kind === 'rough') return Math.abs(v) < 2 ? 'ok' : Math.abs(v) < 5 ? 'warm' : 'bad';
     const nums = Object.keys(all || {}).map((k) => all[k]).filter((x) => typeof x === 'number');
     const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : v;
@@ -821,7 +852,7 @@ module.exports = {
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
-    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, capsForCar, CYL_FMT,
+    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, misfireNormWords, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,
 };

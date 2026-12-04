@@ -19,6 +19,29 @@ let n = 0, failed = 0;
 const tests = [];
 function test(name, fn) { tests.push([name, fn]); }
 
+/* ---------- misfire bands (I55) ---------- */
+test('misfire band: a known engine gets its band, marked as an estimate', () => {
+    const E = require(path.join(__dirname, '..', 'lib', 'engine'));
+    const b58 = M.misfireNorm(E.demoCar('b58'));
+    assert.deepStrictEqual(b58, { family: 'B58', min: 0, max: 2, estimate: true });
+    assert.strictEqual(M.misfireNorm(E.demoCar('s63')).family, 'S63');
+    assert.strictEqual(M.misfireNorm(E.demoCar('phev')).family, 'B48');
+    assert.strictEqual(M.misfireNorm({ engineCode: 'n55' }).family, 'N55');
+    assert.strictEqual(M.misfireNormWords(b58), 'usually 0 to 2 since cleared on a B58');
+    assert.strictEqual(M.cylStatus('misfire', 2, {}, b58), 'ok');
+    assert.strictEqual(M.cylStatus('misfire', 3, {}, b58), 'warm');
+    Object.keys(M.MISFIRE_NORMS).forEach((k) => assert.ok(M.MISFIRE_NORMS[k].estimate, k + ' is an estimate'));
+});
+test('misfire band: an unknown engine gets none and says so', () => {
+    const E = require(path.join(__dirname, '..', 'lib', 'engine'));
+    assert.strictEqual(M.misfireNorm(E.profile({ fuel: 'petrol', cylinders: 4 })), null);
+    assert.strictEqual(M.misfireNorm(E.demoCar('ev')), null);
+    assert.strictEqual(M.misfireNorm({ id: 'm50' }), null);
+    assert.strictEqual(M.misfireNormWords(null), 'normal band not known for this engine');
+    assert.strictEqual(M.cylStatus('misfire', 1, {}, null), 'warm');
+    assert.strictEqual(M.cylStatus('misfire', 0, {}, null), 'ok');
+});
+
 /* ---------- faults ---------- */
 test('19 02 reply: records after the echo and the availability mask', () => {
     const r = M.parseDtcReply([0x59, 0x02, 0xFF, 0x12, 0x04, 0x08, 0x08, 0x80, 0x1C, 0x20, 0x09], [0x02, 0x0D], 'fault');

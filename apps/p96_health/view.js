@@ -657,10 +657,12 @@ function engine(cv, S, V, A, t) {
         const n = Math.max(1, nums.length), gapB = banks.length > 1 ? 30 : 0, x0 = X0 + UI.pw(250), x1 = X0 + lw - 24;
         const cw = (x1 - x0 - gapB) / n, cxOf = (i) => x0 + i * cw + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + cw / 2;
         const rank = { dim: 0, ok: 1, warm: 2, bad: 3 }, worst = {}, why = {};
+        // what is normal for this engine's misfire counters (I55): an estimate per family, none when the family is not known
+        const norm = M.misfireNorm(p), normOf = (kind) => (kind === 'misfire' ? norm : null);
         views.forEach((vw) => {
             const kind = vw[0], vals = cyl[kind] || {};
             nums.forEach((c) => {
-                const st = M.cylStatus(kind, vals[c], vals);
+                const st = M.cylStatus(kind, vals[c], vals, normOf(kind));
                 if ((rank[st] || 0) > (rank[worst[c]] || 0)) worst[c] = st;
                 if (st === 'warm' || st === 'bad') (why[c] = why[c] || []).push(kind === 'misfire' ? vals[c] + (vals[c] === 1 ? ' misfire' : ' misfires') : kind === 'rough' ? 'runs rougher' : 'later spark than the others');
             });
@@ -686,17 +688,19 @@ function engine(cv, S, V, A, t) {
             : !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
-        UI.fitText(cv, say, X0 + 24, by + bh + 30, 16, odd.length || S.engineQuiet ? C.amber : C.green, { literal: true }, lw - 48);
+        const misNote = views.some((vw) => vw[0] === 'misfire') && !S.engineQuiet && Object.keys(worst).some((c) => worst[c] !== 'dim')
+            ? '   Misfires: ' + M.misfireNormWords(norm) + '.' : '';
+        UI.fitText(cv, say + misNote, X0 + 24, by + bh + 30, 16, odd.length || S.engineQuiet ? C.amber : C.green, { literal: true }, lw - 48);
         const top = by + bh + 46, band = (TOP + UI.hh() - 10 - top) / views.length;
         views.forEach((vw, k) => {
             const kind = vw[0], f = CYL_FMT[kind], vals = cyl[kind] || {}, y = top + k * band;
             cv.fillRect(X0 + 20, Math.round(y), lw - 40, 1, UI.ink(24));
             cv.text(vw[1], X0 + 24, y + band / 2 - 2, 18, C.text, { font: 'bold', literal: true });
-            UI.fitText(cv, f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true }, Math.max(120, x0 - (cxOf(0) - x0 < 70 ? 70 : 0) - X0 - 34));
+            UI.fitText(cv, kind === 'misfire' ? M.misfireNormWords(norm) : f.means, X0 + 24, y + band / 2 + 18, 13, C.dim, { literal: true }, Math.max(120, x0 - (cxOf(0) - x0 < 70 ? 70 : 0) - X0 - 34));
             if (cv.target) cv.target(X0 + 12, y + 4, 220, band - 8, () => A.cyl(kind), 'cylband|' + kind, 14);
             const all = nums.map((c) => vals[c]).filter((v) => typeof v === 'number');
             nums.forEach((c, i) => {
-                const cx = cxOf(i), v = vals[c], st = M.cylStatus(kind, v, vals), col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
+                const cx = cxOf(i), v = vals[c], st = M.cylStatus(kind, v, vals, normOf(kind)), col = st === 'bad' ? C.red : st === 'warm' ? C.amber : st === 'ok' ? C.green : C.dim;
                 cv.text(v == null ? '--' : v.toFixed(f.decimals) + (f.short || ''), cx, y + band / 2 - 2, n > 8 ? 15 : 18, v == null ? C.dim : C.text, { font: 'num', align: 'center', literal: true });
                 // the bar: misfires from 0; rough running from even (0); the ignition angle from the others' middle
                 const tw = Math.min(120, cw - 24), ty = y + band / 2 + 8;
@@ -708,6 +712,11 @@ function engine(cv, S, V, A, t) {
                     const at = (q) => cx - tw / 2 + tw * Math.max(0, Math.min(1, (q - lo) / (hi - lo))), z = lo < 0 ? 0 : lo;
                     const a0 = Math.min(at(z), at(val)), a1 = Math.max(at(z), at(val));
                     cv.roundRect(a0, ty, Math.max(8, a1 - a0), 8, 4, col);
+                }
+                // the top of what is usual for this engine, beside each cylinder's bar (none when the band is not known)
+                if (kind === 'misfire' && norm) {
+                    const nx = cx - tw / 2 + tw * Math.max(0, Math.min(1, (norm.max - lo) / (hi - lo)));
+                    cv.fillRect(Math.round(nx) - 1, ty - 4, 2, 16, C.green);
                 }
             });
         });
