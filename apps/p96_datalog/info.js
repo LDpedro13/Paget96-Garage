@@ -13,6 +13,19 @@ const FM = require('./fuelmix');
 const THERMO = (kind, unit) => A.thermoArt(M.ZONES[kind], unit || '°C', M.ZONES[kind].cold != null ? ['warming', 'ready', 'warm', 'too hot'] : ['', 'cool', 'warm', 'too hot']);
 
 const INFO = {
+    clips: {
+        label: 'Clips', title: 'The last minute, saved when it mattered', draw: A.logArt,
+        text: 'With Clip recording on (Settings), Datalog keeps the last minute of driving in memory: speed, revs, the g ' +
+            'forces, boost, torque, pedal, gear and the temperatures, ten times a second.\n\n' +
+            'A hard brake (0.8 g or more) or a large g (1 g or more) saves that minute, with 5 seconds after it, as a clip.',
+        note: 'Off by default; nothing is kept while it is off. The newest ' + 10 + ' clips stay on the head unit.',
+    },
+    replay: {
+        label: 'Replay', title: 'Play a clip back', draw: A.runArt,
+        text: 'Play runs through the clip in real time: the numbers show what the car reported at that moment, and the ' +
+            'marker on the bar shows where in the minute you are.\n\nThe chart shows the speed and the g forces over the whole clip.',
+        note: 'The values are the car\'s own, as they were recorded; a value the car did not send shows as --.',
+    },
     boost: {
         label: 'Boost', title: 'How much the turbo pushes in', draw: A.boostArt,
         text: 'The engine reads the absolute pressure in the intake manifold. Boost is that pressure minus the air outside.\n\n' +
@@ -308,6 +321,9 @@ const TOPICS = [
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
             'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +
             'There, drag any of the 20 tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
+    { title: 'Clips', draw: A.logArt, note: 'Clip recording is off until you turn it on in Settings.',
+        text: 'Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces ' +
+            'pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.' },
     { title: 'Fuel mix', needs: 'petrol', draw: FM.fuelArt, note: 'Only run a blend your engine and its tune are made for.',
         text: 'Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.\n\n' +
             'The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want ' +

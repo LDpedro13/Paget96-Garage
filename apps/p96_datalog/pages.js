@@ -29,11 +29,12 @@ function need(local, repo) {
 }
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
+const Clip = need('./garage_clip', '../../lib/clip');
 
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
 // Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
-const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log'];
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
 /** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
 function hasWarmup(m) {
     const p = m.car ? m.car() : null;
@@ -60,6 +61,8 @@ function tabsFor(m) {
         Cockpit: () => ['tyres', 'kPa', 'pedal', 'boost'].some((k) => m.has(k)),
         // Fuel mix (I49): a petrol engine; never a diesel, an electric car or one whose fuel is not known yet
         'Fuel mix': () => hasPetrol(m),
+        // Clips (T58): while Clip recording is on, or when clips are saved
+        Clips: () => m.isDemo() || m.setting('clipRec') === 'on' || (m.clips && m.clips().length > 0),
     };
     return TABS.filter((n) => !need[n] || need[n]());
 }
@@ -1284,9 +1287,76 @@ function pageFuel(cv, m) {
     });
 }
 
+/* ---------- Clips (T58, I48): the last minute saved on a hard event, and its replay ---------- */
+
+const CLIP_WHY = { 'hard brake': 'Hard brake', 'high g': 'Large g' };
+function pageClips(cv, m, t) {
+    const U = units(m), ui = m.ui, clips = m.clips().slice().reverse(), now = m.lastT || Date.now(), lw = UI.pw(520);
+    const rec = m.clipRecorder(), on = m.setting('clipRec') === 'on';
+    UI.card(cv, L, T, lw, UI.hh(), 'Clips', { info: INFO.clips, infoIcon: true });
+    const state = !on ? 'Recording is off (Settings).' : rec.pending ? 'Saving: ' + (CLIP_WHY[rec.pending.reason] || rec.pending.reason).toLowerCase() + '...' : 'Recording the last minute.';
+    ltext(cv, state, L + 22, T + 84, 16, on ? (rec.pending ? C.amber : C.green) : C.dim, null, lw - 44);
+    if (!clips.length) UI.wrap(cv, on ? 'No clip yet. A hard brake or a large g saves the last minute here.' : 'No clips saved.', 17, lw - 44).forEach((ln, i) => ltext(cv, ln, L + 22, T + 130 + i * 23, 17, C.soft));
+    const per = 4, off = Math.min(ui.clipOff || 0, Math.max(0, clips.length - per));
+    if (ui.clipAt == null || !clips.some((c) => c.at === ui.clipAt)) { ui.clipAt = clips.length ? clips[0].at : null; ui.clipPlay = null; }
+    clips.slice(off, off + per).forEach((c, k) => {
+        const ry = T + 104 + k * 68, sel = c.at === ui.clipAt, p = c.peaks || Clip.peaks(c);
+        if (sel) UI.listBand(cv, L + 18, ry, lw - 28, 60);
+        ltext(cv, dayName(c.at, now) + ', ' + clock(c.at) + '  ' + (CLIP_WHY[c.reason] || c.reason), L + 26, ry + 27, 19, C.text, 'bold', lw - 160);
+        ltext(cv, 'top ' + fix(U.speed(p.speed), 0) + ' ' + U.speedU + ', brake ' + fix(p.brake, 2) + ' g' + (isNum(p.boost) ? ', boost ' + fix(U.press(p.boost), U.pressD) + ' ' + U.pressU : ''), L + 26, ry + 50, 15, C.dim, null, lw - 52);
+        rtext(cv, fix(p.g, 2) + ' g', L + lw - 26, ry + 38, 22, sel ? C.green : C.text, 'bold');
+        if (cv.target) cv.target(L + 10, ry, lw - 20, 60, () => { ui.clipAt = c.at; ui.clipPlay = null; }, 'dlclip|' + c.at, 20);
+    });
+    if (clips.length > per) {
+        const by = UI.bottom() - 58;
+        if (off > 0) UI.button(cv, L + 20, by, 'Newer', () => { ui.clipOff = Math.max(0, off - per); }, { key: 'dlclnewer' });
+        if (off + per < clips.length) UI.button(cv, L + lw - 130, by, 'Older', () => { ui.clipOff = off + per; }, { key: 'dlclolder' });
+    }
+    // right: the replay of the clip picked
+    const x = L + lw + 14, w = R - x, c = clips.filter((k) => k.at === ui.clipAt)[0], H = UI.hh();
+    UI.card(cv, x, T, w, 236, c ? 'Replay, ' + clock(c.at) : 'Replay', { info: INFO.replay, infoIcon: true });
+    if (!c) { ltext(cv, 'Pick a clip on the left.', x + 22, T + 104, 18, C.dim); return; }
+    const len = Clip.length(c), pl = ui.clipPlay, wall = Date.now();
+    let s = pl ? (pl.run ? pl.from + (wall - pl.t) / 1000 : pl.from) : len;
+    if (pl && pl.run && s >= len) { s = len; ui.clipPlay = { run: false, from: len, t: wall }; }
+    s = Math.max(0, Math.min(len, s));
+    const val = (k) => { const v = Clip.at(c, k, s); return isNum(v) ? v : null; };
+    const cells = [['Speed', fix(U.speed(val('speed')), 0), U.speedU], ['Revs', fix(val('rpm'), 0), 'rpm'], ['g along', fix(val('gLong'), 2), 'g'], ['g across', fix(val('gLat'), 2), 'g']];
+    if (c.ch.boost && c.ch.boost.some(isNum)) cells.push(['Boost', fix(U.press(val('boost')), U.pressD), U.pressU]);
+    const cw = (w - 44) / cells.length;
+    cells.forEach((cl, i) => {
+        const cx = x + 22 + i * cw;
+        ltext(cv, cl[0], cx, T + 82, 15, C.dim, null, cw - 8);
+        ltext(cv, cl[1], cx, T + 120, 30, C.text, 'bold', cw - 8);
+        ltext(cv, cl[2], cx, T + 142, 14, C.soft, null, cw - 8);
+    });
+    // where in the clip: the event is marked, the bar fills to the playhead
+    const ev = (c.at - c.start) / 1000, bx = x + 22, bw = w - 44 - 150, by = T + 176;
+    UI.bar(cv, bx, by, bw, 10, len > 0 ? s / len : 0, C.orange, 'dlclipbar');
+    if (len > 0) cv.roundRect(bx + bw * Math.max(0, Math.min(1, ev / len)) - 2, by - 6, 4, 22, 2, C.red);
+    ltext(cv, fix(s - ev, 1) + ' s from the event', bx, by + 42, 15, C.dim, null, bw);
+    const playing = !!(pl && pl.run);
+    UI.button(cv, x + w - 22 - 130, by - 16, playing ? 'Pause' : 'Play', () => {
+        if (playing) ui.clipPlay = { run: false, from: s, t: Date.now() };
+        else ui.clipPlay = { run: true, from: s >= len ? 0 : s, t: Date.now() };
+    }, { key: 'dlclipplay', filled: !playing, w: 130 });
+    if (playing) UI.motion();
+    // the whole clip: speed and the g forces
+    const n = 60, tt = [];
+    for (let i = 0; i < n; i++) tt.push(len * i / (n - 1));
+    const col = (k, f) => tt.map((ts) => { const v = Clip.at(c, k, ts); return isNum(v) ? f(v) : null; });
+    const gTot = tt.map((ts) => { const a = Clip.at(c, 'gLong', ts), b = Clip.at(c, 'gLat', ts); return isNum(a) || isNum(b) ? Math.sqrt((a || 0) * (a || 0) + (b || 0) * (b || 0)) : null; });
+    const sp = col('speed', (v) => U.speed(v)), top = Math.max.apply(null, sp.filter(isNum).concat([1]));
+    UI.chart(cv, x, T + 250, w, H - 250, [
+        { name: 'speed', color: 'ok', values: sp },
+        { name: 'g x ' + Math.round(top / 2), color: 'warm', values: gTot.map((g) => (isNum(g) ? g * Math.round(top / 2) : null)) },
+    ], { label: 'The whole clip', yTicks: 4, yUnit: U.speedU, min: 0, xLabels: ['-' + Math.round(len) + ' s', 'end'], info: INFO.replay, fill: false });
+    void t;
+}
+
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {

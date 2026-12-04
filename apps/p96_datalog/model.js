@@ -12,6 +12,8 @@
  *   m.v                         the values shown now (demo or live)
  *   m.log()                     the run log shown (the demo's is in memory only, never saved)
  *   m.limits()                  the Bottleneck shown (what holds the car back under hard load; the demo's in memory only)
+ *   m.clipRec                   the last minute, kept in memory while Clip recording is on and saved on a hard event (T58)
+ *   m.clips()                   the saved clips shown (the demo's in memory only)
  *   m.ui                        page, view ('main' | 'help' | 'settings'), help topic, Log and Compare choices
  */
 const fs = require('fs');
@@ -27,6 +29,7 @@ function need(local, repo) {
 const E = need('./garage_engine', '../../lib/engine');
 const U = need('./garage_units', '../../lib/units');
 const W = need('./garage_warmup', '../../lib/warmup');
+const Clip = need('./garage_clip', '../../lib/clip');
 
 /** The values the pages use. Temperatures °C, pressures bar absolute (kPa for the air), speed km/h, wastegate % open. */
 const FIELDS = ['speed', 'rpm', 'torque', 'gear', 'oil', 'coolant', 'gearbox', 'outside', 'intake', 'charge', 'manifold',
@@ -60,6 +63,11 @@ class Model {
         });
         this.realDyno = new PullLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_dyno.json') : null, air: () => this.v, log: this.o.log, hybrid: () => !!this.car().hybrid });
         this.demoDyno = null;
+        // the last minute (T58, I48): nothing is kept while Clip recording is Off (the default)
+        const clipOn = (demo) => () => this.setting('clipRec') === 'on' && this.isDemo() === demo;
+        this.clipStore = new Clip.Store({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_clips.json') : null, log: this.o.log });
+        this.clipRec = new Clip.Recorder({ store: this.clipStore, on: clipOn(false) });
+        this.demoClipRec = new Clip.Recorder({ store: new Clip.Store({}), on: clipOn(true) });
         this.demoLog = null;
         this.demoLimits = null;
         // the hard stretches the Bottleneck page judges, kept over drives (T36)
@@ -130,6 +138,9 @@ class Model {
     /** The car answers (or the demo runs): LIVE in the header, else WAIT. */
     isLive() { return this.isDemo() || !!(this.o.live && this.o.live()); }
     log() { return this.isDemo() && this.demoLog ? this.demoLog : this.real; }
+    /** The clip recorder shown: the demo's (in memory only) or the car's. */
+    clipRecorder() { return this.isDemo() ? this.demoClipRec : this.clipRec; }
+    clips() { return this.clipRecorder().store.clips; }
 
     _demoOn(t) {
         const car = E.demoCar(this.setting('demoCar'));
@@ -195,6 +206,7 @@ class Model {
             this.demoLog.sample(t, this.v);
             this.demoLog.idle(t);
             this.demoDyno.feed(t, this.v);
+            this.demoClipRec.feed(t, this.v);
         } else {
             const L = this.live, v = { demo: false, tyres: L.tyres };
             FIELDS.forEach((k) => { v[k] = L[k]; });
@@ -202,6 +214,7 @@ class Model {
             this.v = v;
             this._see(v);
             this.real.idle(t);
+            this.clipRec.feed(t, v);
         }
         this._limitsFeed(t);
         // tyre pressures when the session started: the first full set
@@ -273,6 +286,8 @@ const APP_ROWS = [
     { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar' },
     // the Fuel mix page's E85 blend calculator fills up to it (I49), litres
     { key: 'tankSize', label: 'Fuel tank', hint: 'The Fuel mix calculator fills up to it', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l' },
+    // the last minute saved on a hard brake or a large g (T58, I48): Off by default, nothing kept while Off
+    { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,
 ];

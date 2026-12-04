@@ -39,7 +39,7 @@ def stage_ignore(folder, names):
     return set(n for n in names if os_junk(n) or n == 'README.md')
 
 
-LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js', 'paints.js': 'garage_paints.js', 'live.js': 'garage_live.js', 'units.js': 'garage_units.js'}
+LIB = {'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js', 'cartime.js': 'garage_time.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js', 'tile_art_data.js': 'garage_tile_art.js', 'paints.js': 'garage_paints.js', 'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js'}
 
 
 def link(src, dst):
