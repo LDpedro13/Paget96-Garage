@@ -29,6 +29,7 @@ const zlib = require('zlib');
 
 const UNITS = [[0x40, 'Body controller'], [0x43, 'Left headlight'], [0x44, 'Right headlight']];
 const FIRST = 0x3000, LAST = 0x3FFF, SVK = 0xF101;
+const FAILED = { failed: true };
 const hex = (n, w) => ('0000' + n.toString(16).toUpperCase()).slice(-(w || 2));
 const hexBytes = (a) => Array.prototype.map.call(a, (b) => hex(b)).join('');
 
@@ -43,13 +44,27 @@ function reader(diag, log) {
     // only this read's answer (another app may read the same unit): its identifier echoed, or a refusal of 22
     const echo = (did) => (u) => (u[0] === 0x62 && u[1] === (did >> 8) && u[2] === (did & 255)) || (u[0] === 0x7F && u[1] === 0x22);
     let lastErr = null;
+    // one ask never waits more than ASK_MS, whatever the transport does (the read stood at 68 % for good after the app
+    // was left and opened again, owner 2026-12-04 03:21); a transport that throws is waited for and asked again
+    const ASK_MS = 5000;
+    const within = (p, ms) => new Promise((res, rej) => { const tm = setTimeout(() => rej(new Error('no answer in ' + ms / 1000 + ' s')), ms); p.then((v) => { clearTimeout(tm); res(v); }, (e) => { clearTimeout(tm); rej(e); }); });
     async function ask(addr, did) {
+        for (let tries = 0; ; tries++) {
+            const r = await ask1(addr, did);
+            if (r !== FAILED || tries >= 4 || stop) return r === FAILED ? null : r;
+            st.note = 'Waiting for the car to answer again';
+            await new Promise((res) => setTimeout(res, 2000));
+            st.note = null;
+        }
+    }
+    async function ask1(addr, did) {
+        st.at = Date.now();
         try {
-            const r = await diag.physical(addr, 0x22, [did >> 8, did & 255], 1500, echo(did));
+            const r = await within(diag.physical(addr, 0x22, [did >> 8, did & 255], 1500, echo(did)), ASK_MS);
             if (r && r[0] === 0x62 && r[1] === (did >> 8) && r[2] === (did & 255)) return { data: hexBytes(r.slice(3)) };
             if (r && r[0] === 0x7F) return { nrc: r[2] };
             return null;
-        } catch (e) { st.errors++; lastErr = String((e && e.message) || e).slice(0, 60); return null; }
+        } catch (e) { st.errors++; lastErr = String((e && e.message) || e).slice(0, 60); return FAILED; }
     }
     // the extended diagnostic session (10 03): some units give their coding records only there. It reads nothing and
     // changes nothing in the coding; the unit falls back to its default session by itself a few seconds after
@@ -68,8 +83,9 @@ function reader(diag, log) {
                 st.unit = u[1];
                 const unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
                 lastErr = null;
-                let s = await ask(u[0], SVK);
-                if (!s) s = await ask(u[0], SVK);                 // once more: a unit may wake slowly
+                const svk1 = async () => { const r = await ask1(u[0], SVK); return r === FAILED ? null : r; };
+                let s = await svk1();
+                if (!s) s = await svk1();                 // once more: a unit may wake slowly
                 st.done++;
                 if (s && s.data) unit.svk = s.data;
                 // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
