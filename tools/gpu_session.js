@@ -51,12 +51,12 @@ function stage() {
         log: { info() {}, warn() {}, error() {} }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
         spec: JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', id, 'app.json'), 'utf8')),
         ui: { image: (n, cv) => { last = cv; return Promise.resolve(); }, onClick() {}, onVisible: (f) => { visibleFns.push(f); }, isVisible: () => true, setText() {} },
-        canvas: (w, h) => { const r = new Recorder(w, h); r.chrome = {}; return r; }, loop: (name, fps, fn) => { renderFn = fn; return { kick() {}, stop() {} }; },
+        canvas: (w, h) => { const r = new Recorder(w, h); r.chrome = {}; if (process.env.P96_P9) r.p96 = Number(process.env.P96_P9); return r; }, loop: (name, fps, fn) => { renderFn = fn; return { kick() {}, stop() {} }; },
         onTab: (f) => { tabFn = f; }, hideButton() {}, showButton() {}, settingsRow() {}, theme: () => ({}), widget: { loop() {}, image() {}, onClick() {} },
     };
     await app.start(ctx);
     visibleFns.forEach((f) => { try { f('MAIN', true); f('DATALOG', true); } catch (e) { /* ok */ } });
-    const gpu = new RenderClient('p96-session', { info() {}, warn() {} }, { file: out });
+    const gpu = new RenderClient('p96-session', { info() {}, warn() {} }, { file: out, native: process.env.P96_NATIVE === '1' });
     gpu.connect();
     let placed = false, frames = 0;
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

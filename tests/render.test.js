@@ -285,6 +285,16 @@ function whoGets(servers, ms) {
         const t = R.perfText(d, 2001);
         assert.ok(/60 fps {2}2\.1 ms {2}max 4\.0 {2}p96-renderd$/.test(t), t);
     });
+    await check('native frames: a picture after a P9 polyline or rounded clip is still turned to the native order', () => {
+        const { nativeOps } = require('../kit/runtime/renderd');
+        const f = new Float32Array(1), u = new Uint32Array(f.buffer);
+        const fl = (x) => { f[0] = x; return u[0]; };
+        // P9 polyline of 2 points, a rounded clip, then IMAGE (18): id x y w h a
+        const w = Uint32Array.from([0x50390011, fl(2), 0xffffffff, 2, fl(0), fl(0), fl(10), fl(10),
+            0x50390012, fl(0), fl(0), fl(5), fl(5), fl(1), 18, 77, fl(1), fl(2), fl(3), fl(4), fl(1)]);
+        const o = nativeOps(w), at = 15;
+        assert.strictEqual(o[at + 5], 77, 'the picture id did not move to the native place');
+    });
     fs.rmSync ? fs.rmSync(dir, { recursive: true, force: true }) : null;
     console.log(failed ? failed + ' failed' : 'all passed');
     process.exit(failed ? 1 : 0);

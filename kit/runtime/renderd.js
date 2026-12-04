@@ -67,6 +67,11 @@ function nativeOps(w) {
         else if (op === 10) i += 1 + w[i] * 9;
         else if (op === 11) i += 3 + w[i + 2] * 8;
         else if (OPLEN[op] !== undefined) i += OPLEN[op];
+        // p96-renderd's own ops (lib/render.js): a polyline (width, colour, n, then n points) and a rounded clip. Walked
+        // over, not stopped at: stopping left every picture after the first polyline in the old order, which the
+        // renderer read as no picture (the 3D car gone on p96-renderd, owner 2026-12-04)
+        else if (op === 0x50390011) i += 3 + w[i + 2] * 2;
+        else if (op === 0x50390012) i += 5;
         else break;
     }
     return out || w;
