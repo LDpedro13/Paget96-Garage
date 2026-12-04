@@ -279,7 +279,7 @@ Demo car shows each layout.
 | S58, two turbos: the wastegate explained for both | ![](docs/media/cars/datalog-wastegate-s58.png) |
 | Electric: the speed ring in place of the boost | ![](docs/media/cars/datalog-electric.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m or 1/2 mile), Boost target (the
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).
@@ -381,7 +381,7 @@ Engine page and no engine items in Service. Settings, Demo car shows each layout
 | Six cylinders: rough running | ![](docs/media/cars/health-engine-b58.png) |
 | Diesel: rough running and the rail pressure | ![](docs/media/cars/health-engine-b57-diesel.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Health's own: Nightly battery check (on or off), Battery warning at (the
 resting voltage that counts as low, 12.4 V by default), Tyre warning at (how much lower than the other three a tyre
 may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval of each of our items (engine oil,
@@ -530,7 +530,7 @@ car has no exhaust: the app says so on its one page and reads nothing. Settings,
 | Diesel: DPF, SCR and the AdBlue tank | ![](docs/media/cars/exhaust-b57-diesel.png) |
 | Electric: no exhaust | ![](docs/media/cars/exhaust-electric.png) |
 
-**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always), Full screen (on by default),
+**Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
 Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
 Hold OPEN and CLOSE (sent again every 15 s), Close: hand back above (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
@@ -628,9 +628,8 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
 - **Read first.** The apps read what the car already reports. The only things they ever change, and
   only when you tap and confirm: clearing the fault memory and resetting a service item (Health),
   and the exhaust flap (Exhaust).
-- **Full screen or not.** Settings, Full screen: on (the default) the app covers the screen with its own header;
-  off it sits in the car's own frame, under the car's title and clock, with the car's buttons. Full screen needs
-  the GPU renderer, so it is not offered with Software.
+- **Edge to edge.** Every app takes the whole screen: the side menu and its < start at the screen's left edge,
+  with the same margin the pages use. There is no setting for it.
 - **Settings like the car's.** A list of sections on the left (the app's own, Display, Demo, Time, About) and
   the chosen section's settings on the right, so every control has room.
 - **Send a report.** Every app has it in Settings, About: see [Send a report](#send-a-report).

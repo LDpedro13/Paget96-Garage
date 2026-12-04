@@ -224,9 +224,12 @@ draws the whole page as a list of sections and the chosen section's rows ("OS X 
 (`lib/qr.js`, dark on white, whole pixels, quiet zone of 4 modules). Every app adds `UI.REPORT_TOPIC` to its
 How to use topics.
 
-**Standard layout** (Full screen off): the car's own title strip shows the app name and the car's clock above our
-picture, so `title()` draws nothing and the tabs and back pill start at the page margin. Every app calls
-`UI.attach(ctx)` in `start()`: it follows the setting, hands the kit each target of a Standard frame as a tab so
+**Every app is edge to edge** (owner 2026-12-04 21:53): there is no layout setting, and a value an older version
+saved under `layout` is ignored. On mgu-render's whole-screen page the side menu starts at the screen's left edge and
+its < stands `FULL_PAD` (28) screen px in, the page's own margin. **Standard layout** is only what the kit falls back
+to on a screen it has no whole-screen geometry for: the car's own title strip shows the app name and the car's clock
+above our picture, so `title()` draws nothing and the tabs and back pill start at the page margin. Every app calls
+`UI.attach(ctx)` in `start()`: it hands the kit each target of a Standard frame as a tab so
 taps reach our buttons there, lets a finger swipe the tab bar where the kit runs the screen, and orders the
 targets so a button on a card is pressed before the card (the kit presses the first target under a finger).
 
@@ -248,15 +251,10 @@ metric and converted only on the screen. A change made in one app is written as 
 folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
 ever writes another app's files. The Units row shows only in apps that convert values today (Datalog, Health, Exhaust, Standby).
 
-Screen layout is one setting for every app too (`layout`, `UI.LAYOUT_ROW`, shared through the same notes as Units):
-Whole screen (the default) or Car frame. Both use the whole screen; on the whole-screen page Car frame leaves the car's
-back arrow column (x < 104) and its title strip (y < 88) to the car, with no touch target there.
-
 | Key | Setting | Choices | Default |
 |---|---|---|---|
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |
 | `fps` | Frame rate | Auto (60 touched or moving, else 30) / 15 / 30 / 60 fps | Auto |
-| `layout` | Full screen | On (`full`) / Off (`standard`), the kit's own setting; not offered with Software | On |
 | `followAmbient` | Follow ambient lighting | switch | on |
 | `demo` | Demo data | Off / On (an old saved Auto reads as Off) | Off |
 | `timeZone` | Time zone | Auto, a zone, or a UTC offset (a stepper through the list) | Auto |

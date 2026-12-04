@@ -10,6 +10,8 @@
  * GARAGE_FRAME=off leaves the tools as they were.
  * GARAGE_SCREEN=id8: the iDrive 8 screen instead, 2880 x 960, the page in the app area under its status bar
  * (0,76 2880 x 764) at the scale the kit gives it there (display.js barePlace), the car's climate bar below.
+ * GARAGE_PAGE=whole: mgu-render's whole-screen page on iDrive 7, as the kit places it (display.js _place): the HMI's
+ * title strip (88 px) over the top, no back arrow column, the side menu from the screen's left edge.
  */
 const path = require('path');
 if (process.env.GARAGE_FRAME !== 'off') {
@@ -18,6 +20,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
     const DISP = require(path.join(RT, 'display'));
     const UI = require('../lib/ui');
     const ID8 = process.env.GARAGE_SCREEN === 'id8';
+    const WHOLE = !ID8 && process.env.GARAGE_PAGE === 'whole';
     const GAP = 6, TOP = 100;
     // the menu's width in the kit's page px: the rail and our back column, drawn ZOOM times bigger (lib/ui.js zoom()),
     // read when a frame is drawn (an app's view sets its zoom after this loads)
@@ -32,13 +35,19 @@ if (process.env.GARAGE_FRAME !== 'off') {
             const H8 = DISP.HMI8, a = H8.area, p = DISP.barePlace(a.w, a.h, H8, { column: true, rail: RAIL(), top: TOP });
             return { SW: H8.screen.w, SH: H8.screen.h, S: p.scale, OX: a.x + p.ox, OY: a.y + p.oy, EXTRA: p.extra, STRIP: a.y, BAR: a.y + a.h };
         }
+        if (WHOLE) {
+            // the rail's width as lib/ui.js railPlace() gives the kit on this page (look.bare.rail, after a first frame)
+            const H7 = DISP.HMI7, hm = Object.assign({}, H7, { left: 0, status: Object.assign({}, H7.status, { h: 88 }) });
+            const p = DISP.barePlace(1920, 720, hm, { column: false, rail: UI.look.bare ? UI.look.bare.rail : RAIL(), top: TOP });
+            return { SW: 1920, SH: 720, S: p.scale, OX: p.ox, OY: p.oy, EXTRA: p.extra, STRIP: 88, BAR: 720 };
+        }
         const SH = 720, STRIP = 76, OY = STRIP + GAP - TOP;
         return { SW: RAIL() + 1600, SH, S: 1, OX: RAIL(), OY, EXTRA: Math.floor(SH - GAP - OY - 520), STRIP, BAR: SH };
     };
     let g = geom();
     UI.useRail(true);
     if (UI.setBack) UI.setBack(() => {});
-    if (UI.setBare) UI.setBare({ column: true, rail: RAIL(), top: TOP });
+    if (UI.setBare) UI.setBare(WHOLE ? { column: true, rail: RAIL(), top: TOP, hmiBack: true } : { column: true, rail: RAIL(), top: TOP });
     const CF = module.exports = { tabs: null, clock: '22:10', geom: () => g };
     global.CF = CF;
     const BaseRec = REC.Recorder;
@@ -117,10 +126,10 @@ if (process.env.GARAGE_FRAME !== 'off') {
         const o = new BaseRec(SW, SH);
         o.fillRect(0, 0, SW, STRIP, '#000000');
         o.fillRect(0, STRIP - 2, SW, 2, '#2a2d33');
-        if (!ID8) {
+        if (!ID8 && !WHOLE) {
             o.fillRect(0, 0, 84, STRIP - 2, '#15171b');
             o.fill([[42, 22], [62, 38], [56, 38], [56, 54], [28, 54], [28, 38], [22, 38]], '#ffffff');
-        } else {
+        } else if (ID8) {
             o.fillRect(0, g.BAR, SW, SH - g.BAR, '#0b0c0e');
             o.fillRect(0, g.BAR, SW, 2, '#2a2d33');
         }

@@ -110,9 +110,6 @@ const FULL = {
 /* mgu-render's whole-screen page (PR 382, README "embed, the whole screen"): the HMI's title strip over the top 88 px
  * and its < arrow over the left 104 px of our surface; a tap there is the HMI's unless claimed, and we leave it so. */
 const FULL_EMBED = { left: 104, top: 88 };
-// framed (Paget96 Garage, I56): the whole screen as full, but on the whole-screen page the HMI's back column stays the
-// HMI's (I30: no touch target at x < 104); elsewhere the same as full
-const LAYOUTS = ['full', 'standard', 'framed'];
 // FrontCCU by name (the SDK's) or number: the push button pressed, and the tilts (display.js TILT's numbers)
 const CCU_PRESS = { KEINE_BETAETIGUNG: 0, DREHGEBER_KURZ_GEDRUECKT: 1, DREHGEBER_LANG_GEDRUECKT: 2 };
 const CCU_TILT = { MITTELSTELLUNG: 0, NORD_KURZ_GEDRUECKT: 1, NORD_LANG_GEDRUECKT: 2, OST_KURZ_GEDRUECKT: 4, OST_LANG_GEDRUECKT: 5,
@@ -157,8 +154,7 @@ class Display {
         });
         if (this.ui.onFocus) this.ui.onFocus((name) => { if (name === this.screen.name) { this._syncVisible(); this._lost(); } });
         settings.onChange((k) => {
-            if (k === 'layout' || k === 'renderer') this.closeSheet();
-            if (k === 'layout') { this._place(); this.lastWords = null; }
+            if (k === 'renderer') this.closeSheet();
             if (k === 'theme') this.bgShown = null;
             if (k === 'renderer') this._mode();
         });
@@ -596,11 +592,6 @@ class Display {
             this.gpu.claim([{ x: 0, y: 0, w: pl.w, h: pl.h }].map(logical));
             return;
         }
-        if (this.own() && FULL.bare && this.gpu.mode === 'full' && this.layout() === 'framed') {
-            // the whole-screen page in the Car frame layout: the strip and the < column stay the HMI's
-            this.gpu.claim([{ x: FULL_EMBED.left, y: FULL_EMBED.top, w: W - FULL_EMBED.left, h: pl.h - FULL_EMBED.top }].map(logical));
-            return;
-        }
         if (this.own() && FULL.bare && this.gpu.mode === 'full') {
             // the whole-screen page (mgu-render's `full`): the HMI draws its strip and its < over us; the strip stays the HMI's,
             // the < column is claimed too and a tap there does nothing (owner 2026-12-03 19:53): only our own < leaves (lib/ui.js rail)
@@ -654,10 +645,9 @@ class Display {
         (this.screen.buttons || []).forEach((b) => { if (this.ui.visible) this.ui.visible(b[0], !hide); });
     }
 
-    layout() {
-        const v = this.settings.get('layout') || 'full';
-        return LAYOUTS.indexOf(v) >= 0 ? v : 'full';
-    }
+    /** Always the whole screen (owner 2026-12-04 21:53: no Car frame, every app edge to edge); a saved value of any
+     *  kind is ignored. The car's frame is used only where the screen has no whole-screen geometry (_place). */
+    layout() { return 'full'; }
 
     /** The app's area on a screen with one (iDrive 8): the renderer's (X_READY), when it is a sane one, else h.area. */
     _area(h) {
@@ -671,8 +661,8 @@ class Display {
         const scr = this.gpu.screen, v = this.layout();
         HMI = geometryFor(scr);
         let pl;
-        // iDrive 8 has only the full layout (no HMI page box of iDrive 7's size to sit in)
-        if ((v === 'standard' && HMI === HMI7) || scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
+        // a screen of a size with no geometry of its own: iDrive 7's HMI page box
+        if (scr.w !== HMI.screen.w || scr.h !== HMI.screen.h) {
             pl = { x: HMI7.img.x, y: HMI7.img.y, w: HMI7.img.w, h: HMI7.img.h, scale: 1, ox: 0, oy: 0, full: false };
         } else {
             // iDrive 7: the surface covers the whole screen, so the HMI's own bar can't show under the back
@@ -718,11 +708,9 @@ class Display {
             // left edge (owner 2026-12-03 22:15: "povuces ovaj celi meni u levo do kraja") and our own < is the way back
             const fb = this.gpu.fullBox;
             Object.assign(pl, { x: fb.x, y: fb.y, w: fb.w, h: fb.h });
-            // Car frame (setting "layout" framed, I56): the page keeps right of the HMI's back column, which stays the HMI's
-            const framed = v === 'framed';
-            const hm = Object.assign({}, HMI, { left: framed ? FULL_EMBED.left : 0, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
-            Object.assign(pl, barePlace(pl.w, pl.h, hm, framed ? B : Object.assign({}, B, { column: false })));
-            B.hmiBack = !framed; pl.fullEmbed = true;
+            const hm = Object.assign({}, HMI, { left: 0, status: Object.assign({}, HMI.status, { h: FULL_EMBED.top }) });
+            Object.assign(pl, barePlace(pl.w, pl.h, hm, Object.assign({}, B, { column: false })));
+            B.hmiBack = true; pl.fullEmbed = true;
             delete pl.oyTop; delete pl.oyMid;
         } else if (B && pl.full) {
             B.hmiBack = false;

@@ -181,23 +181,20 @@ test('Settings: the Send a report button; the report pages: their buttons, the V
     });
 });
 
-test('every app: one Screen layout row (I56), whole screen by default, never the car\'s frame, and the report wired in', () => {
-    const row = UI.DISPLAY_SETTINGS.filter((s) => s.key === 'layout')[0];
-    assert.ok(row && row.default === 'full' && row === UI.LAYOUT_ROW);
-    assert.deepStrictEqual(row.options.map((o) => o[0]), ['full', 'framed']);
+test('every app: always the whole screen (no layout setting anywhere, owner 2026-12-04 21:53), and the report wired in', () => {
+    assert.ok(!UI.DISPLAY_SETTINGS.some((s) => s.key === 'layout'));
     APPS.forEach((id) => {
-        const s = spec(id).settings.filter((x) => x.key === 'layout')[0];
-        assert.ok(s && s.default === 'full', id + ': layout setting');
-        assert.deepStrictEqual(s.options, row.options, id + ': the same choices as lib/ui.js');
+        assert.ok(!spec(id).settings.some((x) => x.key === 'layout'), id + ': a layout setting');
         const src = fs.readdirSync(path.join(ROOT, 'apps', id)).filter((f) => /\.js$/.test(f))
             .map((f) => fs.readFileSync(path.join(ROOT, 'apps', id, f), 'utf8')).join('\n');
         ['UI.attach(ctx)', 'forApp(ctx', 'UI.reportPage(', 'onReport', 'REPORT_TOPIC'].forEach((k) => assert.ok(src.indexOf(k) >= 0, id + ': no ' + k));
     });
 });
 
-test('the car\'s own frame (standard) is never offered: both Screen layout choices are the whole screen (owner, 2026-11-26 21:37)', () => {
-    assert.ok(!UI.LAYOUT_ROW.options.some((o) => o[0] === 'standard'));
-    assert.strictEqual(UI.LAYOUT_ROW.aliases.standard, 'full');
+test('Full screen is never offered: the apps are always full screen (owner, 2026-11-26 21:37)', () => {
+    const rows = (vals) => { const r = new Recorder(UI.W, UI.H); UI.settingsPage(r, [], vals, () => {}, { title: 'X' }); return r.targets.map((q) => q.key).join(' '); };
+    assert.ok(!/set\|layout/.test(rows({})));
+    assert.ok(!/set\|layout/.test(rows({ renderer: 'software' })));
 });
 
 test('the Standard layout: no app name and no clock (the car shows its own), the tabs from the margin', () => {
@@ -225,8 +222,17 @@ test('the Standard layout: no app name and no clock (the car shows its own), the
     } finally { UI.setLayout('full'); }
 });
 
-test('attach: the layout follows the setting; in Standard every target stays pressable through the kit\'s tabs', () => {
-    const vals = { layout: 'standard' }, listeners = [];
+test('the kit: always the whole screen, a saved layout of any kind ignored (owner 2026-12-04 21:53)', () => {
+    const D = require(path.join(ROOT, 'kit', 'runtime', 'display'));
+    ['standard', 'framed', 'full', 'odd', undefined].forEach((v) => {
+        const d = Object.create(D.Display.prototype);
+        d.settings = { get: (k) => (k === 'layout' ? v : undefined) };
+        assert.strictEqual(d.layout(), 'full', String(v));
+    });
+});
+
+test('attach: a saved layout of any kind is ignored; in a Standard frame every target stays pressable through the kit\'s tabs', () => {
+    const vals = { layout: 'framed' }, listeners = [];
     const settings = { get: (k) => vals[k], onChange: (fn) => listeners.push(fn) };
     const display = {}, images = [];
     const ctx = { settings: settings, display: display, ui: { image: (n, cv) => { images.push(cv); return Promise.resolve(); } },
@@ -235,8 +241,11 @@ test('attach: the layout follows the setting; in Standard every target stays pre
     try {
         UI.attach(ctx);
         ctx.onTab((i) => got.push('tab' + i));
-        assert.ok(UI.standard(null));
-        // a Standard frame: its targets go to the kit as tabs from 1000; tapping one runs it
+        assert.ok(!UI.standard(null), 'a saved Car frame');
+        vals.layout = 'standard';
+        listeners.forEach((fn) => fn('layout', 'standard'));
+        assert.ok(!UI.standard(null), 'a saved Off');
+        // a Standard frame (the kit's placement on a screen without whole-screen geometry): its targets go to the kit as tabs from 1000; tapping one runs it
         let ran = '';
         const cv = new Recorder(UI.W, UI.H);
         cv.place = { full: false, scale: 1, ox: 0, oy: 0 };
@@ -248,10 +257,7 @@ test('attach: the layout follows the setting; in Standard every target stays pre
         assert.strictEqual(ran, 'b');
         display.onTab(2);
         assert.deepStrictEqual(got, ['tab2']);
-        // a Full screen frame is left as it is (the kit runs that screen itself)
-        vals.layout = 'full';
-        listeners.forEach((fn) => fn('layout', 'full'));
-        assert.ok(!UI.standard(null));
+        // a whole-screen frame is left as it is (the kit runs that screen itself)
         const full = new Recorder(UI.W, UI.H);
         full.place = { full: true, scale: 1.164, ox: 0, oy: 0 };
         full.target(0, 0, 10, 10, () => {}, 'x');

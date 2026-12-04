@@ -69,7 +69,7 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 
 ## Settings
 
-- **Renderer, Frame rate, Full screen, Follow ambient lighting, Demo data:** the same in every Paget96 Garage app. Demo data is
+- **Renderer, Frame rate, Follow ambient lighting, Demo data:** the same in every Paget96 Garage app. Demo data is
   Off or On, Off by default; while it is on the header says DEMO (tap it to turn it off) and Demo car shows here.
 - **Send a report** (Settings, About): see [Send a report](../../README.md#send-a-report).
 - **Clock:** 24 h or 12 h (with AM and PM).

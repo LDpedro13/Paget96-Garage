@@ -42,23 +42,6 @@ test('converters: metric, metric with psi, imperial', () => {
     assert.strictEqual(U.of(undefined).value, 'metric');
 });
 
-test('the Screen layout (I56) shares through the same notes, apart from Units', () => {
-    const f = folders(['p96_hud', 'p96_health']);
-    let t = 1000;
-    const now = () => t, L = () => U.shared({ key: 'layout', def: 'full', options: ['full', 'framed'], note: 'p96-layout.json', tmp: 'p96-layout' });
-    const sa = settings({ layout: 'full', units: 'metric' }), sb = settings({ layout: 'full', units: 'metric' });
-    L().sync(sa, 'p96_hud', f.p96_hud, { tmp: f.tmp, now: now, noTimer: true });
-    U.sync(sb, 'p96_health', f.p96_health, { tmp: f.tmp, now: now, noTimer: true });
-    const b = L().sync(sb, 'p96_health', f.p96_health, { tmp: f.tmp, now: now, noTimer: true });
-    assert.strictEqual(fs.readdirSync(f.tmp).length, 0, 'nothing chosen: nothing written');
-    t = 2000; sa.set('layout', 'framed');
-    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.tmp, 'p96-layout-p96_hud.json'), 'utf8')).layout, 'framed');
-    assert.strictEqual(b.check(), 'framed');
-    assert.strictEqual(sb.get('layout'), 'framed');
-    assert.strictEqual(sb.get('units'), 'metric', 'Units untouched');
-    assert.ok(!fs.existsSync(path.join(f.tmp, 'p96-units-p96_hud.json')), 'no Units note from a layout change');
-});
-
 test('the row: Metric the default, three options', () => {
     assert.strictEqual(U.ROW.key, 'units');
     assert.strictEqual(U.ROW.default, 'metric');
