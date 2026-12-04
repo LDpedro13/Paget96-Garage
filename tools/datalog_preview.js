@@ -92,7 +92,15 @@ function press(key) {
 
 /* ---------- screenshots ---------- */
 
+if (!CAR) values.clipRec = 'on';         // Clip recording on for the Clips page (off again before Settings)
 run(5 * 60000);                         // five minutes of demo: a few runs, warm fluids, ten minutes of nothing yet
+if (!CAR) {
+    // the demo never brakes past the 0.8 g trigger, so its hardest stop is marked by hand: one clip for the Clips page
+    let n = 0;
+    while (!(m.v.gLong < -0.6) && n++ < 3600) run(50);
+    m.demoClipRec.event(VT, 'hard brake');
+    while (m.demoClipRec.pending) run(250);
+}
 // wait for the moment a run has just ended and the car stands again
 while (m.log().state !== 'ready') run(250);
 if (CAR) {
@@ -108,7 +116,9 @@ if (CAR) {
 }
 const pages = P.TABS.map((x) => x.toLowerCase());
 const page = (name) => P.TABS[pages.indexOf(name)];
-pages.forEach((name) => { m.ui.page = page(name); shot(name); });
+// file names without spaces ('Fuel mix' is fuel-mix.png)
+pages.forEach((name) => { m.ui.page = page(name); shot(name.replace(/ /g, '-')); });
+values.clipRec = 'off';
 // a run opened in the Log
 m.ui.page = page('log');
 const ses = require(path.join(APP, 'maths')).sessions(m.log().runs);

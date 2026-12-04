@@ -26,6 +26,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 |---|---|
 | Now: boost, the air, the run, oil and gearbox | ![](../../docs/media/p96_datalog/now.png) |
 | Warm-up: the safe rpm while the oils warm, how long until full revs, what to do meanwhile | ![](../../docs/media/p96_datalog/warm-up.png) |
+| Cockpit: sets of tiles you arrange yourself (tyres, altitude, pedal, steering, g, boost) | ![](../../docs/media/p96_datalog/cockpit.png) |
 | Runs: the last run and every run today | ![](../../docs/media/p96_datalog/runs.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
@@ -33,9 +34,11 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Tyres: pressure and temperature, cold to hot | ![](../../docs/media/p96_datalog/tyres.png) |
 | Boost: manifold minus outside, target and peak, the wastegate | ![](../../docs/media/p96_datalog/boost.png) |
 | Temps: oil, coolant, gearbox, air, exhaust, 10 minutes | ![](../../docs/media/p96_datalog/temps.png) |
+| Fuel mix: the ethanol share when the engine reports it, else the E85 blend calculator | ![](../../docs/media/p96_datalog/fuel-mix.png) |
 | Log: sessions and their runs | ![](../../docs/media/p96_datalog/log.png) |
 | Log: a run opened | ![](../../docs/media/p96_datalog/log-run.png) |
 | Compare: two runs, every split, boost, charge air, the air | ![](../../docs/media/p96_datalog/compare.png) |
+| Clips: the last minute saved on a hard event, and its replay (Clip recording on) | ![](../../docs/media/p96_datalog/clips.png) |
 | Info popup: boost, animated | ![](../../docs/media/p96_datalog/popup-boost.png) |
 | Info popup: charge air, the air path | ![](../../docs/media/p96_datalog/popup-charge.png) |
 | Info popup: the dyno sheet | ![](../../docs/media/p96_datalog/popup-dyno.png) |
