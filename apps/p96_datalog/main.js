@@ -11,7 +11,8 @@
  * boost target, torque, pedal) are read with UDS 22 through the kit's ReadOnlyDiag, and only while Datalog's screen
  * is shown: nothing goes on the bus while it is hidden, and nothing is ever written. One exception to "only while
  * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the Cancel key every 250 ms
- * (xdrive.js); that is a read too, and the xDrive command itself is not in Paget96 Garage, so nothing is written.
+ * and the DSC is identified (xdrive.js). The one write is xDrive off and back on (2E DB E1 00 / 01 to the DSC, through
+ * xdlink.js), only on the DSC variant where the way back is known, stationary in P, each read back.
  *
  * The pages: pages.js. The values and the run logs: model.js. Runs: runs.js; dyno pulls: dyno.js; the engine unit:
  * dme.js; demo data: demo.js. Node 8.
@@ -180,17 +181,30 @@ mgu.run({
         });
         if (ui.isVisible(SCREEN)) { shown = true; dmeOn(); }
 
-        /* ---------- xDrive by Cancel hold (I50): nothing runs while the switch is Off ---------- */
+        /* ---------- xDrive by Cancel hold (I50, T60): nothing runs while the switch is Off and nothing of ours waits ---------- */
         const XD = require('./xdrive');
+        const { XdLink } = require('./xdlink');
         let xdLink = null;
+        const xdFile = path.join(ctx.dataDir, 'xdrive.json');
         const xd = new XD.XDriveHold({ settings, log,
-            // its own read-only link, made only once the switch is on
-            link: async () => { if (!xdLink) { xdLink = new ReadOnlyDiag(ctx.signals, log); await xdLink.init(); } return xdLink; },
-            // the car's own speed only: no speed in the demo, so the demo never counts as standing still
-            speed: () => (m.isDemo() ? null : { v: L.speed, t: L.speedT }),
-            onFire: (r) => { m.ui.xmsg = r; UI.frameWake(); } });
+            // its own link (reads, and the one write xdlink.js allows), made only once something has to run
+            link: async () => { if (!xdLink) { xdLink = new XdLink(ctx.signals, log); await xdLink.init(); } return xdLink; },
+            // the car's own values only: none in the demo, so the demo never counts as standing still or in P
+            car: () => {
+                if (m.isDemo() || !car) return null;
+                const d = car.data();
+                return { demo: !!d.demo, speed: L.speed, rpm: L.rpm, stage: d.stage, t: L.speedT };
+            },
+            // what this app did to xDrive, kept across starts: { off, index }
+            record: {
+                get: () => { try { return JSON.parse(fs.readFileSync(xdFile, 'utf8')); } catch (e) { return null; } },
+                set: (r) => { if (r) fs.writeFileSync(xdFile, JSON.stringify(r) + '\n'); else { try { fs.unlinkSync(xdFile); } catch (e) { /* none */ } } },
+            },
+            onFire: (r) => { m.ui.xmsg = r; UI.frameWake(); },
+            onChange: () => { m.ui.xdOff = xd.view().off; UI.frameWake(); } });
         m.xd = xd;
-        setInterval(() => { if (XD.switchOn(settings)) xd.poll(); else xd.reset(); }, XD.POLL_MS);
+        m.ui.xdOff = xd.view().off;
+        setInterval(() => { if (xd.active) xd.poll(); else xd.reset(); }, XD.POLL_MS);
 
         /* ---------- the model's clock: runs, demo, history ---------- */
         setInterval(() => {
@@ -218,6 +232,8 @@ mgu.run({
                 // the header menu: every page, then How to use and Settings (owner 2026-11-26 20:41)
                 const pages = P.tabsFor(m);
                 cv.chrome.tabs = UI.menu(pages, pages.indexOf(m.ui.page), m.ui.view);
+                // xDrive switched off (xdrive.js): a red mark in the header on every page while it is
+                if (m.ui.xdOff) cv.chrome.tabs.badges = (cv.chrome.tabs.badges || []).concat([{ text: 'xDrive OFF', color: UI.C.red }]);
             }
             P.draw(cv, m, (now - t0) / 1000);
             UI.frameDrawn(cv, sig, now);

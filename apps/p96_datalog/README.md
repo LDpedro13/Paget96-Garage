@@ -54,13 +54,27 @@ figure, the accelerator pedal, the exhaust gas temperature model, knock control,
 on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) only when the engine unit lists that PID as supported; most engines have no ethanol sensor, and then the page says so and offers the E85 blend calculator (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
 the bus; runs are still timed from the broadcasts.
 
-**xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read and nothing is
-sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is rear-wheel drive, DSC and
-traction control behave differently, and it is for a closed road or a track only. While it is on, Datalog reads the
-cruise control Cancel key from the body unit (UDS 22 E4 B4, read only) four times a second. A hold counts only when the
-car's own speed signal says 0 and the key stays pressed for a full 4 s; a release, a missed read or any speed starts
-it again. **Not available yet:** Paget96 Garage has no tested command for the transfer case, so a hold only shows a
-message and nothing is written to the car. xDrive is always normal after a restart; no xDrive state is ever saved.
+**xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
+asked and nothing is sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is
+rear-wheel drive, DSC and traction control behave differently, and it is for a closed road or a track only. While it
+is on, Datalog reads the cruise control Cancel key from the body unit (UDS 22 E4 B4) four times a second and asks the
+DSC which variant it is (22 F1 50) and how xDrive stands (22 DB E1). A hold counts only when the car's own speed
+signal says 0 and the key stays pressed for a full 4 s; a release, a missed read or any speed starts it again.
+
+The write: DSC LMV_FUNKTION, `2E DB E1 00` (xDrive off for this ignition cycle) and `2E DB E1 01` (back to normal),
+to the DSC (0x29) and nothing else, adapted from idrive7-apps' Engine Config research. It is offered only on
+**DSC_G30N (SGBD index 0F2850)**, the one DSC where other drivers measured that `01` brings xDrive straight back. The
+other researched DSCs (DSC_G20, DSC_G11, DSC_I1, IB_G2X) show "not supported yet, the way back is not verified on this
+DSC", any other DSC "not supported yet", and neither ever gets a write. A write needs the car standing still (speed
+exactly 0) and the selector in P, from the car's own fresh signals; a missing or old signal sends nothing. Switching
+off asks once more, naming the DSC found and saying that Paget96 Garage has not tested it on that car. Every write is
+read back; if the read back does not match, the screen says so and nothing more is sent until the next start.
+
+While xDrive is off a red "xDrive OFF" mark stays in the header. Datalog keeps a small record (xdrive.json) that it
+switched xDrive off; on every start with that record it reads the DSC: normal clears it, off is switched back on by
+itself as soon as the car stands still in P (and the same 4 s hold switches it back on too). Turning the switch Off
+while xDrive is off also switches it back on. Not tested by us: the owner's car has no xDrive, so other drivers test
+it (D44).
 
 **How it works out the numbers.**
 
