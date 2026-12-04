@@ -201,7 +201,7 @@ test('engine unit: reads only, values scaled, nothing after stop()', async () =>
     const link = fakeLink(true), got = [];
     const dme = new DmeReader(link, { gapMs: 5, onValues: (v) => got.push(v) });
     dme.start();
-    await wait(60);
+    await wait(120);                                 // room for every request in turn, also on a busy machine
     dme.stop();
     const n = link.sent.length;
     await wait(60);
@@ -331,6 +331,67 @@ test('engine unit: one identifier a request when several are refused', async () 
     const singles = link.sent.filter((q) => q.length === 4);
     assert(singles.length > 4, 'single reads went out');
     assert(got.some((v) => typeof v.manifold === 'number'), 'the manifold pressure still arrives');
+});
+
+/** fakeLink, but saying nothing (null, as the kit gives on a timeout) while L.silent is set. */
+function sleepyLink(multi) {
+    const L = fakeLink(multi);
+    ['readMany', 'read', 'physical'].forEach((f) => {
+        const real = L[f];
+        L[f] = function () { const r = real.apply(L, arguments); return L.silent ? Promise.resolve(null) : r; };
+    });
+    return L;
+}
+
+test('engine unit asleep when Datalog opens: nothing given up, the reads go on, values come once it wakes (T51)', async () => {
+    const link = sleepyLink(true), got = [];
+    link.silent = true;
+    const dme = new DmeReader(link, { gapMs: 1, onValues: (v) => got.push(v) });
+    dme.start();
+    await wait(60);
+    assert(got.every((v) => !Object.keys(v).length), 'no value made up while it sleeps');
+    assert.deepStrictEqual(dme.tries, {}, 'nothing counted as missing from this car');
+    link.silent = false;
+    await wait(60);
+    dme.stop();
+    assert(got.some((v) => typeof v.manifold === 'number'), 'the manifold pressure arrives once it answers');
+    assert(got.some((v) => typeof v.wastegate === 'number'), 'and the wastegate, never given up');
+});
+
+test('engine unit goes quiet: asked again with one probe at a time, not with every read (T51)', async () => {
+    const link = sleepyLink(true), Live = require(path.join(ROOT, 'lib', 'live'));
+    const dme = new DmeReader(link, { gapMs: 1, units: new Live.Units({ quietMs: 20, reaskMs: 400 }) });
+    dme.start();
+    await wait(40);
+    link.silent = true;
+    await wait(60);                                   // quiet after 20 ms
+    const n = link.sent.length;
+    await wait(300);
+    const probes = link.sent.length - n;
+    link.silent = false;
+    await wait(500);
+    dme.stop();
+    assert(probes <= 2, 'at most a probe while quiet (' + probes + ')');
+    assert(dme.units.answering(0x12, Date.now()), 'answering again after the next probe');
+});
+
+test('a V8\'s second engine unit: bank 2 boost and wastegate, read only, one identifier a request when refused (T51)', async () => {
+    const { Bank2Reader } = require(path.join(APP, 'dme'));
+    for (const multi of [true, false]) {
+        const link = fakeLink(multi), got = [];
+        const b2 = new Bank2Reader(link, { gapMs: 1, onValues: (v) => got.push(v) });
+        b2.start();
+        await wait(40);
+        b2.stop();
+        const n = link.sent.length;
+        await wait(30);
+        assert.strictEqual(link.sent.length, n, 'nothing sent after stop()');
+        assert(link.sent.every((q) => q[0] === 0x13 && q[1] === 0x22), 'only 22 reads, to 0x13');
+        const v = Object.assign.apply(null, [{}].concat(got));
+        near(v.charge2, 2.43, 0.01, 'bank 2 manifold bar abs');
+        near(v.wastegate2, 0x80 * 0.390625, 1e-9, 'bank 2 wastegate % open');
+        assert.strictEqual(b2.multi, multi, multi ? 'several in one request' : 'switched to single reads');
+    }
 });
 
 test('the kit refuses a write before it reaches the car', () => {

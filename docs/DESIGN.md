@@ -235,6 +235,14 @@ default, and nothing turns it on by itself (owner, 2026-11-26 20:20): while it i
 amber DEMO pill where LIVE sits and every card drawn after it carries a small amber DEMO top right; every app ends its How to use
 with `UI.DEMO_TOPIC`.
 
+Values read from the car's units follow one rule in every app (`lib/live.js`, T51). A value read again within 4 s is
+shown as it is, so a missed read or two never blanks a card. From 4 s to 15 s it stays on its card, dim, with a small
+grey OLD where DEMO would sit (`UI.stat({ old: true })`, never in the demo). After 15 s it is dropped and the card shows
+a dash. A unit that answered before and then says nothing for 4 s while it is asked is quiet: it is asked again with
+one probe every 5 s instead of with every read, and the app names it in plain words ("The engine unit (DME) stopped
+answering"). A value is taken as "this car does not have it" only from a unit that answers; a sleeping or quiet unit
+never hides a page or a card for good.
+
 | Key | Setting | Choices | Default |
 |---|---|---|---|
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |

@@ -81,6 +81,9 @@ never by themselves:
 - Air filter, gearbox oil and coolant are counted from when you mark them done on the Service page.
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
   open the app.
+- If the engine unit stops answering, the Engine page says so in amber and keeps its last values; Health asks it
+  again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
+  value counts as missing only when the unit answers without it (`lib/live.js`).
 - Tested on the PC preview with demo data only. ID7 head units only for now.
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 head unit. The Engine page has one bar for each of the car's

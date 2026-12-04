@@ -90,6 +90,9 @@ the bus; runs are still timed from the broadcasts.
   itself, so the correction overstates its loss up high.
 - The engine unit values are read only while the screen is shown, so a run timed with Datalog in the background has
   no boost or air trace.
+- A value the engine unit has not sent again for 4 s is shown dim and marked OLD, and after 15 s it is a dash
+  (`lib/live.js`). An engine unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it
+  wakes; nothing is given up as "not on this car" while it says nothing.
 - The exhaust gas temperature is the engine unit's model, not a sensor, and not every engine has it.
 - The wastegate position is the engine unit's own reading of its electric actuator; engines with a vacuum wastegate
   do not report one, and the engine unit gives no wastegate target to compare with.

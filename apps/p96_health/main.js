@@ -38,6 +38,7 @@ const T = require('./texts');
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const E = require('./garage_engine');
+const Live = require('./garage_live');     // units that went quiet, asked again (T51)
 const DC = require('./drivecheck');
 const { HealthLink, ENGINE } = require('./diaglink');
 
@@ -403,9 +404,20 @@ mgu.run({
         const demoCar = () => E.demoCar(settings.get('demoCar'));
         const engineNow = () => (useDemo() ? demoCar() : E.profile(detector ? detector.facts : engineStore.get() || {}));
         let readingEngine = false, engineValTimer = null;
+        /*
+         * Which unit answers (lib/live.js, T51): a value is taken as "this car has none" only from a unit that answers
+         * (a refusal is an answer), never from one that is asleep or went quiet (before, an engine unit asleep when
+         * Health opened took the Engine page away for good on that car). A quiet unit is named on the Engine page and
+         * asked again with one read every few seconds, not with every value.
+         */
+        const unitWatch = new Live.Units();
+        const readU = (addr, did) => link.read(addr, did).catch(() => null).then((r) => { unitWatch.asked(addr, Date.now(), r); return r; });
+        const answers = (addr) => unitWatch.answering(addr, Date.now());
+        const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
             if (useDemo() || !shown || V.page !== 8 || readingEngine) return;
+            if (!unitWatch.due(ENGINE, Date.now())) return;
             readingEngine = true;
             try {
                 await getLink();
@@ -413,24 +425,28 @@ mgu.run({
                 if (el && !detector) detector = new E.Detector(el, engineStore, log);
                 if (detector && !detector.known()) await detector.run();
                 const p = engineNow(), c = caps();
+                let probed = false;          // a quiet engine unit gets one read a round (the probe), not one per value
                 for (const r of M.cylinderReads(p)) {
                     if (!shown || V.page !== 8) break;
                     if (c[r.kind] === false) continue;
-                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await link.read(r.addr, r.did).catch(() => null));
+                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await readU(r.addr, r.did));
+                    if (r.addr === 0x12) probed = true;
+                    if (v == null && quietNow(r.addr)) break;       // quiet: this read was the probe
                     if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
-                    else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true) found(r.kind, false);
+                    else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true && answers(0x12)) found(r.kind, false);
                 }
                 for (const k of Object.keys(M.ENGINE_DIDS)) {
-                    if (!shown || V.page !== 8) break;
+                    if (!shown || V.page !== 8 || (quietNow(0x12) && probed)) break;
                     const d = M.ENGINE_DIDS[k], cap = d.cap || k;
                     if (c[cap] === false || (k === 'knock' && !p.knock)) continue;
-                    let v = M.decodeNum(d, d.did, await link.read(0x12, d.did).catch(() => null));
+                    probed = true;
+                    let v = M.decodeNum(d, d.did, await readU(0x12, d.did));
                     if (v == null && k === 'rail' && el) {
                         // the standard OBD form (01 23: rail pressure, kPa x 10), as diesels report it
                         const r = await el.physical(0x12, 0x01, [0x23], 1500, (x) => (x[0] === 0x41 && x[1] === 0x23) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                         if (r && r[0] === 0x41 && r.length >= 4) v = ((r[2] << 8) | r[3]) * 10 / 100;
                     }
-                    if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx') found(cap, false);
+                    if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && answers(0x12)) found(cap, false);
                 }
             } catch (e) { log.warn('engine page: ' + e); } finally { readingEngine = false; changed(); }
         }
@@ -465,20 +481,24 @@ mgu.run({
                 for (const r of M.cylinderReads(p)) {
                     if (!shown) break;
                     if (c[r.kind] === false) continue;
-                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await link.read(r.addr, r.did).catch(() => null));
+                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await readU(r.addr, r.did));
                     if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; }
+                    else if (quietNow(r.addr)) break;
                 }
                 x.misfire = per.misfire; x.rough = per.rough; x.ignition = per.ignition;
                 for (const k of Object.keys(M.ENGINE_DIDS)) {
                     const d = M.ENGINE_DIDS[k];
                     if (!shown || c[d.cap || k] === false || (k === 'knock' && !p.knock)) continue;
-                    const v = M.decodeNum(d, d.did, await link.read(0x12, d.did).catch(() => null));
+                    if (quietNow(0x12)) break;
+                    const v = M.decodeNum(d, d.did, await readU(0x12, d.did));
                     if (v != null) { x[k] = v; eng[k] = v; }
                 }
                 for (const k of Object.keys(DRIVE_DIDS)) {
                     if (!shown || dcap[k] === false) continue;
-                    const v = dval(DRIVE_DIDS[k], await link.read(0x12, DRIVE_DIDS[k].did).catch(() => null));
-                    if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true) dcap[k] = false;
+                    if (quietNow(0x12)) break;
+                    const v = dval(DRIVE_DIDS[k], await readU(0x12, DRIVE_DIDS[k].did));
+                    // "this car has none" only from an engine unit that answers (lib/live.js)
+                    if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && answers(0x12)) dcap[k] = false;
                 }
                 if (x.manifold != null && x.ambient != null) x.boost = x.manifold - x.ambient;
                 if (x.boostTargetAbs != null && x.ambient != null && x.boostTargetAbs > x.ambient) x.boostTarget = x.boostTargetAbs - x.ambient;
@@ -599,6 +619,8 @@ mgu.run({
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, now) } : null,
                     scores: P.scores, changes: P.changes, obd: P.obd, eng: eng,
+                    // the engine unit stopped answering (lib/live.js): the Engine page names it and says it is asked again
+                    engineQuiet: unitWatch.quiet(ENGINE, now) ? Live.unitName(ENGINE) : null,
                     dc: { checks: dc.checks(), findings: dc.findings(), drives: P.dcDrives, readings: dc.n, minutes: dcStart ? Math.round((now - dcStart) / 60000) : 0, driving: live.rpm > 400 },
                 };
             }

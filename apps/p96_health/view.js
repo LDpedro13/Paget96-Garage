@@ -624,6 +624,8 @@ const CYL_FMT = {
     rough: { label: 'Rough running per cylinder (rad/s²)', lo: -6, hi: 6, mid: 0, unit: 'rad/s²', unitLong: 'rad/s², 0 is even', means: 'how unevenly it turns the crank, 0 is even', decimals: 1, info: 'rough' },
     ignition: { label: 'Ignition angle per cylinder (° before top dead centre)', lo: -10, hi: 40, mid: 0, unit: '° BTDC', unitLong: '° before top dead centre', means: 'when the spark comes, ° before the top', short: '°', decimals: 1, info: 'ignition' },
 };
+/** "The engine unit (DME) stopped answering", from lib/live.js unitName (T51). */
+function quietWords(name) { const s = String(name); return s.charAt(0).toUpperCase() + s.slice(1) + ' stopped answering'; }
 function engine(cv, S, V, A, t) {
     const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, cyl = ev.cyl || {};
     const views = CYL_VIEWS.filter((k) => M.has(cp, k[0]) && (k[0] !== 'ignition' || p.ignition));
@@ -637,7 +639,7 @@ function engine(cv, S, V, A, t) {
     if (!views.length && !hasRight) {
         // the engine unit has not answered yet: say so, never a blank page (owner 2026-11-27 12:01: it did nothing on tap)
         UI.card(cv, X0, TOP, X1 - X0, UI.hh(), 'Engine', { info: info('knock') });
-        cv.text('Waiting for the engine unit', X0 + 24, TOP + 92, 24, C.text, { font: 'bold', literal: true });
+        cv.text(S.engineQuiet ? quietWords(S.engineQuiet) : 'Waiting for the engine unit', X0 + 24, TOP + 92, 24, S.engineQuiet ? C.amber : C.text, { font: 'bold', literal: true });
         UI.wrap(cv, 'Health asks it with the engine running, while Health is open, and again every minute. ' +
             'Misfires, rough running, ignition per cylinder, knock control, VANOS, lambda and the fuel rail show here as soon as it answers. ' +
             'If nothing comes, this engine unit does not give these values to Health.', 18, X1 - X0 - 48).forEach((ln, i) => cv.text(ln, X0 + 24, TOP + 132 + i * 26, 18, C.dim, { literal: true }));
@@ -678,10 +680,11 @@ function engine(cv, S, V, A, t) {
         });
         // what stands out, in words
         const odd = nums.filter((c) => why[c]);
-        const say = !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
+        const say = S.engineQuiet ? quietWords(S.engineQuiet) + ': Health asks it again. These are the last values it gave.'
+            : !Object.keys(worst).some((c) => worst[c] !== 'dim') ? 'Not read yet: the values come once the engine runs.'
             : !odd.length ? 'All cylinders in step: none fires, turns or sparks differently from the others.'
             : odd.slice(0, 3).map((c) => 'Cylinder ' + c + ': ' + why[c].join(', ')).join('.   ') + '.';
-        UI.fitText(cv, say, X0 + 24, by + bh + 30, 16, odd.length ? C.amber : C.green, { literal: true }, lw - 48);
+        UI.fitText(cv, say, X0 + 24, by + bh + 30, 16, odd.length || S.engineQuiet ? C.amber : C.green, { literal: true }, lw - 48);
         const top = by + bh + 46, band = (TOP + UI.hh() - 10 - top) / views.length;
         views.forEach((vw, k) => {
             const kind = vw[0], f = CYL_FMT[kind], vals = cyl[kind] || {}, y = top + k * band;

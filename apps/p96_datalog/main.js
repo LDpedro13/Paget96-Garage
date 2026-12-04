@@ -19,6 +19,7 @@ const Car = require('./kit/car');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Model } = require('./model');
 const { DmeReader, Bank2Reader } = require('./dme');
+const Live = require('./garage_live');     // values that keep coming, units that went quiet (T51)
 const fs = require('fs');
 const path = require('path');
 const E = require('./garage_engine');
@@ -116,16 +117,37 @@ mgu.run({
 
         /* ---------- the engine unit: read only, only while shown ---------- */
         let link = null, dme = null, shown = false, opening = null;
+        /*
+         * The engine units' values keep coming (lib/live.js, T51): a missed read keeps the last value, after a few
+         * seconds without one the card shows it dim and OLD, after 15 s it is dropped (a dash); the reader asks a quiet
+         * unit again. m.oldKeys: the values shown as old now, by their name in L.
+         */
+        const dmeVals = new Live.Values(), dmeUnits = new Live.Units();
+        const PLAIN = ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail', 'wastegate2'];
+        const AS = { torque: 'torqueDme', boostTargetAbs: 'boostTarget', charge2: 'boost2' };
+        m.oldKeys = {};
+        function applyDme(now) {
+            const g = (k) => { const x = dmeVals.get(k, now); return x == null ? undefined : x; };
+            const had = (k) => dmeVals.state(k, now) !== 'none';
+            PLAIN.forEach((k) => { if (had(k)) L[k] = g(k); });
+            if (had('torque')) L.torqueDme = g('torque');
+            if (had('kPa')) L.ambient = typeof L.kPa === 'number' ? L.kPa / 100 : undefined;
+            const amb = L.ambient, num = (x) => typeof x === 'number';
+            if (had('boostTargetAbs')) L.boostTarget = num(g('boostTargetAbs')) && num(amb) ? g('boostTargetAbs') - amb : undefined;
+            if (had('charge2')) L.boost2 = num(g('charge2')) && num(amb) ? g('charge2') - amb : undefined;
+            const old = dmeVals.old(now), keys = {};
+            Object.keys(old).forEach((k) => { keys[AS[k] || k] = true; });
+            m.oldKeys = keys;
+        }
         const onValues = (v) => {
             L.dmeT = Date.now();
-            ['intake', 'charge', 'manifold', 'kPa', 'egt', 'pedal', 'wastegate', 'wgDuty', 'knock', 'lambda', 'rail'].forEach((k) => { if (k in v) L[k] = v[k]; });
-            if ('torque' in v) L.torqueDme = v.torque;
-            if (typeof L.kPa === 'number') L.ambient = L.kPa / 100;
-            if ('boostTargetAbs' in v && typeof L.ambient === 'number') L.boostTarget = v.boostTargetAbs - L.ambient;
+            Object.keys(v).forEach((k) => dmeVals.put(k, v[k], L.dmeT));
+            applyDme(L.dmeT);
         };
         const onBank2 = (v) => {
-            if ('charge2' in v && typeof L.ambient === 'number') L.boost2 = v.charge2 - L.ambient;
-            if ('wastegate2' in v) L.wastegate2 = v.wastegate2;
+            const now = Date.now();
+            Object.keys(v).forEach((k) => dmeVals.put(k, v[k], now));
+            applyDme(now);
         };
         async function dmeOn() {
             if (!shown || m.isDemo()) return;
@@ -134,7 +156,7 @@ mgu.run({
                     opening = (async () => {
                         link = new ReadOnlyDiag(ctx.signals, log);
                         await link.init();
-                        dme = new DmeReader(link, { log, onValues });
+                        dme = new DmeReader(link, { log, onValues, units: dmeUnits });
                         detector = new E.Detector(link, engineStore, log);
                         log.info('engine unit: read only link ready');
                     })().catch((e) => { log.warn('engine unit: ' + (e && e.message ? e.message : e)); opening = null; });
@@ -143,7 +165,7 @@ mgu.run({
             }
             if (dme && shown && !m.isDemo()) dme.start();
             if (detector && !detector.known()) await detector.run();
-            if (detector && detector.facts.units === 2 && shown && !m.isDemo()) { if (!bank2) bank2 = new Bank2Reader(link, { onValues: onBank2 }); bank2.start(); }
+            if (detector && detector.facts.units === 2 && shown && !m.isDemo()) { if (!bank2) bank2 = new Bank2Reader(link, { onValues: onBank2, units: dmeUnits }); bank2.start(); }
         }
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         ui.onVisible((name, v) => {
@@ -156,6 +178,8 @@ mgu.run({
         /* ---------- the model's clock: runs, demo, history ---------- */
         setInterval(() => {
             m.tick(Date.now());
+            // values the units stopped sending turn old, then go (also while nothing new comes)
+            if (!m.isDemo()) applyDme(Date.now());
             // the demo came or went (Settings, or the car answered): reads follow it
             if (dme) { if (m.isDemo() && dme.on) dmeOff(); else if (!m.isDemo() && shown && !dme.on) dmeOn(); }
             else if (shown && !m.isDemo() && !opening) dmeOn();

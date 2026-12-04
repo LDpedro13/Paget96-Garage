@@ -156,6 +156,14 @@ function trend(a, k) {
     const d = v[v.length - 1] - v[0];
     return Math.abs(d) < k ? 'steady' : d > 0 ? 'rising' : 'falling';
 }
+/**
+ * [value key, card] to the card, marked old (dim, OLD) while the engine unit has not sent that value for a few
+ * seconds (main.js m.oldKeys, lib/live.js T51). Never with the demo.
+ */
+function oldMark(m) {
+    const old = !m.isDemo() && m.oldKeys ? m.oldKeys : {};
+    return (c) => (c[0] && old[c[0]] ? Object.assign({ old: true }, c[1]) : c[1]);
+}
 function pageNow(cv, m, t) {
     const v = m.v, U = units(m), h = m.h1, log = m.log(), now = m.lastT || Date.now();
     const target = m.boostTarget(), boost = m.has('boost'), ring = boost || m.has('speed');
@@ -208,7 +216,7 @@ function pageNow(cv, m, t) {
             return { label: 'Tyres', value: lo ? U.press(tp[lo]) : null, decimals: U.pressD, unit: U.pressU, color: 'ok',
                 sub: lo ? 'lowest: ' + lo + ', of the four' : 'from the tyre sensors', info: INFO.tyresNow };
         })()],
-    ].filter((c) => !c[0] || m.has(c[0])).map((c) => c[1]);
+    ].filter((c) => !c[0] || m.has(c[0])).map(oldMark(m));
     // with the boost ring: 3 x 2 cards beside it; without: 4 x 2 over the whole width
     // (three cards or fewer: one row, each the full height, so the page is not half empty)
     // (four cards beside the ring: two by two, so none is left alone on a row)
@@ -690,7 +698,7 @@ function pageCorrection(cv, m) {
         ['intake', { label: 'Intake air', value: U.temp(v.intake), decimals: 0, unit: U.tempU, sub: 'after filter' + vs(gapOut), color: 'ok', history: h.intake.map(U.temp), minSpan: U.tempSpan, info: INFO.intake }],
         ['charge', { label: 'Charge air', value: U.temp(v.charge), decimals: 0, unit: U.tempU, sub: 'before throttle' + vs(gapCh), color: 'warm', history: h.charge.map(U.temp), minSpan: U.tempSpan, info: INFO.charge }],
         ['kPa', { label: 'Ambient pressure', value: U.baro(v.kPa), decimals: U.baroD, unit: U.baroU, sub: 'from the engine unit', color: C.text, history: h.kPa.map(U.baro), minSpan: U.baroSpan, info: INFO.ambient }],
-    ].filter((c) => m.has(c[0])).map((c) => c[1]);
+    ].filter((c) => m.has(c[0])).map(oldMark(m));
     const corr = m.has('intake') && m.has('kPa'), n = cards.length + (corr ? 1 : 0), gap = 14, cw = (CW - (n - 1) * gap) / Math.max(1, n);
     cards.forEach((g, i) => UI.stat(cv, L + i * (cw + gap), T, cw, ch, Object.assign({ seq: m.seq1 }, g)));
     if (corr) {

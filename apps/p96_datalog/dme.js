@@ -20,8 +20,10 @@
  *             wastegate % open, wgDuty %, knock ° pulled back, lambda, rail bar }
  */
 const M = require('./maths');
+// the one rule for values that keep coming (lib/live.js, T51): which unit answers, which went quiet
+const Live = (function () { try { return require('./garage_live'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/live'); } })();
 
-const ECU = 0x12;
+const ECU = 0x12, ECU2 = 0x13;
 /** The identifiers in one request, with their length and scaling (value = raw * factor + offset). */
 const DIDS = {
     '580F': { name: 'intake', bytes: 1, factor: 0.75, offset: -48 },                       // ITANS: intake air after the filter, °C
@@ -72,6 +74,15 @@ class DmeReader {
         this.nextSingle = 0;
         this.gen = 0;
         this.multi = null; this.multiFails = 0; this.lastRaw = {};
+        // every request and its answer (lib/live.js): a value is given up only while the unit answers others, so a
+        // unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it wakes, never given up
+        this.units = this.o.units || new Live.Units();
+    }
+    /** One request to the engine unit, its answer noted (null when none came). */
+    async ask(fn) {
+        let r = null;
+        try { r = await fn(); } finally { this.units.asked(ECU, Date.now(), r); }
+        return r;
     }
 
     start() {
@@ -91,13 +102,17 @@ class DmeReader {
     async loop(gen) {
         const keys = Object.keys(DIDS);
         while (this.on && gen === this.gen) {
+            // a unit that went quiet is asked again with one probe every few seconds, not with every round
+            if (!this.units.due(ECU, Date.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
             let got = {}, asked = keys;
             if (this.multi !== false) {
-                // the next request of the two; one whose own values this car never gave is left out
-                const groups = GROUPS.filter((g) => g.some((k) => k !== '4A2D' && !this.givenUp(DIDS[k].name)));
+                // the next request of the three; one whose own values this car never gave is left out
+                let groups = GROUPS.filter((g) => g.some((k) => k !== '4A2D' && !this.givenUp(DIDS[k].name)));
+                // nothing left to ask (every value given up): start over, so the reads never stop for good
+                if (!groups.length) { this.tries = {}; groups = GROUPS; }
                 asked = groups[this.round = ((this.round || 0) + 1) % groups.length];
                 try {
-                    const uds = await this.link.readMany(ECU, asked.map((k) => parseInt(k, 16)), 1500);
+                    const uds = await this.ask(() => this.link.readMany(ECU, asked.map((k) => parseInt(k, 16)), 1500));
                     if (!this.on || gen !== this.gen) return;
                     got = M.parseMulti(uds, DIDS);
                     // refused, or not one value in it twice in a row: this unit takes one identifier a request
@@ -111,11 +126,12 @@ class DmeReader {
                 // one by one: the manifold pressure every round (the boost), the others in turn
                 const k = keys[this.turn = ((this.turn || 0) + 1) % keys.length];
                 for (const one of k === '4A2D' ? [k] : ['4A2D', k]) {
-                    const uds = await this.link.read(ECU, parseInt(one, 16), 1500);
+                    const uds = await this.ask(() => this.link.read(ECU, parseInt(one, 16), 1500)).catch(() => null);
                     if (!this.on || gen !== this.gen) return;
                     Object.assign(got, M.parseMulti(uds, { [one]: DIDS[one] }));
                 }
-                keys.forEach((x) => { if (!(x in got) && x !== k && x !== '4A2D' && x in this.lastRaw) got[x] = this.lastRaw[x]; });
+                // the others as last read, but only while the unit answers (else they would never turn old, lib/live.js)
+                if (Object.keys(got).length) keys.forEach((x) => { if (!(x in got) && x !== k && x !== '4A2D' && x in this.lastRaw) got[x] = this.lastRaw[x]; });
             }
             Object.assign(this.lastRaw, got);
             const v = {};
@@ -125,13 +141,15 @@ class DmeReader {
             });
             // a value the reply left out: on its own (its DID, then its OBD PID) every 3 s
             // (one this car never gave, SINGLE_TRIES times in a row: not asked on its own any more, so it costs no time)
+            // (and only while the unit answers: a quiet one would only make every single read wait for its timeout)
             const ask = Object.keys(this.missing).filter((name) => !this.givenUp(name));
-            if (Date.now() >= this.nextSingle && ask.length) {
+            if (Date.now() >= this.nextSingle && ask.length && this.units.answering(ECU, Date.now())) {
                 this.nextSingle = Date.now() + 3000;
                 for (const name of ask) {
                     if (!this.on || gen !== this.gen) return;
                     const one = await this.single(name);
-                    if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name]) this.tries[name] = (this.tries[name] || 0) + 1;
+                    // a try counts only while the unit answers: a miss from a unit that said nothing proves nothing
+                    if (ok(name, one)) { v[name] = one; this.seen[name] = true; } else if (!this.seen[name] && this.units.answering(ECU, Date.now())) this.tries[name] = (this.tries[name] || 0) + 1;
                 }
             }
             if (!this.on || gen !== this.gen) return;
@@ -148,12 +166,12 @@ class DmeReader {
     async single(name) {
         const k = Object.keys(DIDS).filter((x) => DIDS[x].name === name)[0];
         try {
-            const uds = await this.link.read(ECU, parseInt(k, 16), 1500);
+            const uds = await this.ask(() => this.link.read(ECU, parseInt(k, 16), 1500));
             const one = M.parseMulti(uds, { [k]: DIDS[k] })[k];
             if (ok(name, one)) return one;
             const o = OBD[name];
             if (!o || !this.link.physical) return null;
-            const r = await this.link.physical(ECU, 0x01, [parseInt(o.obd, 16)], 1500, (u) => (u[0] === 0x41 && u[1] === parseInt(o.obd, 16)) || (u[0] === 0x7F && u[1] === 0x01));
+            const r = await this.ask(() => this.link.physical(ECU, 0x01, [parseInt(o.obd, 16)], 1500, (u) => (u[0] === 0x41 && u[1] === parseInt(o.obd, 16)) || (u[0] === 0x7F && u[1] === 0x01)));
             if (!r || r[0] !== 0x41 || r.length < 2 + o.bytes) return null;
             let raw = 0;
             for (let i = 0; i < o.bytes; i++) raw = raw * 256 + r[2 + i];
@@ -163,4 +181,56 @@ class DmeReader {
     }
 }
 
-module.exports = { DmeReader, DIDS, OBD, ECU, GROUPS, SINGLE_TRIES };
+/**
+ * A V8's second engine unit (0x13, bank 2, lib/engine.js): its manifold pressure and wastegate, as the first unit's
+ * (DIDS). main.js turns them into bank 2's boost and wastegate. The same rules as DmeReader: read only (22), only while
+ * Datalog is shown, and a quiet unit asked again with one probe every few seconds.
+ *
+ *   const b2 = new Bank2Reader(link, { onValues(v) });   v: { charge2 bar abs, wastegate2 % open }
+ */
+const BANK2 = { '4A2D': Object.assign({}, DIDS['4A2D'], { name: 'charge2', range: 'manifold' }),
+    '5927': Object.assign({}, DIDS['5927'], { name: 'wastegate2', range: 'wastegate' }) };
+class Bank2Reader {
+    constructor(link, opts) {
+        this.link = link;
+        this.o = opts || {};
+        this.on = false;
+        this.gen = 0;
+        this.values = {};
+        this.multi = null;
+        this.units = this.o.units || new Live.Units();
+    }
+    start() { if (this.on) return; this.on = true; this.loop(++this.gen); }
+    stop() { if (!this.on) return; this.on = false; this.gen++; if (this.link && this.link.cancel) this.link.cancel(); }
+    async ask(fn) {
+        let r = null;
+        try { r = await fn(); } catch (e) { r = null; } finally { this.units.asked(ECU2, Date.now(), r); }
+        return r;
+    }
+    async loop(gen) {
+        const keys = Object.keys(BANK2);
+        while (this.on && gen === this.gen) {
+            if (!this.units.due(ECU2, Date.now())) { await new Promise((res) => setTimeout(res, 250)); continue; }
+            let got = {};
+            if (this.multi !== false) {
+                const uds = await this.ask(() => this.link.readMany(ECU2, keys.map((k) => parseInt(k, 16)), 1500));
+                if (!this.on || gen !== this.gen) return;
+                got = M.parseMulti(uds, BANK2);
+                if (uds && Object.keys(got).length) this.multi = true;
+                else if (uds && uds[0] === 0x7F && this.multi !== true) this.multi = false;   // one identifier a request
+            } else {
+                for (const k of keys) {
+                    const uds = await this.ask(() => this.link.read(ECU2, parseInt(k, 16), 1500));
+                    if (!this.on || gen !== this.gen) return;
+                    Object.assign(got, M.parseMulti(uds, { [k]: BANK2[k] }));
+                }
+            }
+            const v = {};
+            keys.forEach((k) => { const d = BANK2[k]; if (ok(d.range, got[k])) v[d.name] = got[k]; });
+            if (Object.keys(v).length) { Object.assign(this.values, v); if (this.o.onValues) this.o.onValues(v); }
+            await new Promise((res) => setTimeout(res, this.o.gapMs == null ? 100 : this.o.gapMs));
+        }
+    }
+}
+
+module.exports = { DmeReader, Bank2Reader, DIDS, OBD, ECU, ECU2, GROUPS, SINGLE_TRIES };
