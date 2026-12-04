@@ -203,6 +203,15 @@ function powerKw(volts, amps, sign) {
     if (!isNum(volts) || !isNum(amps)) return null;
     return volts * amps / 1000 * (sign === 1 ? 1 : -1);
 }
+/** kW held within what the battery allows (limits: { chargeKw, dischargeKw }, both positive), with 10 % slack for the
+ *  limits being read less often than the power: a misread current or a held reading past them showed 300 kW of regen
+ *  (upstream eDrive 2.11.16, F90). Without known limits the value passes as it is. */
+function clampKw(kw, limits) {
+    if (!isNum(kw) || !limits) return kw;
+    const up = isNum(limits.dischargeKw) && limits.dischargeKw > 0 ? limits.dischargeKw * 1.1 : Infinity;
+    const down = isNum(limits.chargeKw) && limits.chargeKw > 0 ? -limits.chargeKw * 1.1 : -Infinity;
+    return kw > up ? up : kw < down ? down : kw;
+}
 /** What the battery does at kW: 'drive' | 'regen' | 'charge' (standing) | 'idle'. */
 const IDLE_KW = 0.3;
 function flowOf(kw, moving) {
@@ -680,7 +689,7 @@ const Demo = {
     },
 };
 
-module.exports = {
+module.exports = { clampKw,
     isNum, clamp, KINDS, kindOf, hasHv, Detect, BEV_MIN_KWH, RESERVE, HOLD_TOP, reserveOf, engineStart, RANGE_CURVE, BEV_USE, curveRange, estimate,
     SEAT_KW, WHEEL_KW, comfortKw, sohOf, kwhPerPct, holdsKwh, storedKwh, powerKw, IDLE_KW, flowOf,
     CHARGE_MIN, ASLEEP_MS, Charges, chargeCost, LOSS, logTotals, DriveEnergy, NEW_DRIVE_MS, cellsOf, spreadLevel,

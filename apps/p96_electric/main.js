@@ -253,7 +253,7 @@ mgu.run({
                             const vr = await read('hvV', cfg.hvV), ir = await read('hvI', cfg.hvI);
                             const v = vr.value && vr.value.v, a = ir.value && ir.value.a;
                             if (M.isNum(v)) live.packV = v;
-                            const kw = M.powerKw(v, a, cfg.powerSign);
+                            const kw = M.clampKw(M.powerKw(v, a, cfg.powerSign), live.limits);  // F90: never past the pack's limits
                             if (M.isNum(kw)) { live.kw = kw; live.kwT = now(); if (charges.power(live.kwT, kw, live.batt ? live.batt.avg : null)) dirty = true; }
                         }
                         if (shown && name === 'Battery' && every('slow', 5000)) {

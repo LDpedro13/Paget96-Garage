@@ -306,6 +306,14 @@ if (P) {
     });
 }
 
+test('F90: power is held within the pack\'s limits, with 10 % slack; unknown limits pass it as it is', () => {
+    const L = { chargeKw: 100, dischargeKw: 150 };
+    assert.ok(Math.abs(M.clampKw(-300, L) + 110) < 1e-9);
+    assert.ok(Math.abs(M.clampKw(200, L) - 165) < 1e-9);
+    assert.strictEqual(M.clampKw(50, L), 50);
+    assert.strictEqual(M.clampKw(-300, null), -300);
+});
+
 let fails = 0;
 tests.forEach((t) => {
     try { t[1](); console.log('ok   ' + t[0]); } catch (e) { fails++; console.log('FAIL ' + t[0] + '\n     ' + (e && e.stack || e).split('\n').slice(0, 3).join('\n     ')); }
