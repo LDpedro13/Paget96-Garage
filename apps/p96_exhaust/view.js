@@ -242,11 +242,12 @@ const SMOKE = { flap: 0, other: 0, t: null };
 function exhaustSmoke(cv, car, shown, rpm, t) {
     if (!car || !car.at) return;
     // the pipes from the render (tipL, tipR); an older pack: from the wheels, roughly
-    let pf = car.at('tipL'), po = car.at('tipR');
+    // the flap sits in the right pipe: shut, the gas leaves by the left one only (owner 2026-12-04 03:10, his car)
+    let pf = car.at('tipR'), po = car.at('tipL');
     if (!pf || !po) {
         const ex = car.at('exhaust'), hl = car.at('RL'), hr = car.at('RR');
         if (!ex || !hl || !hr) return;
-        pf = { x: ex.x + (hl.x - ex.x) * 0.62, y: ex.y + 6 }; po = { x: ex.x + (hr.x - ex.x) * 0.62, y: ex.y + 6 };
+        pf = { x: ex.x + (hr.x - ex.x) * 0.62, y: ex.y + 6 }; po = { x: ex.x + (hl.x - ex.x) * 0.62, y: ex.y + 6 };
     }
     // no engine running (no revs, or under 300: the signal reads ~160 with the engine off), no gas, no smoke
     // (owner 2026-12-02 02:36); the pipes and the flap's ring stay

@@ -113,6 +113,8 @@ const LAYOUTS = ['full', 'standard'];
 const CTL_RETRIES = 3, CTL_RETRY_MS = 30000;   // connecting again for the controller (_ctlRetry)
 
 // the HMI's page animation when a screen opens (the picture shows after it)
+// how long after showing (or connecting) the kit keeps sending frames that differ (_keep): the HMI may show the surface late
+const FRESH_MS = 6000;
 const SHOW_DELAY_MS = 350;
 
 class Display {
@@ -202,7 +204,7 @@ class Display {
         // embed: 'full' asks for the whole-screen page (its HMI page names that template, kit/tools/build.py)
         const full = !!(this.spec.screens || []).some((s) => s.embed === 'full');
         const gpu = this.gpu = new RenderClient(this.spec.id, this.log, Object.assign({ native, embed, full }, file ? { file } : {}));
-        gpu.on('ready', () => { if (this.gpu !== gpu) return; this._place(); this._syncVisible(); this._grab(); });
+        gpu.on('ready', () => { if (this.gpu !== gpu) return; this.freshT = Date.now(); this._place(); this._syncVisible(); this._grab(); });
         gpu.on('tick', () => { if (this.gpu === gpu) { this.tickT = Date.now(); this.tickHandlers.forEach((fn) => fn()); } });
         gpu.on('close', () => { if (this.gpu === gpu) { clearTimeout(this.frontTimer); this.blocked = false; this._lost(); } });
         gpu.on('stats', (s) => { this.gpuStats = s; });
@@ -730,7 +732,7 @@ class Display {
                 this.showTimer = setTimeout(() => {
                     this.showTimer = null;
                     if (!this.gpu || this.gpu.visible || !this._shown()) return;
-                    this.shownT = Date.now(); this.softDone = false;
+                    this.shownT = this.freshT = Date.now(); this.softDone = false;
                     this.gpu.show(true);
                     this.lastWords = null;
                 }, SHOW_DELAY_MS);
@@ -738,7 +740,7 @@ class Display {
             return;
         }
         this.gpu.show(on);
-        if (on) this.lastWords = null;
+        if (on) { this.lastWords = null; this.freshT = Date.now(); }
     }
 
     /** GPU path usable for this screen right now? */
@@ -872,6 +874,11 @@ class Display {
         if (!this.keepTimer) {
             this.keepTimer = setInterval(() => {
                 // apps that draw only on changes still send a frame every second (renderer watchdog)
+                // the first seconds after the app shows (or its renderer connects): a frame that differs, twice a second.
+                // On the whole-screen page a first frame drawn before the HMI showed the surface stayed black until
+                // something changed (Exhaust and Datalog opened black on the car, owner 2026-12-04 03:08 and 03:14);
+                // a repeat is never drawn again, a new frame is
+                if (this.app && this.active() && this.freshT && Date.now() - this.freshT < FRESH_MS) { this._repaint(); return; }
                 if (this.last && this.active() && Date.now() - this.lastSent >= 1000) { this.lastSent = Date.now(); this.gpu.frame(this.last.frame); }
                 this._softIfNoTick();
             }, 500);
@@ -974,8 +981,11 @@ class Display {
         const k = pl.scale, onPage = (key) => !this.sheet && key && (this.pageTargets || []).find((q) => 'tgt:' + q.key === key);
         const pt = onPage(this.focusKey), pp0 = Date.now() - this.pressedT < 300 && onPage(this.pressed);
         // no flash over a target as big as a page (a tap anywhere to wake): it would tint the whole screen
-        const pp = pp0 && pp0.w * pp0.h < 160000 ? pp0 : null;
-        if (pp) c.roundRect(pp.x * k + pl.ox, pp.y * k + pl.oy, pp.w * k, pp.h * k, (pp.r != null ? pp.r : pp.h / 2) * k, G.withAlpha(t.sel || t.accent, 0.35));
+        // a frame that differs from the one before while the app is fresh (see _keep): one see-through pixel that moves
+        if (this.freshT && Date.now() - this.freshT < FRESH_MS) { this.freshN = (this.freshN || 0) + 1; c.fillRect(W - 2 + (this.freshN & 1), 0, 1, 1, [0, 0, 0, 1]); }
+        // the page draws its own soft press light (lib/ui.js pressLight): no coloured box over a tap here, it showed as a
+        // red square on the car with a red ambient light (owner 2026-12-04 03:11)
+        void pp0;
         if (pt) {
             const S = t.sel || t.accent, fx = pt.x * k + pl.ox, fy = pt.y * k + pl.oy, fw = pt.w * k, fh = pt.h * k, fr = (pt.r != null ? pt.r : pt.h / 2) * k;
             c.roundRect(fx, fy, fw, fh, fr, G.withAlpha('#ffffff', 0.08));

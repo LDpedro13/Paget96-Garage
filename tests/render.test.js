@@ -202,7 +202,7 @@ function whoGets(servers, ms) {
             const ready = new Promise((res) => c.on('ready', res));
             c.connect();
             await ready;
-            assert.ok(/\0proto=mgu-render\/1\0p96=1\0p96draw=partial$/.test(hellos[hellos.length - 1]), 'HELLO carries p96=1 after the native field, and the draw default');
+            assert.ok(/\0proto=mgu-render\/1\0p96=1$/.test(hellos[hellos.length - 1]), 'HELLO carries p96=1 after the native field, and the draw default (Off: nothing)');
             if (p9) assert.deepStrictEqual(c.p96, { version: 1, caps: 7 });
             else assert.strictEqual(c.p96, null);
             c.close(); await close(s);
@@ -243,31 +243,32 @@ function whoGets(servers, ms) {
         d.gpu = { p96: { caps: 3 } }; act = false;
         assert.strictEqual(d.canvas(100, 100).p96, 0, 'software path: never');
     });
-    await check('Draw only what changed: On (the default) adds p96draw=partial to the HELLO, a change reconnects once, Off says nothing', () => {
+    await check('Draw only what changed: On adds p96draw=partial to the HELLO, a change reconnects once, Off (the default) says nothing', () => {
         const c = new renderd.RenderClient('p96_test', log, { native: true });
-        assert.strictEqual(R.PARTIAL_DRAW_DEFAULT, 'on', 'On by default (owner 2026-12-02 03:25)');
-        assert.ok(/\0p96=1\0p96draw=partial$/.test(c._hello().toString()), 'the first HELLO carries the default');
+        assert.strictEqual(R.PARTIAL_DRAW_DEFAULT, 'off', 'Off by default (2026-12-04: whole-screen page left stale squares and a blank Settings)');
+        assert.ok(/\0p96=1$/.test(c._hello().toString()), 'the first HELLO carries the default: nothing');
         let reconnects = 0;
-        c.reconnect = () => { reconnects++; return true; };
+        c.reconnect = () => { reconnects++; c._hello(); return true; };
         c.ready = true;
-        R.partialDraw(c, true);
-        assert.strictEqual(reconnects, 0, 'the default On already sent: no reconnect');
         R.partialDraw(c, false);
-        assert.strictEqual(reconnects, 1, 'Off: a new HELLO');
+        assert.strictEqual(reconnects, 0, 'the default Off already sent: no reconnect');
+        R.partialDraw(c, true);
+        R.partialDraw(c, false);
+        assert.strictEqual(reconnects, 2, 'On, then Off: a new HELLO each');
         assert.ok(/p96=1$/.test(c._hello().toString()), 'without the field: the conf decides');
         R.partialDraw(c, true);
-        assert.strictEqual(reconnects, 2, 'On again: a new HELLO');
+        assert.strictEqual(reconnects, 3, 'On again: a new HELLO');
         assert.ok(/\0p96=1\0p96draw=partial$/.test(c._hello().toString()), 'the new HELLO asks for partial redraw');
         R.partialDraw(c, true); R.partialDraw(c, true);
-        assert.strictEqual(reconnects, 2, 'every frame after: no more reconnects');
+        assert.strictEqual(reconnects, 3, 'every frame after: no more reconnects');
         const legacy = new renderd.RenderClient('x', log, {});
         legacy.p96drawWant = true;
         assert.strictEqual(legacy._hello().toString(), 'x', 'a legacy HELLO never carries it');
     });
     await check('Draw only what changed never set (no app.json declares it): the default, no reconnect after the first frame (F76)', () => {
         const at = (v) => ({ get: (k) => (k === 'partialDraw' ? v : undefined) });
-        assert.strictEqual(R.partialDrawOn(at(undefined)), true, 'never set: On, as the Display card shows it');
-        assert.strictEqual(R.partialDrawOn(at(null)), true);
+        assert.strictEqual(R.partialDrawOn(at(undefined)), false, 'never set: Off, as the Display card shows it');
+        assert.strictEqual(R.partialDrawOn(at(null)), false);
         assert.strictEqual(R.partialDrawOn(at('off')), false);
         assert.strictEqual(R.partialDrawOn(at('on')), true);
         const c = new renderd.RenderClient('p96_test', log, { native: true });
