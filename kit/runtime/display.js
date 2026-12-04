@@ -895,7 +895,7 @@ class Display {
         const L = this.last;
         if (!L || this.softDone || !this.active() || !this.shownT || Date.now() - this.shownT < 2000 || (this.tickT || 0) > this.shownT) return;
         this.softDone = true;
-        this.log.info('display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too');
+        this.log.warn('display: no frame taken by the renderer 2 s after showing - the last frame drawn in the HMI too');
         const cv = new Canvas(L.w, L.h);
         play(L.frame.words(), cv);
         Promise.resolve(L.softImage(L.name, cv)).catch(() => {});
