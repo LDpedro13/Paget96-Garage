@@ -133,6 +133,7 @@
           "Off"
         ]
       ]
-    }
+    },
+    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["imperial", "Imperial"]]}
   ]
 }

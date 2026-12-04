@@ -75,7 +75,7 @@ mgu.run({
                     diag = await new Diag(ctx.signals, log).init();
                     lights = new Lights({ diag, log, known: settings.get('lightsKnown') });
                     lights.on('found', () => { try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
-                    lamps = new Lamps({ diag, log, allowed: (what) => allowed(what === 'show' || what === 'sequence' || what === 'strobe' ? 'lamps' : what), hold: (on) => lights.hold('strobe', on) });
+                    lamps = new Lamps({ diag, log, allowed: (what) => allowed(what === 'show' || what === 'sequence' || what === 'strobe' ? 'lamps' : what), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
                     lights.find().catch((e) => log.warn('lights: ' + e));
                     lamps.find().catch((e) => log.warn('lamps: ' + e));
                 } catch (e) { log.warn('body controller: ' + e); diag = null; lights = null; lamps = null; }

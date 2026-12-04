@@ -22,6 +22,7 @@ const UI = need('./garage_ui', '../../lib/ui');
 const E = need('./garage_engine', '../../lib/engine');
 const M = require('./model');
 const A = require('./art');
+const A_ART_SET = A.setUnits;   // draw() has its own A (the actions)
 const C = UI.C;
 const isNum = M.isNum;
 const lit = { literal: true };
@@ -535,6 +536,7 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 
 function draw(cv, S, V, t, A) {
     U = UNITS.of((S.settings || {}).units);
+    A_ART_SET(U);   // the info animations draw distances in it too
     if (V.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, V.topic || 0, t, { title: TITLE, onSelect: A.topic, onBack: A.back, onSettings: A.settings });
     } else if (V.page === 'settings' && S.report && S.report.active()) {

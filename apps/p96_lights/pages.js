@@ -20,6 +20,7 @@ function ui() {
 }
 const UI = ui();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const PR = require('./presets');
 const PF = require('./profiles');
 const CVW = require('./carview');
@@ -36,6 +37,8 @@ const TABS = ['Ambient', 'Shows', 'Outside'];
 const APP_ROWS = [
     { key: 'doorRed', label: 'Open door red', hint: 'The lights on an open door blink red, as the car\'s own warning does', type: 'choice', default: 'on',
         options: [['on', 'On'], ['off', 'Off']] },
+    // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
+    UNITS.ROW,
 ];
 
 /*

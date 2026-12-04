@@ -17,4 +17,7 @@ Read only. Nothing is asked while the car is locked and left, or parked for 3 mi
 so the car can sleep; a charge done meanwhile shows at the next start. Other apps (Standby) get the charge, the
 range and charging from Electric through a small file, so they never ask the car for them.
 
+Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
+ranges, distances, speed bands and temperatures follow it. kWh per 100 km, litres and the Range setting stay metric.
+
 The range model and most identifiers come from eDrive in idrive7-apps by cauliflowermossgrape (MIT); see NOTICE.

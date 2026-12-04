@@ -115,6 +115,67 @@ test('a broken note is ignored', () => {
     assert.strictEqual(sh.get('units'), 'metric');
 });
 
+/* ---------- the apps that follow it: Electric, HUD, Lights ---------- */
+const { Recorder } = require(path.join(__dirname, '..', 'kit', 'runtime', 'record'));
+const { Canvas } = require(path.join(__dirname, '..', 'kit', 'runtime', 'canvas'));
+const APPS = path.join(__dirname, '..', 'apps');
+/** Every string fn() draws, joined, so a test can read the words on the pages. */
+function drawn(fn) {
+    const out = [], hooked = [Recorder, Canvas].map((K) => {
+        const text0 = K.prototype.text;
+        K.prototype.text = function (str) { out.push(String(str)); return text0.apply(this, arguments); };
+        return () => { K.prototype.text = text0; };
+    });
+    try { fn(); } finally { hooked.forEach((undo) => undo()); }
+    return out.join(' | ');
+}
+
+test('Electric: Imperial shows miles, mph and °F on every page; Metric brings km and °C back', () => {
+    const EP = require(path.join(APPS, 'p96_electric', 'pages'));
+    assert.ok(EP.APP_ROWS.some((r) => r.key === 'units'), 'the Units row');
+    const now = new Date(2026, 11, 2, 18, 30).getTime();
+    const words = (units) => drawn(() => {
+        ['phev', 'bev'].forEach((kind) => {
+            const S = EP.sample(now, kind, true, { units: units });
+            EP.tabsFor(S).forEach((tab, i) => EP.draw(new Recorder(1600, 600), S, { page: 'main', tab: i, topic: 0 }, 1.5, EP.NOOP));
+        });
+    });
+    const imp = words('imperial');
+    assert.ok(/ mi\b/.test(imp) && /°F/.test(imp) && /mph/.test(imp), 'Imperial: mi, °F, mph');
+    assert.ok(!/°C/.test(imp), 'Imperial: no °C');
+    const met = words('metric');
+    assert.ok(/ km\b/.test(met) && /°C/.test(met) && /km\/h/.test(met) && !/°F/.test(met) && !/mph/.test(met), 'Metric: km, °C, km/h');
+});
+
+test('HUD: the frame on the screen and the glass follows Units; the frame itself stays metric', () => {
+    const HP = require(path.join(APPS, 'p96_hud', 'pages'));
+    assert.ok(HP.APP_ROWS.some((r) => r.key === 'units'), 'the Units row');
+    const f = { speed: 100, readouts: [{ label: 'Oil', value: '100', unit: '°C' }, { label: 'Boost', value: '1.0', unit: 'bar' }, { label: 'Speed', value: '161', unit: 'km/h' }, { label: 'Lap', value: '1:40', unit: '' }] };
+    const imp = HP.shown(f, 'imperial');
+    near(imp.speed, 62.14, 'speed in mph'); assert.strictEqual(imp.speedUnit, 'mph');
+    assert.deepStrictEqual(imp.readouts.map((r) => r.value + ' ' + r.unit), ['212 °F', '14.5 psi', '100 mph', '1:40 ']);
+    const psi = HP.shown(f, 'metric_psi');
+    assert.deepStrictEqual(psi.readouts.map((r) => r.value + ' ' + r.unit), ['100 °C', '14.5 psi', '161 km/h', '1:40 ']);
+    assert.strictEqual(HP.shown(f, 'metric'), f, 'Metric: the frame as it is');
+    assert.strictEqual(f.readouts[0].unit, '°C', 'the frame itself is not changed');
+    const D = require(path.join(APPS, 'p96_hud', 'demo'));
+    const w = drawn(() => HP.draw(new Recorder(1600, 600), D.frameAt(2000, {}), { page: 'main', tab: 0, settings: Object.assign({}, HP.DEFAULTS, { units: 'imperial' }), status: 'LIVE', statusColor: 'ok' }, 1,
+        { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, nudge() {}, recentre() {}, demoOff() {} }));
+    assert.ok(/°F/.test(w) && !/°C/.test(w), 'the HUD page draws °F');
+});
+
+test('Lights: the headlights\' temperature in the Strobe notes follows Units; the limit stays 90 °C', () => {
+    const LP = require(path.join(APPS, 'p96_lights', 'pages'));
+    assert.ok(LP.APP_ROWS.some((r) => r.key === 'units'), 'the Units row');
+    const { Strobe } = require(path.join(APPS, 'p96_lights', 'strobe'));
+    let units = 'imperial';
+    const s = new Strobe({ units: () => units });
+    assert.strictEqual(s.deg(90), '194 °F');
+    units = 'metric';
+    assert.strictEqual(s.deg(90), '90 °C');
+    assert.strictEqual(new Strobe({}).deg(95), '95 °C', 'no Units given: °C');
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }

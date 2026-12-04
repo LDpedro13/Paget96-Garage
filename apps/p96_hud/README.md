@@ -15,3 +15,6 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 
 - **HUD:** the picture on the glass, and four layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass).
 - **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
+
+Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the speed,
+the temperatures and the boost on the screen and on the glass follow it. The next turn's distance is the car's own.

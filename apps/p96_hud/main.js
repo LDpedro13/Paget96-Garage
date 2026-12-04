@@ -96,7 +96,8 @@ mgu.run({
             if (mode === 'off') { if (glass.mode !== 'off') glass.show('off'); return; }
             // while a route runs and its turn can be read, the Turn layout (setting: the next turn while a route runs)
             const nv = val('navTurn') !== false && live ? nav.view() : null;
-            const f = Object.assign(frame(t), { layout: nv ? 'turn' : val('hudLayout') });
+            // the glass shows the shared Units choice (T52) like the screen
+            const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv ? 'turn' : val('hudLayout') });
             try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY') }, f, t); } catch (e) { log.warn('hud: ' + e); }
         }, 33);
 

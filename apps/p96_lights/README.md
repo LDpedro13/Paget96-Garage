@@ -28,6 +28,9 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 | How to use | ![](../../docs/media/p96_lights/help.png) |
 | Settings | ![](../../docs/media/p96_lights/settings.png) |
 
+Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
+headlights' temperature in the Strobe notes follows it; the 90 °C limit itself does not change.
+
 ## Reading the coding
 
 Outside, **Read coding** reads the coding of the body controller and both headlight units with UDS

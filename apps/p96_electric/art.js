@@ -15,6 +15,10 @@ const K = { get DARK() { return UI.tint('#2a3f63'); }, get GREY() { return UI.ti
 const lit = { align: 'center', literal: true };
 const ease = (p) => p * p * (3 - 2 * p);
 const tri = (t, period) => { const p = (t / period) % 1; return p < 0.5 ? p * 2 : 2 - p * 2; };
+/** The shared Units choice (lib/units.js of(), pages.js sets it each frame): distances drawn in it. */
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
+let UNIT = UNITS.of();
+function setUnits(u) { UNIT = u && u.dist ? u : UNITS.of(u); }
 
 /** A battery pack seen from the side: the charge fills it, the engine start mark under the bottom. */
 function pack(cv, x, y, w, h, frac, col, mark) {
@@ -46,8 +50,8 @@ function rangeArt(cv, x, y, w, h, t) {
         cv.line(x + 50 + bw * i, road - 10, x + 30 + bw * (i + 1), road - 10, 6, on ? C.green : K.DARK);
     });
     const km = [44, 36, 26][Math.floor(p * 3)];
-    cv.text(km + ' km', cx, y + 90, 40, C.text, { font: 'bold', align: 'center', literal: true });
-    cv.text('learned per speed: faster costs more per km', cx, y + h - 26, 15, C.dim, lit);
+    cv.text(Math.round(UNIT.dist(km)) + ' ' + UNIT.distU, cx, y + 90, 40, C.text, { font: 'bold', align: 'center', literal: true });
+    cv.text('learned per speed: faster costs more per ' + (UNIT.imperial ? 'mile' : 'km'), cx, y + h - 26, 15, C.dim, lit);
 }
 
 function climateArt(cv, x, y, w, h, t) {
@@ -107,7 +111,7 @@ function shareArt(cv, x, y, w, h, t) {
     cv.text('electric', x0, yy + 60, 17, C.green, { literal: true });
     cv.text('engine', x0 + bw, yy + 60, 17, C.amber, { align: 'right', literal: true });
     cv.text(Math.round(30 + 60 * p) + ' % electric', x + w / 2, yy - 24, 28, C.text, { font: 'bold', align: 'center', literal: true });
-    cv.text('km with the engine stopped against km with it running', x + w / 2, y + h - 26, 15, C.dim, lit);
+    cv.text(UNIT.distU + ' with the engine stopped against ' + UNIT.distU + ' with it running', x + w / 2, y + h - 26, 15, C.dim, lit);
 }
 
 function b48Art(cv, x, y, w, h, t) {
@@ -127,4 +131,4 @@ function modeArt(cv, x, y, w, h, t) {
     cv.text('the mode the car reports, set with its own buttons', cx, y + h - 26, 15, C.dim, lit);
 }
 
-module.exports = { packArt, rangeArt, climateArt, flowArt, cellsArt, plugArt, shareArt, b48Art, modeArt, pack };
+module.exports = { packArt, rangeArt, climateArt, flowArt, cellsArt, plugArt, shareArt, b48Art, modeArt, pack, setUnits };

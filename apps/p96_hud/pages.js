@@ -18,6 +18,7 @@ const REC = (function () { try { return require('./kit/record'); } catch (e) { r
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const H = require('./hud-draw');
 const PV = require('./preview');
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
 const ctlFace = UI.ctlFace;
@@ -27,7 +28,10 @@ const TABS = ['HUD', 'Position'];
 
 const LAYOUTS = [['drive', 'Drive', 'Gear, values, revs'], ['track', 'Track', 'Shift lights, lap'], ['turn', 'Turn', 'The next turn'], ['minimal', 'Minimal', 'Gear and speed']];
 // no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
-const APP_ROWS = [];
+const APP_ROWS = [
+    // the one Units choice of every Garage app (lib/units.js, T52)
+    UNITS.ROW,
+];
 const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100, hudX: 0, hudY: 0 };
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
@@ -124,8 +128,34 @@ function head(cv, st, act) {
     UI.header(cv, { status: st.status, statusColor: st.statusColor, demo: !!st.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
 }
 
+/**
+ * The frame in the shared Units choice (lib/units.js, T52): the speed and the readouts in °C, bar and km/h converted
+ * for the screen and the glass; the frame itself stays metric. u: of() or the setting's value. The turn's distance is
+ * the car's own text in the car's own unit and stays as it is.
+ */
+function shown(f, u) {
+    if (!f) return f;
+    const U = u && u.temp ? u : UNITS.of(u);
+    if (U.value === 'metric') return f;
+    const num = (x) => (x === null || x === undefined || x === '' ? null : Number(x));
+    const conv = (r) => {
+        const v = num(r.value);
+        if (v === null || !isFinite(v)) return r;
+        if (r.unit === '°C') return Object.assign({}, r, { value: String(Math.round(U.temp(v))), unit: U.tempU });
+        if (r.unit === 'bar') return Object.assign({}, r, { value: U.press(v).toFixed(U.pressD === 1 ? 1 : 2), unit: U.pressU });
+        if (r.unit === 'km/h') return Object.assign({}, r, { value: String(Math.round(U.speed(v))), unit: U.speedU });
+        return r;
+    };
+    const out = Object.assign({}, f, { readouts: (f.readouts || []).map(conv) });
+    if (typeof f.speed === 'number' && isFinite(f.speed) && !f.speedUnit) { out.speed = U.speed(f.speed); out.speedUnit = U.speedU; }
+    return out;
+}
+
 const PAGES = [pageHud, pagePosition];
 function draw(cv, f, st, t, act) {
+    const u = UNITS.of((st.settings || {}).units);
+    f = shown(f, u);
+    if (st.tileFrame) st = Object.assign({}, st, { tileFrame: shown(st.tileFrame, u) });
     if (st.page === 'help') {
         UI.howToUse(cv, HELP_TOPICS, st.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
     } else if (st.page === 'settings' && st.report && st.report.active()) {
@@ -140,4 +170,4 @@ function draw(cv, f, st, t, act) {
     UI.overlay(cv, t);
 }
 
-module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, LAYOUTS, TITLE, placeOf };
+module.exports = { draw, shown, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, LAYOUTS, TITLE, placeOf };

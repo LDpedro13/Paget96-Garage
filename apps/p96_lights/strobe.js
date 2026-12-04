@@ -115,6 +115,7 @@ const BUDGET_WINDOW_MS = 600000;
 const HOT_FN_EVERY_MS = 10000;   // the headlights' temperatures while the body controller flashes (police)
 const HOT_C = 90;
 const HOT_EVERY_MS = 5000;
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const statusIndex = (kind, el) => KINDS[kind].first + el - 1;   // the output's byte after 62 <did>
 
 const hex = (b) => (b || []).map((x) => (x < 16 ? '0' : '') + x.toString(16).toUpperCase()).join(' ');
@@ -131,7 +132,11 @@ class Strobe extends EventEmitter {
         this.running = null; this.note = null; this.noteType = 'dim'; this._stop = false;
         this.hold = o.hold || null;              // hold(on) -> Promise: the app's other writes to the body controller
         this._starting = false;
+        this.units = o.units || null;            // units() -> the shared Units choice (lib/units.js, T52) for the words
     }
+
+    /** A headlight temperature for the words, in the shared Units choice; the HOT_C limit itself stays in °C. */
+    deg(c) { const U = UNITS.of(this.units ? this.units() : null); return Math.round(U.temp(c)) + ' ' + U.tempU; }
 
     /** fn() run with the app's other writes to the body controller held (hold), let go when it has ended. */
     async _held(fn) {
@@ -458,7 +463,7 @@ class Strobe extends EventEmitter {
                 if (!r || r[0] !== 0x50) { end = ['Strobe: ' + hex([a]) + ' refused the diagnostic session', 'warn']; return; }
             }
             const hot0 = await this._hottest();
-            if (hot0 !== null && hot0 >= HOT_C) { end = ['Strobe not started: the headlights are hot (' + hot0 + ' °C)', 'warn']; return; }
+            if (hot0 !== null && hot0 >= HOT_C) { end = ['Strobe not started: the headlights are hot (' + this.deg(hot0) + ')', 'warn']; return; }
             let hotT = this.now();
             for (const a of m.sides) {
                 const r = await this._ask(a, 0x22, H.read, 1500);
@@ -470,7 +475,7 @@ class Strobe extends EventEmitter {
                 if (this.now() - hotT > HOT_FN_EVERY_MS) {
                     const hot = await this._hottest();
                     hotT = this.now();
-                    if (hot !== null && hot >= HOT_C) { end = ['Strobe stopped: the headlights got hot (' + hot + ' °C)', 'warn']; break; }
+                    if (hot !== null && hot >= HOT_C) { end = ['Strobe stopped: the headlights got hot (' + this.deg(hot) + ')', 'warn']; break; }
                 }
                 // flashing the left side holds the right one, and the other way round; both: none held
                 const phase = phases[k % phases.length];
@@ -577,7 +582,7 @@ class Strobe extends EventEmitter {
                     end = ['Strobe not started: the lamp test does not light the high beam\'s channels (Learn again)', 'warn']; return;
                 }
                 const hot = await this._hottest();
-                if (hot !== null && hot >= HOT_C) { end = ['Strobe not started: the headlights are hot (' + hot + ' °C)', 'warn']; return; }
+                if (hot !== null && hot >= HOT_C) { end = ['Strobe not started: the headlights are hot (' + this.deg(hot) + ')', 'warn']; return; }
                 t.hot = this.now();
                 states = {};
                 for (const a of this.sides) states[a] = this._states(before[a], a, lights);
@@ -637,7 +642,7 @@ class Strobe extends EventEmitter {
                 if (head && this.now() - t.hot > HOT_EVERY_MS) {
                     const hot = await this._hottest();
                     t.hot = this.now();
-                    if (hot !== null && hot >= HOT_C) { end = ['Strobe stopped: the headlights got hot (' + hot + ' °C)', 'warn']; break; }
+                    if (hot !== null && hot >= HOT_C) { end = ['Strobe stopped: the headlights got hot (' + this.deg(hot) + ')', 'warn']; break; }
                 }
                 if (half - (this.now() - at) > 0) {
                     await this._keep(t);
@@ -689,7 +694,7 @@ class Strobe extends EventEmitter {
                 }
                 if (!(await this._fitted())) { end = ['Light show: the headlights\' lamp test did not answer', 'warn']; return; }
                 const hot = await this._hottest();
-                if (hot !== null && hot >= HOT_C) { end = ['Light show not started: the headlights are hot (' + hot + ' °C)', 'warn']; return; }
+                if (hot !== null && hot >= HOT_C) { end = ['Light show not started: the headlights are hot (' + this.deg(hot) + ')', 'warn']; return; }
                 for (const a of this.sides) base[a].lit = this.fitted[a];
                 this._say('Light show on');
                 const t0 = this.now(), half = o && o.rate === 'fast' ? 0 : 200;
