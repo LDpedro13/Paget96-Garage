@@ -437,8 +437,12 @@ function pageCoding(cv, v, st, t, act) {
         cv.text((s.unit || '') + ': ' + Math.round(f * 100) + ' %, ' + s.found + ' records found', L + 20, T + 250, 17, C.text, lit);
         cv.roundRect(L + 20, T + 266, bw, 8, 4, C.track);
         cv.roundRect(L + 20, T + 266, Math.max(8, bw * f), 8, 4, C.accent);
-    } else if (s && s.dump) cv.text('Done: ' + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, C.green, lit);
-    if (c.note) cv.text(c.note, L + 20, T + 290, 16, C.amber, lit);
+    } else if (s && s.dump) {
+        cv.text('Done: ' + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, s.found ? C.green : C.amber, lit);
+        // how each unit answered, so a read that found little says why
+        require('./coding').unitLines(s.dump).slice(0, 3).forEach((ln, i) => cv.text(ln, L + 20, T + 280 + i * 22, 15, C.dim, lit));
+    }
+    if (c.note) cv.text(c.note, L + 20, T + (s && s.dump && !s.running ? 350 : 290), 16, C.amber, lit);
     const by = T + hh - 64;
     if (s && s.running) UI.button(cv, L + 20, by, 'Stop', act.codingStop, { key: 'lcstop' });
     else UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });

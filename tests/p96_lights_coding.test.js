@@ -30,11 +30,11 @@ test('the read asks nothing but ReadDataByIdentifier, and keeps every record tha
     const asked = [];
     const r = C.reader(fakeDiag(asked));
     const dump = await r.run();
-    assert.ok(asked.every((a) => a[1] === 0x22), 'only service 22');
+    assert.ok(asked.every((a) => a[1] === 0x22), 'only service 22 (units that gave records need no other session)');
     assert.deepStrictEqual(Object.keys(dump.units['40'].records), ['3000', '3105', '37FE']);
     assert.deepStrictEqual(Object.keys(dump.units['43'].records), ['3010']);
     assert.strictEqual(dump.units['44'].missing, true, 'a unit without an SVK answer is not scanned');
-    assert.strictEqual(asked.filter((a) => a[0] === 0x44).length, 1);
+    assert.strictEqual(asked.filter((a) => a[0] === 0x44).length, 2, 'its SVK asked twice (a unit may wake slowly), nothing more');
     assert.strictEqual(dump.complete, true);
     assert.strictEqual(r.state.found, 4);
 });

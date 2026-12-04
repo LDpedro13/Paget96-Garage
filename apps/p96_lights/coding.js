@@ -38,36 +38,62 @@ const hexBytes = (a) => Array.prototype.map.call(a, (b) => hex(b)).join('');
  */
 function reader(diag, log) {
     const total = UNITS.length * (LAST - FIRST + 2);
-    const st = { running: false, unit: null, done: 0, total: total, found: 0, errors: 0, note: null, dump: null };
+    const st = { running: false, unit: null, done: 0, total: total, found: 0, errors: 0, note: null, dump: null, units: [] };
     let stop = false;
+    // only this read's answer (another app may read the same unit): its identifier echoed, or a refusal of 22
+    const echo = (did) => (u) => (u[0] === 0x62 && u[1] === (did >> 8) && u[2] === (did & 255)) || (u[0] === 0x7F && u[1] === 0x22);
+    let lastErr = null;
     async function ask(addr, did) {
         try {
-            const r = await diag.physical(addr, 0x22, [did >> 8, did & 255], 1500);
+            const r = await diag.physical(addr, 0x22, [did >> 8, did & 255], 1500, echo(did));
             if (r && r[0] === 0x62 && r[1] === (did >> 8) && r[2] === (did & 255)) return { data: hexBytes(r.slice(3)) };
             if (r && r[0] === 0x7F) return { nrc: r[2] };
             return null;
-        } catch (e) { st.errors++; return null; }
+        } catch (e) { st.errors++; lastErr = String((e && e.message) || e).slice(0, 60); return null; }
     }
+    // the extended diagnostic session (10 03): some units give their coding records only there. It reads nothing and
+    // changes nothing in the coding; the unit falls back to its default session by itself a few seconds after
+    async function extended(addr) {
+        try { const r = await diag.physical(addr, 0x10, [0x03], 1500, (u) => u[0] === 0x50 || (u[0] === 0x7F && u[1] === 0x10)); return !!(r && r[0] === 0x50); }
+        catch (e) { return false; }
+    }
+    const tester = (addr) => diag.physical(addr, 0x3E, [0x80], 500).catch(() => null);   // keeps the session open, no answer wanted
     async function run() {
         if (st.running) return st.dump;
-        st.running = true; stop = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null;
+        st.running = true; stop = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
         const dump = { kind: 'p96-coding-read', version: 1, at: new Date().toISOString(), units: {} };
         try {
             for (const u of UNITS) {
                 if (stop) break;
                 st.unit = u[1];
-                const unit = { name: u[1], svk: null, records: {}, silent: 0 };
-                const s = await ask(u[0], SVK);
+                const unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
+                lastErr = null;
+                let s = await ask(u[0], SVK);
+                if (!s) s = await ask(u[0], SVK);                 // once more: a unit may wake slowly
                 st.done++;
                 if (s && s.data) unit.svk = s.data;
                 // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
-                if (!s) { unit.missing = true; st.done += LAST - FIRST + 1; dump.units[hex(u[0])] = unit; continue; }
-                for (let did = FIRST; did <= LAST && !stop; did++) {
-                    const a = await ask(u[0], did);
-                    st.done++;
-                    if (a && a.data) { unit.records[hex(did, 4)] = a.data; st.found++; } else if (!a) unit.silent++;
+                if (!s) { unit.missing = true; unit.error = lastErr; st.done += LAST - FIRST + 1; dump.units[hex(u[0])] = unit; st.units.push(unit); continue; }
+                const range = async () => {
+                    let n = 0;
+                    for (let did = FIRST; did <= LAST && !stop; did++) {
+                        const a = await ask(u[0], did);
+                        st.done++;
+                        if (a && a.data) { unit.records[hex(did, 4)] = a.data; st.found++; n++; }
+                        else if (a && a.nrc != null) unit.refused[hex(a.nrc)] = (unit.refused[hex(a.nrc)] || 0) + 1;
+                        else unit.silent++;
+                        if (unit.session === 'extended' && (did & 31) === 0) await tester(u[0]);
+                    }
+                    return n;
+                };
+                const n = await range();
+                // nothing given in the default session: once more in the extended one (2026-12-04, the owner's G20 read 0)
+                if (!n && !stop && await extended(u[0])) {
+                    unit.session = 'extended'; unit.refused = {}; unit.silent = 0; st.done -= LAST - FIRST + 1;
+                    await range();
                 }
                 dump.units[hex(u[0])] = unit;
+                st.units.push(unit);
             }
             dump.complete = !stop;
             st.dump = dump;
@@ -77,6 +103,17 @@ function reader(diag, log) {
         return dump;
     }
     return { state: st, run: run, stop: () => { stop = true; } };
+}
+
+/** One line a unit for the screen: how it answered ("Body controller: 412 records (extended)", "...: no answer (why)",
+ * "...: 0 records, refused 31 x 4096"), so a read that found nothing says why. */
+function unitLines(dump) {
+    return Object.keys((dump && dump.units) || {}).map((k) => {
+        const u = dump.units[k], n = Object.keys(u.records || {}).length;
+        if (u.missing) return u.name + ': no answer' + (u.error ? ' (' + u.error + ')' : '');
+        const ref = Object.keys(u.refused || {}).sort((a, b) => u.refused[b] - u.refused[a]).slice(0, 2).map((c) => c + ' x ' + u.refused[c]).join(', ');
+        return u.name + ': ' + n + ' records' + (u.session === 'extended' ? ' (extended session)' : '') + (ref ? ', refused ' + ref : '') + (u.silent ? ', ' + u.silent + ' silent' : '');
+    });
 }
 
 /** The read as a file in <dir>/coding/, named by its time; never overwrites one. Returns the path, or null. */
@@ -138,4 +175,4 @@ function codesOf(dump, room) {
     return out;
 }
 
-module.exports = { UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32 };
+module.exports = { unitLines, UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32 };
