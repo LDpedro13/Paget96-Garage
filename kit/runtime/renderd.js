@@ -299,7 +299,7 @@ class RenderClient extends EventEmitter {
                     frontRotaryEncoderPushButton: p[3], frontRotaryEncoderDeflection: p[4],
                 });
             } else if (type === E.STATS) {
-                this.stats = { fps: p.readUInt32LE(0), avgUs: p.readUInt32LE(4), maxUs: p.readUInt32LE(8) };
+                this.stats = { fps: p.readUInt32LE(0), avgUs: p.readUInt32LE(4), maxUs: p.readUInt32LE(8), zeroCopy: p.length >= 16 ? !!(p.readUInt32LE(12) & 1) : undefined };
                 this.emit('stats', this.stats);
             } else if (type === E.ERROR) {
                 this.log.warn('renderd error: ' + p.toString());
