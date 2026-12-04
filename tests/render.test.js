@@ -55,8 +55,8 @@ function whoGets(servers, ms) {
 }
 
 (async () => {
-    await check('the Store renderer first (mgu-render/1, touch), then ours, then the rest of the kit\'s list', () => {
-    const want = ['/run/mgu-render/render.sock', OURS].concat(kitList.filter((s) => s !== '/run/mgu-render/render.sock'));
+    await check('ours first (owner 2026-12-04 04:04), then the Store renderer, then the rest of the kit\'s list', () => {
+    const want = [OURS, '/run/mgu-render/render.sock'].concat(kitList.filter((s) => s !== '/run/mgu-render/render.sock'));
     assert.strictEqual(R.installed, true);
     assert.deepStrictEqual(renderd.SOCKETS, want);
     R.preferOurs();

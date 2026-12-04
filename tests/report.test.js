@@ -50,7 +50,7 @@ test('the log: warnings and errors only, first line of each, times short, a VIN 
 });
 
 test('settings: only the ones changed from their defaults', () => {
-    const f = facts({ get: (k) => ({ fps: 30, units: 'imperial', renderer: 'auto', layout: 'full' })[k] });
+    const f = facts({ get: (k) => ({ fps: 30, units: 'imperial', renderer: 'garage', layout: 'full' })[k] });
     assert.deepStrictEqual(f.changed, [['fps', 30], ['units', 'imperial']]);
     assert.deepStrictEqual(facts().changed, []);
 });
