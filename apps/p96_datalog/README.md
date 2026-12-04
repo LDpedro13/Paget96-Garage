@@ -54,6 +54,14 @@ figure, the accelerator pedal, the exhaust gas temperature model, knock control,
 on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) only when the engine unit lists that PID as supported; most engines have no ethanol sensor, and then the page says so and offers the E85 blend calculator (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
 the bus; runs are still timed from the broadcasts.
 
+**xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read and nothing is
+sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is rear-wheel drive, DSC and
+traction control behave differently, and it is for a closed road or a track only. While it is on, Datalog reads the
+cruise control Cancel key from the body unit (UDS 22 E4 B4, read only) four times a second. A hold counts only when the
+car's own speed signal says 0 and the key stays pressed for a full 4 s; a release, a missed read or any speed starts
+it again. **Not available yet:** Paget96 Garage has no tested command for the transfer case, so a hold only shows a
+message and nothing is written to the car. xDrive is always normal after a restart; no xDrive state is ever saved.
+
 **How it works out the numbers.**
 
 - Times start when the car moves (0.5 km/h), so the reaction (throttle to moving) is shown on its own. Crossing

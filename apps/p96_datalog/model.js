@@ -290,6 +290,10 @@ const APP_ROWS = [
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,
+    // xDrive off by holding Cancel 4 s (I50, xdrive.js): Off by default, turning it on asks first (pages.js). The
+    // command itself is not in Paget96 Garage yet, so the hint says plainly that nothing is sent.
+    { key: 'xdriveHold', group: 'xDrive', label: 'xDrive off by Cancel hold', type: 'bool', default: false,
+        hint: 'Not available yet: nothing is sent to the car' },
 ];
 const DEFAULTS = {};
 APP_ROWS.forEach((r) => { DEFAULTS[r.key] = r.default; });

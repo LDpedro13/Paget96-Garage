@@ -9,7 +9,9 @@
  * Read only. The car's broadcast signals (speed, rpm, torque, gear, oil, coolant, gearbox, outside temperature,
  * tyres) are only listened to. The engine unit's values (intake and charge air, manifold and outside pressure, the
  * boost target, torque, pedal) are read with UDS 22 through the kit's ReadOnlyDiag, and only while Datalog's screen
- * is shown: nothing goes on the bus while it is hidden, and nothing is ever written.
+ * is shown: nothing goes on the bus while it is hidden, and nothing is ever written. One exception to "only while
+ * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the Cancel key every 250 ms
+ * (xdrive.js); that is a read too, and the xDrive command itself is not in Paget96 Garage, so nothing is written.
  *
  * The pages: pages.js. The values and the run logs: model.js. Runs: runs.js; dyno pulls: dyno.js; the engine unit:
  * dme.js; demo data: demo.js. Node 8.
@@ -88,6 +90,7 @@ mgu.run({
         const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
         car.onSample((d, t) => {
             if (d.demo) return;
+            L.speedT = Date.now();
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
@@ -176,6 +179,18 @@ mgu.run({
             if (shown) dmeOn(); else dmeOff();
         });
         if (ui.isVisible(SCREEN)) { shown = true; dmeOn(); }
+
+        /* ---------- xDrive by Cancel hold (I50): nothing runs while the switch is Off ---------- */
+        const XD = require('./xdrive');
+        let xdLink = null;
+        const xd = new XD.XDriveHold({ settings, log,
+            // its own read-only link, made only once the switch is on
+            link: async () => { if (!xdLink) { xdLink = new ReadOnlyDiag(ctx.signals, log); await xdLink.init(); } return xdLink; },
+            // the car's own speed only: no speed in the demo, so the demo never counts as standing still
+            speed: () => (m.isDemo() ? null : { v: L.speed, t: L.speedT }),
+            onFire: (r) => { m.ui.xmsg = r; UI.frameWake(); } });
+        m.xd = xd;
+        setInterval(() => { if (XD.switchOn(settings)) xd.poll(); else xd.reset(); }, XD.POLL_MS);
 
         /* ---------- the model's clock: runs, demo, history ---------- */
         setInterval(() => {

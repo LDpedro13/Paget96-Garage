@@ -22,6 +22,7 @@ const { column } = require('./runs');
 const { sheet, power: hpOf } = require('./dyno');
 const { INFO, TOPICS } = require('./info');
 const { APP_ROWS } = require('./model');
+const XD = require('./xdrive');
 const ART = require('./art');
 const FM = require('./fuelmix');
 function need(local, repo) {
@@ -1354,6 +1355,29 @@ function pageClips(cv, m, t) {
     void t;
 }
 
+/* ---------- xDrive by Cancel hold (I50, xdrive.js) ---------- */
+
+/** The warning before the switch goes on. Confirmed, the switch is on; Cancel leaves it Off. */
+function xdriveWarning(m) {
+    const close = () => { m.ui.xwarn = false; };
+    return { label: 'Drivetrain', labelColor: 'bad', h: 480, title: 'Turn on xDrive off by Cancel hold?',
+        text: 'Holding the cruise control Cancel key for 4 seconds while the car stands still would switch xDrive off, ' +
+            'and the same hold would switch it back on. With xDrive off the car is rear-wheel drive: it grips less, ' +
+            'and DSC and traction control behave differently. Use it only on a closed road or a track. xDrive is ' +
+            'always normal again after the next restart.\n\nNot available yet: Paget96 Garage has no tested xDrive ' +
+            'command, so a hold only shows a message and nothing is sent to the car. While this is on, the app reads ' +
+            'the Cancel key from the body unit four times a second.',
+        note: 'Stationary only. Never while driving.',
+        buttons: [{ label: 'Cancel', run: close },
+            { label: 'I understand, turn on', kind: 'bad', run: () => { if (m.settings) m.settings.set(XD.SETTING, true, 'user'); close(); } }] };
+}
+/** What a 4 s hold did (xdrive.js fire()). */
+function xdriveMessage(m) {
+    const r = m.ui.xmsg || {};
+    return { label: 'Drivetrain', labelColor: 'warm', h: 300, title: 'Cancel held 4 s',
+        text: String(r.text || ''), buttons: [{ label: 'OK', kind: 'primary', run: () => { m.ui.xmsg = null; } }] };
+}
+
 /* ---------- one frame ---------- */
 
 const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
@@ -1373,12 +1397,20 @@ function draw(cv, m, t) {
         const vals = {};
         UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { vals[r.key] = m.setting(r.key); });
         vals.demoCar = m.setting('demoCar');
-        const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' ? hasPetrol(m) : true)));
-        UI.settingsPage(cv, rows, vals, (k, val) => { if (m.settings) m.settings.set(k, val); }, { car: true, title: NAME, appLabel: 'Datalog',
+        const rows = (m.isDemo() ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'boostTarget' || r.key === 'boostMax' ? m.has('boost') : r.key === 'tyreTarget' ? m.has('tyres') : r.key === 'tankSize' ? hasPetrol(m) : true)))
+            // the xDrive switch's line under it: what the hold does now, while it is on (the status readout)
+            .map((r) => (r.key === XD.SETTING && m.xd && m.xd.on ? Object.assign({}, r, { hint: m.xd.view().text + ' Nothing is sent yet.' }) : r));
+        UI.settingsPage(cv, rows, vals, (k, val) => {
+            // xDrive by Cancel hold (I50): turning it on asks first; it stays Off until the warning is confirmed
+            if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
+            if (m.settings) m.settings.set(k, val);
+        }, { car: true, title: NAME, appLabel: 'Datalog',
             onBack: () => { ui.view = 'main'; }, onHelp: () => { ui.view = 'help'; }, onReport: m.report ? () => m.report.open() : null, onLog: m.report ? () => m.report.openLog() : null });
+        UI.dialogHold(cv, 'dlxdrive', ui.xwarn ? xdriveWarning(m) : null, t);
     } else {
         head(cv, m);
         PAGES[ui.page](cv, m, t);
+        UI.dialogHold(cv, 'dlxdfire', ui.xmsg ? xdriveMessage(m) : null, t);
     }
     UI.overlay(cv, t);
 }
