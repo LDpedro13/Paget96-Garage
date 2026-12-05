@@ -28,6 +28,7 @@
  * the home-screen widget and once in a dialog the next time Health is opened.
  */
 const fs = require('fs');
+const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();   // what the car pushes by itself
 const path = require('path');
 const mgu = require('./kit/mgu');
 const { ScaledCanvas } = require('./kit/canvas');
@@ -80,6 +81,7 @@ mgu.run({
         };
 
         /* ---------- live values ---------- */
+        const bus = Bus.start(ctx, log, ['boost']);
         const live = { rpm: null, rpmAt: 0, speed: null, speedAt: 0, oil: null, coolant: null, soc: null, pressures: {}, pAt: 0, tyreTemps: {}, tAt: 0, psi: false,
             cbs: null, cc: null, ccNames: new Map(), ccOn: new Map(), units: null, oilCl: null, oilKm: null, plugKm: null, volts: null };
         let shown = false, reading = false, version = 0;
@@ -512,6 +514,7 @@ mgu.run({
                     if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && answers(0x12)) dcap[k] = false;
                 }
                 if (x.manifold != null && x.ambient != null) x.boost = x.manifold - x.ambient;
+                else if (bus.get('boost') != null) x.boost = bus.get('boost');     // what the car pushes by itself (lib/bus.js)
                 if (x.boostTargetAbs != null && x.ambient != null && x.boostTargetAbs > x.ambient) x.boostTarget = x.boostTargetAbs - x.ambient;
                 const pr = live.pressures || {};
                 if (Date.now() - live.pAt < 60000) x.tyres = M.WHEELS.map((w) => pr[w]);
