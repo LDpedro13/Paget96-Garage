@@ -251,14 +251,18 @@ function parseMulti(uds, defs) {
  * `limit` warm (amber), above it red. For the air temperatures lower is better: up to `hot` green.
  * `cold` of the oil, the coolant and the gearbox is where the one warm-up model (lib/warmup.js, D34) counts the part
  * warm, so Temps and Warm-up never give two numbers for one thing (F77: Temps said oil ready from 70 °C, the model 90).
+ * `hot` and `limit` of the same three are lib/engine.js TEMPS (warm, limit), the one set every app judges by (T32, F67).
  */
 const W = (function () {
     try { return require('./garage_warmup'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/warmup'); }
 })();
+const TEMPS = (function () {
+    try { return require('./garage_engine').TEMPS; } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/engine').TEMPS; }
+})();
 const ZONES = {
-    oil: { cold: W.WARM.oil, hot: 120, limit: 135, max: 150 },
-    coolant: { cold: W.WARM.coolant, hot: 110, limit: 118, max: 130 },
-    gearbox: { cold: W.WARM.gearbox, hot: 110, limit: 125, max: 140 },
+    oil: { cold: W.WARM.oil, hot: TEMPS.oil.warm, limit: TEMPS.oil.limit, max: 150 },
+    coolant: { cold: W.WARM.coolant, hot: TEMPS.coolant.warm, limit: TEMPS.coolant.limit, max: 130 },
+    gearbox: { cold: W.WARM.gearbox, hot: TEMPS.gearbox.warm, limit: TEMPS.gearbox.limit, max: 140 },
     intake: { hot: 35, limit: 50, max: 70 },
     charge: { hot: 45, limit: 60, max: 80 },
     egt: { hot: 850, limit: 950, max: 1050 },

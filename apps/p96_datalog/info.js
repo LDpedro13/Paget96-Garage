@@ -181,7 +181,7 @@ const INFO = {
         text: 'Engine oil, coolant and gearbox oil from the car, intake and charge air from the engine unit. Green is ' +
             'ready, amber is still warming up or getting warm, red is too hot.\n\n' +
             'Wait for the oil to be green before a run: cold oil wears the engine and the engine unit holds power back.',
-        note: 'Oil ready from ' + M.ZONES.oil.cold + ' °C, hot over 120 °C. The exhaust gas line shows only when your car reports it.',
+        note: 'Oil ready from ' + M.ZONES.oil.cold + ' °C, hot over ' + M.ZONES.oil.hot + ' °C. The exhaust gas line shows only when your car reports it.',
     },
     warmLimit: {
         label: 'Safe limit now', title: 'How far you can rev it now', draw: A.warmLimitArt,
@@ -212,18 +212,18 @@ const INFO = {
     tempsChart: {
         label: 'Last 10 minutes', title: 'How the temperatures moved', draw: THERMO('coolant'),
         text: 'Oil, gearbox and charge air over the last ten minutes. A rising charge air line between runs means the ' +
-            'intercooler needs time; a rising oil line during a session is normal up to about 120 °C.',
+            'intercooler needs time; a rising oil line during a session is normal up to about ' + M.ZONES.oil.hot + ' °C.',
         note: 'Let the engine idle a minute after hard runs, the turbo cools down.',
     },
     oil: { label: 'Engine oil', title: 'Engine oil temperature', draw: THERMO('oil'),
         text: 'From the car\'s engine signals. Cold oil is thick and protects less; the engine unit limits revs and power until it is warm.',
-        note: 'Ready from ' + M.ZONES.oil.cold + ' °C, normal up to 120 °C, too hot over 135 °C.' },
+        note: 'Ready from ' + M.ZONES.oil.cold + ' °C, normal up to ' + M.ZONES.oil.hot + ' °C, too hot over ' + M.ZONES.oil.limit + ' °C.' },
     coolant: { label: 'Coolant', title: 'Coolant temperature', draw: THERMO('coolant'),
         text: 'From the car\'s engine signals. The coolant warms first; the oil follows minutes later, so wait for the oil before a run.',
-        note: 'Normal 85 to 110 °C; the car runs it hotter when you drive gently.' },
+        note: 'Normal 85 to ' + M.ZONES.coolant.hot + ' °C; the car runs it hotter when you drive gently.' },
     gearbox: { label: 'Gearbox', title: 'Gearbox oil temperature', draw: THERMO('gearbox'),
         text: 'From the car\'s gearbox signal. An automatic shifts faster when its oil is warm; launch control may wait for it.',
-        note: 'Ready from ' + M.ZONES.gearbox.cold + ' °C, normal up to 110 °C. Some cars never send it: then it shows --.' },
+        note: 'Ready from ' + M.ZONES.gearbox.cold + ' °C, normal up to ' + M.ZONES.gearbox.hot + ' °C. Some cars never send it: then it shows --.' },
     logSessions: {
         label: 'Sessions', title: 'Every evening at the strip', draw: A.logArt,
         text: 'Runs less than two hours apart are one session. Each session shows its date, how many runs, its best time and the air.\n\n' +

@@ -56,6 +56,16 @@ test('F67, F69: one gearbox limit and one 12 V rule for every app', () => {
     assert.strictEqual(E.batteryLevel(12.5, 12.6), 'warm');
     assert.strictEqual(E.batteryLevel(null), null);
 });
+test('T32: Datalog\'s temperature zones and Bottleneck judge oil, coolant and gearbox by TEMPS', () => {
+    const M = require(path.join(__dirname, '..', 'apps', 'p96_datalog', 'maths'));
+    ['oil', 'coolant', 'gearbox'].forEach((k) => {
+        assert.strictEqual(M.ZONES[k].hot, E.TEMPS[k].warm, k);
+        assert.strictEqual(M.ZONES[k].limit, E.TEMPS[k].limit, k);
+        assert.strictEqual(M.zone(k, E.TEMPS[k].warm), 'ok', k);
+        assert.strictEqual(M.zone(k, E.TEMPS[k].warm + 1), 'warm', k);
+        assert.strictEqual(M.zone(k, E.TEMPS[k].limit + 1), 'bad', k);
+    });
+});
 test('F68: a DPF\'s regeneration ends at its own 450 °C, an OPF\'s at 480 °C', () => {
     const M = require(path.join(__dirname, '..', 'apps', 'p96_exhaust', 'model'));
     const run = (fig) => {

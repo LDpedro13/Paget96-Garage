@@ -30,6 +30,9 @@
  * Node 8: no optional chaining, no object spread.
  */
 
+const TEMPS = (function () {
+    try { return require('./garage_engine').TEMPS; } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/engine').TEMPS; }
+})();
 const REPEAT = 3;               // moments before something is a finding
 const GAP_MS = 8000;            // two moments closer than this count once
 const WARM = 70;                // °C coolant: below it the engine runs rich and uneven on purpose
@@ -219,7 +222,7 @@ class DriveCheck {
     _mechanics(s, cond) {
         if (s.gearbox != null) {
             this.seen.gearbox = (this.seen.gearbox || 0) + 1;
-            if (this._held('gb', s.gearbox > 125, 2))   // 125 °C: lib/engine.js TEMPS.gearbox.limit, the same in every app (F67)
+            if (this._held('gb', s.gearbox > TEMPS.gearbox.limit, 2))   // lib/engine.js TEMPS, the same in every app (T32, F67)
                 this._event('gearbox', 'gearbox', 0, 'the gearbox oil runs too hot (' + Math.round(s.gearbox) + ' °C): towing, the track, or its cooler', s.t, s.gearbox - 120, cond, '°C');
         }
         const ty = nums(s.tyres);

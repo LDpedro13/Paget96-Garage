@@ -36,7 +36,11 @@
  * Node 8: no optional chaining, no object spread.
  */
 
-const HARD_PEDAL = 85;          // % accelerator: hard load
+const TEMPS = (function () {
+    try { return require('./garage_engine').TEMPS; } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require('../../lib/engine').TEMPS; }
+})();
+
+const HARD_PEDAL = 85;         // % accelerator: hard load
 const MIN_S = 3;                // s a stretch must last
 const LONG_S = 8;               // s: one stretch this long is enough for a limit
 const END_GAP = 2000;           // ms off the pedal that end a stretch
@@ -58,9 +62,9 @@ const THRESH = {
     lean: [0.95, 1.0],          // lambda at full load (a petrol runs rich there, near 0.8 to 0.9)
     egt: [900, 950],            // °C
     dp: [200, 300],             // mbar across the filter at full load
-    coolant: [105, 110],
-    oil: [125, 135],
-    gearbox: [110, 125],        // lib/engine.js TEMPS (F67: one gearbox limit in every app)
+    coolant: [105, 110],        // under hard load, lower than TEMPS.coolant: the car cools harder there, so 105 already means it runs out
+    oil: [TEMPS.oil.warm, TEMPS.oil.limit],             // lib/engine.js TEMPS, the one set in every app (T32, F67)
+    gearbox: [TEMPS.gearbox.warm, TEMPS.gearbox.limit],
     torqueLoss: [0.04, 0.07],   // share lost pull to pull at the same revs
 };
 
