@@ -234,6 +234,9 @@ class Model {
             const L = this.live, v = { demo: false, tyres: L.tyres };
             FIELDS.forEach((k) => { v[k] = L[k]; });
             if (v.manifold != null && v.ambient != null) v.boost = M.boost(v.manifold, v.ambient);
+            // the car's own boost on the bus (FES displayBoostPressure, as upstream Redline reads it) when the engine
+            // unit's reads have none: pushed by the car, no read needed (F109)
+            else if (typeof L.busBoost === 'number' && Date.now() - (L.busBoostT || 0) < 2000) v.boost = L.busBoost;
             this.v = v;
             this._see(v);
             this.real.idle(t);

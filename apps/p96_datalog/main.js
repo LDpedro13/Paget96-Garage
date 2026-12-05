@@ -23,6 +23,7 @@ const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Model } = require('./model');
 const { DmeReader, Bank2Reader } = require('./dme');
 const Live = require('./garage_live');     // values that keep coming, units that went quiet (T51)
+const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();   // what the car sends on its own (F109)
 const fs = require('fs');
 const path = require('path');
 const E = require('./garage_engine');
@@ -57,6 +58,17 @@ mgu.run({
         /* ---------- broadcast signals: only listened to ---------- */
         const extra = {
             // the steering wheel's angle, as the car's own M Cockpit shows it: signed, 0.04395 ° a step (as Live Data reads it)
+            // boost as the car's sport display shows it (upstream Redline, issue #186): 0.01 bar a step, or 0.1 psi a
+            // step on a car set to psi (then the first values read implausibly high and are left out); 255 = none (F109)
+            'de.bmw.infotainment.drivingexcitement.FES': {
+                statusSwitchDriveDynamicSport2: (v) => {
+                    const raw = v && v.displayBoostPressure;
+                    if (typeof raw !== 'number' || raw === 255 || raw < 0) return;
+                    const bar = raw * 0.01;
+                    if (bar > 4) return;
+                    L.busBoost = bar; L.busBoostT = Date.now();
+                },
+            },
             'de.bmw.chassis.SteeringAngle': {
                 ActualSteeringAngleDriver: (v) => {
                     const raw = v && v.actualValueSteeringAngleDriver;
@@ -88,11 +100,20 @@ mgu.run({
         const carCtx = Object.create(ctx);
         carCtx.settings = UI.demoSettings(settings);
         car = new Car(carCtx, ['rpm', 'speed', 'accel', 'temps', 'torque', 'gear'], extra);
+        const bus = Bus.start(ctx, log, ['pedal', 'boost', 'gLat', 'gLong', 'steer', 'outside']);
         const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
         car.onSample((d, t) => {
             if (d.demo) return;
             L.speedT = Date.now();
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
+            // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
+            const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
+            if (!num(L.gLat) && num(b('gLat'))) L.gLat = b('gLat');
+            if (!num(L.gLong) && num(b('gLong'))) L.gLong = b('gLong');
+            if (!num(L.steer) && num(b('steer'))) L.steer = b('steer');
+            if (!num(L.outside) && num(b('outside'))) L.outside = b('outside');
+            if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) L.pedal = pd; }
+            if (num(b('boost'))) { L.busBoost = b('boost'); L.busBoostT = Date.now(); }
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
             m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
@@ -224,7 +245,10 @@ mgu.run({
             if (now - last < 1000 / fps - 4) return null;
             last = now;
             // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
-            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over]);
+            // the live values in the signature too: a new rpm, boost or g draws on the next frame instead of waiting for
+            // the 200 ms rest redraw (owner 2026-12-05: the gauges were slow next to other apps)
+            const v = m.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
+            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque)]);
             if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs in its header too and routes their taps to ctx.onTab

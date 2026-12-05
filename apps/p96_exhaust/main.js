@@ -544,7 +544,10 @@ mgu.run({
             S = build();
             V.values = values();
             // draw only what changed (D36): the page's state (V without its values); moving values and animations keep drawing
-            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held], ['values', 'carView']);
+            // the moving numbers in the signature, rounded: a new value draws on the next frame, not after the 200 ms rest
+            const vv = V.values || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : null);
+            const live = Object.keys(vv).sort().map((k) => r1(vv[k]));
+            const sig = UI.frameSig([V, S.flap && S.flap.views, S.flap && S.flap.mode, S.active, S.held, live, V.carView], ['values']);
             if (!UI.frameDue(sig, now)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             const pages = M.pagesFor(S.caps, S.engine), names = M.tabsFor(S.engine);

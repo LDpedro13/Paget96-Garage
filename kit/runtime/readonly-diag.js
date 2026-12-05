@@ -8,7 +8,7 @@
  *   0x22 <DID>...   ReadDataByIdentifier, one to MAX_DIDS (8) identifiers, to one control unit
  *   0x22 F1 50      the same to all units at once (functional 0xDF): which units are there,
  *                   and their SGBD index (what BMW's diagnostic tools identify a unit by)
- *   0x01 / 0x09     OBD-II current data / vehicle information, one PID, to one unit
+ *   0x01 / 0x06 / 0x09  OBD-II current data / on-board monitoring results (a MID) / vehicle information, one PID or MID, to one unit
  *
  * Anything else throws before it reaches the transport: sessions (10), resets (11), clearing
  * faults (14), security access (27), communication control (28), dynamic identifiers (2C),
@@ -32,7 +32,7 @@
  */
 const { Diag, hex, NRC, ALL } = require('./diag');
 
-const READ = Object.freeze({ 0x22: 'ReadDataByIdentifier', 0x01: 'OBD current data', 0x09: 'OBD vehicle information' });
+const READ = Object.freeze({ 0x22: 'ReadDataByIdentifier', 0x01: 'OBD current data', 0x06: 'OBD on-board monitoring results', 0x09: 'OBD vehicle information' });
 const MAX_DIDS = 8;                   // identifiers in one 22 request
 const DISCOVER = Object.freeze([0xF1, 0x50]);
 const LINKS = new WeakMap();          // ReadOnlyDiag -> its Diag, out of reach of the app
