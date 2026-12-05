@@ -208,13 +208,20 @@ mgu.run({
             } finally { readBusy = false; }
         }
         setInterval(() => { readLive().catch(() => {}); }, 1500);
+        // a read asked for while driving starts as soon as the car stands still (codingRead)
+        setInterval(() => {
+            if (CV.waiting && !moving() && !(CV.read && CV.read.state.running)) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); });
+        }, 1000);
 
         /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
         const CODING = require('./coding');
         const CV = { read: null, codes: null, page: 0, saved: null, list: CODING.listDumps(ctx.dataDir) };
         async function codingRead() {
             if (usingDemo()) { CV.note = 'Demo values are on: turn Demo off in Settings to read the car'; return; }
-            if (moving()) { CV.note = 'Read it standing still, with the ignition on'; return; }
+            // pressed while driving (owner 2026-12-05 04:09: "kliknem na dugme, sada vozim auto i nista nije ucitalo"): the
+            // read waits and starts by itself once the car stands still, instead of a note that is easy to miss
+            if (moving()) { CV.waiting = true; CV.note = 'Waiting for the car to stand still: the read starts by itself'; return; }
+            CV.waiting = false;
             let d;
             try { d = await reader(); } catch (e) { readDiag = null; CV.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
             CV.note = null; CV.codes = null; CV.page = 0;
@@ -245,7 +252,7 @@ mgu.run({
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
             coding: () => { st.page = 'coding'; CV.list = CODING.listDumps(ctx.dataDir); },
             codingRead: () => { if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
-            codingStop: () => { if (CV.read) CV.read.stop(); },
+            codingStop: () => { if (CV.waiting) { CV.waiting = false; CV.note = null; return; } if (CV.read) CV.read.stop(); },
             codingShow: () => {
                 const dump = CV.dump || (CV.list[0] ? JSON.parse(require('fs').readFileSync(CV.list[0].file, 'utf8')) : null);
                 if (!dump) return;
@@ -357,7 +364,7 @@ mgu.run({
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed() },
                 carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
-                coding: { state: CV.read ? CV.read.state : null, note: CV.note, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
+                coding: { state: CV.read ? CV.read.state : null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
                 lamps: lamps ? { kind: lamps.kind, running: lamps.running, note: lamps.note } : { running: V.playAt != null && !armed() ? null : null },
             };
         }

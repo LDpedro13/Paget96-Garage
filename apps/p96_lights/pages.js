@@ -456,7 +456,7 @@ function pageCoding(cv, v, st, t, act) {
     }
     if (c.note) cv.text(c.note, L + 20, T + (s && s.dump && !s.running ? 350 : 290), 16, C.amber, lit);
     const by = T + hh - 64;
-    if (s && s.running) UI.button(cv, L + 20, by, 'Stop', act.codingStop, { key: 'lcstop' });
+    if ((s && s.running) || c.waiting) UI.button(cv, L + 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, { key: 'lcstop' });
     else UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });
     const cw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
     UI.button(cv, L + lw - 20 - cw, by, 'Back', act.codingClose, { key: 'lcback' });
