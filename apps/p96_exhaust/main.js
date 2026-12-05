@@ -12,7 +12,7 @@
  *   broadcast (always, nothing is sent to the car): CDS statusEngineSpeed2, statusEngineTemperature (coolant);
  *     Vehicle2 statusCarSpeed2 (the km Exhaust counts itself); VehicleInformation statusGearboxDrive / DataPowerTrain2
  *     (gear); FES statusFESVehicleDynamicSwitchHMI (drive mode); EnvironmentalInformation ExteriorTemperature
- *   the engine unit, 22 <DID> through the kit's read-only link, while the screen is shown (exlink.js):
+ *   the engine unit, 22 <DID> (several in one request, lib/reads.js) through the kit's read-only link, while the screen is shown (exlink.js):
  *     soot, ash, filter load and temperature, exhaust after the catalyst, exhaust camshaft, load (model.js CATALOG);
  *     with the screen closed only load and exhaust temperature, once a second, while a rule on them can decide a flap
  *
@@ -32,6 +32,7 @@ const F = require('./flap');
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
+const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
 const FES = 'de.bmw.infotainment.drivingexcitement.FES', ENV = 'de.bmw.infrastructure.EnvironmentalInformation';
@@ -96,6 +97,15 @@ mgu.run({
         let linkReady = null;
         const getLink = () => linkReady || (linkReady = link.init().catch((e) => { log.warn('diagnostic link: ' + e); return link; }));
         getLink();
+        /*
+         * The engine unit's values go out several in one request (lib/reads.js, F110). A read while neither the screen
+         * nor a flap rule wants values is not sent (undefined), so it never counts as a unit that stopped answering.
+         */
+        const reader = new Reads.Reader({
+            read: (addr, did) => (link.reading ? link.value(did, addr) : Promise.resolve(undefined)),
+            readMany: (addr, dids) => (link.reading ? link.values(dids, addr) : Promise.resolve(undefined)),
+            wake: (addr) => link.wake(addr),
+        });
         UI.T.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
         UI.T.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
         let carSeen = false;
@@ -183,20 +193,30 @@ mgu.run({
         /* ---------- the engine unit's values while the screen is shown (the rules' few in the background: bgTick) ---------- */
         let shown = false, reading = false;
         const pick = {};                 // value -> the catalog entry that answered
-        async function readValue(key) {
-            const list = M.CATALOG[key], c = caps();
-            if (c[key] === false && !pick[key]) return null;
-            const tries = pick[key] ? [pick[key]] : list;
-            let refused = 0;
-            for (let i = 0; i < tries.length; i++) {
-                const r = await link.value(tries[i].did);
-                if (r === undefined || r === null) return null;          // no answer (ignition off) or the screen left
-                const x = M.decode(tries[i], r);
-                if (x !== null) { pick[key] = tries[i]; found(key, true); return x; }
-                if (r[0] === 0x7F) refused++;
+        /**
+         * These values in one round: { key: value or null }. Each key's first catalog entry that answers is used from
+         * then on; until then the next entry is asked in a second round when the first is refused. All keys of a round go
+         * out together, several in one request once the reader knows their lengths.
+         */
+        async function readValues(keys) {
+            const c = caps(), out = {};
+            let todo = keys.filter((k) => !(c[k] === false && !pick[k])).map((k) => ({ k: k, tries: pick[k] ? [pick[k]] : M.CATALOG[k], i: 0, refused: 0 }));
+            while (todo.length) {
+                const got = await reader.read(0x12, todo.map((q) => q.tries[q.i].did));
+                const next = [];
+                todo.forEach((q) => {
+                    const e = q.tries[q.i], r = got[e.did];
+                    out[q.k] = null;
+                    if (!r) return;                                          // no answer (ignition off) or the screen left
+                    const x = M.decode(e, r);
+                    if (x !== null) { pick[q.k] = e; found(q.k, true); out[q.k] = x; return; }
+                    if (r[0] === 0x7F) q.refused++;
+                    if (++q.i < q.tries.length) next.push(q);
+                    else if (q.refused === q.tries.length && !pick[q.k]) found(q.k, false);
+                });
+                todo = next;
             }
-            if (refused === tries.length && !pick[key]) found(key, false);
-            return null;
+            return out;
         }
         const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad'], SLOW = ['ash', 'exVanos', 'catO2'];
         let slowAt = 0;
@@ -211,10 +231,8 @@ mgu.run({
                     if (useDemo() || !link.available) { await sleep(1000); continue; }
                     const keys = FAST.concat(Date.now() - slowAt > 30000 ? SLOW : []);
                     if (keys.length > FAST.length) slowAt = Date.now();
-                    for (let i = 0; i < keys.length && shown; i++) {
-                        const x = await readValue(keys[i]);
-                        if (x !== null) put(keys[i], x);
-                    }
+                    const got = await readValues(keys);
+                    Object.keys(got).forEach((k) => { if (shown && got[k] !== null) put(k, got[k]); });
                     if (keys.length > FAST.length) await readEngine();
                     afterRead();
                     await sleep(700);
@@ -377,9 +395,9 @@ mgu.run({
             bgBusy = true;
             try {
                 await getLink();
-                for (let i = 0; i < keys.length && link.available && !shown; i++) {
-                    const x = await readValue(keys[i]);
-                    if (x !== null) put(keys[i], x);
+                if (link.available && !shown) {
+                    const got = await readValues(keys);
+                    Object.keys(got).forEach((k) => { if (got[k] !== null) put(k, got[k]); });
                 }
             } catch (e) { log.warn('background values: ' + e); }
             bgBusy = false;

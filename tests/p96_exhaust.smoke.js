@@ -36,6 +36,8 @@ fs.writeFileSync(path.join(dir, 'garage_paints.js'), fs.readFileSync(path.join(R
 fs.writeFileSync(path.join(dir, 'garage_car3d.js'), fs.readFileSync(path.join(ROOT, 'lib', 'car3d.js')));
 fs.writeFileSync(path.join(dir, 'garage_warmup.js'), fs.readFileSync(path.join(ROOT, 'lib', 'warmup.js')));
 fs.writeFileSync(path.join(dir, 'garage_units.js'), fs.readFileSync(path.join(ROOT, 'lib', 'units.js')));
+fs.writeFileSync(path.join(dir, 'garage_live.js'), fs.readFileSync(path.join(ROOT, 'lib', 'live.js')));
+fs.writeFileSync(path.join(dir, 'garage_reads.js'), fs.readFileSync(path.join(ROOT, 'lib', 'reads.js')));
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
@@ -62,8 +64,10 @@ const DME_VALUES = {
 function reply(target, sid, data) {
     if (target !== 0x12) return null;
     if (sid === 0x22) {
-        const did = (data[0] << 8) | data[1], f = DME_VALUES[did];
-        return f ? [0x62, data[0], data[1]].concat(f()) : [0x7F, 0x22, 0x31];
+        // one or several identifiers, as the engine units answer them: 62 <did> <data> <did> <data> ...
+        const out = [0x62];
+        for (let i = 0; i + 1 < data.length; i += 2) { const f = DME_VALUES[(data[i] << 8) | data[i + 1]]; if (f) out.push.apply(out, [data[i], data[i + 1]].concat(f())); }
+        return out.length > 1 ? out : [0x7F, 0x22, 0x31];
     }
     if (sid === 0x2F) {
         if (data[2] === 0x03) flapPct = ((data[3] << 8) | data[4]) / 100; else flapPct = 50;
@@ -121,6 +125,8 @@ async function tap(key) {
     t.run();
 }
 const flapSent = () => sent.filter((s) => / 2F /.test(s));
+// a 22 request to the engine unit that asks for did, alone or among others (lib/reads.js sends up to 8 in one)
+const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + did + ')(?: |$)').test(s);
 
 (async function () {
     require(path.join(dir, 'main.js'));
@@ -128,10 +134,10 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     await app.start(ctx);
     // the car is on and driving; the screen is not shown yet
     for (let i = 0; i < 8; i++) { drive(3500); await sleep(100); }
-    assert.ok(!sent.some((s) => /^12 22 (57 74|55 8C|57 9B)/.test(s)), 'exhaust values read with the screen hidden');
+    assert.ok(!sent.some((s) => asks(s, '57 74|55 8C|57 9B')), 'exhaust values read with the screen hidden');
     visible('MAIN', true);
     for (let i = 0; i < 30; i++) { drive(3500); await sleep(100); }
-    assert.ok(sent.some((s) => /^12 22 57 74/.test(s)), 'soot not read while shown');
+    assert.ok(sent.some((s) => asks(s, '57 74')), 'soot not read while shown');
     assert.ok(sent.some((s) => /^12 22 62 FD/.test(s)), 'no flap probe');
     assert.deepStrictEqual(flapSent(), [], 'opening the app sent a flap command');
     // every page draws, live
@@ -174,16 +180,16 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     // the screen left: no more exhaust value reads
     visible('MAIN', false);
     await sleep(1200);
-    const n = sent.filter((s) => /^12 22 57 74/.test(s)).length;
+    const n = sent.filter((s) => asks(s, '57 74')).length;
     for (let i = 0; i < 10; i++) { drive(2400); await sleep(100); }
-    assert.strictEqual(sent.filter((s) => /^12 22 57 74/.test(s)).length, n, 'read with the screen hidden');
+    assert.strictEqual(sent.filter((s) => asks(s, '57 74')).length, n, 'read with the screen hidden');
     // but AUTO keeps working (D25, F34): the load the "Full throttle" rule needs is still asked, and it opens the flap
-    const loads = sent.filter((s) => s === '12 22 58 13').length, sentHidden = flapSent().length;
+    const loads = sent.filter((s) => asks(s, '58 13')).length, sentHidden = flapSent().length;
     loadRaw = 128;                // 96 %
     for (let i = 0; i < 25; i++) { drive(2400); await sleep(100); }
-    assert.ok(sent.filter((s) => s === '12 22 58 13').length > loads, 'load not read with the screen hidden');
+    assert.ok(sent.filter((s) => asks(s, '58 13')).length > loads, 'load not read with the screen hidden');
     assert.ok(flapSent().slice(sentHidden).indexOf('12 2F 60 FD 03 03 E8') >= 0, 'Full throttle did not open the flap with the screen hidden: ' + flapSent().slice(sentHidden).join(' | '));
-    assert.strictEqual(sent.filter((s) => /^12 22 57 74/.test(s)).length, n, 'soot read with the screen hidden');
+    assert.strictEqual(sent.filter((s) => asks(s, '57 74')).length, n, 'soot read with the screen hidden');
     loadRaw = 40;                 // 30 %: the rule lets go, the car decides again
     for (let i = 0; i < 25; i++) { drive(2400); await sleep(100); }
     assert.strictEqual(flapSent()[flapSent().length - 1], '12 2F 60 FD 00', 'not handed back once the load fell');
@@ -236,6 +242,9 @@ const flapSent = () => sent.filter((s) => / 2F /.test(s));
     cv = await frame();
     assert.ok(cv.targets.some((q) => q.key === 'p96button|report'), 'Done did not go back to Settings');
     assert.strictEqual(sent.slice(before).filter((s) => !/^[0-9A-F]{2} 22 /.test(s)).length, 0, 'the report sent something to the car (reads, service 22, are fine)');
+    const multi = sent.filter((s) => /^12 22 /.test(s) && s.split(' ').length > 4);
+    assert.ok(multi.length > 0, 'the exhaust values never went out several in one request (lib/reads.js)');
+    assert.ok(multi.every((s) => s.split(' ').length <= 2 + 16), 'more than 8 identifiers in one request');
     console.log('ok   smoke: ' + sent.length + ' requests, flap: ' + flapSent().join(' | '));
     process.exit(0);
 })().catch((e) => { console.log('FAIL smoke\n     ' + (e && e.stack || e)); process.exit(1); });

@@ -6,7 +6,7 @@
 /**
  * exlink.js - Exhaust's only way to the engine unit. Everything goes through check() below.
  *
- * Reads (22 <DID>, the kit's readonly-diag.js, untouched):
+ * Reads (22 <DID>, up to 8 in one request through lib/reads.js, the kit's readonly-diag.js, untouched):
  *   the exhaust values (soot, ash, filter load and temperature, exhaust temperature after the catalyst, exhaust VANOS,
  *   engine load), while Exhaust's screen is shown; with the screen closed only the values a switched-on flap rule
  *   needs (load, exhaust temperature), about once a second, while a flap is in AUTO (setBackground, D25, F34);
@@ -92,6 +92,15 @@ class ExLink {
         if (!this.shown && !this.background) return Promise.resolve(null);
         return PRIVATE.get(this).ro.read(addr || DME, did);
     }
+    /** Up to 8 exhaust values (22 <did>...) from one engine unit in one request (lib/reads.js): the reply, or null. */
+    values(dids, addr) {
+        if (!this.shown && !this.background) return Promise.resolve(null);
+        return PRIVATE.get(this).ro.readMany(addr || DME, dids);
+    }
+    /** May values be read now (the screen shown, or the rules' values in the background)? */
+    get reading() { return this.shown || this.background; }
+    /** A unit the kit skips after missed reads is tried again (lib/reads.js wakes it before its next try). */
+    wake(addr) { PRIVATE.get(this).ro.wake(addr); }
     /**
      * The read-only link for the engine's facts (lib/engine.js Detector: 22 F1 50, 22 F6 A0, OBD 01 51 and 01 85), only
      * while the screen is shown; null otherwise. Reads only: the kit's ReadOnlyDiag refuses anything else.
