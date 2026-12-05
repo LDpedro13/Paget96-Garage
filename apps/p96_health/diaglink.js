@@ -5,7 +5,7 @@
  * diaglink.js - Health's only way to the car's control units. Everything goes through check() below.
  *
  * Reads (any time the app's screen is shown, never in the background):
- *   22 <DID>        one value from one unit           kit readonly-diag.js (ReadOnlyDiag), untouched
+ *   22 <DID>...     one to eight values from one unit kit readonly-diag.js (ReadOnlyDiag), untouched; lib/reads.js
  *   01 01 / 01 41   OBD readiness (since the clear / this drive), the engine unit only, also through ReadOnlyDiag
  *   19 02 / 19 17   fault memory / info memory        to all units (0xDF), as BMW's teleservice reads them
  *   19 03 / 04 / 06 a fault's snapshot list, one snapshot (freeze frame), its extended data: one unit
@@ -112,6 +112,10 @@ class HealthLink {
 
     /** One identifier from one unit (ReadOnlyDiag): the reply bytes or null. */
     read(target, did) { this._gate(); return PRIVATE.get(this).ro.read(target, did); }
+    /** Up to 8 identifiers from one unit in one request (ReadOnlyDiag readMany, lib/reads.js): the reply bytes or null. */
+    readMany(target, dids) { this._gate(); return PRIVATE.get(this).ro.readMany(target, dids); }
+    /** A unit the kit skips after missed reads is tried again (lib/reads.js wakes it before its next try). */
+    wake(target) { PRIVATE.get(this).ro.wake(target); }
     /** Fault memory (mem 'fault', 19 02) or info memory ('info', 19 17) of every unit: Map(address -> reply). */
     readMemory(mem, mask, onReply) {
         const params = mem === 'info' ? [0x17, mask, 0x01] : [0x02, mask];

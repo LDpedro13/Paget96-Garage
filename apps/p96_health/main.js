@@ -40,6 +40,7 @@ const VIEW = require('./view');
 const DEMO = require('./demo');
 const E = require('./garage_engine');
 const Live = require('./garage_live');     // units that went quiet, asked again (T51)
+const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
 const DC = require('./drivecheck');
 const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
 const UN = require('./garage_units');
@@ -91,6 +92,9 @@ mgu.run({
         const link = new HealthLink(ctx.signals, log, { engineStopped: engineStopped });
         let linkReady = null;
         const getLink = () => linkReady || (linkReady = link.init().catch((e) => { log.warn('diagnostic link: ' + e); return link; }));
+        const unitWatch = new Live.Units();            // which unit answers (lib/live.js, T51)
+        const plaus = new PL.Plausible();              // each unit's timing and odd values (T55)
+        const reader = new Reads.Reader(link, { units: unitWatch, onAsked: (addr, t, ms, r) => plaus.asked(addr, t, ms, r) });
 
         UI.T.source(() => settings.get('timeZone'));   // times shown in the car's zone (Display card, Time zone)
         UI.T.watchCluster(ctx.signals, log);           // Auto: the offset of the cluster's own clock, once it sends it
@@ -352,21 +356,24 @@ mgu.run({
                     }
                     P.vinRead = true;
                 }
-                const v = u16(await link.read(ENGINE, 0x5853));
+                // the voltage, oil level, oil and plug km in one round (lib/reads.js); not asked once the car did not answer
+                const want = [['volts', 0x5853], ['oilLevel', 0x5811], ['oilKm', 0x4404], ['plugKm', 0x4163]].filter((q) => q[0] === 'volts' || caps()[q[0]] !== false);
+                const got = await reader.read(ENGINE, want.map((q) => q[1]));
+                const v = u16(got[0x5853]);
                 found('volts', v != null && v > 6000 && v < 16000);
                 if (v != null && v > 6000 && v < 16000) {
                     live.volts = v / 1000;
                     const parked = P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER;
                     if (engineStopped() && parked && settings.get('nightly') !== 'off') restReading(live.volts);
                 }
-                const ask = (k, did) => (caps()[k] === false ? Promise.resolve(null) : link.read(ENGINE, did));     // not asked again once it did not answer
-                const oil = await ask('oilLevel', 0x5811);
+                const ask = (k, did) => (caps()[k] === false ? null : got[did] || null);
+                const oil = ask('oilLevel', 0x5811);
                 if (caps().oilLevel !== false || oil) found('oilLevel', !!(oil && oil[0] === 0x62 && oil.length >= 4 && oil[3] !== 255));
                 if (oil && oil[0] === 0x62 && oil.length >= 4 && oil[3] !== 255) live.oilCl = oil[3];
-                const okr = await ask('oilKm', 0x4404), ok = u16(okr);
+                const okr = ask('oilKm', 0x4404), ok = u16(okr);
                 if (caps().oilKm !== false || ok != null) found('oilKm', ok != null);
                 if (ok != null) live.oilKm = ok * 10;
-                const pk = u32(await ask('plugKm', 0x4163), 6);
+                const pk = u32(ask('plugKm', 0x4163), 6);
                 if (caps().plugKm !== false || pk != null) found('plugKm', pk != null && pk < 1000000);
                 if (pk != null && pk < 1000000) live.plugKm = pk;
                 // which service items the cluster knows how to reset (22 10 02, a read): only those get a Reset
@@ -413,13 +420,22 @@ mgu.run({
          * (a refusal is an answer), never from one that is asleep or went quiet (before, an engine unit asleep when
          * Health opened took the Engine page away for good on that car). A quiet unit is named on the Engine page and
          * asked again with one read every few seconds, not with every value.
+         *
+         * Every engine read goes through one batched reader (lib/reads.js, F110, made with the link above): it learns
+         * each value's reply length and then asks up to eight of one unit in one request, so a page of 30 values takes
+         * a handful of requests, not 30. Each request still counts for the quiet-unit rule (unitWatch) and the unit's
+         * timing (T55, plaus).
          */
-        const unitWatch = new Live.Units();
-        const plaus = new PL.Plausible();
-        const readU = (addr, did) => {
-            const t0 = Date.now();
-            return link.read(addr, did).catch(() => null).then((r) => { const t = Date.now(); unitWatch.asked(addr, t, r); plaus.asked(addr, t, t - t0, r); return r; });
-        };
+        /** One round of these reads ([{ addr, did }]) at once: { addr: { did: reply or null } }. */
+        async function readAll(list) {
+            const by = {};
+            list.forEach((r) => { (by[r.addr] = by[r.addr] || []).push(r.did); });
+            const addrs = Object.keys(by).map(Number), out = {};
+            const got = await Promise.all(addrs.map((a) => reader.read(a, by[a])));
+            addrs.forEach((a, i) => { out[a] = got[i]; });
+            return out;
+        }
+        const replyOf = (got, addr, did) => (got[addr] && got[addr][did]) || null;
         /** Temperatures and pressures in the sentences as the shared Units setting shows them. */
         const unitFmt = () => {
             const u = UN.of(settings.get('units'));
@@ -430,7 +446,6 @@ mgu.run({
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
             if (useDemo() || !shown || V.page !== 8 || readingEngine) return;
-            if (!unitWatch.due(ENGINE, Date.now())) return;
             readingEngine = true;
             try {
                 await getLink();
@@ -438,22 +453,19 @@ mgu.run({
                 if (el && !detector) detector = new E.Detector(el, engineStore, log);
                 if (detector && !detector.known()) await detector.run();
                 const p = engineNow(), c = caps();
-                let probed = false;          // a quiet engine unit gets one read a round (the probe), not one per value
-                for (const r of M.cylinderReads(p)) {
-                    if (!shown || V.page !== 8) break;
-                    if (c[r.kind] === false) continue;
-                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await readU(r.addr, r.did));
-                    if (r.addr === 0x12) probed = true;
-                    if (v == null && quietNow(r.addr)) break;       // quiet: this read was the probe
+                // the whole page in one round (lib/reads.js): a quiet unit is asked with one probe, not one per value
+                const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
+                const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
+                const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did }))));
+                if (!shown || V.page !== 8) return;
+                for (const r of cyl) {
+                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
                     else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true && answers(0x12)) found(r.kind, false);
                 }
-                for (const k of Object.keys(M.ENGINE_DIDS)) {
-                    if (!shown || V.page !== 8 || (quietNow(0x12) && probed)) break;
+                for (const k of keys) {
                     const d = M.ENGINE_DIDS[k], cap = d.cap || k;
-                    if (c[cap] === false || (k === 'knock' && !p.knock)) continue;
-                    probed = true;
-                    let v = M.decodeNum(d, d.did, await readU(0x12, d.did));
+                    let v = M.decodeNum(d, d.did, replyOf(got, 0x12, d.did));
                     if (v == null && k === 'rail' && el) {
                         // the standard OBD form (01 23: rail pressure, kPa x 10), as diesels report it
                         const r = await el.physical(0x12, 0x01, [0x23], 1500, (x) => (x[0] === 0x41 && x[1] === 0x23) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
@@ -491,25 +503,25 @@ mgu.run({
                 const p = engineNow(), c = caps(), dcap = P.dcCaps = P.dcCaps || {};
                 if (p.cylinders && !dc.cylinders) dc.cylinders = p.cylinders;
                 const per = { misfire: [], rough: [], ignition: [] };
-                for (const r of M.cylinderReads(p)) {
-                    if (!shown) break;
-                    if (c[r.kind] === false) continue;
-                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, await readU(r.addr, r.did));
+                // the whole sample in one round (lib/reads.js): a few shared requests instead of one per value
+                const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
+                const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
+                const dkeys = Object.keys(DRIVE_DIDS).filter((k) => dcap[k] !== false);
+                const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did })),
+                    dkeys.map((k) => ({ addr: 0x12, did: DRIVE_DIDS[k].did }))));
+                if (!shown) return;
+                for (const r of cyl) {
+                    const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; }
-                    else if (quietNow(r.addr)) break;
                 }
                 x.misfire = per.misfire; x.rough = per.rough; x.ignition = per.ignition;
-                for (const k of Object.keys(M.ENGINE_DIDS)) {
+                for (const k of keys) {
                     const d = M.ENGINE_DIDS[k];
-                    if (!shown || c[d.cap || k] === false || (k === 'knock' && !p.knock)) continue;
-                    if (quietNow(0x12)) break;
-                    const v = M.decodeNum(d, d.did, await readU(0x12, d.did));
+                    const v = M.decodeNum(d, d.did, replyOf(got, 0x12, d.did));
                     if (v != null) { x[k] = v; eng[k] = v; }
                 }
-                for (const k of Object.keys(DRIVE_DIDS)) {
-                    if (!shown || dcap[k] === false) continue;
-                    if (quietNow(0x12)) break;
-                    const v = dval(DRIVE_DIDS[k], await readU(0x12, DRIVE_DIDS[k].did));
+                for (const k of dkeys) {
+                    const v = dval(DRIVE_DIDS[k], replyOf(got, 0x12, DRIVE_DIDS[k].did));
                     // "this car has none" only from an engine unit that answers (lib/live.js)
                     if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && answers(0x12)) dcap[k] = false;
                 }
@@ -553,10 +565,10 @@ mgu.run({
             V.page = 8;          // readEngineValues reads only "while the Engine page is shown": once, for the caps
             try { await readEngineValues(); } finally { if (V.page === 8) V.page = page; }
         }
-        /** Every 2 s while the Engine page is shown; stops when it is left. Also once at start, for the page to appear. */
+        /** Every second while the Engine page is shown (a few shared requests, lib/reads.js); stops when it is left. Also once at start, for the page to appear. */
         function watchEngine() {
             const on = shown && V.page === 8;
-            if (on && !engineValTimer) { readEngineValues(); engineValTimer = setInterval(readEngineValues, 2000); }
+            if (on && !engineValTimer) { readEngineValues(); engineValTimer = setInterval(readEngineValues, 1000); }
             if (!on && engineValTimer) { clearInterval(engineValTimer); engineValTimer = null; }
         }
         /** Reads the readiness now and every 15 s while the Faults page is shown; stops when it is left. */
