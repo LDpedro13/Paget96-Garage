@@ -26,6 +26,9 @@ const REAR_Y = -1.32, TRACK = 0.76, RING = 4.5, MARK_S = 6, MARKS = 150, PUFFS =
 // without the pack the car's picture is the one every app has; its camera stands lower, the scene keeps this one
 const CAM = { elev: 21, dist: 9, target: 0.62, pxm: 112, w: 840, h: 560 };
 
+/* a tyre mark's ribbons, from the halo to the middle: half the width in metres, the strength, 1: the hot colour */
+const TRAIL = [[0.460, 0.001], [0.414, 0.003], [0.368, 0.009], [0.322, 0.024], [0.276, 0.053], [0.230, 0.103], [0.184, 0.177], [0.138, 0.267], [0.092, 0.349], [0.046, 0.333, 1]];
+
 /* ---------- smoke: four puffs, each at LEVELS strengths, made once ---------- */
 const PUFF = 96, SHAPES = 4, LEVELS = 8, PUFF_ID = 0x6a20cf00;
 let puffs = false;
@@ -101,7 +104,15 @@ class Scene {
         this.mark += (want - this.mark) * (1 - Math.exp(-(want > this.mark ? 9 : 1.6) * dt));
         [-1, 1].forEach((s, i) => {
             const q = this.marks[i], last = q[q.length - 1], p = this.at(s * TRACK, REAR_Y);
-            if (this.mark > 0.04) { if (!last || last.end || Math.hypot(p[0] - last.x, p[1] - last.y) > 0.4) q.push({ x: p[0], y: p[1], t: this.clock, k: this.mark, a: b, end: false }); }
+            if (this.mark > 0.04) {
+                const far = last && !last.end ? Math.hypot(p[0] - last.x, p[1] - last.y) : 0;
+                // a point every 0.4 m, also when frames come slowly: longer pieces would fade in steps
+                if (!last || last.end) q.push({ x: p[0], y: p[1], t: this.clock, k: this.mark, a: b, end: false });
+                else if (far > 0.4) for (let n = Math.min(20, Math.max(1, Math.round(far / 0.45))), j = 1; j <= n; j++) {
+                    const u = j / n, f = (m, w) => m + (w - m) * u;
+                    q.push({ x: f(last.x, p[0]), y: f(last.y, p[1]), t: f(last.t, this.clock), k: f(last.k, this.mark), a: f(last.a, b), end: false });
+                }
+            }
             else if (last) last.end = true;
             while (q.length > MARKS || (q.length && this.clock - q[0].t > MARK_S)) q.shift();
         });
@@ -140,7 +151,7 @@ class Scene {
         // towards the page's edges everything fades, so the scene has no frame
         const edge = (p) => clamp((p[0] - o.left) / 90, 0, 1) * clamp((o.right - p[0]) / 90, 0, 1) * clamp((p[1] - o.top) / 70, 0, 1) * clamp((o.bottom + 40 - p[1]) / 40, 0, 1);
         this._ground(cv, P, inside, edge);
-        this._beams(cv, P);
+        if (!o.small) this._beams(cv, P);         // in a small picture they would run out of its frame
         this._fan(cv, P, o);
         this._drawMarks(cv, P, inside, o);
         this._pulses(cv, P, o);
@@ -228,7 +239,8 @@ class Scene {
             if (big && d) { const n = g(way + d, RING + 0.82); if (seen(n) > 0.6) cv.text(String(Math.abs(d)), n[0], n[1] + 5, 14, lit ? col : C.soft, { align: 'center', font: 'label', literal: true }); }
         }
         if (ab > 1.5) {
-            [[0.6, 1, 0.1], [0.78, 1, 0.12], [0.9, 1, 0.16]].forEach((q) => arc(0, b, RING * q[0], RING * (q[1] - q[0]), UI.withAlpha(col, q[2])));
+            // the fan: light that gathers towards the ring, in steps too small to see
+            for (let i = 0; i < 9; i++) { const r = 0.44 + 0.06 * i; arc(0, b, RING * r, RING * (1 - r), UI.withAlpha(col, 0.03 + 0.005 * i)); }
             arc(0, b, RING - 0.02, 0.1, col);
         }
         // the nose's own mark, and the way the car goes as arrows that run with it
@@ -243,27 +255,38 @@ class Scene {
             if (see > 0.05) cv.stroke(q, 3, UI.withAlpha(ink, 0.75 * k * see));
         }
     }
+    /*
+     * The marks as light, the way OS X shades its lines (owner 2026-12-08 19:35): no edge, a wide faint halo that
+     * gathers to a bright middle, hottest at the tyre and dying away behind. The renderer has no blur, so each mark is
+     * a few ribbons on top of each other; each ribbon runs on where the last piece ended, so no seam shows.
+     */
     _drawMarks(cv, P, inside, o) {
         const colour = o.colour;
         this.marks.forEach((q) => {
-            // pieces of a few points, each one shape in one colour
-            for (let i = 0; i < q.length - 1; i += 4) {
-                const piece = q.slice(i, i + 5), L = [], R = [];
-                let ok = piece.length > 1, see = false, fade = 1;
+            for (let i = 0, step = 1; i < q.length - 1; i += step) {
+                // close to the camera a short piece is long on the screen: one at a time there, two further away
+                const d = P(q[i].x, q[i].y);
+                step = d && d[2] > 11 ? 2 : 1;
+                const piece = q.slice(i, i + step + 1), C0 = [], N = [];
+                let ok = piece.length > 1, see = false, fade = 0;
                 for (let j = 0; ok && j < piece.length; j++) {
-                    const a = piece[Math.max(0, j - 1)], b = piece[Math.min(piece.length - 1, j + 1)], m = piece[j], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-                    const nx = -(b.y - a.y) / l * 0.12, ny = (b.x - a.x) / l * 0.12, p = P(m.x + nx, m.y + ny), r = P(m.x - nx, m.y - ny);
-                    if (!p || !r || (m.end && j < piece.length - 1)) { ok = false; break; }
+                    // the direction from the points around this one in the whole mark, so two pieces meet at the same edge
+                    const k = i + j, m = piece[j], a = k > 0 && !q[k - 1].end ? q[k - 1] : m, b = k < q.length - 1 && !m.end ? q[k + 1] : m, l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+                    const p = P(m.x, m.y), n = P(m.x - (b.y - a.y) / l * 0.1, m.y + (b.x - a.x) / l * 0.1);
+                    if (!p || !n || (m.end && j < piece.length - 1)) { ok = false; break; }
                     if (inside(p)) see = true;
-                    fade = Math.min(fade, clamp((p[0] - o.left) / 60, 0, 1) * clamp((o.right - p[0]) / 60, 0, 1));
-                    L.push(p); R.push(r);
+                    fade += clamp((p[0] - o.left) / 160, 0, 1) * clamp((o.right - p[0]) / 160, 0, 1) / piece.length;
+                    C0.push(p); N.push([(n[0] - p[0]) * 10, (n[1] - p[1]) * 10]);
                 }
                 if (!ok || !see || fade <= 0) continue;
-                const m = piece[piece.length >> 1], life = clamp(1 - (this.clock - m.t) / MARK_S, 0, 1), k = m.k * fade * Math.pow(life, 0.8);
+                const m = piece[piece.length >> 1], age = (this.clock - m.t) / MARK_S, k = m.k * fade * Math.pow(clamp(1 - age, 0, 1), 1.5);
                 if (k < 0.03) continue;
-                const wide = L.map((p, j) => [p[0] + (p[0] - R[j][0]) * 0.75, p[1] + (p[1] - R[j][1]) * 0.75]).concat(R.map((p, j) => [p[0] + (p[0] - L[j][0]) * 0.75, p[1] + (p[1] - L[j][1]) * 0.75]).reverse());
-                cv.fill(wide, UI.withAlpha(colour(m.a), 0.2 * k), true);
-                cv.fill(L.concat(R.reverse()), UI.withAlpha(colour(m.a), 0.85 * k), true);
+                const col = colour(m.a), hot = UI.mix(col, '#ffffff', 0.3 * Math.pow(clamp(1 - age * 3, 0, 1), 2));
+                TRAIL.forEach((z) => {
+                    const w = z[0];
+                    cv.fill(C0.map((p, j) => [p[0] + N[j][0] * w, p[1] + N[j][1] * w]).concat(C0.map((p, j) => [p[0] - N[j][0] * w, p[1] - N[j][1] * w]).reverse()),
+                        UI.withAlpha(z[2] ? hot : col, z[1] * k), true);
+                });
             }
         });
     }

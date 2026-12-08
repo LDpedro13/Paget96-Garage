@@ -204,3 +204,79 @@ and Units (metric or imperial).
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
 
+<!-- howto -->
+## How to use
+
+The same steps and moving pictures are in the app: tap **?** (How to use).
+
+<table>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/warm-up.gif" width="400" alt="Warm-up"></td>
+<td><b>1. Warm-up</b><br><br>After a cold start Warm-up shows the revs that are safe now, what holds them (the engine oil or the gearbox oil), how warm each part is and about how many minutes are left.<br><br>Stay under the limit until both oils are warm. The same limit shows in every Paget96 Garage app.<br><br><b>Drive off gently; do not idle to warm it.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/start-a-run.gif" width="400" alt="Start a run"></td>
+<td><b>2. Start a run</b><br><br>Stop the car on a closed road or strip. Datalog shows READY when the car has stood still for a second.<br><br>Go full throttle. The time starts the moment the car moves, so your reaction is shown on its own and not counted.<br><br>At the run length (Settings: 201 m, 402 m or 1/2 mile) the run is saved with the air, boost and temperatures.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/read-the-result.gif" width="400" alt="Read the result"></td>
+<td><b>3. Read the result</b><br><br>Runs shows the last run big, with 0 to 100 km/h, 60 to 100 km/h, 201 m, the trap speed and your reaction.<br><br>The list on the right has every run of today, the best one marked.<br><br><b>Lifting off before the line ends the run early.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/start-lights.gif" width="400" alt="Start lights"></td>
+<td><b>4. Start lights</b><br><br>On Runs, with the car READY, tap Start lights: five red lights, a wait of unknown length, then green.<br><br>Datalog shows how long after green the car moved, and how much of it was you and how much the car.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/lap-timer.gif" width="400" alt="Lap timer"></td>
+<td><b>5. Lap timer</b><br><br>On Laps tap Start a session and drive one lap. Datalog learns the track and times every lap from then on, with how far ahead or behind your best you are.<br><br>Lap times lists the laps with their sectors and shows where your best lap was fast. The track stays for your next session there.<br><br><b>Only on a closed track, never on the road.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/drift.gif" width="400" alt="Drift"></td>
+<td><b>6. Drift</b><br><br>Drift shows your car as it slides, the angle on the ground, the points as they come in and what each slide was worth. Under Slides, Play shows one again, slowly and from any side.<br><br>Drive a few normal corners first: Datalog learns which way your car counts its sensors. The angle is an estimate.<br><br><b>Only on a closed course, never on the road.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/dyno-sheet.gif" width="400" alt="Dyno sheet"></td>
+<td><b>7. Dyno sheet</b><br><br>In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws power and torque over the rpm, corrected to standard air.<br><br>The Dyno page shows the widest pull of the session, its peaks marked.<br><br><b>Estimated at the engine, not a real dyno.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/weather-correction.gif" width="400" alt="Weather correction"></td>
+<td><b>8. Weather correction</b><br><br>Warm or thin air costs power. Datalog corrects every time to standard air (SAE J1349) from the intake air temperature and the outside pressure, so runs on different days can be compared.<br><br>Correction shows the three air temperatures, the pressure and the factor.<br><br><b>The raw time is always next to the corrected one.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/boost.gif" width="400" alt="Boost"></td>
+<td><b>9. Boost</b><br><br>Boost is how much the turbo pushes the air in. Datalog reads the manifold pressure and the outside pressure from the engine unit and shows both, and the boost between them.<br><br>Set your boost target in Settings; Boost shows when the run reached it, and the wastegate when your engine has one.<br><br><b>Boost = manifold pressure minus outside pressure.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/bottleneck.gif" width="400" alt="Bottleneck"></td>
+<td><b>10. Bottleneck</b><br><br>Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and whether later pulls lose power.<br><br>The top red row is what holds the car back; tap any row for the evidence, what to do and its values live.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/tyres-and-temps.gif" width="400" alt="Tyres and temps"></td>
+<td><b>11. Tyres and temps</b><br><br>Tyres shows each tyre's pressure and temperature from the car's tyre sensors, and how much each grew from cold to hot this session.<br><br>Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.<br><br><b>Set pressures cold, check them hot.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/cockpit-sets.gif" width="400" alt="Cockpit sets"></td>
+<td><b>12. Cockpit sets</b><br><br>Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.<br><br>Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.<br><br><b>Your sets are kept on the head unit.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/clips.gif" width="400" alt="Clips"></td>
+<td><b>13. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/fuel-mix.gif" width="400" alt="Fuel mix"></td>
+<td><b>14. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/log-and-compare.gif" width="400" alt="Log and compare"></td>
+<td><b>15. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
+<td><b>16. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads. It never writes to the car.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td><b>17. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+</tr>
+</table>
+<!-- /howto -->

@@ -25,6 +25,10 @@
       "VehicleCondition": "s",
       "vehicleConditionNoCrc": "s"
     },
+    "de.bmw.infotainment.misc.ComfortFunctionIuK": {
+      "_optional": "the ambient light's colour, for the app's colour",
+      "statusAmbientLightInteriorColour": "rs"
+    },
     "de.bmw.infotainment.vehicle.CDS": {
       "_optional": "the engine speed and the temperatures the car sends",
       "statusEngineSpeed2": "rs",

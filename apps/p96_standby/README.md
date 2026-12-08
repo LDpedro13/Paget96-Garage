@@ -92,3 +92,56 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Trip book:** on or off. Off, no new trip is written down; those already there stay.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
+
+<!-- howto -->
+## How to use
+
+The same steps and moving pictures are in the app: tap **?** (How to use).
+
+<table>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/the-clock.gif" width="400" alt="The clock"></td>
+<td><b>1. The clock</b><br><br>Standby is a calm screen for waiting in the car and for night drives. The big clock keeps every digit in its own slot, so nothing on the screen moves when a minute passes.<br><br>Under it: the date, and the outside temperature, the 12 V battery and the range, each when your car reports it.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/the-menu-fades.gif" width="400" alt="The menu fades"></td>
+<td><b>2. The menu fades</b><br><br>On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/night.gif" width="400" alt="Night"></td>
+<td><b>3. Night</b><br><br>At night the clock turns to the app's own colour, dim, so it does not dazzle; with Follow ambient lighting on, that is the colour of the light in your cabin. Auto follows the car's own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/the-quiet-night-clock.gif" width="400" alt="The quiet night clock"></td>
+<td><b>4. The quiet night clock</b><br><br>At night only the time stays, large on black, with the outside temperature, your speed, both or nothing under it. Its brightness goes down to 15 %, so the screen stops lighting up the cabin; the screen's own backlight stays as the car sets it.<br><br>Settings, Clock at night, As by day: the date and the small values stay at night too.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/seconds.gif" width="400" alt="Seconds"></td>
+<td><b>5. Seconds</b><br><br>Small seconds beside the time, a colon that blinks, or neither. With the colon only its colour changes; the hours and the minutes keep their places.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/glance.gif" width="400" alt="Glance"></td>
+<td><b>6. Glance</b><br><br>The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/last-drive.gif" width="400" alt="Last drive"></td>
+<td><b>7. Last drive</b><br><br>This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/trips.gif" width="400" alt="Trips"></td>
+<td><b>8. Trips</b><br><br>A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_standby/howto/read-only.gif" width="400" alt="Read only"></td>
+<td><b>9. Read only</b><br><br>Standby only reads. It never switches the heating, the climate or anything else. The 12 V voltage is read from the engine unit's battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td><b>10. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td><b>11. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+</tr>
+</table>
+<!-- /howto -->

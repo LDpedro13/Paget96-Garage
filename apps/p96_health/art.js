@@ -219,7 +219,9 @@ function ready(cv, x, y, w, h, t) {
         const on = !cleared && drive >= m[1];
         cv.roundRect(mx, my, (w - 80) / 2 - 16, 42, 14, on ? '#1e3a2a' : '#2a2620');
         cv.circle(mx + 22, my + 21, 7, on ? C.green : C.amber);
-        cv.text(m[0], mx + 40, my + 27, 15, C.text, { literal: true });
+        const room = (w - 80) / 2 - 16;
+        cv.text(m[0], mx + 40, my + 27, 15, on || room >= 230 ? C.text : C.amber, { literal: true });
+        if (room < 230) return;          // no room for the word: the colour says it
         cv.text(on ? 'READY' : 'NOT READY', mx + (w - 80) / 2 - 32, my + 27, 13, on ? C.green : C.amber, { font: 'bold', align: 'right', literal: true });
     });
     cv.text(cleared ? 'engine unit cleared: all back to not ready' : drive >= 0.8 ? 'all ready' : 'driving: each self-test runs when its conditions come',

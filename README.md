@@ -200,6 +200,8 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 ![Datalog working](docs/media/p96_datalog/demo.gif)
 
+**[How to use it, with an animation for every topic](apps/p96_datalog/README.md#how-to-use)** (the same page is in the app, under How to use).
+
 ![Datalog explained: the boost popup and How to use](docs/media/p96_datalog/explain.gif)
 
 **Drift: your car sliding, the points as they come in.**
@@ -362,6 +364,8 @@ and only the service items the car itself can reset get a Reset. The screenshots
 
 ![Health working](docs/media/p96_health/demo.gif)
 
+**[How to use it, with an animation for every topic](apps/p96_health/README.md#how-to-use)** (the same page is in the app, under How to use).
+
 | Page | Screenshot |
 |---|---|
 | Overview: the score and six checks | ![](docs/media/p96_health/overview.png) |
@@ -464,6 +468,8 @@ time stays, large and dim on black, in the colour of your ambient light. Standby
 
 ![Standby working](docs/media/p96_standby/standby.gif)
 
+**[How to use it, with an animation for every topic](apps/p96_standby/README.md#how-to-use)** (the same page is in the app, under How to use).
+
 | Page | Screenshot |
 |---|---|
 | Clock | ![](docs/media/p96_standby/clock.png) |
@@ -528,6 +534,8 @@ Conditions only reads. It is new and has not been tried on a car yet.
 
 ![Road Conditions working](docs/media/p96_roadconditions/roadconditions.gif)
 
+**[How to use it, with an animation for every topic](apps/p96_roadconditions/README.md#how-to-use)** (the same page is in the app, under How to use).
+
 | Page | Screenshot |
 |---|---|
 | Now | ![](docs/media/p96_roadconditions/now.png) |
@@ -589,6 +597,8 @@ flap, the filter pages when it reports soot or load, and a rule can only use a v
 screenshots use demo data (Demo data On, so the header shows the amber DEMO pill and every card says DEMO), which shows everything.
 
 ![Exhaust working](docs/media/p96_exhaust/demo.gif)
+
+**[How to use it, with an animation for every topic](apps/p96_exhaust/README.md#how-to-use)** (the same page is in the app, under How to use).
 
 | Page | Screenshot |
 |---|---|
@@ -688,6 +698,8 @@ the car's own light settings and the lamp outputs read live.
 
 ![Lights working](docs/media/p96_lights/lights.gif)
 
+**[How to use it, with an animation for every topic](apps/p96_lights/README.md#how-to-use)** (the same page is in the app, under How to use).
+
 | Page | Screenshot |
 |---|---|
 | Ambient | ![](docs/media/p96_lights/ambient.png) |
@@ -722,6 +734,8 @@ blinks red), its second strip for a door line in two parts (off by default, both
 A head-up display in the OS X look. It draws only our own picture on the HUD: the gear, your values, the revs with the shift point, shift lights for the track and the next turn while a route runs. The redline and the shift point come from your engine, never from a setting. While the oil is cold, the red zone, the shift cue and the limiter flash start at the safe rev limit for now (the same number as Datalog's Warm-up page) and climb to the redline as the oil warms; the redline keeps a dim mark. Calls, notifications and the lists you open on the steering wheel always win: the HUD gives way to them and comes back after. The app shows the same picture on the central screen, as the driver sees it. With Show on the HUD on, it starts with the head unit and puts its picture back by itself after a restart or a long sleep; off, nothing is drawn. The picture fits the car's own HUD, the smaller ones (480 x 240) too. HUD is new and not yet tried on a car: start with Show on the HUD Off or Test.
 
 ![HUD working](docs/media/p96_hud/hud.gif)
+
+**[How to use it, with an animation for every topic](apps/p96_hud/README.md#how-to-use)** (the same page is in the app, under How to use).
 
 | Page | Screenshot |
 |---|---|

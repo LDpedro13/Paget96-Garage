@@ -18,6 +18,7 @@ const REC = (function () { try { return require('./kit/record'); } catch (e) { r
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const H = require('./hud-draw');
 const PV = require('./preview');
+const ART = require('./art');
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
 // the shared control face of the OS X pass (lib/ui.js: buttons, pickers, inset fields)
@@ -37,18 +38,35 @@ const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
 const INFO = {
-    glass: { label: 'On the glass', title: 'What the HUD shows', draw: null,
-        text: 'This is the HUD as you see it through the windscreen: everything is light, black is clear glass, and it all fades out towards the edge of the HUD\'s window so nothing has a hard frame.\n\n' +
-            'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: the app steps aside while they show and comes back a moment after.\n\n' +
-            'After the car starts, the picture comes about half a minute after the car\'s display is up. If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car and keeps it off until it is updated in the Store. The line under the picture then says so.' },
-    layout: { label: 'Layout', title: 'Three ways to use the glass', draw: null,
-        text: 'Drive: the gear big in the middle with up to four values beside it, and the revs as a bar with the 1000 rpm numbers over it, a yellow mark at your shift point and the red zone always shown. The gear is the car\'s own; on a manual that does not send it, it is worked out from the revs and the speed and shown in mint.\n\n' +
-            'Track: twelve shift lights counting you into the shift and all flashing at it, the gear, the lap time and the delta to your best.\n\n' +
-            'Turn: while a route runs (BMW\'s navigation, Android Auto or CarPlay), the next turn with its distance and street.' },
-    position: { label: 'Position', title: 'Where it sits on the glass', draw: null,
+    glass: { label: 'On the glass', title: 'What the HUD shows', draw: ART.glassArt,
+        text: 'The HUD as you see it through the windscreen: everything is light and black is clear glass.\n\n' +
+            'Calls, messages and the lists you open with the steering wheel come first: the app steps aside and comes back a moment after.\n\n' +
+            'After a start it comes about half a minute after the car\'s display. How to use says more.' },
+    layout: { label: 'Layout', title: 'Four ways to use the glass', draw: ART.layoutArt,
+        text: 'Drive: the gear, up to four values and the revs with your shift point.\n\n' +
+            'Track: twelve shift lights, the gear, the lap time and the delta to your best.\n\n' +
+            'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.' },
+    position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently. Move the picture and change its size until all of it is in view and it does not cover BMW\'s own speed and limit sign.' },
 };
-const TOPICS = [INFO.glass, INFO.layout, INFO.position];
+const TOPICS = [
+    { title: 'Put it on the glass', draw: ART.showArt, note: 'New and not tried on a car yet: start with Test.',
+        text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there.\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
+    { title: 'Drive', draw: ART.driveArt,
+        text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in mint.' },
+    { title: 'Track', draw: ART.trackArt, note: 'Only on a closed track, never on the road.',
+        text: 'Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.' },
+    { title: 'Turn', draw: ART.turnArt,
+        text: 'While a route runs (BMW\'s navigation, Android Auto or CarPlay): the next turn, its distance and its street.\n\nThe switch The next turn while a route runs, on the HUD page, turns it on and off.' },
+    { title: 'Minimal', draw: ART.minimalArt, text: 'The gear and the speed, with the revs as a fine scale under them. For when less is more.' },
+    { title: 'Calls come first', draw: ART.glassArt,
+        text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) always win: our picture steps aside while they show and comes back a moment after.' },
+    { title: 'Where it sits', draw: ART.positionArt,
+        text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.' },
+    { title: 'After the car starts', draw: ART.startArt,
+        text: 'The picture comes about half a minute after the car\'s display is up.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
+    UI.DEMO_TOPIC,
+];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */

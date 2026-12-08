@@ -123,3 +123,60 @@ spark plugs, air filter, gearbox oil, coolant), which you can also change by tap
 
 **Send a report** sits in Settings, About, and How to use explains it: a QR code that your phone opens as
 a filled-in GitHub issue, after a screen that shows every line it carries ([Send a report](../../README.md#send-a-report)).
+
+<!-- howto -->
+## How to use
+
+The same steps and moving pictures are in the app: tap **?** (How to use).
+
+<table>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/drive-check.gif" width="400" alt="Drive check"></td>
+<td><b>1. Drive check</b><br><br>While you drive with Health open it compares what must agree: the cylinders with each other, the mixture, camshafts, fuel pressure and boost with their targets, the charging, the cooling, the gearbox and the tyres.<br><br>A finding only after it comes back three times, in plain words, with where and how often.<br><br><b>Reads only. It learns your own car's normal.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/misfires.gif" width="400" alt="Misfires"></td>
+<td><b>2. Misfires</b><br><br>Misfires keeps every misfire Health saw, over many drives: which cylinder, when, and what the engine was doing.<br><br>On the left, the last 90 days per cylinder and what they have in common; on the right, each one.<br><br><b>Shown on engines whose engine unit counts misfires per cylinder.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/read-the-score.gif" width="400" alt="Read the score"></td>
+<td><b>3. Read the score</b><br><br>The score sums up six checks, 100 is a car with nothing to look at. Green is fine, amber means look at it soon, red now.<br><br>Tap any card for what it checks and why. A stored fault lowers the score a little, an active one a lot.<br><br>Health reads the car only while this app is open.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/faults-stored-or-active.gif" width="400" alt="Faults: stored or active"></td>
+<td><b>4. Faults: stored or active</b><br><br>Health reads every unit's fault memory when you open it. Stored faults happened; active ones are failing now.<br><br>Save report first, then Clear faults empties the fault memory of the units you tick, with the engine off. What comes back at once is still there.<br><br><b>Clear only with the engine off and the ignition on.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/readiness-after-a-clear.gif" width="400" alt="Readiness after a clear"></td>
+<td><b>5. Readiness after a clear</b><br><br>The engine unit is never ticked for you in Clear faults: clearing it also sets the emission readiness monitors back to not ready and erases its freeze frames, and an emissions test can fail until a drive cycle has finished them.<br><br>Faults, Readiness shows each monitor; History notes when they are ready again.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/the-12-v-battery.gif" width="400" alt="The 12 V battery"></td>
+<td><b>6. The 12 V battery</b><br><br>Open Health before you start the engine after the car has slept: that reading is the resting voltage, the honest measure of the battery.<br><br>One a night makes the 14 night chart.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/own-service-items.gif" width="400" alt="Own service items"></td>
+<td><b>7. Own service items</b><br><br>Service shows the car's list, our stricter intervals and your own parts for the next service.<br><br>Tap a car item to reset it after the work was done, with the engine off.<br><br><b>Reset only after the work was done.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/share-with-your-mechanic.gif" width="400" alt="Share with your mechanic"></td>
+<td><b>8. Share with your mechanic</b><br><br>Share shows a QR code with the whole report as plain text. Any phone camera reads it.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/the-engine-per-cylinder.gif" width="400" alt="The engine, per cylinder"></td>
+<td><b>9. The engine, per cylinder</b><br><br>Engine shows a bar for each of the car's cylinders, as many as its engine unit lists (3, 4, 6 or 8; a V8's two banks side by side): misfires, rough running and, on a petrol, the ignition angle. Beside it the knock control, the camshafts, lambda and the fuel rail.<br><br>A diesel shows rough running and the rail with its own scale; glow plugs, DPF and AdBlue are in Service and in Exhaust. An electric car has no Engine page.<br><br><b>Read only while the Engine page is shown.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_health/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
+<td><b>10. What the car must report</b><br><br>Health reads the fault memories, the battery and the oil level over the head unit's diagnostic link, only while its screen is shown. Tyres, charge, temperatures, Check Control and the service list come from the car's own broadcasts.<br><br>A car that does not send something shows it as --.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td><b>11. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td><b>12. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+</tr>
+</table>
+<!-- /howto -->

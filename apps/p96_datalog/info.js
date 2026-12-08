@@ -8,6 +8,7 @@
 const A = require('./art');
 const M = require('./maths');
 const D = require('./driftpage');
+const HW = require('./howart');
 const LP = require('./lapspage');
 const W = M.W;
 const FM = require('./fuelmix');
@@ -154,7 +155,7 @@ const INFO = {
         note: 'The last 60 laps are kept until you start a new session.',
     },
     slip: {
-        label: 'Angle', title: 'How far the car is sideways', draw: D.slipArt,
+        label: 'Angle', title: 'How far the car is sideways', draw: HW.driftArt,
         text: 'The angle between where the nose points and where the car really goes. On the ground the arrow shows the way it ' +
             'goes, the coloured fan the angle to the nose. From 10° the car slides.\n\nWorked out from the speed, the yaw rate, the ' +
             'sideways g and the steering wheel. The white marks are the angle of your best slide.',
@@ -168,7 +169,7 @@ const INFO = {
         note: 'Estimates, for comparing your own slides.',
     },
     slides: {
-        label: 'Slides', title: 'Every slide and its points', draw: D.slipArt,
+        label: 'Slides', title: 'Every slide and its points', draw: HW.driftArt,
         text: 'A slide counts from 10° at 20 km/h and goes on over a straight moment of 1.5 s. Points grow with the angle and the ' +
             'speed. Every 60 m and every second change of side raise the multiplier, up to x5. A spin gets none.\n\nThe last 40 ' +
             'slides are kept. Play shows the last 8 and the best 4 again, from any side.',
@@ -369,7 +370,7 @@ const TOPICS = [
         text: 'On Laps tap Start a session and drive one lap. Datalog learns the track and times every lap from then on, with ' +
             'how far ahead or behind your best you are.\n\nLap times lists the laps with their sectors and shows where your best ' +
             'lap was fast. The track stays for your next session there.' },
-    { title: 'Drift', needs: 'slip', draw: D.slipArt, note: 'Only on a closed course, never on the road.',
+    { title: 'Drift', needs: 'slip', draw: HW.driftArt, note: 'Only on a closed course, never on the road.',
         text: 'Drift shows your car as it slides, the angle on the ground, the points as they come in and what each slide was ' +
             'worth. Under Slides, Play shows one again, slowly and from any side.\n\nDrive a few normal corners first: Datalog ' +
             'learns which way your car counts its sensors. The angle is an estimate.' },
@@ -385,7 +386,7 @@ const TOPICS = [
         text: 'Boost is how much the turbo pushes the air in. Datalog reads the manifold pressure and the outside pressure ' +
             'from the engine unit and shows both, and the boost between them.\n\n' +
             'Set your boost target in Settings; Boost shows when the run reached it, and the wastegate when your engine has one.' },
-    { title: 'Bottleneck', needs: 'torque', draw: A.dynoArt, note: 'Only on closed roads or a strip. Never in traffic.',
+    { title: 'Bottleneck', needs: 'torque', draw: HW.bottleneckArt, note: 'Only on closed roads or a strip. Never in traffic.',
         text: 'Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each ' +
             'pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and ' +
             'whether later pulls lose power.\n\nThe top red row is what holds the car back; tap any row for the evidence, ' +
@@ -394,11 +395,11 @@ const TOPICS = [
         text: 'Tyres shows each tyre\'s pressure and temperature from the car\'s tyre sensors, and how much each grew from ' +
             'cold to hot this session.\n\n' +
             'Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.' },
-    { title: 'Cockpit sets', draw: A.tyreArt, note: 'Your sets are kept on the head unit.',
+    { title: 'Cockpit sets', draw: HW.cockpitArt, note: 'Your sets are kept on the head unit.',
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
             'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +
             'There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
-    { title: 'Clips', draw: A.logArt, note: 'Clip recording is off until you turn it on in Settings.',
+    { title: 'Clips', draw: HW.clipsArt, note: 'Clip recording is off until you turn it on in Settings.',
         text: 'Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces ' +
             'pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.' },
     { title: 'Fuel mix', needs: 'petrol', draw: FM.fuelArt, note: 'Only run a blend your engine and its tune are made for.',

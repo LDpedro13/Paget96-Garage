@@ -73,6 +73,10 @@ def main():
                 continue
             if any(d in s for d in DASHES):
                 errors.append('%s: em or en dash' % f)
+    # the How to use part of every app's README against the app's own page (needs node)
+    how = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'howto_docs.py'), '--check'], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+    if how.returncode:
+        errors.append('How to use: ' + how.stdout.strip())
     for e in errors:
         print(e)
     print('%d app(s) checked, %d problem(s)' % (len(ids), len(errors)))

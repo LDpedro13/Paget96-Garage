@@ -69,7 +69,7 @@ const tri = (t, p) => { const q = (t / p) % 1; return q < 0.5 ? q * 2 : 2 - q * 
 const ctr = { align: 'center', literal: true };
 /** A thermometer falling past the ice line and 0 °C, frost growing on a bridge beside it. */
 function iceArt(cv, x, y, w, h, t) {
-    const temp = 9 - tri(t, 8) * 12, cx = x + 150, top = y + 40, bot = y + h - 90, lo = -4, hi = 10;
+    const temp = 9 - tri(t, 8) * 12, narrow = w < 520, cx = x + (narrow ? 60 : 150), top = y + 40, bot = y + h - 90, lo = -4, hi = 10;
     const Y = (c) => bot - (c - lo) / (hi - lo) * (bot - top), col = temp <= 0 ? C.red : temp <= ICE_AT ? C.amber : C.green;
     cv.line(cx, top, cx, bot, 22, '#2a3f63');
     cv.line(cx, bot, cx, Y(temp), 12, col);
@@ -78,11 +78,11 @@ function iceArt(cv, x, y, w, h, t) {
         cv.line(cx + 22, Y(q[0]), cx + 60, Y(q[0]), 2.5, q[1]);
         cv.text(q[2], cx + 70, Y(q[0]) + 5, 15, q[1], lit);
     });
-    const bx = x + w - 300, by = y + h / 2 + 30, g = temp <= 0 ? 1 : temp <= ICE_AT ? 0.5 : 0;
-    cv.stroke([[bx, by + 40], [bx + 60, by], [bx + 200, by], [bx + 260, by + 40]], 8, '#8c94a0');
-    if (g) for (let i = 0; i < 9; i++) cv.circle(bx + 70 + i * 15, by - 6, 3 + 2 * g, [160, 210, 255, Math.round(255 * g)]);
-    cv.text(deg(temp), bx + 130, by + 90, 26, C.text, Object.assign({ font: 'num' }, ctr));
-    cv.text(g ? 'bridges freeze first' : 'above the ice line', bx + 130, by + 118, 15, col, ctr);
+    const bk = narrow ? 0.62 : 1, bx = x + w - (narrow ? 176 : 300), by = y + h / 2 + 30, g = temp <= 0 ? 1 : temp <= ICE_AT ? 0.5 : 0;
+    cv.stroke([[bx, by + 40], [bx + 60 * bk, by], [bx + 200 * bk, by], [bx + 260 * bk, by + 40]], 8, '#8c94a0');
+    if (g) for (let i = 0; i < 9; i++) cv.circle(bx + (70 + i * 15) * bk, by - 6, 3 + 2 * g, [160, 210, 255, Math.round(255 * g)]);
+    cv.text(deg(temp), bx + 130 * bk, by + 90, 26, C.text, Object.assign({ font: 'num' }, ctr));
+    cv.text(g ? 'bridges freeze first' : 'above the ice line', bx + 130 * bk, by + 118, 15, col, ctr);
 }
 /** The last 30 minutes: a line falling into the shaded ice band. */
 function chartArt(cv, x, y, w, h, t) {
@@ -112,7 +112,7 @@ function windArt(cv, x, y, w, h, t) {
 }
 /** The steering corrections over time: straight stretches count, curves and town are gaps. */
 function windChartArt(cv, x, y, w, h, t) {
-    const px = x + 40, pw = w - 80, base = y + h - 90, sc = Math.min(50, (h - 130) / 4), Y = (v) => base - v * sc;
+    const px = x + 40, pw = w - 140, base = y + h - 90, sc = Math.min(50, (h - 130) / 4), Y = (v) => base - v * sc;
     const sh = (t * 30) % 40;
     for (let i = 0; i < 40; i++) {
         const k = (i + Math.floor(sh)) % 40, gap = k > 14 && k < 20;
@@ -120,7 +120,7 @@ function windChartArt(cv, x, y, w, h, t) {
         const v = 1 + 0.4 * M.wob(k) + (k > 24 && k < 32 ? 2.2 : 0), bx = px + i * pw / 40;
         cv.roundRect(bx, Y(v), pw / 40 - 4, v * sc, 3, UI.withAlpha(C.orange, 0.8));
     }
-    [[M.STEER.b, C.blue, 'breezy'], [M.STEER.g, C.amber, 'gusty']].forEach((q) => { cv.line(px, Y(q[0]), px + pw, Y(q[0]), 2, q[1]); cv.text(q[2], px, Y(q[0]) - 8, 14, q[1], { font: 'bold', literal: true }); });
+    [[M.STEER.b, C.blue, 'breezy'], [M.STEER.g, C.amber, 'gusty']].forEach((q) => { cv.line(px, Y(q[0]), px + pw, Y(q[0]), 2, q[1]); cv.text(q[2], px + pw + 10, Y(q[0]) + 5, 14, q[1], { font: 'bold', literal: true }); });
     cv.text('gaps: curves, town, under ' + fast(), x + w / 2, y + h - 26, 15, C.dim, ctr);
 }
 /** The word cycling: ICE RISK, GUSTY, GETTING COLD, NO WARNING. */

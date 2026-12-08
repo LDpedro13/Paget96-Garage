@@ -764,7 +764,7 @@ function helpTopics() {
     if (!topics || topicsFor !== fname()) {
         topicsFor = fname();
         topics = T.TOPICS.map((tp) => Object.assign({}, tp, { title: forEngine(tp.title), text: forEngine(tp.text), draw: ART.artFor(tp.art) })).concat([UI.DEMO_TOPIC]);
-        topics.push({ title: 'Which cars', art: 'path', text: T.WORKS_WITH, draw: ART.artFor('path') });
+        topics.push({ title: 'Which cars', art: 'path', text: T.WORKS_WITH, draw: ART.artFor('path'), wide: true });
         topics.push(UI.REPORT_TOPIC);
     }
     return topics;

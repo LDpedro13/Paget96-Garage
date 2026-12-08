@@ -44,13 +44,13 @@ function slotsArt(cv, x, y, w, h, t) {
 /** Day to night: the sky turns, the sun sets and the moon rises, the clock fades to the app's own colour, dim. */
 function nightArt(cv, x, y, w, h, t) {
     const p = ease(tri(t, 6)), cx = x + w / 2, night = M.nightFigure(hex(C.accent), 60);
-    const sun = [x + 110, y + 70 + p * 120], moon = [x + w - 110, y + 190 - p * 120];
+    const sun = [x + 56, y + 44 + p * 60], moon = [x + w - 56, y + 104 - p * 60];
     cv.circle(sun[0], sun[1], 26, M.mixColour('#ffba46', UI.tint('#2a3f63'), p));
     cv.circle(moon[0], moon[1], 24, M.mixColour(UI.tint('#2a3f63'), UI.tint('#c3d0e3'), p));
     cv.circle(moon[0] + 12, moon[1] - 8, 20, UI.tint('#06102a'));
-    cv.line(x + 40, y + 210, x + w - 40, y + 210, 3, K.DARK);
-    cv.text('21:47', cx, y + 170, 84, M.mixColour(C.text, night, p), { font: 'num', align: 'center', literal: true });
-    cv.text(p > 0.5 ? 'night: the app\'s colour, dim' : 'day: bright white', cx, y + 250, 17, C.dim, lit);
+    cv.line(x + 40, y + 230, x + w - 40, y + 230, 3, K.DARK);
+    cv.text('21:47', cx, y + 204, 84, M.mixColour(C.text, night, p), { font: 'num', align: 'center', literal: true });
+    cv.text(p > 0.5 ? 'night: the app\'s colour, dim' : 'day: bright white', cx, y + 264, 17, C.dim, lit);
     cv.text('the car\'s own day / night, else 20:00 to 07:00', cx, y + h - 26, 15, C.dim, lit);
 }
 

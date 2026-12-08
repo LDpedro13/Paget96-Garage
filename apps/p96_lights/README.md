@@ -57,3 +57,35 @@ changes. Every read is kept in the app's folder (`coding/<time>.json`) and never
 backup a change to the coding starts from, and an undo goes back to it. **Show as QR codes** puts the newest read on
 the screen as codes to photograph; `python tools/coding_decode.py <photos> --out read.txt` joins them again.
 
+<!-- howto -->
+## How to use
+
+The same steps and moving pictures are in the app: tap **?** (How to use).
+
+<table>
+<tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/ambient-light.gif" width="400" alt="Ambient light"></td>
+<td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/light-shows.gif" width="400" alt="Light shows"></td>
+<td><b>2. Light shows</b><br><br>Shows: ready made light shows over the car's own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin's colour on each of 16 beats. - and + set the speed.<br><br>The car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/outside-lights.gif" width="400" alt="Outside lights"></td>
+<td><b>3. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_lights/howto/it-works-at-once.gif" width="400" alt="It works at once"></td>
+<td><b>4. It works at once</b><br><br>A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car's own colour, or leaving a show). Light shows and flashes only while the car stands still.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td><b>5. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td><b>6. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+</tr>
+</table>
+<!-- /howto -->

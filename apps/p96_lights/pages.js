@@ -560,7 +560,20 @@ const TOPICS = [
         cv.text('the car\'s own light settings', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.' },
-    { title: 'It works at once', draw: null,
+    { title: 'It works at once', draw: (cv, x, y, w, h, t) => {
+        // a colour is tapped and the cabin has it; the last one gives the lights back to the car
+        const C3 = car3d(), cols = [[255, 60, 40], [40, 200, 255], [150, 70, 255], null], p = t % 10, i = Math.min(3, Math.floor(p / 2.5)), own = [255, 190, 120];
+        const q = p - i * 2.5, on = (cols[q > 0.7 ? i : (i + 3) % 4] || own), lit = {}, n = cols.length, gap = Math.min(76, (w - 60) / n), x0 = x + w / 2 - (n - 1) * gap / 2, cy = y + 34;
+        ['dash', 'frontDoors', 'rearDoors', 'pockets', 'handles', 'console', 'seatBacks', 'bPillars', 'roof'].forEach((g) => { lit[g] = on.concat([1.2]); });
+        if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, { x: x + 10, y: y + 70, w: w - 20, h: h - 124 }, C3.hasSet('cab45') ? { yaw: 35, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true });
+        cols.forEach((c, k) => {
+            cv.circle(x0 + k * gap, cy, 19, (c || [90, 100, 116]).concat([255]));
+            if (!c) cv.line(x0 + k * gap - 10, cy + 10, x0 + k * gap + 10, cy - 10, 3, C.text);
+            if (k === i && q > 0.7) cv.arc(x0 + k * gap, cy, 22, 25, 0, 360, C.text);
+        });
+        if (q < 1.1) cv.circle(x0 + i * gap + 4, cy + 8, 13, UI.withAlpha(C.text, q > 0.5 ? 0.75 : 0.4));
+        cv.text(cols[i] ? 'tapped, and the cabin has it' : 'the car\'s own colour again', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+    },
         text: 'A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car\'s own colour, or leaving a show). Light shows and flashes only while the car stands still.' },
     UI.DEMO_TOPIC,
 ];

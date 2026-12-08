@@ -26,3 +26,52 @@ the temperatures and the boost on the screen and on the glass follow it. The nex
 
 Speed (settings): the true speed, or as the dashboard shows it, which is a little higher. A car that does not send the
 dashboard's figure keeps the true speed. Not tried on a car yet.
+
+<!-- howto -->
+## How to use
+
+The same steps and moving pictures are in the app: tap **?** (How to use).
+
+<table>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/put-it-on-the-glass.gif" width="400" alt="Put it on the glass"></td>
+<td><b>1. Put it on the glass</b><br><br>On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there.<br><br>Everything is light: black is clear glass, and the picture fades out towards the edge of the HUD's window.<br><br><b>New and not tried on a car yet: start with Test.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/drive.gif" width="400" alt="Drive"></td>
+<td><b>2. Drive</b><br><br>The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.<br><br>While the oil is cold the red zone starts lower and climbs as it warms.<br><br>The gear is the car's own. A manual that does not send it gets it from the revs and the speed, in mint.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/track.gif" width="400" alt="Track"></td>
+<td><b>3. Track</b><br><br>Twelve shift lights count you into the shift and all flash at it. Beside them the gear, the lap time and how far you are ahead of or behind your best.<br><br><b>Only on a closed track, never on the road.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/turn.gif" width="400" alt="Turn"></td>
+<td><b>4. Turn</b><br><br>While a route runs (BMW's navigation, Android Auto or CarPlay): the next turn, its distance and its street.<br><br>The switch The next turn while a route runs, on the HUD page, turns it on and off.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/minimal.gif" width="400" alt="Minimal"></td>
+<td><b>5. Minimal</b><br><br>The gear and the speed, with the revs as a fine scale under them. For when less is more.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
+<td><b>6. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) always win: our picture steps aside while they show and comes back a moment after.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>
+<td><b>7. Where it sits</b><br><br>Every HUD shows a slightly different part of its picture, and every driver sits a little differently.<br><br>Set Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW's own speed and limit sign stay free. Back to the middle starts again.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/after-the-car-starts.gif" width="400" alt="After the car starts"></td>
+<td><b>8. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
+<td><b>9. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+</tr>
+<tr>
+<td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
+<td><b>10. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+</tr>
+</table>
+<!-- /howto -->

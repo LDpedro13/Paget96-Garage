@@ -346,7 +346,7 @@ function tyreArt(cv, x, y, w, h, t) {
     [[-1, -1, 'FL'], [1, -1, 'FR'], [-1, 1, 'RL'], [1, 1, 'RR']].forEach((p) => {
         const ty = cy + p[1] * 92 * k;
         const pr = (p[2] === 'RL' ? 2.1 : 2.2) + f * 0.22, tc = 19 + f * 16;
-        const ax = cx + p[0] * 220;
+        const ax = cx + p[0] * Math.min(220, w / 2 - 52);
         cv.text(pr.toFixed(2) + ' bar', ax, ty - 4, 22, C.text, { align: 'center', font: 'bold', literal: true });
         cv.text(Math.round(tc) + ' °C  ' + p[2], ax, ty + 22, 14, C.dim, { align: 'center', literal: true });
     });

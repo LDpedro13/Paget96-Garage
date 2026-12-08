@@ -232,7 +232,7 @@ function exhaustPath(cv, x0, x1, cy, o) {
             }
         });
         const top = rows[0], bot = rows[rows.length - 1], off = two ? S(34) * k : 0;
-        if (o.labels !== false) cv.text(q.name, X, bot + off + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
+        if (o.labels !== false) cv.text(q.name, X, bot + off + (small && q.key === 'engine' ? 12 : 0) + (small ? (i % 2 ? 72 : 50) * Math.max(0.75, sc) : two ? (q.before && q.flaps ? 27 : 20) : 68), small ? 13 : 15, K.DIM, { align: 'center', literal: true });
         if (o.numbers !== false && tc != null) cv.text(deg(tc), X, top - off - (small ? (i % 2 ? 40 : 62) * Math.max(0.75, sc) : two ? 12 : 52), small ? 16 : 19, C.text, { font: 'bold', align: 'center', literal: true });
     });
     // the gas, in each pipe
@@ -302,9 +302,16 @@ function grow(cv, x, y, w, h, lo, hi, f, p, c, width) {
     return pts[pts.length - 1];
 }
 
+/** The names do not fit side by side in a narrow picture: one part at a time, pointed at, from the engine on. */
+function nameParts(cv, parts, x, w, cy, t) {
+    const q = parts[Math.floor(t / 1.6) % parts.length], px = q.x, r = 46;
+    cv.fill([[px - 8, cy - r - 12], [px + 8, cy - r - 12], [px, cy - r]], C.accent);
+    cv.text(q.name, x + w / 2, cy + r + 30, 20, C.text, { font: 'bold', align: 'center', literal: true });
+}
 const ART = {
     path(cv, x, y, w, h, t) {
-        exhaustPath(cv, x + 20, x + w - 10, y + h / 2 - 10, { t: t, temps: { cat: 640, opf: 560 }, flap: 'OPEN', labels: true, numbers: true });
+        const thin = w < 700, cy = y + h / 2 - 10, parts = exhaustPath(cv, x + 20, x + w - 10, cy, { t: t, temps: { cat: 640, opf: 560 }, flap: 'OPEN', labels: !thin, numbers: !thin });
+        if (thin) nameParts(cv, parts, x, w, cy, t);
     },
     egt(cv, x, y, w, h, t) {
         const px = x + 90, pw = w - 130, py = y + 60, ph = h - 130;
@@ -338,7 +345,7 @@ const ART = {
         // leaves through the holes and winds through the chambers, the sound is damped. Flap open: most of the gas
         // goes straight through the tube and out, the shortest way, loud.
         const p = loop(t, 6), open = p < 0.5, a = open ? lerp(90, 0, ease(Math.min(1, p / 0.12))) : lerp(0, 90, ease(Math.min(1, (p - 0.5) / 0.12)));
-        const cx = x + w / 2, cy = y + h / 2 - 20, S = Math.min(1, w / 640), X = (v) => cx + v * S, Y = (v) => cy + v * S;
+        const cx = x + w / 2, cy = y + h / 2 - 20, S = Math.min(1, w / 720), X = (v) => cx + v * S, Y = (v) => cy + v * S;
         cv.line(X(-300), Y(-34), X(-218), Y(-34), 18 * S, K.PIPE);
         cv.line(X(218), Y(-34), X(292), Y(-34), 16 * S, K.PIPE);
         cv.line(X(218), Y(48), X(292), Y(48), 16 * S, K.PIPE);
@@ -387,7 +394,7 @@ const ART = {
         const holds = [step >= 6 ? false : step < 2, step >= 2, step >= 4, true];
         let won = -1;
         rows.forEach((r, i) => {
-            const yy = y + 50 + i * 72, h1 = holds[i];
+            const yy = y + Math.min(50, Math.max(0, h - 346)) + i * 72, h1 = holds[i];
             if (h1 && won < 0) won = i;
             const lit = won === i;
             cv.roundRect(x + 30, yy, w - 60, 58, 18, lit ? [70, 210, 130, 40] : [255, 255, 255, 10]);
@@ -397,7 +404,7 @@ const ART = {
             cv.text(h1 ? (lit ? 'wins' : 'holds, waits') : 'does not hold', x + 54, yy + 49, 15, lit ? C.green : K.DIM, { literal: true });
             UI.pill(cv, x + w - 160, yy + 14, r[1], r[2], false);
         });
-        cv.text('the top rule that holds decides', x + w / 2, y + h - 20, 15, K.DIM, { align: 'center', literal: true });
+        cv.text('the top rule that holds decides', x + w / 2, y + h - 12, 15, K.DIM, { align: 'center', literal: true });
     },
     week(cv, x, y, w, h, t) {
         const p = ease(Math.min(1, loop(t, 5) * 1.6)), bx = x + 60, bw = (w - 120) * p, by = y + h / 2 - 30;
@@ -507,7 +514,8 @@ const ART = {
     setup(cv, x, y, w, h, t) {
         const steps = [M.SETUP_DEFAULT, Object.assign({}, M.SETUP_DEFAULT, { mid: 'none' }), Object.assign({}, M.SETUP_DEFAULT, { flaps: '2' })];
         const s = steps[Math.floor(loop(t, 9) * 3)];
-        exhaustPath(cv, x + 10, x + w - 10, y + h / 2, { t: t, setup: s, flap: 'OPEN', labels: true, numbers: false, temps: { cat: 600, opf: 520 } });
+        const thin = w < 700, parts = exhaustPath(cv, x + 10, x + w - 10, y + h / 2, { t: t, setup: s, flap: 'OPEN', labels: !thin, numbers: false, temps: { cat: 600, opf: 520 } });
+        if (thin) nameParts(cv, parts, x, w, y + h / 2, t);
         cv.text('the drawing follows your setup', x + w / 2, y + 44, 18, C.text, { font: 'bold', align: 'center', literal: true });
     },
 };
