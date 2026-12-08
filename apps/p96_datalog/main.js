@@ -22,6 +22,7 @@ const mgu = require('./kit/mgu');
 const Car = require('./kit/car');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const { Model } = require('./model');
+const { clockWatch } = require('./maths');
 const { DmeReader, Bank2Reader } = require('./dme');
 const Live = require('./garage_live');     // values that keep coming, units that went quiet (T51)
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();   // what the car sends on its own (F109)
@@ -51,7 +52,7 @@ mgu.run({
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26). The kit's
         // car.js would start its demo drive when no car answers within 5 s ("auto"): it sees only 'on' or 'off'.
         const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };       // the lap timer's clock
-        const m = new Model({ mono, settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
+        const m = new Model({ mono, clockSet: clockWatch(Date.now, mono), settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
             live: () => !!(car && car.carPresent()),
             facts: () => (detector ? detector.facts : engineStore.get() || {}) });
         // Settings, Send a report (lib/report.js), with the engine as found on this car
@@ -245,7 +246,7 @@ mgu.run({
         let last = 0;
         let render = async function () {
             const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
-            if (now - last < 1000 / fps - 4) return null;
+            if (now >= last && now - last < 1000 / fps - 4) return null;      // (before last: the clock was set back)
             last = now;
             // draw only what changed (D36): the page's state; moving values show within the rest and then every frame
             // the live values in the signature too: a new rpm, boost or g draws on the next frame instead of waiting for

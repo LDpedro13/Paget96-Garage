@@ -57,7 +57,7 @@ async function bench(id) {
         spec: JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', id, 'app.json'), 'utf8')),
         ui: { image: (n, cv) => { last = cv; return Promise.resolve(); }, onClick() {}, onVisible: (f) => { visibleFns.push(f); }, isVisible: () => shown, setText() {} },
         canvas: (w, h) => new Recorder(w, h), loop: (name, fps, fn) => { renderFn = fn; return { kick() {}, stop() {} }; },
-        onTab() {}, hideButton() {}, showButton() {}, settingsRow() {}, theme: () => ({}), widget: { loop() {}, image() {}, onClick() {} },
+        onTab() {}, hideButton() {}, showButton() {}, settingsRow() {}, theme: () => ({}), widget: { onTap() {}, loop() {}, image() {}, onClick() {} },
     };
     // every timer callback timed (setInterval and setTimeout), to see the work done while hidden
     let timerMs = 0;

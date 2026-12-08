@@ -16,6 +16,7 @@
  *   wastegateWords(story, fmt)   that in one plain sentence
  *   zone(kind, value)            ok / warm / bad for a temperature
  *   tyreNote(p)                  the plain words under the tyres
+ *   clockWatch(wall, steady)     () => true when the wall clock was set since the last call
  *
  * Node 8: no optional chaining, no object spread.
  */
@@ -393,8 +394,17 @@ function sessions(runs, gapMs) {
  */
 function heatSoaked(r) { return !!(r && typeof r.charge === 'number' && typeof r.intake === 'number' && r.charge - r.intake >= 15); }
 
+/**
+ * The head unit sets its clock while it runs (GPS or network time). wall and steady give ms; the answer is true once when the
+ * two went apart by more than 20 ms since the last call: what is being timed then is worth nothing.
+ */
+function clockWatch(wall, steady) {
+    let off = null;
+    return () => { const o = wall() - steady(), was = off; off = o; return was !== null && Math.abs(o - was) > 20; };
+}
+
 module.exports = {
-    MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, finalKey, isDist, Reaction,
+    clockWatch, MILE_8, MILE_4, MILE_2, LENGTHS, LENGTH_NAME, splitsFor, finalKey, isDist, Reaction,
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,

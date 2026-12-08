@@ -630,7 +630,7 @@ mgu.run({
         let lastFrame = 0;
         async function render() {
             const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
-            if (now - lastFrame < 1000 / fps - 2) return;
+            if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
             lastFrame = now;
             S = build();
             V.values = values();

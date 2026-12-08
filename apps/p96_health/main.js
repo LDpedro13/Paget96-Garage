@@ -1002,7 +1002,7 @@ mgu.run({
         let lastFrame = 0, drawnVersion = -1;
         async function render() {
             const now = Date.now(), fps = UI.frameFps(settings.get('fps'), now);
-            if (now - lastFrame < 1000 / fps - 2) return;
+            if (now >= lastFrame && now - lastFrame < 1000 / fps - 2) return;      // (before: the clock was set back)
             lastFrame = now;
             // draw only what changed (D36): the page's state (V without its values) and the model's version
             const sig = UI.frameSig([V, version], ['values']);

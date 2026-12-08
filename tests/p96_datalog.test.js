@@ -486,6 +486,30 @@ test('sessions, best run, heat soak, saved and loaded again', () => {
     assert.strictEqual(again.runs.length, 3, 'loaded from the file');
 });
 
+test('the clock is set during a run: the run goes, the next one is timed right', () => {
+    const { Model } = require(path.join(APP, 'model'));
+    for (const step of [3600000, -3600000, 400]) {
+        let steady = 0, off = 1700000000000;
+        const wall = () => steady + off, vals = { demo: 'off', runLength: 201 };
+        const m = new Model({ settings: { get: (k) => vals[k], set() {} }, demo: () => false, clockSet: M.clockWatch(wall, () => steady) });
+        const run = (at) => {
+            for (let s = -3; s < 20; s += 0.05) {
+                steady += 50;
+                if (at && Math.abs(s - at) < 0.02) off += step;
+                m.live.speed = Math.max(0, s * 5 * 3.6);
+                m.carSample(wall(), { speed: m.live.speed, rpm: 3000 });
+                m.tick(wall());
+            }
+        };
+        run(4);
+        assert.strictEqual(m.real.runs.length, 0, 'a run over a step of ' + step + ' ms was kept');
+        run(0);
+        assert.strictEqual(m.real.runs.length, 1, 'no run after a step of ' + step + ' ms');
+        near(m.real.runs[0].result['0-100'], tSpeed(100, 5), 0.06, '0-100');
+        assert(Math.abs(m.t1 - wall()) < 1100, 'the histories stand still');
+    }
+});
+
 test('only what the car reports: tabs, and remembered per car', () => {
     const { Model } = require(path.join(APP, 'model'));
     const P = require(path.join(APP, 'pages'));

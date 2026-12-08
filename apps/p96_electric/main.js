@@ -394,7 +394,7 @@ mgu.run({
         const t0 = now();
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
-            if (!shown || t - last < 1000 / fps - 4) return;
+            if (!shown || (t >= last && t - last < 1000 / fps - 4)) return;      // (t before last: the clock was set back)
             last = t;
             const S = buildState(t);
             S.report = report;

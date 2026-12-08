@@ -137,7 +137,7 @@ mgu.run({
         let last = 0;
         async function render() {
             const t = now(), fps = UI.frameFps(val('fps'), t);
-            if (t - last < 1000 / fps - 4) return;
+            if (t >= last && t - last < 1000 / fps - 4) return;      // (t before last: the clock was set back)
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();

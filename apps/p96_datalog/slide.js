@@ -79,6 +79,9 @@ class Slide {
     get best() { return this.list.reduce((a, s) => (!s.spin && (!a || s.points > a.points) ? s : a), null); }
     learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form }; }
 
+    /** The clock was set: the slide going on is thrown away, the next sample starts a new count. */
+    cut() { this.live = null; this.tapeLive = null; this.recent.length = 0; this.t = null; }
+
     feed(t, d) {
         const last = this.t, dt = last === null ? 0 : (t - last) / 1000;
         if (last !== null && dt <= 0) return;

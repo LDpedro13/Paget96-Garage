@@ -78,7 +78,8 @@ class Model {
         // the last minute (T58, I48): nothing is kept while Clip recording is Off (the default)
         const clipOn = (demo) => () => this.setting('clipRec') === 'on' && this.isDemo() === demo;
         this.clipStore = new Clip.Store({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_clips.json') : null, log: this.o.log });
-        this.clipRec = new Clip.Recorder({ store: this.clipStore, on: clipOn(false) });
+        this._clipRec = () => new Clip.Recorder({ store: this.clipStore, on: clipOn(false) });
+        this.clipRec = this._clipRec();
         this.demoClipRec = new Clip.Recorder({ store: new Clip.Store({}), on: clipOn(true) });
         this.demoLog = null;
         this.demoLimits = null;
@@ -258,12 +259,26 @@ class Model {
     /** A speed / rpm sample from the car: times the run and the dyno pulls (ignored while the demo runs). */
     carSample(t, d) {
         if (this.isDemo()) return;
+        this._clock();
         this.real.sample(t, d);
         this.realDyno.feed(t, d);
     }
 
+    /** The head unit's clock was set (o.clockSet): what was being timed is thrown away, the histories go on from now. */
+    _clock() {
+        if (!this.o.clockSet || !this.o.clockSet()) return;
+        if (this.o.log) this.o.log.info('the clock was set' + (this.real.state === 'run' ? ': the run going on is thrown away' : ''));
+        this.real.reset();
+        this.realSlide.cut();
+        this.lights.cancel();
+        this.clipRec = this._clipRec();
+        this.warmTrack.reset();
+        this.t1 = this.t10 = this.tW = 0;
+    }
+
     tick(t) {
         t = t == null ? Date.now() : t;
+        this._clock();
         this.lastT = t;
         const demo = this.isDemo();
         if (demo !== this.wasDemo) {
