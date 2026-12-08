@@ -8,7 +8,7 @@
  * Signals (all read only, each optional: a card shows once its value has come):
  *   EnvironmentalInformation.ExteriorTemperature         outside
  *   CDS.statusBattery2                                   12 V charge in % (the car's own figure)
- *   KombiIF.statusRangeTankStatus                        range, fuel in the tank
+ *   KombiIF.statusRangeTankStatus                        range, fuel in the tank, the odometer (trips.js)
  *   KombiIF.statusBordcomputerAverage                    the trip computer's average consumption (trip 1)
  *   KombiIF.statusShowTimeDate                           the cluster's clock, for the car's time zone (lib/cartime.js)
  *   Vehicle2.statusCarSpeed2                             speed, for this drive and today
@@ -35,6 +35,7 @@ const E = require('./garage_engine');
 const Report = require('./garage_report');
 const M = require('./model');
 const P = require('./pages');
+const Trips = require('./trips');
 
 const HIST_MS = 10000, HIST_N = 60;          // 10 minutes of outside and battery, one sample each 10 s
 const VOLT_MS = 10000;
@@ -62,8 +63,22 @@ mgu.run({
         try { saved = JSON.parse(fs.readFileSync(FILE, 'utf8')) || {}; } catch (e) { /* first start */ }
         const seen = new M.Seen(saved.seen);
         const drives = new M.Drives(saved.drives);
+        // the trip book in its own file: written when a drive ends or the tank changes, not every minute
+        const BOOK = path.join(ctx.dataDir, 'trips.json');
+        let savedBook = null;
+        try { savedBook = JSON.parse(fs.readFileSync(BOOK, 'utf8')); } catch (e) { /* first start */ }
+        const book = new Trips.Book(savedBook, UI.T.carTime);
+        const booking = () => val('trips') !== false;
+        // a drive the head unit did not see to its end (it lost power): it is in today's list, not yet in the book
+        if (booking()) drives.list.forEach((d) => book.add(d));
+        function saveBook() {
+            if (!book.dirty) return;
+            book.dirty = false;
+            try { fs.writeFileSync(BOOK + '.tmp', JSON.stringify(book)); fs.renameSync(BOOK + '.tmp', BOOK); } catch (e) { log.warn('trips: ' + e); }
+        }
         let dirty = false;
         function save() {
+            saveBook();
             if (!dirty && !seen.dirty) return;
             dirty = false; seen.dirty = false;
             try { fs.writeFileSync(FILE + '.tmp', JSON.stringify({ seen: seen.list(), drives: drives.toJSON() })); fs.renameSync(FILE + '.tmp', FILE); }
@@ -72,7 +87,7 @@ mgu.run({
 
         /* ---------- live values ---------- */
         const live = { outside: null, volts: null, charge: null, range: null, fuelL: null, fuelAvg: null, speed: null, carNight: null,
-            doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, electric: null };
+            odo: null, doors: null, windows: null, locked: null, seats: {}, wheel: null, climate: null, ac: null, blower: null, left: false, electric: null };
         const hist = { outside: [], volts: [], seq: 0 };
         let lastCar = 0;
         const put = (k, v) => { live[k] = v; if (v !== null && v !== undefined) { seen.mark(k); lastCar = now(); } };
@@ -99,6 +114,8 @@ mgu.run({
                     if (!v) return;
                     if (typeof v.range === 'number' && v.range > 0 && v.range < 4095) put('range', v.range);
                     if (typeof v.fluidLevelFuelTank === 'number' && v.fluidLevelFuelTank > 0 && v.fluidLevelFuelTank < 255) put('fuelL', v.fluidLevelFuelTank);
+                    const km = Trips.odoOf(v.mileageKilometre);
+                    if (km !== null) live.odo = km;
                 },
                 statusBordcomputerAverage: (v) => {
                     // only in l/100 km: the page writes that unit
@@ -186,9 +203,19 @@ mgu.run({
         /* ---------- the clock: drives, histories, saving ---------- */
         let demoDrives = null, histAt = 0, shareAt = 0;
         const demoCar = () => E.demoCar(val('demoCar'));
+        // a roll in the car park was taken off the list again: no trip either
+        function ended(d) { if (booking() && drives.list.indexOf(d) >= 0) { book.add(d); saveBook(); } }
         setInterval(() => {
             const t = now();
-            if (!usingDemo()) drives.feed(t, live.speed, live.outside, live.fuelAvg);
+            if (!usingDemo()) {
+                const was = drives.cur;
+                drives.feed(t, live.speed, live.outside, live.fuelAvg);
+                const c = drives.cur;
+                if (booking()) book.level(live.fuelL, t, c ? c.km : 0);
+                if (c && c !== was) { book.mark(c); c.odo0 = live.odo; }
+                if (c) c.odo1 = live.odo;
+                if (was && !c) ended(was);
+            }
             if (t - histAt >= HIST_MS) {
                 histAt = t;
                 const d = usingDemo() ? M.Demo.values(t, demoCar()) : live;
@@ -208,12 +235,12 @@ mgu.run({
                 if (!demoDrives) demoDrives = M.Demo.drives(t);
                 d.outsideHist = hist.outside.length > 1 ? hist.outside : [d.outside + 1.5, d.outside];
                 d.voltsHist = hist.volts.length > 1 ? hist.volts : [d.volts, d.volts];
-                d.drives = demoDrives; d.histSeq = hist.seq;
+                d.book = M.Demo.book(t, demoCar()); d.drives = demoDrives; d.histSeq = hist.seq;
                 d.has = (k) => d[k] !== undefined && d[k] !== null;
                 return d;
             }
             const v = Object.assign({}, live);
-            v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.histSeq = hist.seq; v.drives = drives;
+            v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.histSeq = hist.seq; v.drives = drives; v.book = book;
             v.has = (k) => seen.has(k) && live[k] !== null && live[k] !== undefined;
             return v;
         }
@@ -264,7 +291,7 @@ mgu.run({
             await ui.image('MAIN_GFX', cv);
         }
         ctx.loop('MAIN', 60, render);   // the most; render() paces itself (UI.frameFps)
-        process.on('exit', () => { drives.finish(); dirty = true; save(); });
+        process.on('exit', () => { const c = drives.cur; drives.finish(); if (c) ended(c); dirty = true; save(); });
         log.info('Standby started' + (seen.list().length ? ', this car reports: ' + seen.list().join(' ') : ''));
     },
 });

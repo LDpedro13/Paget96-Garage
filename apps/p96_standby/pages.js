@@ -27,6 +27,7 @@ const UI = ui();
 const G = kit('gauges');
 const A = require('./art');
 const M = require('./model');
+const TP = require('./tripspage');
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 // the shared Units choice (lib/units.js, T52), set each frame by draw(): values stay metric, only the screen converts
@@ -35,7 +36,7 @@ const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN, CW = R 
 const isNum = M.isNum;
 const lit = { literal: true };
 const TITLE = 'STANDBY';
-const TABS = ['Clock', 'Glance', 'Last drive'];
+const TABS = ['Clock', 'Glance', 'Last drive', 'Trips'];
 
 const APP_ROWS = [
     { key: 'clock', label: 'Clock', hint: '24 hours, or 12 with AM and PM', type: 'choice', default: '24',
@@ -44,6 +45,7 @@ const APP_ROWS = [
         options: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] },
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
+    { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
 ];
@@ -76,6 +78,12 @@ const INFO = {
         text: 'A plug-in hybrid\'s or an electric car\'s battery: its charge, the electric range and, while it charges, the power going in and the time to the charge target. These come from the Paget96 Garage app Electric, when it is installed; Standby asks the car nothing for them.' },
     today: { label: 'Today', title: 'Every drive of the day', draw: A.dayArt,
         text: 'The distance driven today, drive after drive, from midnight. Drives are kept on the head unit, so a restart does not lose them; a new day starts empty.' },
+    trips: { label: 'Trips', title: 'Every drive, written down by itself', draw: TP.art,
+        text: 'A trip starts when the car moves and ends when it has stood for 3 minutes. The distance is the car\'s speed added up; from 50 km on it is the odometer\'s, when the two agree.\n\nThe litres are what the tank went down by. The car gives whole litres and the level moves on every slope, so they are only about right and shown from 2 litres on. The newest 400 trips are kept, on this head unit only. Settings, Trip book turns it off.' },
+    months: { label: 'By month', title: 'How much you drive', draw: TP.art,
+        text: 'The distance of each of the last six months, the number of drives and the time at the wheel this month. The consumption comes from the tank, once at least 5 litres were used: with less, a litre up or down would make any figure.' },
+    refuel: { label: 'Since refuelling', title: 'What this tank gives', draw: A.rangeArt,
+        text: 'A refuelling is the tank rising by 5 litres or more and staying there for two minutes, so a car parked on a slope does not count as one. From then on: the distance, the litres used and, from 5 litres on, the consumption.' },
 };
 
 /* ---------- small helpers ---------- */
@@ -126,7 +134,7 @@ function head(cv, st, act) {
     }
 }
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
-/** Three tabs: the bar hugs them (I18), no arrows or dots. */
+/** Few tabs: the bar hugs them (I18), no arrows or dots. */
 function tabsWidth(cv) {
     const w = TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 56 + 8, 0) - 8;
     return w + 2 * (6 + 4);
@@ -337,6 +345,13 @@ function pageDrive(cv, v, st) {
     cv.text(day.n + (day.n === 1 ? ' drive, ' : ' drives, ') + dist(day.km, 1) + ', ' + hm(day.min), rx + 20, T + UI.hh() - 14, 17, C.text, lit);   // under the chart, which ends 40 above the card's bottom
 }
 
+/* ---------- Trips ---------- */
+
+function pageTrips(cv, v, st) {
+    TP.draw(cv, v, st, { x0: L, x1: R, y: T, h: UI.hh(), U: U, hm: hm, carTime: UI.T.carTime, time: (ms) => M.shortTime(ms, st.settings.clock),
+        info: { list: INFO.trips, month: INFO.months, fuel: INFO.refuel } });
+}
+
 /* ---------- How to use ---------- */
 
 const TOPICS = [
@@ -351,6 +366,8 @@ const TOPICS = [
         text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.' },
     { title: 'Last drive', draw: A.dayArt,
         text: 'This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.' },
+    { title: 'Trips', draw: TP.art,
+        text: 'A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.' },
     { title: 'Read only', draw: A.doorsArt,
         text: 'Standby only reads. It never switches the heating, the climate or anything else. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.' },
     UI.DEMO_TOPIC,
@@ -359,7 +376,7 @@ const TOPICS = [
 // How to use: Standby's topics, then Send a report (the same in every app)
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 
-const PAGES = [pageClock, pageGlance, pageDrive];
+const PAGES = [pageClock, pageGlance, pageDrive, pageTrips];
 
 function draw(cv, v, st, t, act) {
     U = UNITS.of((st.settings || {}).units);

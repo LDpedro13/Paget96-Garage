@@ -432,6 +432,7 @@ a warm dark colour. Standby only reads.
 | Clock at night | ![](docs/media/p96_standby/night.png) |
 | Glance | ![](docs/media/p96_standby/glance.png) |
 | Last drive | ![](docs/media/p96_standby/drive.png) |
+| Trips: every drive, the months, since refuelling | ![](docs/media/p96_standby/trips.png) |
 | Card info | ![](docs/media/p96_standby/popup.png) |
 | How to use | ![](docs/media/p96_standby/help.png) |
 | Settings | ![](docs/media/p96_standby/settings.png) |
@@ -445,6 +446,9 @@ a warm dark colour. Standby only reads.
   the steering wheel (a small wheel, orange while its heating is on), the climate.
 - **Last drive:** this drive or the last one (distance, time, average, fuel, outside) and every drive
   of today on one line.
+- **Trips:** a trip book that writes itself. Every drive with its date, time, distance and, from 2 litres on, the fuel; the
+  distance of the last six months; and the distance, litres and consumption since you last refuelled. The newest 400 trips are
+  kept on the head unit and go nowhere else. For this Standby now starts with the head unit.
 
 #### What it reads from the car
 

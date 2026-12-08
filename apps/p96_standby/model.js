@@ -21,6 +21,7 @@
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 const Ice = (function () { try { return require('./garage_ice'); } catch (e) { return require('../../lib/ice'); } })();
+const Trips = require('./trips');
 const CT = (function () { try { return require('./garage_time'); } catch (e) { return require('../../lib/cartime'); } })();   // the car's time (the head unit keeps UTC)
 
 /* ---------- the clock ---------- */
@@ -304,6 +305,28 @@ const Demo = {
         else if (car && car.hybrid) v.electric = { kind: 'phev', soc: 58, range: 22, charging: false };
         else if (car && car.diesel) { v.range = 780; v.fuelL = 52; }
         return v;
+    },
+    /** The trip book: half a year of ordinary driving, filled up five days ago. Made once a day's demo. */
+    book(now, car) {
+        const day = dayKey(now), ev = !!(car && car.engine === false), id = day + ev;
+        if (Demo._book && Demo._id === id) return Demo._book;
+        const b = new Trips.Book(null, CT.carTime), H = 3600000, use = car && car.diesel ? 6.1 : 7.8;
+        if (!ev) b.level(50, now - 180 * 24 * H, 0);
+        for (let i = 178; i >= 1; i--) {
+            if (i % 7 === 3) continue;
+            const t0 = now - i * 24 * H, trip = (h, km, min) => {
+                const s = t0 - (t0 % (24 * H)) + h * H, d = { start: s, end: s + min * 60000, km: km };
+                b.mark(d);
+                if (!ev) { b.burnt += km * use / 100; b.l = 50 - b.burnt % 45; }
+                b.add(d);
+            };
+            if (i === 5 && !ev) b.fill = { t: t0 + 7 * H, km: b.km, burnt: b.burnt, l: 44 };
+            trip(6.2, 12 + (i * 7) % 9 + 0.4, 21 + i % 8);
+            trip(15.5 + i % 2, 11 + (i * 5) % 12 + 0.7, 24 + i % 11);
+            if (i % 6 === 0) trip(9.4, 60 + (i * 11) % 140, 55 + (i * 7) % 90);
+        }
+        Demo._book = b; Demo._id = id;
+        return b;
     },
     drives(now) {
         const d = CT.carTime(now), at = (h, m) => CT.fromCar(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime());

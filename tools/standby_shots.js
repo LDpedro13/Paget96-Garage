@@ -34,7 +34,7 @@ const hist = { outside: [], volts: [] };
 for (let k = 59; k >= 0; k--) { const d = M.Demo.values(T0 - k * 10000); hist.outside.push(M.Demo.values(T0).outside + k * 0.03); hist.volts.push(d.volts); }
 function values(t) {
     const v = M.Demo.values(t, CAR);
-    v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.has = (k) => v[k] !== undefined && v[k] !== null;
+    v.outsideHist = hist.outside; v.voltsHist = hist.volts; v.drives = drives; v.book = M.Demo.book(T0, CAR); v.has = (k) => v[k] !== undefined && v[k] !== null;
     return v;
 }
 const st = { page: 'main', tab: 0, topic: 0, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }), status: 'LIVE', statusColor: 'ok',
@@ -70,6 +70,8 @@ const files = [
     shot('night', { menuA: 0, nightP: 1 }),
     shot('glance', { tab: 1 }),
     shot('drive', { tab: 2 }),
+    shot('trips', { tab: 3 }),
+    shot('popup-trips', { tab: 3 }, 4.2, P.INFO.trips),
     shot('help', { page: 'help' }, 2.2),
     shot('settings', { page: 'settings' }),
     shot('popup', { tab: 1 }, 2.4, P.INFO.outside),
@@ -86,7 +88,7 @@ for (let i = 0; i < 10; i++) { st.now = T0 + i * 1500; put(2.6 + i / 8); }      
 for (let i = 0; i <= 12; i++) { st.nightP = i / 12; put(4 + i / 8); }           // night comes
 for (let i = 0; i < 6; i++) put(5.6 + i / 8);
 st.menuA = 1; st.nightP = 0;
-[1, 2].forEach((tab) => { st.tab = tab; for (let i = 0; i < 10; i++) put(i / 8); });
+[1, 2, 3].forEach((tab) => { st.tab = tab; for (let i = 0; i < 10; i++) put(i / 8); });
 st.tab = 1;
 for (let i = 0; i < 14; i++) put(i / 8, P.INFO.outside);
 st.page = 'help';

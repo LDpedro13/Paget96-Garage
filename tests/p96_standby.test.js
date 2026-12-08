@@ -167,7 +167,7 @@ test('drives: gaps in the data are not counted, a roll is no drive, yesterday dr
 const ACT = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, wake() {} };
 function drawAll(v, st) {
     const out = [];
-    [0, 1, 2].forEach((tab) => {
+    [0, 1, 2, 3].forEach((tab) => {
         const rec = new Recorder(1600, 520);
         P.draw(rec, v, Object.assign({}, st, { tab: tab }), 1, ACT);
         out.push(rec);
@@ -243,7 +243,7 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'menuDelay', 'units']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'menuDelay', 'trips', 'units']);
 });
 
 let failed = 0;

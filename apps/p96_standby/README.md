@@ -15,6 +15,7 @@ reads.
 | Clock at night | ![](../../docs/media/p96_standby/night.png) |
 | Glance | ![](../../docs/media/p96_standby/glance.png) |
 | Last drive | ![](../../docs/media/p96_standby/drive.png) |
+| Trips: every drive, the months, since refuelling | ![](../../docs/media/p96_standby/trips.png) |
 | Card info | ![](../../docs/media/p96_standby/popup.png) |
 | How to use | ![](../../docs/media/p96_standby/help.png) |
 | Settings | ![](../../docs/media/p96_standby/settings.png) |
@@ -34,13 +35,16 @@ reads.
   The range turns amber under 60 km with a tank, under 50 km on an electric car.
 - **Last drive:** this drive, or the last one: distance, time, average, the trip computer's fuel
   figure and the outside temperature on the way. Today: every drive of the day on one line.
+- **Trips:** a trip book that writes itself. Every drive with its date, time, distance and, from 2 litres on, the fuel; the
+  distance of the last six months; and the distance, litres and consumption since you last refuelled. The newest 400 trips are
+  kept on the head unit and go nowhere else. For this Standby now starts with the head unit.
 
 Every card has an (i) that explains it, and How to use walks through the app.
 
 ## What it reads from the car
 
 Only broadcast signals, except one read: the outside temperature, the 12 V charge (CDS), range and
-fuel in the tank and the trip computer's average (KombiIF), speed (Vehicle2), the car's day or night
+fuel in the tank, the odometer and the trip computer's average (KombiIF), speed (Vehicle2), the car's day or night
 (Vehicle), the door switches (DoorsWindowsRoofMirrors), seat heating (Climate), steering wheel heating,
 the climate control and A/C (ClimateMaster), the blower (Climate2) and whether the car is locked and
 left (VehicleCondition). The 12 V voltage has no broadcast signal, so it is read from the engine
@@ -54,11 +58,14 @@ A card, a row or a small value appears only once your car has sent its value.
 - Nothing has been tested on a car yet.
 - Windows and the central lock are found by the names of the door panel's fields; whether your car
   sends them, and under which names, is not known yet. Without them the card shows the doors only.
-- The distance of a drive comes from the speed signal, not the odometer: close, not exact.
+- The distance of a drive comes from the speed signal: close, not exact. On Trips a drive of 50 km or more takes the
+  odometer's, when the two agree within 10 %.
+- Litres on Trips come from the tank, which the car gives in whole litres and which moves on every slope: they are about right,
+  and l/100 km is shown only once 5 litres were used. A refuelling is a rise of 5 litres or more that stays for two minutes.
 - Fuel on Last drive is the car's trip computer average (trip 1), and only in l/100 km.
 - Range comes from the car in km; with Units on Imperial it is shown in miles.
 - The info texts and their drawings still say km and °C.
-- Drives are kept on the head unit for today, in the app's data folder.
+- Last drive keeps today's drives, Trips the newest 400 and two years of months, both in the app's data folder.
 
 ## Works with
 
@@ -75,5 +82,6 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Clock:** 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
 - **Hide the menu after:** 5, 10 or 30 seconds, or Never.
+- **Trip book:** on or off. Off, no new trip is written down; those already there stay.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
