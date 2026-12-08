@@ -89,9 +89,9 @@ status and its km counters, and the standard engine load.
 - The sound percentages illustrate each part; they are not a measurement. The app records your setup and never
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
-- Tested on the PC preview with demo data and a pretend engine unit only. ID7 head units only for now.
+- Tested on the PC preview with demo data and a pretend engine unit only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
-**Works with.** Every BMW with an engine where the MGU Store runs on iDrive 7. The drawing shows the car's own
+**Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
 cylinders, one or two turbos and one or two pipes. One flap (60 FD) or a V8's two flaps, each on its own engine unit
 (61 1E, as upstream does). Petrol cars: the OPF page. Diesels: the DPF page and words, the SCR catalyst in the drawing
 and the AdBlue tank when the engine unit reports it. A plug-in hybrid: the values while the engine runs, and a drive stays one drive

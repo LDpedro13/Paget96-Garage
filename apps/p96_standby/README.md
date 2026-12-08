@@ -62,7 +62,7 @@ A card, a row or a small value appears only once your car has sent its value.
 
 ## Works with
 
-Every BMW with the MGU Store on an iDrive 7 head unit, petrol, diesel, hybrid or electric: Standby shows what the car
+Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, petrol, diesel, hybrid or electric: Standby shows what the car
 broadcasts. On an electric car the range card has no fuel line. Settings, Demo car shows each.
 
 ![Glance on an electric car](../../docs/media/cars/standby-electric.png)

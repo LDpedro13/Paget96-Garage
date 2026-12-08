@@ -144,9 +144,9 @@ it (D44).
   do not report one, and the engine unit gives no wastegate target to compare with.
 - The identifiers are BMW's DME8FF_R ones (B38, B48, B58, the V8s' engine units in the same family); a diesel's
   engine unit answers some of them. Not tried on a car yet: tested with demo data in the PC preview and the emulator.
-  ID7 head units only (iDrive 8 is not tried yet).
+  iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
-**Works with.** Every BMW with the MGU Store on an iDrive 7 head unit, whatever its engine. Four and six cylinders
+**Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, whatever its engine. Four and six cylinders
 with one turbo: boost, the electric wastegate, the dyno. Two turbos (S58): both drawn in the air path and the
 wastegate picture. A V8 with two engine units (N63, S63, S68): boost and wastegate of bank 1 and bank 2 side by side,
 bank 2 from its own engine unit. Diesels (B47, B57): boost and the dyno, no wastegate card (their turbo has variable

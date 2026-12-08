@@ -48,6 +48,12 @@
 | **Ice risk** from the outside temperature and its trend, and an estimate of the **side wind** from your steering | Road Conditions |
 | **Ambient light** by region, and **light shows** over the outside lamps, ready made or your own | Lights |
 
+> **Which iDrive.** Every app is offered on every head unit the MGU Store runs on: iDrive 7 and iDrive 8 (the
+> Store knows only these two and tells them apart by the HMI that runs, so a version in between, such as 8.5, shows up
+> as one of them wherever the Store installs). iDrive 6 (NBT EVO) and iDrive 9 are not head units the Store installs on,
+> so nothing from here can be installed there. On a head unit no one has tried
+> yet, send a report from the app's Settings: that is how support for it gets fixed.
+
 > **Status, December 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
 > (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. They are offered for iDrive 8
 > too, laid out for its 2880 x 960 screen and drawn at that size here, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Road Conditions is new too and not tried on a car yet. Still a preview: report what you see with
@@ -284,9 +290,9 @@ the bus; runs are still timed from the broadcasts.
   do not report one, and the engine unit gives no wastegate target to compare with.
 - The identifiers are BMW's DME8FF_R ones (B38, B48, B58, the V8s' engine units in the same family); a diesel's
   engine unit answers some of them. Not tried on a car yet: tested with demo data in the PC preview and the emulator.
-  ID7 head units only (iDrive 8 is not tried yet).
+  iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
-**Works with.** Every BMW with the MGU Store on an iDrive 7 head unit, whatever its engine. Four and six cylinders
+**Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, whatever its engine. Four and six cylinders
 with one turbo: boost, the electric wastegate, the dyno. Two turbos (S58): both drawn in the air path and the
 wastegate picture. A V8 with two engine units (N63, S63, S68): boost and wastegate of bank 1 and bank 2 side by side,
 bank 2 from its own engine unit. Diesels (B47, B57): boost and the dyno, no wastegate card (their turbo has variable
@@ -388,9 +394,9 @@ never by themselves:
 - Air filter, gearbox oil and coolant are counted from when you mark them done on the Service page.
 - Health cannot put up a notification on the screen: reminders show on its home-screen widget and once when you
   open the app.
-- Tested on the PC preview with demo data only. ID7 head units only for now.
+- Tested on the PC preview with demo data only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
-**Works with.** Every BMW with the MGU Store on an iDrive 7 head unit. The Engine page has one bar for each of the car's
+**Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's
 cylinders, as many as its engine unit lists (3, 4, 6 or 8); a V8's two banks side by side, bank 2's ignition from its
 second engine unit. Petrol: misfires, rough running, ignition angle, knock control, the camshafts, lambda and the rail
 pressure. Diesel: rough running and the rail pressure on its own scale (up to about 2 700 bar), glow plugs, fuel
@@ -457,7 +463,7 @@ has sent its value. Details: [apps/p96_standby/README.md](apps/p96_standby/READM
 
 #### Works with
 
-Every BMW with the MGU Store on an iDrive 7 head unit, petrol, diesel, hybrid or electric: Standby shows what the car
+Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit, petrol, diesel, hybrid or electric: Standby shows what the car
 broadcasts. On an electric car the range card has no fuel line. Settings, Demo car shows each.
 
 ![Glance on an electric car](docs/media/cars/standby-electric.png)
@@ -602,9 +608,9 @@ status and its km counters, and the standard engine load.
 - The sound percentages illustrate each part; they are not a measurement. The app records your setup and never
   advises removing a catalyst or a filter.
 - Which engine unit drives the left flap on a car with two is not known yet: there is a setting for it.
-- Tested on the PC preview with demo data and a pretend engine unit only. ID7 head units only for now.
+- Tested on the PC preview with demo data and a pretend engine unit only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
-**Works with.** Every BMW with an engine where the MGU Store runs on iDrive 7. The drawing shows the car's own
+**Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
 cylinders, one or two turbos and one or two pipes. One flap (60 FD) or a V8's two flaps, each on its own engine unit
 (61 1E, as upstream does). Petrol cars: the OPF page. Diesels: the DPF page and words, the SCR catalyst in the drawing
 and the AdBlue tank when the engine unit reports it. A plug-in hybrid: the values while the engine runs. An electric
