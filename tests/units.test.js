@@ -45,7 +45,15 @@ test('converters: metric, metric with psi, imperial', () => {
 test('the row: Metric the default, three options', () => {
     assert.strictEqual(U.ROW.key, 'units');
     assert.strictEqual(U.ROW.default, 'metric');
-    assert.deepStrictEqual(U.ROW.options.map((o) => o[0]), ['metric', 'metric_psi', 'imperial']);
+    assert.deepStrictEqual(U.ROW.options.map((o) => o[0]), ['metric', 'metric_psi', 'uk', 'imperial']);
+    const k = U.of('uk');
+    assert.deepStrictEqual([Math.round(k.speed(160.9344)), k.speedU, k.distU, k.temp(20), k.tempU, k.dtemp(5), k.pressU, k.torqueU], [100, 'mph', 'mi', 20, '°C', 5, 'psi', 'lb-ft']);
+    // Exhaust's rules: the speed in mph, the temperature left in °C
+    const XR = require('../apps/p96_exhaust/rules');
+    XR.setUnits(k);
+    assert.strictEqual(XR.amountText('speed', 64.37376), '40 mph');
+    assert.ok(/°C/.test(XR.amountText('coolant', 50)));
+    XR.setUnits(null);
 });
 
 test('a change in one app reaches another, through /tmp and through the data folders', () => {

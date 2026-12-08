@@ -28,7 +28,7 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 | How to use | ![](../../docs/media/p96_lights/help.png) |
 | Settings | ![](../../docs/media/p96_lights/settings.png) |
 
-Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
+Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
 headlights' temperature in the Strobe notes follows it; the 90 °C limit itself does not change.
 
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient

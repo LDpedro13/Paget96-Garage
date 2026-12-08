@@ -505,7 +505,7 @@ signals your car sends is seen only in the car; without one, its page says so.
 #### Settings
 
 The Display block (the same in every Paget96 Garage app), then Ice risk at and below (2 to 6 °C, 3 °C by default) and
-Units (Metric, Metric with psi or Imperial, shared with the other Garage apps).
+Units (Metric, Metric with psi, Mph with °C or Imperial, shared with the other Garage apps).
 
 Details: [apps/p96_roadconditions/README.md](apps/p96_roadconditions/README.md).
 
@@ -607,7 +607,8 @@ car with two flaps, Left flap is (bank 1 or 2).
 
 The car's own lights. **Ambient:** any colour on the ambient light, solid, breathing, a rainbow or a wave, how
 bright, and a colour per region (dash, doors, door pockets, console, seat backs, roof ...), shown on a see-through
-cabin that turns slowly by itself and that you turn with a finger. An open door can blink red. **Shows:** light
+cabin that turns slowly by itself and that you turn with a finger. An open door can blink red, and with a door open
+the footwells keep the car's own entry light. **Shows:** light
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse, rear fog) and
 the cabin's colour, played on a turning 3D G20: ready made ones in Flash, Party, Rear and Strobe (among them
 Flow, light running from the front fog lights up the nose, back through the cabin and down the tail), and your

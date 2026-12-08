@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.71",
+  "version": "0.6.72",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -41,7 +41,7 @@
       "statusAmbientLightInteriorColour": "rs"
     },
     "de.bmw.body.DoorsWindowsRoofMirrors": {
-      "_optional": "an open door: its lights blink red",
+      "_optional": "an open door: its lights blink red, the footwells the car's own",
       "CentralLockingSystemAndPanelStatus": "s"
     }
   },
@@ -136,6 +136,6 @@
       ]
     },
     {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
-    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["imperial", "Imperial"]]}
+    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ]
 }

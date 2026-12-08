@@ -90,7 +90,7 @@ never by themselves:
   with the coolant hot or the reverse, intake air much colder than outside, fuel pressure below half the engine's
   lowest, a value exactly the same for 90 s while the revs moved). Each needs three moments 8 s apart before it is
   said. The limits are estimates, not BMW figures.
-- Units (Metric, Metric with psi, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
+- Units (Metric, Metric with psi, Mph with °C, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
   temperatures, the oil temperature, the warm-up chart and every distance (service items, your intervals, where a fault
   was seen, the report) follow the choice. The interval steppers in a service item's dialog stay in km (500 km steps).
 - Tested on the PC preview with demo data only. ID7 head units only for now.

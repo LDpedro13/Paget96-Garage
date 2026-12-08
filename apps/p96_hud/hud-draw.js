@@ -39,6 +39,9 @@ const isNum = (x) => typeof x === 'number' && isFinite(x);
 const lit = (o) => Object.assign({ literal: true }, o || {});
 const T = (cv, s, x, y, size, c, o) => cv.text(String(s), x, y, size, c, lit(o));
 
+// the gear white; an estimate from revs and speed (a manual whose cluster sends none) in the second colour
+const gearCol = (f) => (f.gearGuessed ? P.sub : P.text);
+
 /** OS X's tab underline: a cyan line with a soft glow. */
 function glowLine(cv, x, y, w) {
     for (let i = 6; i >= 1; i--) cv.roundRect(x - i, y - i / 2, w + 2 * i, 3 + i, (3 + i) / 2, [134, 227, 244, 14]);
@@ -119,7 +122,7 @@ function arrow(cv, x, y, dir, c) {
 }
 
 function gear(cv, x, y, f) {
-    T(cv, f.gear == null ? '-' : f.gear, x, y, 120, P.text, { font: 'bold', align: 'center' });
+    T(cv, f.gear == null ? '-' : f.gear, x, y, 120, gearCol(f), { font: 'bold', align: 'center' });
     glowLine(cv, x - 34, y + 16, 68);
 }
 function drive(cv, f) {
@@ -135,7 +138,7 @@ function drive(cv, f) {
 function track(cv, f) {
     const cx = 400, lap = f.lap || {};
     lights(cv, cx - 330, 36, 660, 22, f);
-    T(cv, f.gear == null ? '-' : f.gear, cx, 186, 128, P.text, { font: 'bold', align: 'center' });
+    T(cv, f.gear == null ? '-' : f.gear, cx, 186, 128, gearCol(f), { font: 'bold', align: 'center' });
     glowLine(cv, cx - 34, 202, 68);
     tile(cv, cx - 330, 82, 230, 120);
     T(cv, lap.name || 'Lap', cx - 306, 120, 22, P.sub);
@@ -155,7 +158,7 @@ function turn(cv, f) {
     T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), cx - 130, 124, 44, P.text, { font: 'bold' });
     if (t.road) T(cv, t.road, cx - 130, 160, 24, P.sub);
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
-    T(cv, f.gear == null ? '-' : f.gear, cx - 270, 266, 64, P.text, { font: 'bold', align: 'center' });
+    T(cv, f.gear == null ? '-' : f.gear, cx - 270, 266, 64, gearCol(f), { font: 'bold', align: 'center' });
     tach(cv, cx - 220, 252, 470, 14, f);
     coldWord(cv, cx - 220, 290, f);
     rpmText(cv, cx + 262, 264, f);
@@ -199,7 +202,7 @@ function ticks(cv, x, y, w, f) {
 }
 function minimal(cv, f) {
     const cx = 400;
-    T(cv, f.gear == null ? '-' : f.gear, cx - 130, 170, 110, P.text, { font: 'bold', align: 'center' });
+    T(cv, f.gear == null ? '-' : f.gear, cx - 130, 170, 110, gearCol(f), { font: 'bold', align: 'center' });
     glowLine(cv, cx - 160, 186, 60);
     T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
     T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);

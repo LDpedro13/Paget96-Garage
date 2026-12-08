@@ -51,7 +51,7 @@ function rangeArt(cv, x, y, w, h, t) {
     });
     const km = [44, 36, 26][Math.floor(p * 3)];
     cv.text(Math.round(UNIT.dist(km)) + ' ' + UNIT.distU, cx, y + 90, 40, C.text, { font: 'bold', align: 'center', literal: true });
-    cv.text('learned per speed: faster costs more per ' + (UNIT.imperial ? 'mile' : 'km'), cx, y + h - 26, 15, C.dim, lit);
+    cv.text('learned per speed: faster costs more per ' + (UNIT.miles ? 'mile' : 'km'), cx, y + h - 26, 15, C.dim, lit);
 }
 
 function climateArt(cv, x, y, w, h, t) {

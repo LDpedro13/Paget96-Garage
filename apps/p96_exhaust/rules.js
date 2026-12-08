@@ -79,24 +79,24 @@ const thousands = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, 
 /*
  * The shared Units choice (lib/units.js of(), view.js sets it each frame, T52). Rule values stay metric (km/h, °C);
  * only the words and the stepper convert. conv in KINDS names the converter: speed (mph) or temp (°F, a difference
- * without the +32); istep is the stepper's step in Imperial.
+ * without the +32); istep is the stepper's step in mph or °F.
  */
 let UNIT = null;
 /** Sets the Units converters (an of() object, or null for Metric). */
 function setUnits(u) { UNIT = u && u.temp ? u : null; }
-const imperialFor = (k) => !!(UNIT && UNIT.imperial && k && k.conv);
+const converts = (k) => !!(UNIT && k && k.conv && (k.conv === 'temp' ? UNIT.imperial : UNIT.miles));
 /** A metric value of kind k on the screen (not rounded). */
-const toShown = (k, v) => (imperialFor(k) ? UNIT[k.conv](v) : v);
+const toShown = (k, v) => (converts(k) ? UNIT[k.conv](v) : v);
 /** A difference (hysteresis) of kind k on the screen. */
-const deltaShown = (k, v) => (imperialFor(k) ? (k.conv === 'temp' ? UNIT.dtemp(v) : UNIT[k.conv](v)) : v);
+const deltaShown = (k, v) => (converts(k) ? (k.conv === 'temp' ? UNIT.dtemp(v) : UNIT[k.conv](v)) : v);
 /** A shown value of kind k back to metric (the converters are linear, so two points invert them). */
 function fromShown(k, d) {
-    if (!imperialFor(k)) return d;
+    if (!converts(k)) return d;
     const f = UNIT[k.conv], a = f(0);
     return (d - a) / (f(1) - a);
 }
 /** The unit of kind k on the screen: "mph", "°F", or the kind's own. */
-const unitOf = (k) => (imperialFor(k) ? (k.conv === 'temp' ? UNIT.tempU : UNIT.speedU) : (k && k.unit) || '');
+const unitOf = (k) => (converts(k) ? (k.conv === 'temp' ? UNIT.tempU : UNIT.speedU) : (k && k.unit) || '');
 /** A number of kind k in words with its unit: "40 mph", "122 °F", "3 000 rpm". delta: a difference (hysteresis). */
 function amountText(kind, v, delta) {
     const k = KINDS[kind], u = unitOf(k);
@@ -257,7 +257,7 @@ function stepCond(c, dir, part) {
     } else {
         // on the grid of the step as shown (km/h or mph, °C or °F), from the whole value as shown, so a step down and up
         // comes back to the same value; stored metric, not rounded, so the screen shows the whole mph or °F stepped to
-        const imp = imperialFor(k), st = imp ? k.istep : k.step, d = Math.round(toShown(k, c.value));
+        const imp = converts(k), st = imp ? k.istep : k.step, d = Math.round(toShown(k, c.value));
         const next = dir > 0 ? Math.floor(d / st) * st + st : Math.ceil(d / st) * st - st;
         const m = Math.max(k.min, Math.min(k.max, fromShown(k, next)));
         c.value = imp ? Math.round(m * 1e6) / 1e6 : m;

@@ -80,7 +80,7 @@ mgu.run({
         };
         const carCtx = Object.create(ctx);
         carCtx.settings = UI.demoSettings(settings);
-        car = new Car(carCtx, ['rpm', 'speed', 'accel', 'temps', 'torque', 'gear'], extra);
+        car = new Car(carCtx, ['rpm', 'speed', 'accel', 'temps', 'torque', 'gear', 'clusterGear'], extra);
         // what the car sends on its own (lib/bus.js); sideways and forward g come with the car object (accel), the outside
         // air with the watch above, so they are not watched twice (F111: each needs its app.json signals entry)
         const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
@@ -89,7 +89,7 @@ mgu.run({
         car.onSample((d, t) => {
             if (d.demo) return;
             L.speedT = Date.now();
-            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
+            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.gearGuessed = !!d.gearGuessed; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
             if (num(b('steer'))) L.steer = b('steer');

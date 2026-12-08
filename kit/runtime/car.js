@@ -8,6 +8,10 @@
  *   car.data()      -> { rpm, speed, gLong, gLat, coolant, oil, gear, torque, demo }
  *   car.onSample(fn)-> fn(data, tMs) on every new speed/rpm/accel sample (also in demo, 20 Hz)
  *
+ * data().gear: the gearbox's own; without one, the cluster's (group 'clusterGear', a manual), the app's gearSource(), and
+ * last an estimate from rpm and speed. gearFrom: 'cluster' | 'engine' where not the gearbox's; gearGuessed: an estimate.
+ * The samples carry the same gear.
+ *
  * Scalings are BMW's own (M Laptimer TypeConverters); an app's app.json
  * "config.scaling" entries override them. The app's app.json "signals" must
  * list the interfaces (see SIGNALS below for the exact entries).
@@ -17,6 +21,7 @@
  * data().conditionKnown = false while the last state sent isn't one of those (e.g. 15, no value).
  */
 const Sim = require('./sim');
+const ClusterGear = require('./cluster-gear');
 
 const SCALE = {
     rpm: { factor: 0.25, offset: 0, invalid: 65535 },
@@ -64,6 +69,7 @@ const SIGNALS = {
     gear: ['de.bmw.infrastructure.VehicleInformation', 'statusGearboxDrive', 'DataPowerTrain2'],
     torque: ['de.bmw.infotainment.drivingexcitement.FES', 'statusActualValueTorque2'],
     condition: ['de.bmw.infrastructure.VehicleCondition', 'VehicleCondition'],
+    clusterGear: [ClusterGear.IFACE, ClusterGear.FIELD],
 };
 
 /* No engine runs below this. A hybrid's engine stopping leaves its last value of the run-down as
@@ -122,7 +128,7 @@ class Car {
             // learned gear while driving; nothing at a standstill - the guess can't tell P, N or D
             // there, and "N" shown in park or in D was wrong
             if (k === 'rpm' || k === 'speed') { const g = this.guess.feed(this.live.rpm, this.live.speed); if (g !== null || this.live.speed < 3) this.guessed = this.live.speed < 3 ? undefined : g; }
-            if (tick && !this.demoActive) this._emit(this.live, this.lastCar);
+            if (tick && !this.demoActive) this._emit(this._withGear(Object.assign({}, this.live)), this.lastCar);
         };
         const watches = {};
         const add = (iface, field, fn) => { (watches[iface] = watches[iface] || {})[field] = fn; };
@@ -153,6 +159,12 @@ class Car {
                 put('gear', sel.gear); this.selOwns = true;
             });
         }
+        this.cluster = null;          // the gear the cluster shows now, or null
+        if (groups.includes('clusterGear')) add(ClusterGear.IFACE, ClusterGear.FIELD, (v) => {
+            const was = this.cluster;
+            this.cluster = ClusterGear.read(v);
+            if (this.cluster && !was && !this.clusterSeen) { this.clusterSeen = true; this.log.info('the cluster shows the gear: ' + JSON.stringify(this.cluster)); }
+        });
         // (conditionKnown: false while the car's last state was one this table doesn't know, "no value" 15 among them;
         // condition then keeps the last known one. Each new raw state logged once, so a log shows what a car sends.)
         const condSeen = [];
@@ -223,11 +235,20 @@ class Car {
     data() {
         const src = this.demoActive ? this.simData : this.live;
         const d = Object.assign({}, src, { demo: this.demoActive });
-        if (d.gear === undefined && !this.demoActive) {
-            // a gear from elsewhere (the app's gearSource(), e.g. the engine unit's own on a manual, #209), else the guess
-            const g = typeof this.gearSource === 'function' ? this.gearSource() : null;
-            if (typeof g === 'number' && g >= 1) { d.gear = g; d.gearFrom = 'engine'; } else { d.gear = this.guessed; d.gearGuessed = true; }
+        return this.demoActive ? d : this._withGear(d);
+    }
+
+    /** d with the gear of the best source there is, where the gearbox sends none (a manual). */
+    _withGear(d) {
+        if (d.gear !== undefined) return d;
+        if (this.cluster) {
+            d.gear = this.cluster.gear; d.gearFrom = 'cluster';
+            if (this.cluster.stage && d.stage === undefined) d.stage = this.cluster.stage;
+            return d;
         }
+        // a gear from elsewhere (the app's gearSource(), e.g. the engine unit's own on a manual, #209), else the guess
+        const g = typeof this.gearSource === 'function' ? this.gearSource() : null;
+        if (typeof g === 'number' && g >= 1) { d.gear = g; d.gearFrom = 'engine'; } else { d.gear = this.guessed; d.gearGuessed = this.guessed !== undefined && this.guessed !== null; }
         return d;
     }
 

@@ -84,7 +84,7 @@ function units(m) {
         baro: (kPa) => (isNum(kPa) ? (imp ? kPa * 0.2953 : kPa * 10) : null), baroU: imp ? 'inHg' : 'hPa', baroD: imp ? 2 : 0,
         // the least a small chart's range spans, per unit (owner, 2026-11-26 20:16): a wobble of a degree or a hPa stays small
         tempSpan: imp ? 10 : 6, baroSpan: imp ? 0.3 : 10, pressSpan: u.psi ? 7 : 0.5,
-        dist: (len) => (imp ? { 201: '1/8 mile', 402: '1/4 mile', 804: '1/2 mile' }[len] : M.LENGTH_NAME[len]),
+        dist: (len) => (u.miles ? { 201: '1/8 mile', 402: '1/4 mile', 804: '1/2 mile' }[len] : M.LENGTH_NAME[len]),
     };
 }
 
@@ -272,7 +272,7 @@ function tileSpec(m, key) {
         boost: () => ({ value: U.press(v.boost), decimals: U.pressD, unit: ' ' + U.pressU, caption: 'boost', go: 'Boost' }),
         speed: () => ({ value: U.speed(v.speed), unit: ' ' + U.speedU, caption: 'speed' }),
         rpm: () => ({ value: v.rpm, unit: ' rpm', caption: 'engine speed' }),
-        gear: () => ({ value: v.gear, caption: 'gear' }),
+        gear: () => ({ value: v.gear, caption: v.gearGuessed ? 'gear, estimated' : 'gear' }),
         torque: () => ({ value: v.torque, unit: ' Nm', caption: 'torque' }),
         coolant: () => temp(v.coolant, 'coolant'), oil: () => temp(v.oil, 'engine oil'), gearbox: () => temp(v.gearbox, 'gearbox oil'),
         intake: () => temp(v.intake, 'intake air'), charge: () => temp(v.charge, 'charge air'), outside: () => temp(v.outside, 'outside air'),
@@ -639,9 +639,9 @@ const ORD = (g) => g + (g === 1 ? 'st' : g === 2 ? 'nd' : g === 3 ? 'rd' : 'th')
 /** "5 000": rpm with a thin space every three digits, as on a dyno sheet. */
 const rpmText = (r) => String(Math.round(r / 50) * 50).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 function pageDyno(cv, m) {
-    const imp = m.setting('units') === 'imperial', pull = m.shownPull(), sh = sheet(pull), now = m.lastT || Date.now();
+    const imp = UNITS.of(m.setting('units')).miles, pull = m.shownPull(), sh = sheet(pull), now = m.lastT || Date.now();
     const lw = UI.pw(1100);
-    // torque in Nm (lb-ft in imperial), power in hp
+    // torque in Nm (lb-ft with miles), power in hp
     const tq = (nm) => (imp ? nm * 0.737562 : nm), tqU = imp ? 'lb-ft' : 'Nm';
     if (!sh) {
         UI.card(cv, L, T, lw, UI.hh(), 'Dyno sheet', { info: INFO.dyno });
@@ -672,7 +672,7 @@ function pageDyno(cv, m) {
         if (unit && val != null) ltext(cv, unit, cx + tw + 6, T + 96, 15, C.dim);
     };
     const cw = Math.floor((w - 40) / 4);
-    cell(x + 20, 'GEAR', isNum(v.gear) && v.gear > 0 ? v.gear : null, '', C.text);
+    cell(x + 20, v.gearGuessed ? 'GEAR, EST.' : 'GEAR', isNum(v.gear) && v.gear > 0 ? v.gear : null, '', C.text);
     cell(x + 20 + cw, 'RPM', liveRpm != null ? Math.round(liveRpm) : null, '', C.text);
     cell(x + 20 + 2 * cw, 'TORQUE', liveTq != null ? Math.round(tq(liveTq)) : null, tqU, C.blue);
     cell(x + 20 + 3 * cw, 'POWER', liveHp != null ? Math.round(liveHp) : null, 'hp', C.accent);

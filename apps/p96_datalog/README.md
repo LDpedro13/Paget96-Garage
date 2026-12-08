@@ -123,7 +123,7 @@ it (D44).
 - A value the engine unit has not sent again for 4 s is shown dim and marked OLD, and after 15 s it is a dash
   (`lib/live.js`). An engine unit that sleeps when Datalog opens (ignition on, engine off) is asked again until it
   wakes; nothing is given up as "not on this car" while it says nothing.
-- Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`); a
+- Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`); a
   change in Health reaches Datalog within 30 s, and the other way round.
 - The exhaust gas temperature is the engine unit's model, not a sensor, and not every engine has it.
 - The wastegate position is the engine unit's own reading of its electric actuator; engines with a vacuum wastegate

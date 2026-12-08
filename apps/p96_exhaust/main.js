@@ -32,11 +32,13 @@ const F = require('./flap');
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
+const ClusterGear = (function () { try { return require('./kit/cluster-gear'); } catch (e) { return require('../../kit/runtime/cluster-gear'); } })();
 const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { return require('../../kit/runtime/sleep'); } })();
 const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
 const FES = 'de.bmw.infotainment.drivingexcitement.FES', ENV = 'de.bmw.infrastructure.EnvironmentalInformation';
+const PT = 'de.bmw.powertrain.Powertrain';
 const HOUR = 3600000, MIN = M.MIN, STALE = 5000;
 const ENGINE_STOPPED_RPM = 400;     // a hybrid's stopped engine leaves its run-down value (kit/car.js)
 // the gear: names or wire numbers (G1 = 3 .. G10 = 12, R = 1, N_OR_P = 2), and DataPowerTrain2's selection (_1 = 5 ..)
@@ -103,6 +105,7 @@ mgu.run({
         /* ---------- live values ---------- */
         const v = {}, at = {};
         const seenModes = new Set();
+        let ownGear = false;          // the gearbox itself sends the engaged gear
         const put = (k, x) => { if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return; v[k] = x; at[k] = Date.now(); };
         const fresh = (k, ms) => (at[k] && Date.now() - at[k] < (ms || STALE) ? v[k] : null);
 
@@ -175,8 +178,16 @@ mgu.run({
                 },
             }],
             [VI, {
-                statusGearboxDrive: (x) => { const g = gearOf(x && x.statusActualGearDrive); if (g !== undefined) { put('gear', g); if (!caps().gear) found('gear', true); } },
-                DataPowerTrain2: (x) => { const g = selGear(x && x.statusGearSelectionDrive); if (g !== undefined) { put('gear', g); if (!caps().gear) found('gear', true); } },
+                statusGearboxDrive: (x) => { const g = gearOf(x && x.statusActualGearDrive); if (g !== undefined) { ownGear = true; put('gear', g); if (!caps().gear) found('gear', true); } },
+                DataPowerTrain2: (x) => { const g = selGear(x && x.statusGearSelectionDrive); if (g !== undefined) { if (g > 0) ownGear = true; put('gear', g); if (!caps().gear) found('gear', true); } },
+            }],
+            // a manual's gear, from the cluster; a gearbox that sends its own wins
+            [PT, {
+                dataDisplayGearboxSecure: (x) => {
+                    const g = ClusterGear.read(x);
+                    if (ownGear) return;
+                    if (g) { put('gear', g.gear); if (!caps().gear) found('gear', true); } else at.gear = 0;
+                },
             }],
             [FES, {
                 statusFESVehicleDynamicSwitchHMI: (x) => {

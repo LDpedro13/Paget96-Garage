@@ -251,7 +251,7 @@ reader (`lib/reads.js`): an identifier is read on its own once to learn the leng
 one unit go out in one request, units take turns, a unit that stops answering is held back, and nothing is asked
 that no page shows.
 
-Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with psi, or Imperial. Values are kept in
+Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with psi, Mph with °C, or Imperial. Values are kept in
 metric and converted only on the screen. A change made in one app is written as a small note in that app's own data
 folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
 ever writes another app's files. Every app has the Units row (Datalog, Health, Exhaust, Standby, Electric, HUD, Lights, Road Conditions).

@@ -30,7 +30,7 @@ mgu.run({
         UI.attach(ctx);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
         const now = () => Date.now(), t0 = now();
-        const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear']);
+        const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear']);
         const usingDemo = () => UI.demoOn(val('demo'));
 
         /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
@@ -80,6 +80,7 @@ mgu.run({
             const temp = (label, x) => ({ label: label, value: n(x) == null ? null : String(Math.round(x)), unit: '°C', tone: n(x) != null && x < 60 ? 'cold' : null });
             return {
                 gear: d.stage && d.stage !== 'D' ? d.stage : d.gear > 0 ? d.gear : d.gear === -1 ? 'R' : d.gear === 0 ? 'N' : null,
+                gearGuessed: !!d.gearGuessed,
                 rpm: n(d.rpm), speed: n(d.speed), shift: shift, redline: redline, max: r.max, cold: g.cold, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
                 cue: { from: shift - 1500, at: shift, shift: n(d.rpm) != null && d.rpm >= shift, limiter: n(d.rpm) != null && d.rpm >= redline },
                 readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: n(d.speed) == null ? null : String(Math.round(d.speed)), unit: 'km/h' }],

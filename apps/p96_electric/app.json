@@ -3,7 +3,7 @@
   "title": "Electric",
   "draft": true,
   "description": "The high-voltage battery of a plug-in hybrid or an electric car: real electric range that learns your driving, electric and engine km per drive, where the power goes, regen, cells, temperature and health, charging with the time to your target, and every charge with its cost; on a 48 V mild hybrid its 48 V battery",
-  "version": "0.1.45",
+  "version": "0.1.46",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGV1",
@@ -406,7 +406,7 @@
       "label": "Units",
       "type": "choice",
       "default": "metric",
-      "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["imperial", "Imperial"]]
+      "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]
     }
   ],
   "config": {

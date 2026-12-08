@@ -40,7 +40,7 @@ const INFO = {
         text: 'This is the HUD as you see it through the windscreen: everything is light, black is clear glass, and it all fades out towards the edge of the HUD\'s window so nothing has a hard frame.\n\n' +
             'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: the app steps aside while they show and comes back a moment after.' },
     layout: { label: 'Layout', title: 'Three ways to use the glass', draw: null,
-        text: 'Drive: the gear big in the middle with up to four values beside it, and the revs as a bar with the 1000 rpm numbers over it, a yellow mark at your shift point and the red zone always shown.\n\n' +
+        text: 'Drive: the gear big in the middle with up to four values beside it, and the revs as a bar with the 1000 rpm numbers over it, a yellow mark at your shift point and the red zone always shown. The gear is the car\'s own; on a manual that does not send it, it is worked out from the revs and the speed and shown in mint.\n\n' +
             'Track: twelve shift lights counting you into the shift and all flashing at it, the gear, the lap time and the delta to your best.\n\n' +
             'Turn: while a route runs (BMW\'s navigation, Android Auto or CarPlay), the next turn with its distance and street.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: null,

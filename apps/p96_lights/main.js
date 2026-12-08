@@ -79,6 +79,7 @@ mgu.run({
                     const { Lamps } = require('./lamps');
                     diag = await new Diag(ctx.signals, log).init();
                     lights = new Lights({ diag, log, known: settings.get('lightsKnown') });
+                    footwells();
                     lights.on('found', () => { try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
                     lamps = new Lamps({ diag, log, allowed: (what) => allowed(what === 'show' || what === 'sequence' || what === 'strobe' ? 'lamps' : what), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
                     lights.find().catch((e) => log.warn('lights: ' + e));
@@ -131,11 +132,14 @@ mgu.run({
         const DOOR_FIELDS = { statusDoorSwitchDRD: /^Driver front door/, statusDoorSwitchPSD: /^Passenger front door/,
             statusDoorSwitchDRDR: /^Driver rear door/, statusDoorSwitchPSDR: /^Passenger rear door/ };
         let openDoors = [];
+        // with a door open the footwells are the car's own: its bright white entry light, not a colour of ours
+        const footwells = () => { if (lights) lights.carOwn('entry', openDoors.length ? (l) => /^Footwell/.test((l && l.name) || '') : null); };
         ctx.signals.watch('de.bmw.body.DoorsWindowsRoofMirrors', '1', {
             CentralLockingSystemAndPanelStatus: (v) => {
                 const now2 = Object.keys(DOOR_FIELDS).filter((k) => v && (v[k] === 1 || /_OFFEN$/.test(String(v[k]))));
                 if (now2.join() === openDoors.join()) return;
                 const was = openDoors; openDoors = now2;
+                footwells();
                 if (!armed() || val('doorRed') !== 'on') return;
                 link().then(() => {
                     if (!lights) return;

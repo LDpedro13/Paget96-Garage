@@ -76,7 +76,7 @@ engine unit's model), the exhaust camshaft and the engine load; and the flap's s
 - The regeneration mark (about 80 %), the point where a filter counts as full of ash (45 g) and the catalyst's
   working temperature (300 °C) are estimates; the car does not report them.
 - The km are the ones Exhaust counted from the speed, not the odometer.
-- Units (Metric, Metric with psi, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
+- Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
   temperatures, the distances, the charts and the flap rules (their list and editor) follow it. Rule values stay
   in km/h and °C inside; in Imperial the editor steps in whole mph and °F. The info texts still use km/h and °C.
 - Every rule works with the app closed. Rules on load and exhaust temperature then ask the engine unit about once a

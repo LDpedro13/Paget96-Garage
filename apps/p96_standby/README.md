@@ -75,5 +75,5 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Clock:** 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
 - **Hide the menu after:** 5, 10 or 30 seconds, or Never.
-- **Units:** Metric, Metric with psi or Imperial, one setting shared with the other Garage apps. The outside
+- **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside
   temperature, range, distances and the average speed follow it; the ice warning still goes by 3 °C and 0 °C.
