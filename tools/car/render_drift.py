@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
-"""Render the car of Datalog's Drift scene: from a chase camera, every 2.5 degrees, its front wheels on their own.
+"""Render the car of Datalog's Drift scene: from a chase camera, every 2.5 degrees, its wheels on their own.
 
-    blender -b -P tools/car/render_drift.py -- <car.fbx> <out dir> [--test]
+    blender -b -P tools/car/render_drift.py -- <car.fbx> <out dir> [--test] [--wheels]
+
+--wheels: only the wheels (pack_drift.py takes the rest from the pack there is).
 
 The model is not in this repo (its licence allows pictures of it, not passing the model on). tools/car/pack_drift.py
 packs what this writes into renderer/prebuilt/garage_drift.bin, read by apps/p96_datalog/driftcar.js.
@@ -12,9 +14,13 @@ lights stay, and the lights are the same on both sides, so 0 to 180 degrees is e
 image. Yaw 0 is seen from behind, a larger yaw turns the nose to the left. Per yaw:
 
     b_YYYY.png     the car without its front wheels, with its shadow on the ground (YYYY: tenths of a degree)
+    r_YYYY.png     only the rear wheels, where the body leaves them in sight
     m_YYYY.png     where the paint is (white)
     t_YYYY.png     only the light of the tail lamps      k_YYYY.png     only the light of the brake lamps
     w_YYYY_SS.png  only the front wheels, turned by STEERS[SS] degrees (+ left), where the body leaves them in sight
+
+The wheels are taken turning, blurred over one whole spoke: no spoke shows, only the light on them. rim.png is the wheel
+from its side; driftcar.js puts its spokes into the blurred pictures, at any turn of the wheel and as blurred as its speed asks.
 """
 import json
 import math
@@ -29,10 +35,11 @@ ELEV, DIST, TARGET_Z = 21.0, 9.0, 0.62   # the camera: degrees up, metres from t
 PXM = 112.0                              # px per metre at the target
 STEP, STEERS = 2.5, list(range(-36, 37, 9))
 PIVOT_Y = 0.13                           # the model's own y of its middle
+RIM, SIDE = 0.262, 0.72                  # m: the rim's radius, the width of rim.png
 LIFT = 0.44                              # the model's tyres stand at z = -0.44
 
 argv = sys.argv[sys.argv.index('--') + 1:]
-fbx, out, test = argv[0], argv[1], '--test' in argv
+fbx, out, test, only = argv[0], argv[1], '--test' in argv, '--wheels' in argv
 os.makedirs(out, exist_ok=True)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -61,29 +68,75 @@ def bounds(o):
     return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
 
 
-front = {}
+# each wheel on its own axle, which turns it; the front ones on a knuckle that steers
+front, rear = {}, {}
 for o in meshes:
     if o.name.startswith('wheel_'):
         lo, hi = bounds(o)
         c = [(lo[i] + hi[i]) / 2 for i in range(3)]
-        if c[1] > 0:
-            front['l' if c[0] < 0 else 'r'] = (o, Vector(c))
-wheels = [front['l'][0], front['r'][0]]
-knuckle = {}
-for s in front:
-    o, c = front[s]
-    e = bpy.data.objects.new('knuckle_' + s, None)
+        (front if c[1] > 0 else rear)['l' if c[0] < 0 else 'r'] = (o, Vector(c))
+wheels, backs = [front['l'][0], front['r'][0]], [rear['l'][0], rear['r'][0]]
+
+
+def empty(name, at, parent):
+    e = bpy.data.objects.new(name, None)
     col.objects.link(e)
-    e.location = c
-    e.parent = root
-    knuckle[s] = e
+    e.parent = parent
+    e.location = at
+    return e
+
+
+def carry(o, parent):
+    mw = o.matrix_world.copy()
+    o.parent = parent
+    o.matrix_parent_inverse = parent.matrix_world.inverted()
+    o.matrix_world = mw
+
+
+knuckle, axle = {}, {}
+for s in front:
+    knuckle[s] = empty('knuckle_' + s, front[s][1], root)
+    axle['f' + s] = (empty('axle_f' + s, (0, 0, 0), knuckle[s]), front[s][0])
+    axle['r' + s] = (empty('axle_r' + s, rear[s][1], root), rear[s][0])
 bpy.context.view_layer.update()
 for o in meshes:
-    mw = o.matrix_world.copy()
-    s = next((k for k in front if front[k][0] is o), None)
-    o.parent = knuckle[s] if s else root
-    o.matrix_parent_inverse = (knuckle[s] if s else root).matrix_world.inverted()
-    o.matrix_world = mw
+    carry(o, next((a for a, w in axle.values() if w is o), root))
+# one spoke's way (a fifth of a turn) while the shutter is open
+SPOKES = 5
+for a, w in axle.values():
+    for f, d in ((0.5, 0), (1.5, 360 / SPOKES)):
+        a.rotation_euler = (-math.radians(d), 0, 0)
+        a.keyframe_insert('rotation_euler', frame=f)
+    act = a.animation_data.action
+    curves = act.fcurves if hasattr(act, 'fcurves') else [c for l in act.layers for st in l.strips for b in st.channelbags for c in b.fcurves]
+    for c in curves:
+        for k in c.keyframe_points:
+            k.interpolation = 'LINEAR'
+    w.cycles.use_motion_blur, w.cycles.motion_steps = True, 6
+sc.frame_set(1)
+# behind the spokes it is dark: a plate in each wheel, or the body would show through a wheel that is drawn on its own
+dark = bpy.data.materials.new('dark')
+calipers = [o for o in meshes if o.name.startswith('hub_')]      # they do not steer with the wheel, so they would cut into it
+plates = {}
+
+
+def disc(k, radius, deep):
+    """A dark disc in wheel k, deep metres out from the wheel's middle."""
+    off = Vector(((-1 if k[1] == 'l' else 1) * deep, 0, 0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=radius, depth=0.004, vertices=96)
+    d = bpy.context.object
+    d.rotation_euler = (0, math.pi / 2, 0)
+    d.parent = knuckle[k[1]] if k[0] == 'f' else root
+    d.location = off if k[0] == 'f' else rear[k[1]][1] + off
+    d.data.materials.append(dark)
+    d.hide_render = True
+    return d
+
+
+for k in axle:
+    # the plate, and a cap over the maker's mark
+    plates[k] = [disc(k, 0.25, 0.055), disc(k, 0.036, 0.069)]
+sc.render.motion_blur_shutter, sc.render.motion_blur_position = 1.0, 'CENTER'
 
 
 # ---------- materials ----------
@@ -123,6 +176,8 @@ for m in bpy.data.materials:
         plain(m, (0.03, 0.03, 0.035), 0.3, 0.3)          # no maker's mark
     elif n.startswith('tune_chrm'):
         plain(m, (0.05, 0.05, 0.055), 0.8, 0.2)
+    elif m is dark:
+        plain(m, (0.006, 0.006, 0.007), 0.0, 0.9)
     elif n.startswith('black'):
         plain(m, (0.012, 0.012, 0.014), 0.0, 0.35)
     else:
@@ -257,13 +312,22 @@ def points():
     for n in ('l', 'r'):
         p = w2c(sc, co, knuckle[n].matrix_world.translation)
         r['hub_' + n] = [p[0] * W, (1 - p[1]) * H]
+        p = w2c(sc, co, axle['r' + n][0].matrix_world.translation)
+        r['rear_' + n] = [p[0] * W, (1 - p[1]) * H]
     return r
+
+
+def border(a, b):
+    xs, ys = [a[0], b[0]], [a[1], b[1]]
+    sc.render.use_border, sc.render.use_crop_to_border = True, False
+    sc.render.border_min_x, sc.render.border_max_x = max(0, (min(xs) - 70) / W), min(1, (max(xs) + 70) / W)
+    sc.render.border_min_y, sc.render.border_max_y = max(0, 1 - (max(ys) + 70) / H), min(1, 1 - (min(ys) - 70) / H)
 
 
 yaws = [0, 35, 80, 140] if test else [i * STEP for i in range(int(180 / STEP) + 1)]
 steers = [len(STEERS) - 2] if test else range(len(STEERS))
 meta = {'w': W, 'h': H, 'elev': ELEV, 'dist': DIST, 'target': TARGET_Z, 'pxm': PXM, 'step': STEP, 'steers': STEERS,
-        'axles': [round(front['l'][1].y, 3), round(min(bounds(o)[0][1] + 0.34 for o in meshes if o.name.startswith('wheel_')), 3)],
+        'axles': [round(front['l'][1].y, 3), round(rear['l'][1].y, 3)], 'hub': round(front['l'][1].z, 3), 'spokes': SPOKES,
         'track': round(abs(front['l'][1].x), 3), 'yaws': yaws, 'pts': {}}
 for yaw in yaws:
     n = '%04d' % round(yaw * 10)
@@ -271,47 +335,93 @@ for yaw in yaws:
     meta['pts'][n] = points()
     if os.path.isfile(os.path.join(out, 'w_%s_%02d.png' % (n, steers[-1]))):
         continue
-    for w in wheels:
-        w.visible_camera = False
-    shoot('b_' + n, 96)
-    # the paint's mask
-    floor.hide_render = True
-    for s, m in slots:
-        s.material = white if m and (m.name == 'paint' or 'PRIMARY' in m.name) else black
-    sc.cycles.use_denoising = False
-    shoot('m_' + n, 24)
-    for s, m in slots:
-        s.material = m
-    sc.cycles.use_denoising = True
-    # the lamps' light alone, on the car as it is
-    for l in lights:
-        l.hide_render = True
-    bg.inputs[1].default_value = 0
-    for k in ('t', 'k'):
-        for s, m in lamp_slots[k]:
-            s.material = lampred
-        shoot(k + '_' + n, 48)
-        for s, m in lamp_slots[k]:
+    if not only:
+        for w in wheels:
+            w.visible_camera = False
+        shoot('b_' + n, 96)
+        # the paint's mask
+        floor.hide_render = True
+        for s, m in slots:
+            s.material = white if m and (m.name == 'paint' or 'PRIMARY' in m.name) else black
+        sc.cycles.use_denoising = False
+        shoot('m_' + n, 24)
+        for s, m in slots:
             s.material = m
-    for l in lights:
-        l.hide_render = False
-    bg.inputs[1].default_value = 0.16
-    # the front wheels alone, what the body hides cut out of them
+        sc.cycles.use_denoising = True
+        # the lamps' light alone, on the car as it is
+        for l in lights:
+            l.hide_render = True
+        bg.inputs[1].default_value = 0
+        for k in ('t', 'k'):
+            for s, m in lamp_slots[k]:
+                s.material = lampred
+            shoot(k + '_' + n, 48)
+            for s, m in lamp_slots[k]:
+                s.material = m
+        for l in lights:
+            l.hide_render = False
+        bg.inputs[1].default_value = 0.16
+    # the wheels alone, what the body hides cut out of them
+    floor.hide_render = True
     for w in wheels:
         w.visible_camera = True
+    sc.render.use_motion_blur = True
+    for d in sum(plates.values(), []):
+        d.hide_render = False
+    for o in calipers:
+        o.hide_render = True
+    p = meta['pts'][n]
+    for o in meshes:
+        o.is_holdout = o not in backs
+    for k in plates:
+        for d in plates[k]:
+            d.is_holdout = k[0] == 'f'
+    border(p['rear_l'], p['rear_r'])
+    shoot('r_' + n, 64)
     for o in meshes:
         o.is_holdout = o not in wheels
-    p = meta['pts'][n]
-    sc.render.use_border, sc.render.use_crop_to_border = True, False
-    xs, ys = [p['hub_l'][0], p['hub_r'][0]], [p['hub_l'][1], p['hub_r'][1]]
-    sc.render.border_min_x, sc.render.border_max_x = max(0, (min(xs) - 70) / W), min(1, (max(xs) + 70) / W)
-    sc.render.border_min_y, sc.render.border_max_y = max(0, 1 - (max(ys) + 70) / H), min(1, 1 - (min(ys) - 70) / H)
+    for k in plates:
+        for d in plates[k]:
+            d.is_holdout = k[0] == 'r'
+    border(p['hub_l'], p['hub_r'])
     for i in steers:
         turn(yaw, STEERS[i])
-        shoot('w_%s_%02d' % (n, i), 32)
-    sc.render.use_border = False
+        shoot('w_%s_%02d' % (n, i), 64)
+    sc.render.use_border = sc.render.use_motion_blur = False
+    for d in sum(plates.values(), []):
+        d.hide_render = True
+    for o in calipers:
+        o.hide_render = False
     for o in meshes:
         o.is_holdout = False
     floor.hide_render = False
     print('yaw', yaw, flush=True)
+
+# ---------- the left front wheel from its side, and how deep its face lies at each radius ----------
+turn(0)
+o, c = front['l']
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+ev, inv = o.evaluated_get(dg), o.evaluated_get(dg).matrix_world.inverted()
+depth = []
+for k in range(17):
+    rr, hits = RIM * k / 16, []
+    for a in range(0, 360, 3):
+        at = Vector((c.x - 1, c.y + rr * math.cos(math.radians(a)), c.z + rr * math.sin(math.radians(a))))
+        ok, loc, nrm, fi = ev.ray_cast(inv @ at, inv.to_3x3() @ Vector((1, 0, 0)))
+        if ok:
+            hits.append(c.x - (ev.matrix_world @ loc).x)
+    hits.sort()
+    depth.append(round(sum(hits[-len(hits) // 3:]) / max(1, len(hits[-len(hits) // 3:])), 4))    # the spokes' faces, not what lies behind
+meta['rim'], meta['depth'], meta['side'] = RIM, depth, SIDE
+for q in meshes:
+    q.hide_render = q is not o
+floor.hide_render = True
+for l in lights:
+    l.hide_render = True
+bg.inputs[0].default_value, bg.inputs[1].default_value = (1, 1, 1, 1), 1
+cam.type, cam.ortho_scale = 'ORTHO', SIDE
+co.location, co.rotation_euler = (c.x - 3, c.y, c.z), (math.pi / 2, 0, -math.pi / 2)
+sc.render.resolution_x = sc.render.resolution_y = 512
+shoot('rim', 128)
 json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'))

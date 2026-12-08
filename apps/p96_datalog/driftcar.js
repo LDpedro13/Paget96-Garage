@@ -3,14 +3,18 @@
 'use strict';
 /**
  * The car of the Drift scene (driftscene.js): real pictures of it from a chase camera, every 2.5 degrees all round, its
- * front wheels on their own so they steer, its tail and brake lamps on their own so they light up. One pack for every
+ * wheels on their own so they turn and the front ones steer, its tail and brake lamps on their own so they light up. One pack for every
  * app, garage_drift.bin, installed with the renderer (made by tools/car/render_drift.py and pack_drift.py).
  *
  *   DC.ready()                      the pack is there
  *   DC.cam()                        { elev, dist, target, pxm, w, h }: the camera the pictures were taken with
  *   DC.draw(cv, cx, cy, yaw, o)     cx, cy: where the camera's target lies on the page. yaw: 0 from behind, + the nose to
- *                                   the left. o: { steer (degrees, + left), brake 0..1, paint [r, g, b] }.
+ *                                   the left. o: { steer (degrees, + left), brake 0..1, paint [r, g, b],
+ *                                   turn: { front, rear: [degrees rolled, degrees of blur] } }.
  *                                   Returns { yaw } as drawn (a step of 2.5), or null without the pack.
+ *
+ * The wheels are packed blurred over a whole spoke, only the light on them; spokes() puts the spokes in, rolled as far as the
+ * wheel has and blurred as its speed asks. A pack without them (an older one) leaves the wheels as they are.
  *
  * Only half a turn is packed, the other half is its mirror image. A picture in the car's paint is made once and stays with
  * the renderer (BYTES of them, the one used longest ago goes first); while nothing new is needed the neighbours are made
@@ -21,7 +25,7 @@ const path = require('path');
 const zlib = require('zlib');
 const REC = (function () { try { return require('./kit/record'); } catch (e) { return require('../../kit/runtime/record'); } })();
 
-const BASE = 0x6a20d000, BYTES = 26 << 20, SMALL = 64, AHEAD = 24;
+const BASE = 0x6a20d000, BYTES = 26 << 20, SMALL = 160, AHEAD = 24;
 let PACK = null;
 function pack() {
     if (PACK) return PACK;
@@ -128,6 +132,83 @@ function smallFor(key, q, flip, make) {
     return hold(small, key, it, flip ? mirror(px, it.w, it.h) : px);
 }
 
+/* ---------- the spokes ---------- */
+const RAD = Math.PI / 180, BLURS = [2, 8, 18, 32, 50], GAIN = 2.8, ROLL = 48, SPOTS = 48;
+let GAINS = null;
+/** For each blur: how much brighter or darker than the blurred wheel, by radius and angle (one spoke wide). */
+function gains() {
+    if (GAINS) return GAINS;
+    const ix = pack().ix.rim, q = ix.p, A = q[4], R = q[5], t = blob(q, 1), wide = 360 / ix.n;
+    const tab = BLURS.map((deg) => {
+        const half = Math.max(1, Math.round(deg / wide * A / 2)), out = new Float32Array(A * R);
+        for (let r = 0; r < R; r++) {
+            let mean = 0;
+            const lin = (a) => { const v = t[r * A + ((a % A) + A) % A] / 255; return v * v; };
+            for (let a = 0; a < A; a++) mean += lin(a) / A;
+            for (let a = 0; a < A; a++) {
+                let s = 0;
+                for (let k = -half; k <= half; k++) s += lin(a + k);
+                out[r * A + a] = Math.min(GAIN, Math.pow(s / (2 * half + 1) / Math.max(1e-4, mean), 1 / 2.2));
+            }
+        }
+        return out;
+    });
+    GAINS = { A: A, R: R, tab: tab };
+    return GAINS;
+}
+const spots = new Map();
+/**
+ * Where the face of one wheel lies in its axle's picture q: the pixels, and for each its radius and angle on the rim. The same
+ * camera as the render, turned round: from the pixel along its ray to the wheel's face. side -1 left, 1 right; steer in degrees.
+ */
+function spotsOf(key, q, yaw, steer, axleY, side) {
+    let it = spots.get(key);
+    if (it) { spots.delete(key); spots.set(key, it); return it; }
+    const ix = pack().ix, g = gains(), rim = ix.rim, e = ix.elev * RAD, ce = Math.cos(e), se = Math.sin(e), f = ix.pxm * ix.dist, D = ix.dist;
+    const cy = Math.cos(yaw * RAD), sy = Math.sin(yaw * RAD), cs = Math.cos(steer * RAD), ss = Math.sin(steer * RAD), hx = side * ix.track;
+    // a direction or a point of the world, in the wheel's own directions
+    const toWheel = (x, y, at) => { const a = x * cy + y * sy - (at ? hx : 0), b = y * cy - x * sy - (at ? axleY : 0); return [a * cs + b * ss, b * cs - a * ss]; };
+    const o = toWheel(0, -D * ce, true), oz = ix.target + D * se - ix.hub;
+    it = { n: 0 };
+    if (o[0] * side > 0.15) {
+        // the hub on the picture, and a box round it
+        const X = hx * cy - axleY * sy, Y = hx * sy + axleY * cy, h = ix.hub - ix.target - D * se, d = (Y + D * ce) * ce - h * se, half = Math.ceil(rim.r * 1.25 * f / d);
+        const mx = ix.w / 2 + f * X / d - q[2], my = ix.h / 2 - f * ((Y + D * ce) * se + h * ce) / d - q[3];
+        const x0 = Math.max(0, Math.floor(mx - half)), x1 = Math.min(q[4], Math.ceil(mx + half)), y0 = Math.max(0, Math.floor(my - half)), y1 = Math.min(q[5], Math.ceil(my + half));
+        if (x1 > x0 && y1 > y0) {
+            const w = x1 - x0, hh = y1 - y0, px = blob(q, 4), at = new Int32Array(w * hh), ring = new Int32Array(w * hh), ang = new Uint16Array(w * hh), base = new Uint8Array(w * hh * 4);
+            let n = 0;
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+                const s = (y * q[4] + x) * 4;
+                if (!px[s + 3]) continue;
+                const a = (x + q[2] + 0.5 - ix.w / 2) / f, b = -(y + q[3] + 0.5 - ix.h / 2) / f, v = toWheel(a, ce + b * se, false), vz = b * ce - se;
+                let r = rim.r * 0.6, wy = 0, wz = 0;
+                for (let k = 0; k < 3; k++) {
+                    const u = Math.min(15.99, r / rim.r * 16), i = u | 0, deep = rim.deep[i] + (rim.deep[i + 1] - rim.deep[i]) * (u - i), t = (side * deep - o[0]) / v[0];
+                    wy = o[1] + v[1] * t; wz = oz + vz * t; r = Math.sqrt(wy * wy + wz * wz);
+                }
+                if (r >= rim.r) continue;
+                const turn = Math.atan2(wz, wy) / (2 * Math.PI) * rim.n, c = turn - Math.floor(turn), j = (y - y0) * w + x - x0;
+                at[n] = j * 4; ring[n] = Math.min(g.R - 1, (r / rim.r * g.R) | 0) * g.A; ang[n] = Math.min(g.A - 1, (c * g.A) | 0); n++;
+                base[j * 4] = px[s]; base[j * 4 + 1] = px[s + 1]; base[j * 4 + 2] = px[s + 2]; base[j * 4 + 3] = px[s + 3];
+            }
+            it = { n: n, q: [0, 0, q[2] + x0, q[3] + y0, w, hh], at: at, ring: ring, ang: ang, base: base };
+        }
+    }
+    if (spots.size >= SPOTS) spots.delete(spots.keys().next().value);
+    spots.set(key, it);
+    return it;
+}
+/** The face of a wheel with its spokes: step of ROLL rolled, blur one of BLURS. */
+function spokes(it, step, blur) {
+    const g = gains(), tab = g.tab[blur], out = new Uint8Array(it.base), off = Math.round(step / ROLL * g.A);
+    for (let i = 0; i < it.n; i++) {
+        const j = it.at[i], k = tab[it.ring[i] + (it.ang[i] + off) % g.A], a = out[j + 3];
+        out[j] = Math.min(a, out[j] * k); out[j + 1] = Math.min(a, out[j + 1] * k); out[j + 2] = Math.min(a, out[j + 2] * k);
+    }
+    return out;
+}
+
 /** A pack that cannot be read (cut off, broken) is no pack: the page goes on with the other drawing. */
 function draw(cv, cx, cy, yaw, o) {
     if (!ready()) return null;
@@ -146,7 +227,23 @@ function drawCar(cv, cx, cy, yaw, o) {
     let s = 0;
     for (let q = 1; q < n; q++) if (Math.abs(ix.steers[q] - st) < Math.abs(ix.steers[s] - st)) s = q;
     const w = F.f.w[s];
-    if (w) put(smallFor('w' + F.j + '|' + s, w, F.flip, () => blob(w, 4)));
+    const half = ix.frames.length - 1, yawF = (F.flip ? 2 * half - F.j : F.j) * ix.step;
+    // an axle: its wheels, then the spokes of the one whose face is in sight, rolled forwards (the picture's angle grows with it)
+    const axle = (name, q, steer, y, turn) => {
+        if (!q) return;
+        put(smallFor(name, q, F.flip, () => blob(q, 4)));
+        if (!ix.rim || !turn) return;
+        const one = 360 / ix.rim.n, step = Math.floor(((turn[0] % one) + one) % one / one * ROLL) % ROLL;
+        let b = 0;
+        for (let k = 1; k < BLURS.length; k++) if (Math.abs(BLURS[k] - turn[1]) < Math.abs(BLURS[b] - turn[1])) b = k;
+        [-1, 1].forEach((side) => {
+            const it = spotsOf(name + (side < 0 ? 'l' : 'r'), q, yawF, steer, y, side);
+            if (it.n) put(smallFor(name + side + '|' + step + '|' + b, it.q, F.flip, () => spokes(it, step, b)));
+        });
+    };
+    const turn = o.turn || { front: [0, 0], rear: [0, 0] };
+    axle('r' + F.j, F.f.r, 0, ix.axles[1], turn.rear);
+    axle('w' + F.j + '|' + s, w, ix.steers[s], ix.axles[0], turn.front);
     if (o.brake > 0.3 && F.f.k) put(smallFor('k' + F.j, F.f.k, F.flip, () => glow(F.f.k, [1, 0.16, 0.12])));
     if (!made) {
         room = Math.max(8, Math.floor(BYTES / Math.max(1, bytes / big.size)) - 3);

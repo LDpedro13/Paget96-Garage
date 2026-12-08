@@ -2,13 +2,13 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.73",
+  "version": "0.6.74",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
   "mguHmi": ["ID7", "ID8"],
   "requires": {
-    "p96-renderd": "0.3.4",
+    "p96-renderd": "0.3.5",
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0"
   },

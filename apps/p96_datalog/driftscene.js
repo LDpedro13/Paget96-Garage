@@ -7,7 +7,8 @@
  * and the angle lies on the ground as a fan between the way the car goes and its nose. Our own drawings.
  *
  *   const s = new Scene();
- *   s.step(now, d)                 d: { angle, heading, road, kmh, rear, brake } as slide.js has them (degrees, + left)
+ *   s.step(now, d)                 d: { angle, heading, road, kmh, rear, brake } as slide.js has them (degrees, + left),
+ *                                  wheels: { FL, FR, RL, RR } km/h each when the car tells them, else they roll at kmh
  *   s.draw(cv, cx, cy, o)          cx, cy: where the car stands on the page; o: { paint, colour(angle), view (degrees the
  *                                  camera stands round the car), left, right, top, bottom: what may be drawn on }
  *   s.pulse(colour)                a ring runs out over the ground (a bonus)
@@ -60,11 +61,21 @@ function makePuffs() {
     }
 }
 
+/*
+ * The wheels. At speed a real one turns further from one picture to the next than the spokes are apart and would seem to stand
+ * or run backwards, as in films: above SEEN degrees a second the picture turns slower than the wheel, always forwards, and the
+ * rest of the speed shows as blur.
+ */
+const TYRE = 0.336, SEEN = 600;
+const turnRate = (kmh) => kmh / 3.6 / TYRE / RAD;
+const shownRate = (r) => (r < SEEN ? r : SEEN + (r - SEEN) * 0.15);
+const blurOf = (kmh) => Math.min(50, turnRate(kmh) / 120);      // what a shutter open for half of a 60th sees
+
 class Scene {
     constructor() { this.reset(); }
     reset() {
         this.t = null; this.lean = 0; this.x = 0; this.y = 0; this.psi = null; this.beta = 0; this.cam = null; this.road = 0; this.kmh = 0; this.slip = 0; this.brake = 0;
-        this.marks = [[], []]; this.mark = 0; this.smoke = []; this.due = 0; this.seed = 7; this.pulses = []; this.run = 0; this.moved = 0; this.clock = 0;
+        this.marks = [[], []]; this.mark = 0; this.smoke = []; this.due = 0; this.seed = 7; this.pulses = []; this.run = 0; this.moved = 0; this.front = { kmh: 0, deg: 0 }; this.back = { kmh: 0, deg: 0 }; this.clock = 0;
     }
     rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
     get lively() { return this.kmh > 1 || this.smoke.length > 0 || this.pulses.length > 0; }
@@ -87,6 +98,13 @@ class Scene {
         this.kmh += (d.kmh - this.kmh) * ease(10);
         this.slip += ((d.rear || 0) - this.slip) * ease(10);
         this.brake += ((d.brake ? 1 : 0) - this.brake) * ease(16);
+        const ws = d.wheels;
+        [[this.front, 'FL', 'FR'], [this.back, 'RL', 'RR']].forEach((q) => {
+            const w = q[0];
+            w.kmh += ((ws ? (ws[q[1]] + ws[q[2]]) / 2 : d.kmh) - w.kmh) * ease(10);
+            // never more than a third of a spoke's way between two pictures
+            w.deg = (w.deg + Math.min(24, shownRate(turnRate(Math.max(0, w.kmh))) * dt)) % 360;
+        });
         const way = this.psi - this.beta, v = this.kmh / 3.6, a = way * RAD;
         if (this.cam === null) this.cam = way;
         this.lean += (clamp(this.beta, -60, 60) - this.lean) * ease(3.5);
@@ -160,7 +178,8 @@ class Scene {
         this._puffs(cv, far, f, o);
         const yaw = this.psi - cam;
         if (this.brake > 0.2) this._brakeLight(cv, P);
-        if (!DC.draw(cv, cx, cy, yaw, { steer: this.road, brake: this.brake, paint: o.paint })) {
+        if (!DC.draw(cv, cx, cy, yaw, { steer: this.road, brake: this.brake, paint: o.paint,
+            turn: { front: [this.front.deg, blurOf(this.front.kmh)], rear: [this.back.deg, blurOf(this.back.kmh)] } })) {
             car3d().drawCar(cv, { x: cx - 230, y: cy - 110, w: 460, h: 220 }, { yaw: yaw, pitch: 70 }, { floor: false, warm: false });
         }
         this._puffs(cv, near, f, o);

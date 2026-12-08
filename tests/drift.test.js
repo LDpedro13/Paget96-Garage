@@ -28,7 +28,7 @@ test('the pack is whole: every angle of half a turn, every wheel picture, each i
     fs.readSync(fd, head, 0, 12, 0); fs.closeSync(fd);
     const base = 12 + head.readUInt32LE(8), all = fs.readFileSync(file), seen = new Set();
     ix.frames.forEach((f, i) => {
-        [f.b, f.m, f.t, f.k].concat(f.w).filter(Boolean).forEach((q) => {
+        [f.b, f.m, f.t, f.k, f.r].concat(f.w).filter(Boolean).forEach((q) => {
             assert(q[2] >= 0 && q[3] >= 0 && q[2] + q[4] <= ix.w && q[3] + q[5] <= ix.h, 'frame ' + i);
             assert(base + q[0] + q[1] <= size, 'frame ' + i + ' is cut off');
         });
@@ -49,8 +49,28 @@ test('left is the mirror of right, the wheels steer, the brake lamps come on, a 
     assert.strictEqual(l.w, r.w); assert(Math.abs(l.x + l.w - 600 + (r.x - 600)) <= 1, 'mirrored about the middle');
     assert.notStrictEqual(l.id, r.id);
     assert.strictEqual(pics(400)[0].id, l.id); assert.strictEqual(pics(-320)[0].id, l.id);
-    assert.notStrictEqual(pics(40, { steer: -30 })[1].id, pics(40, { steer: 30 })[1].id);
+    assert.notStrictEqual(pics(40, { steer: -30 }).slice(-1)[0].id, pics(40, { steer: 30 }).slice(-1)[0].id);
     assert.strictEqual(pics(0, { brake: 1 }).length, pics(0).length + 1);
+});
+
+test('the wheels roll: the spokes move forwards, blur with speed, and an older pack without them still draws', () => {
+    const { imageById } = require(path.join(ROOT, 'kit', 'runtime', 'record'));
+    const face = (deg, blur, o) => { const q = pics(80, Object.assign({ turn: { front: [0, 2], rear: [deg, blur] } }, o)); return imageById.get(q[2].id); };
+    // seen from the left at 80 degrees: how much brighter each direction round the rear hub is than the blurred wheel
+    const contrast = (im) => { let n = 0, a = 0, b = 0; for (let i = 0; i < im.data.length; i += 4) if (im.data[i + 3] > 200) { n++; a += im.data[i + 1]; b += im.data[i + 1] * im.data[i + 1]; } return Math.sqrt(b / n - a / n * (a / n)); };
+    const diff = (a, b) => { let d = 0; for (let i = 0; i < a.data.length; i++) d += Math.abs(a.data[i] - b.data[i]); return d; };
+    const at0 = face(0, 2), at30 = face(30, 2), once = face(72, 2);
+    assert(diff(at0, at30) > 5000, 'the spokes moved'); assert.strictEqual(diff(at0, once), 0, 'a spoke further it looks the same');
+    assert(contrast(at0) > 1.2 * contrast(face(0, 50)), 'fast: blurred');
+    const ix = DC.cam(), rim = ix.rim; ix.rim = undefined;
+    try { assert.strictEqual(pics(80).length, 3); } finally { ix.rim = rim; }
+    assert(pics(80).length > 3);
+    // a wheel: at walking pace as it really turns, never backwards at speed, a spinning axle further than the other
+    const { Scene } = require(path.join(APP, 'driftscene')), go = (kmh, wheels, dt) => { const sc = new Scene(), d = { angle: 0, heading: 0, road: 0, kmh: kmh, rear: 0, brake: false, wheels: wheels }; for (let i = 0; i < 200; i++) sc.advance(dt, d); const f = sc.front.deg, b = sc.back.deg; sc.advance(dt, d); return [(sc.front.deg - f + 360) % 360, (sc.back.deg - b + 360) % 360]; };
+    assert(Math.abs(go(5, null, 1 / 60)[0] - 5 / 3.6 / 0.336 * 57.2958 / 60) < 0.05);
+    [20, 50, 120, 250].forEach((v) => [1 / 60, 1 / 30, 1 / 15].forEach((dt) => { const q = go(v, null, dt)[0]; assert(q > 0 && q <= 24.01, v + ' km/h: ' + q); }));
+    const spin = go(30, { FL: 30, FR: 30, RL: 70, RR: 70 }, 1 / 60); assert(spin[1] > spin[0]);
+    assert.strictEqual(go(0, null, 1 / 60)[0], 0);
 });
 
 const values = { demo: 'on', demoCar: 'b48' };

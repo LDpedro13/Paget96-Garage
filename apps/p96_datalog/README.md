@@ -27,7 +27,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 ![Drift: a slide to one side, over to the other and back, the points and the multiplier climbing, then the result](../../docs/media/p96_datalog/drift.gif)
 
 - The car is a 3D G20 in the paint you chose in Settings, else the app's colour. Its front wheels turn as you turn the
-  steering wheel, so you see your counter-steer. It leaves tyre marks and smoke, and its brake lamps light up.
+  steering wheel, so you see your counter-steer. All four wheels roll with the speed, each axle at its own when the car reports it, so wheelspin shows. It leaves tyre marks and smoke, and its brake lamps light up.
 - The angle lies on the ground: the arrow is the way the car goes, the coloured fan goes from there to its nose. The same
   number is on the dial at the left, where the two white marks are your best slide.
 - Points are the angle times the metres slid. Every 60 m and every second change of side raise the multiplier, up to x5. On top
