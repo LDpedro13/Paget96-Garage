@@ -34,6 +34,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Tyres: pressures and the 4 week trend | ![](../../docs/media/p96_health/tyres.png) |
 | Fluids: levels and warm-up | ![](../../docs/media/p96_health/fluids.png) |
 | Engine: a bar per cylinder (misfires, rough running, ignition), knock, camshafts, lambda, rail | ![](../../docs/media/p96_health/engine.png) |
+| Misfires: each one with its cylinder, revs, load and gear, over many drives | ![](../../docs/media/p96_health/misfires.png) |
 | History: score over 12 weeks, what changed | ![](../../docs/media/p96_health/history.png) |
 | Share: the report as a QR code | ![](../../docs/media/p96_health/share.png) |
 | A reminder when something is due | ![](../../docs/media/p96_health/reminder.png) |
@@ -84,6 +85,9 @@ never by themselves:
 - If the engine unit stops answering, the Engine page says so in amber and keeps its last values; Health asks it
   again every few seconds. An engine unit asleep when Health opens never hides the Engine or Drive check page: a
   value counts as missing only when the unit answers without it (`lib/live.js`).
+- Misfires are written down only while Health is open and the engine runs (revs, load, gear and coolant are those of
+  the reading a few seconds later at most). What the engine unit counted while Health was closed is listed by number
+  only, and is a minimum where the unit starts its count again at every engine start. The last 400 are kept.
 - The Drive check's Found card starts with one plain sentence per unit Health reads from: how fast it answers (late
   above 0.7 s a question on average, over its last 20 questions), how many questions it left unanswered, and values
   that cannot be right at all (a mixture far off lambda 1 on a warm petrol engine under load, boost at idle, oil cold

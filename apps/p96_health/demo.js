@@ -169,6 +169,17 @@ function dueIn(now, n) {
     return ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
 }
 
+/** The misfire log on demo data: cylinder 3 at high revs under load over three weeks, and two after cold starts. */
+function misfires(now, car) {
+    const p = car || E.demoCar('b48');
+    if (p.engine === false || p.diesel || !(p.cylinders >= 3)) return [];
+    const at = (days, h) => now - days * 86400000 + h * 3600000, e = (days, h, cyl, n, rpm, load, gear, speed, coolant) =>
+        ({ t: at(days, h), cyl: cyl, n: n, drive: Math.round(at(days, h) / 3600000), rpm: rpm, load: load, gear: gear, speed: speed, coolant: coolant });
+    return [e(1, -2, 3, 2, 5240, 92, 3, 118, 94), e(1, -2.2, 3, 1, 4860, 88, 4, 132, 93), e(4, -1, 3, 3, 5510, 95, 3, 124, 96),
+        { t: at(6, -3), cyl: 3, n: 1, away: true }, e(9, -4, 1, 1, 1180, 22, 1, 8, 12), e(12, -2, 3, 1, 4720, 81, 4, 128, 92),
+        e(17, -5, 2, 1, 1090, 18, 0, 0, 9), e(20, -1, 3, 2, 5020, 90, 3, 114, 95)];
+}
+
 /*
  * The Drive check on demo data (T35): a 35 minute drive fed through drivecheck.js, with two things out of step that
  * the checks find (cylinder 3 rougher under load, the rear left tyre losing pressure) and the rest in step; the
@@ -201,4 +212,4 @@ function driveCheck(now, car) {
     return v;
 }
 
-module.exports = { driveCheck, state, engineValues, units, faultLog, obd, obdAfterClear, SEEN, SNAPSHOT };
+module.exports = { misfires, driveCheck, state, engineValues, units, faultLog, obd, obdAfterClear, SEEN, SNAPSHOT };

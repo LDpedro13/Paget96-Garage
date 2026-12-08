@@ -311,7 +311,7 @@ test('capabilities: found once, a miss never takes a yes back, pages follow them
     const none = {}; M.ENGINE_CAPS.forEach((k) => { none[k] = false; });
     assert.deepStrictEqual(M.pagesFor(none, {}), [0, 6, 7]);
     assert.deepStrictEqual(M.pagesFor({ knock: true }, { engine: { engine: false } }), [0, 6, 7]);
-    assert.deepStrictEqual(M.pagesFor(M.ALL_CAPS, {}), [0, 1, 2, 3, 4, 5, 8, 9, 6, 7]);
+    assert.deepStrictEqual(M.pagesFor(M.ALL_CAPS, {}), [0, 1, 2, 3, 4, 5, 8, 9, 10, 6, 7]);
 });
 test('capabilities: what the car does not report is left out of items, score and report', () => {
     const s = DEMO.state(Date.now());

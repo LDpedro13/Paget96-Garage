@@ -736,7 +736,7 @@ function found(caps, k, yes) {
     if (yes) caps[k] = true; else if (was !== true) caps[k] = false;
     return was !== caps[k];
 }
-/** The pages this car has something for (indexes into the tab list: Overview, Faults, Battery, Service, Tyres, Fluids, History, Share, Engine, Drive check). */
+/** The pages this car has something for (indexes into the tab list: Overview, Faults, Battery, Service, Tyres, Fluids, History, Share, Engine, Drive check, Misfires). */
 function pagesFor(caps, S) {
     const out = [0];
     if (has(caps, 'faults')) out.push(1);
@@ -747,7 +747,10 @@ function pagesFor(caps, S) {
     // Engine and Drive check: unless the car has shown it has none of their values (or no engine); until it has
     // answered they stay, and the pages say they are still waiting for the engine unit
     const engineNo = ENGINE_CAPS.every((k) => caps && caps[k] === false);
-    if (!engineNo && !(S && S.engine && S.engine.engine === false)) out.push(8, 9);   // Engine, Drive check
+    if (!engineNo && !(S && S.engine && S.engine.engine === false)) {
+        out.push(8, 9);   // Engine, Drive check
+        if (has(caps, 'misfire')) out.push(10);   // Misfires
+    }
     out.push(6, 7);
     return out;
 }

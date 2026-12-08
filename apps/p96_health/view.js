@@ -19,13 +19,14 @@ function need(local, repo) {
 const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const T = require('./texts');
+const MF = require('./misfires');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
 const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Misfires'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -802,6 +803,55 @@ function driveCheck(cv, S, V, A, t) {
     }
 }
 
+/* ---------- Misfires: every one seen, over many drives (misfires.js) ---------- */
+
+const gearWord = (g) => (g == null ? null : g > 0 ? 'gear ' + g : g < 0 ? 'reverse' : null);
+/** What the engine was doing: '4 210 rpm, 78 % load, gear 3, 92 °C'. */
+function misfireAt(e, U) {
+    if (e.away) return 'while Health was closed';
+    const b = [];
+    if (e.rpm != null) b.push(String(e.rpm).replace(/(\d)(\d{3})$/, '$1 $2') + ' rpm');
+    if (e.load != null) b.push(e.load + ' % load');
+    if (gearWord(e.gear)) b.push(gearWord(e.gear));
+    if (e.coolant != null) b.push('coolant ' + Math.round(U.temp(e.coolant)) + ' ' + U.tempU);
+    return b.join(', ') || 'conditions not known';
+}
+function misfirePage(cv, S, V, A, t) {
+    const U = UNITS.of((S.values || {}).units), list = S.misfires || [], p = MF.pattern(list, S.at), lw = UI.pw(560), H = UI.hh();
+    UI.card(cv, X0, TOP, lw, H, 'Last 90 days', { info: info('misfireLog') });
+    cv.text(String(p.total), X0 + 24, TOP + 106, 52, p.cyl ? C.amber : C.text, { font: 'bold', literal: true });
+    cv.text((p.total === 1 ? 'misfire seen' : 'misfires seen') + (p.drives ? ' in ' + p.drives + (p.drives === 1 ? ' drive' : ' drives') : ''), X0 + 24, TOP + 134, 15, C.dim, { literal: true });
+    // one column per cylinder, with its count above it
+    const nums = [].concat.apply([], E.cylinderBanks(S.engine || {}).map((b) => b.cylinders));
+    const cyls = nums.length ? nums : Object.keys(p.by).map(Number).sort((a, b) => a - b);
+    const max = Math.max(1, Math.max.apply(null, cyls.map((c) => p.by[c] || 0).concat([1]))), base = TOP + 286, cw = (lw - 48) / Math.max(1, cyls.length);
+    cyls.forEach((c, i) => {
+        const n = p.by[c] || 0, h = UI.glide('hmf|' + c, n / max * 96, null, 10), x = X0 + 24 + i * cw, bw = Math.min(64, cw - 14);
+        if (h > 2) cv.roundRect(x + (cw - bw) / 2, base - h, bw, h, 6, c === p.cyl ? C.amber : C.green);
+        cv.text(String(n), x + cw / 2, base - h - 8, 16, C.text, { font: 'bold', align: 'center', literal: true });
+        cv.text('cyl ' + c, x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
+    });
+    cv.fillRect(X0 + 24, base, lw - 48, 1, C.hair);
+    UI.wrap(cv, p.words, 16, lw - 48).slice(0, 4).forEach((ln, i) => cv.text(ln, X0 + 24, base + 54 + i * 21, 16, p.cyl ? C.amber : C.text, { literal: true }));
+    // each one, newest first
+    const rx = X0 + lw + 14, rw = X1 - rx, per = Math.floor((H - 70) / 52), off = Math.min(V.mfOff || 0, Math.max(0, list.length - per));
+    UI.card(cv, rx, TOP, rw, H, 'Each one, newest first', { info: info('misfireLog') });
+    if (!list.length) cv.text('None seen yet: Health looks while it is open and the engine runs.', rx + 24, TOP + 92, 17, C.dim, { literal: true });
+    const more = list.length > per;
+    list.slice(off, off + per - (more ? 1 : 0)).forEach((e, i) => {
+        const y = TOP + 64 + i * 52;
+        cv.text('Cylinder ' + e.cyl + (e.n > 1 ? ', ' + e.n + ' times' : ''), rx + 24, y + 12, 18, C.text, { font: 'bold', literal: true });
+        cv.text(M.ago(e.t, S.at) + ', ' + UI.T.hhmm(e.t), rx + rw - 24, y + 12, 15, C.dim, { align: 'right', literal: true });
+        UI.fitText(cv, misfireAt(e, U), rx + 24, y + 33, 15, C.dim, { literal: true }, rw - 48);
+        cv.fillRect(rx + 24, y + 42, rw - 48, 1, C.hair);
+    });
+    if (more) {
+        const by = UI.bottom() - 58, step = per - 1;
+        if (off > 0) UI.button(cv, rx + 20, by, 'Newer', () => A.misfires(Math.max(0, off - step)), { key: 'hmfnew' });
+        if (off + step < list.length) UI.button(cv, rx + rw - 130, by, 'Older', () => A.misfires(off + step), { key: 'hmfold' });
+    }
+}
+
 /* ---------- History ---------- */
 
 function history(cv, S, V, A, t) {
@@ -889,7 +939,7 @@ function appRowsFor(S) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck];
+const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, misfirePage];
 
 /** Records one frame of Health on cv. t: seconds (for the animations). */
 function draw(cv, S, V, A, t) {

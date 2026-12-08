@@ -330,6 +330,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Info popup (every card has an (i)) | ![](docs/media/p96_health/popup.png) |
 | How to use | ![](docs/media/p96_health/help.png) |
 | Drive check | ![](docs/media/p96_health/drive-check.png) |
+| Misfires: each one with its cylinder, revs, load and gear, over many drives | ![](docs/media/p96_health/misfires.png) |
 | Settings | ![](docs/media/p96_health/settings.png) |
 
 Every card's info popup is in [docs/media/p96_health/popups/](docs/media/p96_health/popups/).
