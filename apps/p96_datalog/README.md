@@ -54,7 +54,7 @@ the tyre pressures and temperatures (TPMS). From the engine unit, with read requ
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
-on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) only when the engine unit lists that PID as supported; most engines have no ethanol sensor, and then the page says so and offers the E85 blend calculator (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
+on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) when the engine unit lists that PID as supported, else from the unit's own value (22 55 0D), which some flex fuel kits fill in and where 0 % counts as no reading; most engines have neither, and then the page says so and offers the E85 blend calculator, for a full tank or a level you set (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
 the bus; runs are still timed from the broadcasts.
 
 **xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not

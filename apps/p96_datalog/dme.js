@@ -173,17 +173,26 @@ class DmeReader {
 
     /**
      * The ethanol share, %: first OBD 01 40 (is PID 52 listed?), then 01 52. this.ethanol: null not known yet, true
-     * listed, false not listed (or no answer SINGLE_TRIES times while the unit answers other reads): then never asked again.
+     * listed, 'did' not listed, so the unit's own value 55 0D is asked (once a minute while it says 0, which is no
+     * reading), false neither (refused, or no answer SINGLE_TRIES times while the unit answers other reads): never again.
      * Not counted in the unit's answers (lib/live.js): a unit may stay silent on an OBD read it does not support.
      */
     async readEthanol() {
+        const byDid = async () => {
+            const r = await this.link.read(ECU, 0x550D, 1500), e = FM.parseEthanolDid(r);
+            if (e != null) { this.didTries = 0; return e; }
+            if (r && r[0] === 0x62) this.nextEth = Date.now() + 60000;
+            else if ((this.didTries = (this.didTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false;
+            return null;
+        };
         const obd = (pid) => this.link.physical(ECU, 0x01, [pid], 1500, (u) => (u[0] === 0x41 && u[1] === pid) || (u[0] === 0x7F && u[1] === 0x01));
         try {
+            if (this.ethanol === 'did') return await byDid();
             if (this.ethanol == null) {
                 const r = await obd(0x40);
                 const listed = FM.ethanolListed(r);
-                if (listed === false || (r && r[0] === 0x7F)) { this.ethanol = false; return null; }
-                if (listed !== true) { if ((this.ethTries = (this.ethTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = false; return null; }
+                if (listed === false || (r && r[0] === 0x7F)) { this.ethanol = 'did'; return await byDid(); }
+                if (listed !== true) { if ((this.ethTries = (this.ethTries || 0) + 1) >= SINGLE_TRIES) this.ethanol = 'did'; return null; }
                 this.ethanol = true;
                 if (this.o.log) this.o.log.info('dme: the engine unit reports the ethanol share (PID 52)');
             }

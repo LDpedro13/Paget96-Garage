@@ -44,6 +44,13 @@ test('blend: E85 only cannot reach, and a full tank', () => {
     assert.strictEqual(full.add, 0);
 });
 
+test('a fill to a level below full', () => {
+    const r = FM.blend({ tank: 60, level: 25, to: 50, now: 10, target: 30, e85: 85, petrol: 5 });
+    // 15 l to add; wanted 9 l of ethanol, has 1.5: x * 0.85 + (15 - x) * 0.05 = 7.5 -> x = 8.4375
+    assert.strictEqual(r.add, 15); assert.strictEqual(r.e85, 8.4); assert.strictEqual(r.result, 30);
+    assert.strictEqual(FM.blend({ tank: 60, level: 50, to: 40, now: 10, target: 30 }).reach, 'full');
+});
+
 test('ethanol: only when PID 52 is listed, and its scaling', () => {
     assert.strictEqual(FM.ethanolListed([0x41, 0x40, 0, 0, 0x40, 0]), true);
     assert.strictEqual(FM.ethanolListed([0x41, 0x40, 0xff, 0xff, 0xbf, 0xff]), false);
@@ -54,10 +61,11 @@ test('ethanol: only when PID 52 is listed, and its scaling', () => {
     assert.strictEqual(FM.parseEthanol([0x41, 0x0f, 0x33]), null);
 });
 
-test('the reader asks PID 52 only when listed, and gives up on a unit that does not list it', async () => {
+test('the reader asks PID 52 only when listed, and else the unit\'s own value', async () => {
     const { DmeReader } = require(path.join(APP, 'dme'));
     const asked = [];
-    const link = (bitmapC) => ({ physical: async (ecu, svc, data) => { asked.push(data[0]); return data[0] === 0x40 ? [0x41, 0x40, 0, 0, bitmapC, 0] : [0x41, 0x52, 0x80]; } });
+    let own = [0x7F, 0x22, 0x31];
+    const link = (bitmapC) => ({ read: async (ecu, did) => { asked.push(did); return own; }, physical: async (ecu, svc, data) => { asked.push(data[0]); return data[0] === 0x40 ? [0x41, 0x40, 0, 0, bitmapC, 0] : [0x41, 0x52, 0x80]; } });
     const yes = new DmeReader(link(0x40), {});
     assert.strictEqual(await yes.readEthanol(), 50.2);
     assert.strictEqual(yes.ethanol, true);
@@ -65,8 +73,15 @@ test('the reader asks PID 52 only when listed, and gives up on a unit that does 
     asked.length = 0;
     const no = new DmeReader(link(0x00), {});
     assert.strictEqual(await no.readEthanol(), null);
-    assert.strictEqual(no.ethanol, false, 'not listed: never asked again');
-    assert.deepStrictEqual(asked, [0x40], 'PID 52 never asked');
+    assert.deepStrictEqual(asked, [0x40, 0x550D], 'PID 52 never asked');
+    own = [0x62, 0x55, 0x0D, 0x00];
+    assert.strictEqual(await no.readEthanol(), null, '0 % is no reading');
+    assert.ok(no.nextEth > Date.now() + 50000, 'asked again a minute later');
+    own = [0x62, 0x55, 0x0D, 0x80];
+    assert.strictEqual(await no.readEthanol(), 50.2);
+    own = [0x7F, 0x22, 0x31];
+    for (let i = 0; i < 3; i++) await no.readEthanol();
+    assert.strictEqual(no.ethanol, false, 'refused three times: never asked again');
 });
 
 test('the page: petrol engines only, the demo never shows a share', () => {

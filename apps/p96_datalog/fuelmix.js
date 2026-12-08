@@ -26,20 +26,31 @@ function parseEthanol(r) {
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const r1 = (x) => Math.round(x * 10) / 10;
 /**
- * Fill the tank to full with E85 and petrol so it holds the target share.
+ * 62 55 0D A, the engine unit's own ethanol value, the same scale: what a flex fuel kit feeds where PID 52 is not listed.
+ * Without one it answers 0 %, so a 0 is no reading. null for anything else.
+ */
+function parseEthanolDid(r) {
+    if (!r || r[0] !== 0x62 || r[1] !== 0x55 || r[2] !== 0x0D || r.length < 4 || !r[3]) return null;
+    return Math.round(r[3] * 1000 / 255) / 10;
+}
+
+/**
+ * Fill the tank with E85 and petrol, to full or to a level, so it holds the target share.
+ * to: how full it is afterwards, % (none: full).
  * tank: litres; level, now, target, e85 (the pump's real ethanol share), petrol (the petrol's own share, E5 or E10): %.
  * reach: 'ok' the target is met; 'low' the tank already holds more ethanol than the target, so the best is petrol
- * only; 'high' even E85 only stays under the target; 'full' nothing fits in the tank.
+ * only; 'high' even E85 only stays under the target; 'full' nothing to add (it is at that level already).
  */
 function blend(o) {
     const tank = Math.max(0, +o.tank || 0), level = clamp(+o.level || 0, 0, 100) / 100;
     const now = clamp(+o.now || 0, 0, 100) / 100, target = clamp(+o.target || 0, 0, 100) / 100;
     const pump = clamp(o.e85 == null ? 85 : +o.e85, 0, 100) / 100, pet = clamp(+o.petrol || 0, 0, 100) / 100;
-    const add = tank * (1 - level), has = tank * level * now;
+    const to = o.to == null ? 1 : clamp(+o.to || 0, 0, 100) / 100, end = tank * to;
+    const add = tank * (to - level), has = tank * level * now;
     if (!(tank > 0) || add <= 0.05) return { add: 0, e85: 0, petrol: 0, result: r1(now * 100), reach: 'full' };
-    let x = pump > pet ? (tank * target - has - add * pet) / (pump - pet) : 0, reach = 'ok';
+    let x = pump > pet ? (end * target - has - add * pet) / (pump - pet) : 0, reach = 'ok';
     if (x < 0) { x = 0; reach = 'low'; } else if (x > add) { x = add; reach = 'high'; }
-    const result = (has + x * pump + (add - x) * pet) / tank;
+    const result = (has + x * pump + (add - x) * pet) / end;
     return { add: r1(add), e85: r1(x), petrol: r1(add - x), result: r1(result * 100), reach: reach };
 }
 
@@ -58,4 +69,4 @@ function fuelArt(cv, x, y, w, h, t) {
     cv.text('mix about E' + mix, x + w / 2, y + h - 30, 17, C.text, { align: 'center', font: 'label', literal: true });
 }
 
-module.exports = { blend, ethanolListed, parseEthanol, fuelArt };
+module.exports = { blend, ethanolListed, parseEthanol, parseEthanolDid, fuelArt };

@@ -267,16 +267,16 @@ const INFO = {
     ethanol: {
         label: 'Ethanol in the tank', title: 'How much ethanol the fuel holds', draw: FM.fuelArt,
         text: 'Some engines have an ethanol sensor in the fuel line and report the share through the standard OBD read ' +
-            '(PID 52). Datalog asks the engine unit whether it has it, and reads it only then.\n\n' +
-            'Most BMW engines have no such sensor. Then Datalog shows -- and never guesses a share: set what is in the ' +
+            '(PID 52). Where that is not listed, Datalog asks for the engine unit\'s own value, which some flex fuel kits ' +
+            'fill in.\n\nMost BMW engines have neither, and a kit can keep its reading to itself. Then Datalog shows -- and never guesses a share: set what is in the ' +
             'tank in the calculator instead.',
         note: 'Pump petrol is E5 or E10; E85 is 70 to 85 % ethanol, depending on the season and the station.',
     },
     blend: {
         label: 'E85 blend calculator', title: 'How much E85 and petrol to add', draw: FM.fuelArt,
         text: 'Set the tank size, how full it is now, the ethanol share of what is in it and the share you want. The ' +
-            'calculator says how many litres of E85 and of petrol fill the tank to that share.\n\n' +
-            'It assumes you fill up to full. When the engine reports its ethanol share, that reading is used for what is ' +
+            'calculator says how many litres of E85 and of petrol bring the tank to that share.\n\n' +
+            'Fill up to is how full the tank should be afterwards: set it lower when you do not fill it to the top. When the engine reports its ethanol share, that reading is used for what is ' +
             'in the tank.',
         note: 'Only run a blend your engine and its tune are made for.',
     },

@@ -1234,6 +1234,7 @@ function pageCompare(cv, m) {
 const FUEL_IN = [
     ['level', 'Fuel in the tank now', 25, 0, 100, 5],
     ['now', 'Its ethanol share', 10, 0, 100, 5],
+    ['to', 'Fill up to', 100, 5, 100, 5],
     ['target', 'Ethanol share wanted', 30, 0, 100, 5],
     ['e85', 'E85 at the pump', 85, 50, 100, 1],
     ['petrol', 'Ethanol in the petrol', 5, 0, 10, 5],
@@ -1257,7 +1258,7 @@ function pageFuel(cv, m) {
         ltext(cv, 'E' + Math.round(UI.glide('dleth', eth)), L + 22, T + 104, 52, C.green, 'bold');
         rtext(cv, eth.toFixed(1) + ' %', L + lw - 22, T + 104, 22, C.text, 'bold');
         UI.bar(cv, L + 22, T + 124, lw - 44, 10, eth / 100, C.green, 'dlethbar');
-        ltext(cv, 'Read from the engine unit (its ethanol sensor).', L + 22, T + 160, 15, C.dim, null, lw - 44);
+        ltext(cv, 'Read from the engine unit (an ethanol sensor or a flex fuel kit).', L + 22, T + 160, 15, C.dim, null, lw - 44);
     } else {
         ltext(cv, '--', L + 22, T + 104, 52, C.dim, 'bold');
         UI.wrap(cv, m.has('ethanol') ? 'The engine unit has not sent the share yet.' : 'This engine does not report the ethanol share. Set what is in the tank in the calculator.', 16, lw - 44)
@@ -1265,8 +1266,8 @@ function pageFuel(cv, m) {
     }
     // the result of the calculator, under it
     const ry = T + 222;
-    ltext(cv, 'To fill up to E' + Math.round(inp.target), L + 22, ry, 16, C.soft);
-    if (res.reach === 'full') ltext(cv, 'The tank is full.', L + 22, ry + 36, 22, C.text, 'bold', lw - 44);
+    ltext(cv, (inp.to < 100 ? 'To have E' + Math.round(inp.target) + ' with the tank at ' + inp.to + ' %' : 'To fill up to E' + Math.round(inp.target)), L + 22, ry, 16, C.soft);
+    if (res.reach === 'full') ltext(cv, inp.to < 100 ? 'Nothing to add for that level.' : 'The tank is full.', L + 22, ry + 36, 22, C.text, 'bold', lw - 44);
     else {
         ltext(cv, 'E85', L + 22, ry + 36, 19, C.green, 'bold'); rtext(cv, vol(res.e85), L + lw - 22, ry + 36, 24, C.green, 'bold');
         ltext(cv, 'Petrol', L + 22, ry + 68, 19, C.orange, 'bold'); rtext(cv, vol(res.petrol), L + lw - 22, ry + 68, 24, C.orange, 'bold');
@@ -1275,7 +1276,7 @@ function pageFuel(cv, m) {
     ltext(cv, 'Mix after: E' + Math.round(res.result) + (note ? '. ' + note : ''), L + 22, ry + 104, 15, res.reach === 'ok' || res.reach === 'full' ? C.dim : C.amber, null, lw - 44);
     // right: the inputs
     UI.card(cv, rx, T, rw, H, 'E85 blend calculator', { info: INFO.blend });
-    const pitch = Math.min(52, (H - 80) / 6), set = (k, val) => { if (m.settings) m.settings.set(k, val); };
+    const pitch = Math.min(52, (H - 80) / 7), set = (k, val) => { if (m.settings) m.settings.set(k, val); };
     const tank = Number(m.setting('tankSize')) || 60, cy0 = T + 74;
     ltext(cv, 'Fuel tank', rx + 22, cy0 + 6, 18, C.soft, null, rw - 250);
     UI.stepper(cv, rx + rw - 18, cy0, U.imp ? tank / GAL : tank, { decimals: U.imp ? 1 : 0, unit: U.imp ? 'gal' : 'l', key: 'dlfuel|tank',
