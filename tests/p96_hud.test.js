@@ -150,3 +150,17 @@ console.log('ok   p96_hud glass');
     });
     console.log('ok   p96_hud cold guard');
 }
+// the speed as the dashboard shows it: the true speed plus what the dashboard reads over it
+{
+    const { ShownSpeed } = require('../apps/p96_hud/shownspeed');
+    const m = (v) => ({ speed: { kmH: v, mlsH: 0 } }), d = new ShownSpeed();
+    assert.strictEqual(d.of(100.4, 0), 100.4, 'nothing sent yet: the true speed');
+    d.feed(m(103), 100.4, 1000);
+    assert.strictEqual(Math.round(d.of(100.4, 1000)), 103);
+    assert.strictEqual(Math.round(d.of(101.4, 1500)), 104, 'moves with the true speed');
+    d.feed(m(60), 101, 2000); d.feed(m(140), 101, 2000); d.feed(m(1023), 101, 2000); d.feed(null, 101, 2000); d.feed({}, 101, 2000);
+    assert.strictEqual(Math.round(d.of(100.4, 2000)), 103, 'a pair that cannot belong together is left out');
+    assert.strictEqual(d.of(0, 3000), 0, 'standing is 0');
+    assert.strictEqual(d.of(null, 3000), null);
+    console.log('ok   p96_hud dashboard speed');
+}

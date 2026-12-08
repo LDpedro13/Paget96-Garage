@@ -161,3 +161,8 @@ test('the per-cylinder card fits 3, 4, 6, 8 and 12 cylinders inside its card', (
     console.log(tests.length + ' tests, ' + failed + ' failed');
     process.exit(failed ? 1 : 0);
 })();
+{
+    const En = require('../lib/engine');
+    assert.deepStrictEqual([0, 412, 4092, 4093, 4094, 4095, null].map(En.rangeKm), [0, 412, 4092, null, null, null, null], 'the cluster\' range: 4093 to 4095 say none');
+    console.log('ok   the cluster\' range');
+}

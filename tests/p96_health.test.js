@@ -59,6 +59,29 @@ test('19 reply: a refusal, the wrong sub-function, nothing', () => {
     assert.ok(!M.parseDtcReply([0x59, 0x17, 0xFF], [0x02, 0x0D]).ok);
     assert.ok(!M.parseDtcReply(null, [0x02, 0x0D]).ok);
 });
+test('fault replies: a unit that ignores the mask lists every code it knows; only the asked ones count', () => {
+    const r = M.parseDtcReply([0x59, 0x02, 0xFF, 1, 2, 3, 0x50, 1, 2, 4, 0x40, 1, 2, 5, 0x2F, 1, 2, 6, 0x08], [0x02, 0x0D], 'fault');
+    assert.deepStrictEqual(r.dtcs.map((d) => d.code), ['010205', '010206']);
+});
+
+test('Check Control from the cluster\' own list: empty places, hints and unnamed messages', () => {
+    const msg = (a, b, c) => ({ numberCheckControlMessage1: a, numberCheckControlMessage2: b, numberCheckControlMessage3: c });
+    assert.deepStrictEqual(M.ccListed(msg(0, 65534, 65534)), []);
+    assert.deepStrictEqual(M.ccListed(msg(275, 40, 65534)), [275, 40]);
+    assert.strictEqual(M.ccListed(msg(65535, 65535, 65535)), null, 'no value is not an empty list');
+    assert.strictEqual(M.ccListed(null), null);
+    const since = new Map();
+    assert.deepStrictEqual(M.ccStayed([275, 40], since, 1000), []);
+    assert.deepStrictEqual(M.ccStayed([275], since, 11000), [], 'the hint left');
+    assert.deepStrictEqual(M.ccStayed([275], since, 1000 + M.CC_STAYS_MS), [275]);
+    assert.deepStrictEqual(M.ccStayed([275, 40], since, 60000), [275], 'one that comes back starts again');
+    const names = new Map([[275, 'Washer fluid low']]);
+    assert.strictEqual(M.ccSays([275], names, /washer/i), true);
+    assert.strictEqual(M.ccSays([275], names, /coolant/i), false);
+    assert.strictEqual(M.ccSays([275, 9], names, /coolant/i), null, 'one without a name: no word');
+    assert.strictEqual(M.ccSays([], names, /coolant/i), false);
+});
+
 test('0A: permanent emission faults as P codes, with and without the count byte', () => {
     assert.deepStrictEqual(M.parsePermanent([0x4A, 0x02, 0x04, 0x20, 0x01, 0x71]).dtcs.map((d) => d.code), ['P0420', 'P0171']);
     assert.deepStrictEqual(M.parsePermanent([0x4A, 0x00]).dtcs, []);

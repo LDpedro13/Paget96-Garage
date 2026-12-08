@@ -23,3 +23,6 @@ stays off until Cluster renderer is updated in the Store. Not tried on a car yet
 
 Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the speed,
 the temperatures and the boost on the screen and on the glass follow it. The next turn's distance is the car's own.
+
+Speed (settings): the true speed, or as the dashboard shows it, which is a little higher. A car that does not send the
+dashboard's figure keeps the true speed. Not tried on a car yet.

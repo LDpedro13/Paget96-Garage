@@ -82,9 +82,32 @@ function parseDtcReply(uds, params, mem) {
     if (uds[0] !== 0x59 || uds[1] !== params[0]) return out;
     out.ok = true;
     for (let i = 1 + params.length; i + 4 <= uds.length; i += 4) {
+        // only what was asked for: a unit that ignores the mask lists every code it knows, most of them no fault (status 40, 50)
+        if (!(uds[i + 3] & params[1])) continue;
         out.dtcs.push({ code: hex6((uds[i] << 16) | (uds[i + 1] << 8) | uds[i + 2]), status: uds[i + 3], mem: mem || 'fault' });
     }
     return out;
+}
+
+/**
+ * The Check Control messages the cluster lists (KombiIF statusMenuCCMessage, up to three numbers), for cars whose head
+ * unit does not offer CheckControlMaster. 0 and 65534 are empty places, 65535 no value: null when nothing could be read.
+ */
+function ccListed(msg) {
+    const all = [1, 2, 3].map((i) => msg && msg['numberCheckControlMessage' + i]).filter((n) => typeof n === 'number' && n >= 0 && n < 65535);
+    return all.length ? all.filter((n, i) => n > 0 && n < 65534 && all.indexOf(n) === i) : null;
+}
+const CC_STAYS_MS = 20000;      // a hint ("press the brake to start") is listed for some 10 s and is no warning
+/** The listed messages that stayed; since: Map(number -> when it was first listed), kept up to date here. */
+function ccStayed(ids, since, now) {
+    Array.from(since.keys()).forEach((k) => { if (ids.indexOf(k) < 0) since.delete(k); });
+    ids.forEach((k) => { if (!since.has(k)) since.set(k, now); });
+    return ids.filter((k) => now - since.get(k) >= CC_STAYS_MS);
+}
+/** Is a message matching `re` on? null (no word) while one that is on has no name yet, so it is never called fine unread. */
+function ccSays(on, names, re) {
+    if (on.some((k) => re.test(names.get(k) || ''))) return true;
+    return on.some((k) => !names.get(k)) ? null : false;
 }
 
 /** OBD mode 0A (permanent emission faults): 4A <count> [hi lo]... as P0420 style codes. */
@@ -849,6 +872,7 @@ function derive(S, values, textOf) {
 }
 
 module.exports = {
+    ccListed, ccStayed, ccSays, CC_STAYS_MS,
     faultCost, UNIT_WEIGHT,
     derive, CAPS, ALL_CAPS, has, found, pagesFor,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,

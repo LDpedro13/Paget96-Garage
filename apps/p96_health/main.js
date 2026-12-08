@@ -243,7 +243,19 @@ mgu.run({
         }
 
         /* ---------- while the screen is shown ---------- */
-        let fg = null;
+        let fg = null, ccMaster = false, ccMenu = null, ccTimer = null;
+        const ccSince = new Map();
+        /** The cluster's own message list, while the head unit's Check Control service has said nothing. */
+        function fromMenu() {
+            if (ccTimer) { clearTimeout(ccTimer); ccTimer = null; }
+            if (ccMaster || !ccMenu || !fg) return;
+            const on = M.ccStayed(ccMenu, ccSince, Date.now());
+            live.ccOn = new Map(on.map((k) => [k, { ccmId: k }]));
+            // the first message still too new to tell a hint from a warning: not heard yet, rather than clear
+            if (on.length || !ccMenu.length || live.cc !== null) live.cc = on.length;
+            found('cc', true); changed();
+            if (on.length < ccMenu.length) ccTimer = setTimeout(fromMenu, 5000);
+        }
         function watchShown(on) {
             if (on && !fg) {
                 const walk = (o, fn) => {
@@ -279,6 +291,7 @@ mgu.run({
                     }, log, { pollMs: 60000 }),
                     ctx.signals.watch(CCM, '1', {
                         basicList: (v) => {
+                            if (!ccMaster) { ccMaster = true; live.ccOn.clear(); }
                             walk(v, (o) => {
                                 if (o.ccmId === undefined) return;
                                 if (o.activeState === 'AKTIV' || o.activeState === 0) live.ccOn.set(o.ccmId, o); else live.ccOn.delete(o.ccmId);
@@ -286,6 +299,9 @@ mgu.run({
                             // the list answered (empty or not): this car has Check Control
                             live.cc = live.ccOn.size; found('cc', true); changed();
                         },
+                    }, log),
+                    ctx.signals.watch('de.bmw.infotainment.KombiIF', '1', {
+                        statusMenuCCMessage: (v) => { ccMenu = M.ccListed(v); fromMenu(); },
                     }, log),
                 ]);
             } else if (!on && fg) {
@@ -667,8 +683,8 @@ mgu.run({
                 S = Object.assign({}, demo, { demo: true, live: false, eng: DEMO.engineValues(now, demoCar()), dc: DEMO.driveCheck(now, demoCar()), misfires: DEMO.misfires(now, demoCar()) });
                 S.used = demo.used;
             } else {
-                const coolantLow = live.cc == null ? null : Array.from(live.ccOn.keys()).some((k) => /coolant|kuehlm|kühlm/i.test(live.ccNames.get(k) || ''));
-                const washerLow = live.cc == null ? null : Array.from(live.ccOn.keys()).some((k) => /washer|wasch/i.test(live.ccNames.get(k) || ''));
+                const coolantLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /coolant|kuehlm|kühlm/i);
+                const washerLow = live.cc == null ? null : M.ccSays(Array.from(live.ccOn.keys()), live.ccNames, /washer|wasch/i);
                 const done = P.done || {};
                 const kmSince = (k) => (done[k] && done[k].km != null ? P.km - done[k].km : null);
                 S = {

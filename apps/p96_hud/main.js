@@ -23,6 +23,7 @@ const { Glass } = require('./glass');
 const Nav = require('./nav');
 const Limiter = require('./limiter');
 const Cold = require('./cold');
+const { ShownSpeed } = require('./shownspeed');
 
 mgu.run({
     async start(ctx) {
@@ -32,6 +33,11 @@ mgu.run({
         const now = () => Date.now(), t0 = now();
         const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear']);
         const usingDemo = () => UI.demoOn(val('demo'));
+        // the speed as the dashboard shows it (setting Speed): a car without the signal keeps the true speed
+        const dash = new ShownSpeed();
+        ctx.signals.watch('de.bmw.infotainment.displaydataserver.DisplayDataServer', '1', {
+            functionalLibraryData: (v) => { if (car.carPresent()) dash.feed(v, car.data().speed, now()); },
+        }, log).catch((e) => log.warn('dashboard speed: ' + (e && e.message || e)));
 
         /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
@@ -77,13 +83,14 @@ mgu.run({
             const g = Cold.guard(r, { oil: d.oil, coolant: d.coolant }, p && p.engine === false ? 'electric' : p && p.diesel ? 'diesel' : 'petrol');
             const redline = g.redline, shift = g.shift;
             const n = (x) => (typeof x === 'number' && isFinite(x) ? x : null);
+            const kmh = n(val('speedAs') === 'dash' ? dash.of(d.speed, t) : d.speed);
             const temp = (label, x) => ({ label: label, value: n(x) == null ? null : String(Math.round(x)), unit: '°C', tone: n(x) != null && x < 60 ? 'cold' : null });
             return {
                 gear: d.stage && d.stage !== 'D' ? d.stage : d.gear > 0 ? d.gear : d.gear === -1 ? 'R' : d.gear === 0 ? 'N' : null,
                 gearGuessed: !!d.gearGuessed,
-                rpm: n(d.rpm), speed: n(d.speed), shift: shift, redline: redline, max: r.max, cold: g.cold, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
+                rpm: n(d.rpm), speed: kmh, shift: shift, redline: redline, max: r.max, cold: g.cold, peak: null, blink: Math.floor((t - t0) / 100) % 2 === 0,
                 cue: { from: shift - 1500, at: shift, shift: n(d.rpm) != null && d.rpm >= shift, limiter: n(d.rpm) != null && d.rpm >= redline },
-                readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: n(d.speed) == null ? null : String(Math.round(d.speed)), unit: 'km/h' }],
+                readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }],
                 lap: { name: 'Lap', time: null, delta: null }, turn: nav.view() || { dir: null, dist: null, road: null },
             };
         }

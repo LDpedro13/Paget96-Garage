@@ -31,6 +31,7 @@ const LAYOUTS = [['drive', 'Drive', 'Gear, values, revs'], ['track', 'Track', 'S
 const APP_ROWS = [
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
+    { key: 'speedAs', label: 'Speed', hint: 'The dashboard reads a little above the true speed', type: 'choice', default: 'true', options: [['true', 'True speed'], ['dash', 'As the dashboard']] },
 ];
 const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100, hudX: 0, hudY: 0 };
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });

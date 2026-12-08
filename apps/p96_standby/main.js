@@ -112,10 +112,11 @@ mgu.run({
             ['de.bmw.infotainment.KombiIF', {
                 statusRangeTankStatus: (v) => {
                     if (!v) return;
-                    if (typeof v.range === 'number' && v.range > 0 && v.range < 4095) put('range', v.range);
+                    const km = E.rangeKm(v.range);
+                    if (km) put('range', km);
                     if (typeof v.fluidLevelFuelTank === 'number' && v.fluidLevelFuelTank > 0 && v.fluidLevelFuelTank < 255) put('fuelL', v.fluidLevelFuelTank);
-                    const km = Trips.odoOf(v.mileageKilometre);
-                    if (km !== null) live.odo = km;
+                    const odo = Trips.odoOf(v.mileageKilometre);
+                    if (odo !== null) live.odo = odo;
                 },
                 statusBordcomputerAverage: (v) => {
                     // only in l/100 km: the page writes that unit
