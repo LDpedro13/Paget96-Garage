@@ -28,6 +28,7 @@ const fs = require('fs');
 const path = require('path');
 const mgu = require('./kit/mgu');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
+const Sleep = require('./kit/sleep');
 const { DidReader } = require('./kit/dids');
 const UI = require('./garage_ui');
 const E = require('./garage_engine');
@@ -139,11 +140,11 @@ mgu.run({
                 const b = M.one(v, 'statusBlowerSettingDR');
                 if (typeof b === 'number' && b < 255) live.blower = b;
             } }],
-            ['de.bmw.infrastructure.VehicleCondition', { VehicleCondition: (v) => {
-                const raw = v && v.statusConditionVehicle, n = typeof raw === 'number' ? raw : null;
-                // 1 to 3: parked, standby (nobody in the car), as upstream's apps read it
-                if (n !== null && n >= 1 && n <= 12) live.left = n <= 3;
-            } }],
+            ['de.bmw.infrastructure.VehicleCondition', {
+                // 1 to 3: parked, nobody in the car; a car may send only one of the two fields (kit/sleep.js)
+                VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
+                vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
+            }],
         ];
         const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000 };
         const subs = [], t0 = now();

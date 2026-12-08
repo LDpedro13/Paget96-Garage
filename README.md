@@ -561,7 +561,10 @@ step; CAR hands the flap back to the car. Opening the app sends nothing by itsel
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is
 never shown as done without the read-back. CLOSE is handed back to the car above an engine speed you set
-(4 000 rpm by default) and when there is no engine speed. Disarming hands every flap back first.
+(4 000 rpm by default) and when there is no engine speed. Disarming hands every flap back first. The flap is held
+only with the engine running or the ignition on: switched off, the car gets no more commands and can sleep, and what
+you picked goes again when it is on. On a car with a controlled flap its position is read after each command
+(22 65 1E), shown in per cent as the car reads it and written to the app's log.
 
 **What it reads from the car.** From the car's broadcasts: engine speed, speed (Exhaust counts the km it sees),
 gear, drive mode, coolant and outside temperature. From the engine unit, only while Exhaust's screen is shown:

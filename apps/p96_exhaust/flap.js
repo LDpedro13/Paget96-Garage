@@ -15,7 +15,11 @@
  *             accepted (the engine unit took it) and confirmed (read back, 22 62 FD) are kept apart, and a request is
  *             never shown as done without the read-back. One command at a time per flap; CAR pressed while one is
  *             under way goes right after it.
- *   hold      the engine unit lets a tester's command go after about 20 s, so OPEN and CLOSE are sent again every 15 s.
+ *   hold      the engine unit lets a tester's command go after about 20 s, so OPEN and CLOSE are sent again every 15 s,
+ *             only with the engine running or the ignition on (awake()): a car that is switched off is left to sleep,
+ *             and what is wanted goes again when it is on.
+ *   position  a controlled flap (exlink.js, ger) also tells where it is (22 65 1E). Shown as it is read and logged
+ *             beside every command; which end is open is not settled, so it never confirms OPEN or CLOSED.
  *   rpm guard Close is handed back (CAR) above the "Keep CLOSED up to" engine speed and resumes 500 rpm below it;
  *             armed with a limit and no live engine speed, Close is not held.
  *
@@ -25,6 +29,7 @@
 
 const HOLD_MS = 15000;
 const GUARD_HYST = 500;
+const SETTLE_MS = 800;          // the flap moves before its position is read
 const WORD = { OPEN: 'OPEN', CLOSED: 'CLOSED', OEM: 'CAR', UNKNOWN: '--' };
 
 /**
@@ -61,13 +66,16 @@ function decide(o) {
 
 /**
  * The flaps' state machine. o = { link (exlink.js ExLink, or a test double with send(unit, kind, armed) and
- * readFlap(unit)), armed() (the setting), hold() (Hold on), log, onChange(), holdMs }.
+ * readFlap(unit), readPosition(unit)), armed() (the setting), hold() (Hold on), awake() (engine running or ignition on),
+ * log, onChange(), holdMs, settleMs }.
  */
 class FlapControl {
     constructor(o) {
         this.link = o.link;
         this.armed = o.armed || (() => false);
         this.hold = o.hold || (() => true);
+        this.awake = o.awake || (() => true);
+        this.settleMs = o.settleMs === undefined ? SETTLE_MS : o.settleMs;
         this.log = o.log || { info() {}, warn() {} };
         this.onChange = o.onChange || (() => {});
         this.holdMs = o.holdMs || HOLD_MS;
@@ -78,7 +86,7 @@ class FlapControl {
     setUnits(units, leftIs) {
         const old = this.flaps || {};
         const mk = (name, unit) => Object.assign({ name: name, unit: unit, requested: 'OEM', accepted: null, confirmed: 'UNKNOWN', sent: 'OEM',
-            busy: false, error: null, detail: '', timer: null, queued: null, at: 0 }, old[name] ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
+            busy: false, error: null, detail: '', pos: null, rest: false, timer: null, queued: null, at: 0 }, old[name] ? { requested: old[name].requested, sent: old[name].sent, confirmed: old[name].confirmed } : {});
         this.units = units || [];
         this.flaps = {};
         if (this.units.length >= 2) {
@@ -116,7 +124,7 @@ class FlapControl {
     }
 
     async _send(f, action) {
-        f.requested = action; f.accepted = null; f.error = null; f.busy = true;
+        f.requested = action; f.accepted = null; f.error = null; f.busy = true; f.rest = false; f.pos = null;
         this._stopHold(f);
         const armed = this.armed() === true;
         try {
@@ -134,11 +142,16 @@ class FlapControl {
                 // confirmed only by reading it back: what the engine unit drives the flap to
                 if (r.ok && this.link.readFlap) {
                     const pct = await this.link.readFlap(f.unit).catch(() => null);
-                    f.confirmed = confirmFrom(pct, action);
+                    // a command the controlled flap took is not what 22 62 FD tells about
+                    f.confirmed = r.via === 'ger' ? 'UNKNOWN' : confirmFrom(pct, action);
+                }
+                if (r.ok && f.unit.ger && this.link.readPosition) {
+                    await new Promise((done) => setTimeout(done, this.settleMs));
+                    f.pos = await this.link.readPosition(f.unit).catch(() => null);
                 }
             }
             f.sent = action; f.at = Date.now();
-            this.log.info('flap ' + f.name + ' ' + action + (armed ? '' : ' (simulated)') + ': accepted ' + f.accepted + ', confirmed ' + f.confirmed);
+            this.log.info('flap ' + f.name + ' ' + action + (armed ? '' : ' (simulated)') + ': accepted ' + f.accepted + ', confirmed ' + f.confirmed + (f.pos ? ', position ' + f.pos.join(' / ') + ' %' : ''));
         } catch (e) {
             f.accepted = false; f.error = e && e.blocked ? String(e.message) : 'no answer';
             this.log.warn('flap ' + f.name + ' ' + action + ': ' + (e && e.message || e));
@@ -154,8 +167,15 @@ class FlapControl {
         f.timer = setTimeout(() => {
             f.timer = null;
             if (f.sent === 'OEM' || f.busy || !this.armed() || !this.hold()) return;
+            if (!this.awake()) return this._rest(f);
             this.set(f.name, f.sent, true);
         }, this.holdMs);
+    }
+    /** Engine and ignition off: no more commands; the engine unit takes the flap back by itself. */
+    _rest(f) {
+        f.sent = 'OEM'; f.accepted = null; f.confirmed = 'UNKNOWN'; f.pos = null; f.rest = true;
+        this.log.info('flap ' + f.name + ': engine and ignition off, the hold ends until the car is on');
+        this.onChange();
     }
     _stopHold(f) { if (f.timer) clearTimeout(f.timer); f.timer = null; f.nextAt = 0; }
     /** The car came up (ignition on): its engine unit starts on its own strategy, so what is wanted goes again. */
@@ -168,7 +188,7 @@ class FlapControl {
     view(side) {
         const f = this.flaps[side] || this.flaps[this.sides()[0]];
         return { side: f.name, requested: f.requested, accepted: f.accepted, confirmed: f.confirmed, busy: f.busy, error: f.error,
-            simulated: this.simulated, holding: !!f.timer, word: WORD[f.confirmed !== 'UNKNOWN' ? f.confirmed : f.requested] };
+            simulated: this.simulated, holding: !!f.timer, pos: f.pos, rest: f.rest, word: WORD[f.confirmed !== 'UNKNOWN' ? f.confirmed : f.requested] };
     }
 }
 
@@ -186,8 +206,10 @@ function stateWords(v) {
     if (v.busy) return 'sending...';
     if (v.simulated) return 'simulated: nothing is sent to the car';
     if (v.error) return 'not sent: ' + v.error;
+    if (v.rest) return 'engine and ignition off: goes again when the car is on';
     if (v.accepted === null) return 'the car has it until you pick';
     if (v.confirmed !== 'UNKNOWN') return 'confirmed by the car';
+    if (v.pos && v.requested !== 'OEM') return 'accepted, the car reads the flap at ' + v.pos.map((x) => Math.round(x)).filter((x, i, a) => a.indexOf(x) === i).join(' / ') + ' %';
     return v.requested === 'OEM' ? 'handed back to the car' : 'accepted, not read back yet';
 }
 

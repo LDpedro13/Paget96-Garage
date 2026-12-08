@@ -13,6 +13,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const path = require('path');
+const Sleep = require('./kit/sleep');
 const mgu = require('./kit/mgu');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
@@ -43,7 +44,8 @@ mgu.run({
             statusCarSpeed2: (v) => { const k = v && v.speedVehicleCentreOfGravity; if (typeof k === 'number' && k !== 65535) speed = k * 0.015625; },
         }, log, { pollMs: 2000 }).catch(() => {});
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
-            VehicleCondition: (v) => { const s = JSON.stringify(v || ''); left = /PARKEN_BN_NIO|SLEEP|PARKEN_BN_IO/i.test(s) && !/WOHNEN|PRUEFEN|FAHREN/i.test(s); },
+            VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) left = n <= 3; },
+            vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) left = n <= 3; },
         }, log).catch(() => {});
         const moving = () => (speed === null ? null : speed > 3);
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)

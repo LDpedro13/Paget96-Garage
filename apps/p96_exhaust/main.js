@@ -32,6 +32,7 @@ const F = require('./flap');
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const { ExLink } = require('./exlink');
+const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { return require('../../kit/runtime/sleep'); } })();
 const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
@@ -315,7 +316,10 @@ mgu.run({
         /* ---------- the flap ---------- */
         // no arming (owner 2026-12-02 01:52: the app works at once); the demo never reaches the car (its own control)
         const armed = () => true;
-        const control = new F.FlapControl({ link: link, armed: armed, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off', log: log, onChange: changed });
+        // engine running or ignition on; a car that does not say its state goes by its engine speed, where it sends one
+        const carState = Sleep.of(ctx.signals, log);
+        const awake = () => fresh('rpm') > 0 || (carState.ignition() === null ? !at.rpm : carState.ignition());
+        const control = new F.FlapControl({ link: link, armed: armed, awake: awake, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off', log: log, onChange: changed });
         const demoControl = new F.FlapControl({ link: null, armed: () => false, log: { info() {}, warn() {} }, onChange: changed });
         let demoFlaps = 1;
         demoControl.setUnits([{ addr: 0x12, el: true }]);
@@ -391,6 +395,7 @@ mgu.run({
                 if (dd.action === f.sent && !f.busy) return;
                 if (f.busy && f.requested === dd.action) return;
                 if (armed() && !link.available) return;           // the car asleep: goes when it comes up
+                if (!awake()) return;                             // switched off: goes when it is on
                 const prev = P.flapLog[0];
                 ctl.set(side, dd.action);
                 if (!prev || prev.action !== dd.action || prev.reason !== dd.reason) {

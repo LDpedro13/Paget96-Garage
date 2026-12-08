@@ -15,7 +15,7 @@ const APP = path.join(__dirname, '..', 'apps', 'p96_exhaust');
 const R = require(path.join(APP, 'rules'));
 const F = require(path.join(APP, 'flap'));
 const M = require(path.join(APP, 'model'));
-const { check, REQ } = require(path.join(APP, 'exlink'));
+const { check, REQ, ExLink } = require(path.join(APP, 'exlink'));
 const DEMO = require(path.join(APP, 'demo'));
 
 const tests = [];
@@ -160,6 +160,44 @@ test('hold: OPEN sent again every hold period while armed, stops on CAR', async 
     await new Promise((r) => setTimeout(r, 50));
     assert.strictEqual(link.sent.length, m);
     c.stop();
+});
+test('hold: nothing is sent again once engine and ignition are off; it goes again when the car is on', async () => {
+    let on = true;
+    const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, awake: () => on, holdMs: 10 });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await c.set('both', 'OPEN', true);
+    on = false;
+    await new Promise((r) => setTimeout(r, 80));
+    const n = link.sent.length;
+    await new Promise((r) => setTimeout(r, 80));
+    assert.strictEqual(link.sent.length, n);
+    assert.strictEqual(F.stateWords(c.view('both')), 'engine and ignition off: goes again when the car is on');
+    assert.strictEqual(c.flaps.both.sent, 'OEM');                    // so the next tick with the car on sends OPEN
+    on = true;
+    await c.set('both', 'OPEN');
+    assert.strictEqual(link.sent.length, n + 1);
+    assert.ok(!c.view('both').rest);
+    c.stop();
+});
+test('the controlled flap: its position is read and logged, and never called OPEN or CLOSED', async () => {
+    const lines = [];
+    const link = { send: () => Promise.resolve({ ok: true, detail: 'accepted', via: 'ger' }), readFlap: () => Promise.resolve(0), readPosition: () => Promise.resolve([90, 90]) };
+    const c = new F.FlapControl({ link: link, armed: () => true, hold: () => false, settleMs: 0, log: { info: (s) => lines.push(s), warn() {} } });
+    c.setUnits([{ addr: 0x12, el: false, ger: true }]);
+    await c.set('both', 'OPEN', true);
+    const v = c.view('both');
+    assert.strictEqual(v.confirmed, 'UNKNOWN');
+    assert.strictEqual(F.stateWords(v), 'accepted, the car reads the flap at 90 %');
+    assert.ok(/position 90 \/ 90 %/.test(lines.join()));
+});
+test('the position from 22 65 1E: both banks, 81.92 counts to the per cent', async () => {
+    const x = Object.create(ExLink.prototype);
+    let reply = [0x62, 0x65, 0x1E, 0x1C, 0xCD, 0x03, 0x33];
+    x._flapRead = (a, did) => { assert.strictEqual(did, 0x651E); return Promise.resolve(reply); };
+    assert.deepStrictEqual(await x.readPosition({ addr: 0x12, ger: true }), [90, 10]);
+    reply = [0x7F, 0x22, 0x31];
+    assert.strictEqual(await x.readPosition({ addr: 0x12, ger: true }), null);
+    assert.strictEqual(await x.readPosition({ addr: 0x12, ger: false }), null);
 });
 test('two flaps: left and right each to its own engine unit, "both" sends both', async () => {
     const link = fakeLink(), c = new F.FlapControl({ link: link, armed: () => true, hold: () => false });

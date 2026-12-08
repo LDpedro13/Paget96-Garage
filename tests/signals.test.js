@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const Bus = require(path.join(ROOT, 'lib', 'bus'));
 const CarMod = require(path.join(ROOT, 'kit', 'runtime', 'car'));
 const Car = CarMod.Car || CarMod;
+const Sleep = require(path.join(ROOT, 'kit', 'runtime', 'sleep'));
 
 /**
  * The interfaces and fields an app's own code watches: ctx.signals.watch('<iface>', '1', { field: ... }) and the
@@ -68,6 +69,8 @@ fs.readdirSync(path.join(ROOT, 'apps')).forEach((app) => {
     fs.readdirSync(dir).filter((f) => /\.js$/.test(f)).forEach((f) => {
         watched(fs.readFileSync(path.join(dir, f), 'utf8')).forEach((q) => need.push([q[0], q[1], f + ' watches']));
     });
+    // a diagnostic link lets a parked car sleep only when the app hears that it is parked (kit/runtime/sleep.js)
+    if ((spec.signals || {})['com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu']) Sleep.FIELDS.forEach((f) => need.push([Sleep.IFACE, f, 'kit/sleep.js']));
     need.forEach((q) => {
         n++;
         if (!listed(spec, q[0], q[1])) { failed++; console.log('FAIL ' + app + ': ' + q[2] + ' needs ' + q[0].split('.').pop() + '.' + q[1] + ' in app.json signals'); }

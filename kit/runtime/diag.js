@@ -13,6 +13,7 @@
  * nothing arrives for a while. 0x7F xx 0x78 = "response pending" (wait longer).
  */
 const EventEmitter = require('events');
+const Sleep = require('./sleep');
 
 const IFACE = 'com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu';
 const INSTANCE = 'SystemFunctionsInternalTasuInst1';
@@ -44,6 +45,14 @@ class Diag extends EventEmitter {
         this.busyMs = 1000;           // pause before a retry when the transport is busy (x 1, 2, 3, 4)
         this.busyLog = true;          // log each busy verdict (false: only count them in .busy)
         this.busy = 0;
+        this.sleep = Sleep.of(signals, log);   // parked and left: nothing is sent (sleep.js)
+    }
+
+    /** True when the car is parked and left, so this request must not go (counted). */
+    _asleep() {
+        if (!this.sleep.held()) return false;
+        this.sleep.skip();
+        return true;
     }
 
     async init() {
@@ -82,6 +91,7 @@ class Diag extends EventEmitter {
         const retryBaseMs = opts && opts.retryBaseMs || this.busyMs;
         if (!this.quiet) this.log.info('UDS -> ' + hex(target) + ': ' + hex(sid) + ' ' + d.map((x) => hex(x)).join(' '));
         for (let attempt = 0; ; attempt++) {
+            if (this._asleep()) return 'CAR_PARKED';          // also between two tries
             const r = await this.signals.call(this.p, 'sendTasuRequest', {
                 sourceAddress: TESTER, targetAddress: target, serviceID: sid, subroutineID: 0,
                 udsDataLength: d.length, udsData: Buffer.from(d), deadlockTime: 0,
@@ -106,6 +116,7 @@ class Diag extends EventEmitter {
     async functional(sid, data, opts) {
         const idleMs = (opts && opts.idleMs) || 4000, maxMs = (opts && opts.maxMs) || 25000;
         const replies = new Map();
+        if (this._asleep()) return replies;
         let idle, hard, onFrame, onErr, finish, kick;
         const done = new Promise((resolve) => {
             finish = () => { clearTimeout(idle); clearTimeout(hard); this.removeListener('frame', onFrame); this.removeListener('tasError', onErr); resolve(replies); };
@@ -142,6 +153,7 @@ class Diag extends EventEmitter {
         // taken: the transport has taken this request. A refusal (7F <sid> <nrc>) names no identifier, so one that comes
         // before then is another request's (another app reading the same unit) and is never this one's answer: taken as
         // ours, it made a value the unit has look refused, and the apps hid it as "not on this car" (F111)
+        if (this._asleep()) return null;
         let t, hardTimer, onFrame, finish, done = false, taken = false;
         const got = new Promise((resolve) => {
             finish = (v) => {

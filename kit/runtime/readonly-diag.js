@@ -72,6 +72,8 @@ class ReadOnlyDiag {
         this.chain = Promise.resolve();
         this.next = 0;                // the earliest time the next request may go
         this.gen = 0;                 // cancel() counts it up: older queued requests are dropped
+        // units that went quiet with the car are asked again once it is in use
+        diag.sleep.onWake(() => this.wake());
     }
 
     async init() { await LINKS.get(this).init(); return this; }
@@ -94,6 +96,8 @@ class ReadOnlyDiag {
         try { check(target, sid, d, false); } catch (e) { return this.blocked(e); }
         if (this.silent(target)) return Promise.resolve(null);
         return this.queue(async () => {
+            // parked and left: not sent, and no miss of the unit's
+            if (LINKS.get(this).sleep.held()) { LINKS.get(this).sleep.skip(); return null; }
             this.stats.sent++;
             const t0 = Date.now();
             const uds = await LINKS.get(this).physical(target, sid, d, timeoutMs || 1500, accept);

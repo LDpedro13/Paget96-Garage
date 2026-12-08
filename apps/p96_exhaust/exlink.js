@@ -10,7 +10,7 @@
  *   the exhaust values (soot, ash, filter load and temperature, exhaust temperature after the catalyst, exhaust VANOS,
  *   engine load), while Exhaust's screen is shown; with the screen closed only the values a switched-on flap rule
  *   needs (load, exhaust temperature), about once a second, while a flap is in AUTO (setBackground, D25, F34);
- *   the flap probe (22 F1 50, 62 FD, 64 FD, 63 1E) and the flap read-back (22 62 FD), when the screen is shown or
+ *   the flap probe (22 F1 50, 62 FD, 64 FD, 63 1E) and the flap read-back (22 62 FD; the controlled flap's own position 22 65 1E), when the screen is shown or
  *   the flap control is armed.
  *
  * The one write the owner approved (D21): the exhaust flap, BMW's own InputOutputControl on the engine unit, the
@@ -33,7 +33,7 @@ function kit(n) {
 const DME = 0x12, DME2 = 0x13;
 // a V8's master index (22 F1 50): it has a second engine unit at 0x13, with its bank's own flap (kit/twin_dme.js)
 const TWIN = ['0F1A10', '0F1A20', '0F242C', '0F242E', '0F2460', '0F26B8', '0F26BC', '0F2E00'];
-const DID = { SGBD: 0xF150, ASW: 0x62FD, ASG: 0x64FD, GER_ASW: 0x631E };
+const DID = { SGBD: 0xF150, ASW: 0x62FD, ASG: 0x64FD, GER_ASW: 0x631E, GER_POS: 0x651E };
 /** The only write requests: [data] per kind, for the electric flap (60 FD) and the controlled flap (61 1E). */
 const REQ = {
     el: { open: [0x60, 0xFD, 0x03, 0x03, 0xE8], closed: [0x60, 0xFD, 0x03, 0x23, 0x28], oem: [0x60, 0xFD, 0x00] },
@@ -143,6 +143,19 @@ class ExLink {
     async readFlap(unit) {
         const r = await this._flapRead(unit.addr, DID.ASW);
         return r && r[0] === 0x62 && r.length >= 5 ? ((r[3] << 8) | r[4]) / 100 : null;
+    }
+
+    /**
+     * Where the controlled flap really is (22 65 1E), in % of its travel as the engine unit measures it: [bank 1, bank 2]
+     * (one value where the unit sends one), or null. Which end is open is not settled yet, so nothing turns it into a word.
+     */
+    async readPosition(unit) {
+        if (!unit.ger) return null;
+        const r = await this._flapRead(unit.addr, DID.GER_POS);
+        if (!r || r[0] !== 0x62 || ((r[1] << 8) | r[2]) !== DID.GER_POS || r.length < 5) return null;
+        const out = [];
+        for (let i = 3; i + 1 < r.length && out.length < 2; i += 2) out.push(Math.round(((r[i] << 8) | r[i + 1]) / 8.192) / 10);
+        return out.every((x) => x >= 0 && x <= 105) ? out : null;
     }
 
     /**

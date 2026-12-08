@@ -3,7 +3,7 @@
   "title": "Electric",
   "draft": true,
   "description": "The high-voltage battery of a plug-in hybrid or an electric car: real electric range that learns your driving, electric and engine km per drive, where the power goes, regen, cells, temperature and health, charging with the time to your target, and every charge with its cost; on a 48 V mild hybrid its 48 V battery",
-  "version": "0.1.44",
+  "version": "0.1.45",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGV1",
@@ -35,7 +35,8 @@
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car locked and left: nothing read, so it can sleep",
-      "VehicleCondition": "s"
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
     },
     "de.bmw.infotainment.climate.climatemaster.ClimateMaster": {
       "_optional": "climate on or off, A/C",
