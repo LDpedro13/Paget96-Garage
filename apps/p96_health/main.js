@@ -14,7 +14,7 @@
  *     CheckControlMaster basicList (the messages on now)
  *   diagnostic requests, only while the screen is shown (diaglink.js checks every one):
  *     19 02 / 19 17 to all units (fault and info memory), 0A to the engine (permanent emission faults), 19 03 / 04 /
- *     06 for an opened fault; 01 01 / 01 41 (OBD readiness, only while the Faults page is shown); 22 5853 (12 V voltage), 22 5811 (oil level), 22 4404 (oil km), 22 4163 (spark plug
+ *     06 for an opened fault; 01 01 / 01 41 (OBD readiness, only while the Faults page is shown); 22 5853 or F442 (12 V voltage, lib/volts.js: the engine unit, else the gearbox or the high voltage battery's unit), 22 5811 (oil level), 22 4404 (oil km), 22 4163 (spark plug
  *     km) from the engine unit; 22 1001 / 1002 from the cluster before a service reset
  * The 12 V resting voltage has no broadcast signal: Health reads it the first time the screen is shown after the car
  * slept (setting Nightly battery check), never in the background.
@@ -41,6 +41,8 @@ const DEMO = require('./demo');
 const E = require('./garage_engine');
 const Live = require('./garage_live');     // units that went quiet, asked again (T51)
 const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
+const GearOil = (function () { try { return require('./garage_gearoil'); } catch (e) { return require('../../lib/gearoil'); } })().GearOil;   // the gearbox oil's two sources (F137)
+const Volts = (function () { try { return require('./garage_volts'); } catch (e) { return require('../../lib/volts'); } })();   // the 12 V voltage's source, per car (F136)
 const DC = require('./drivecheck');
 const ML = require('./misfires');
 const ClusterGear = require('./kit/cluster-gear');
@@ -103,6 +105,7 @@ mgu.run({
         const bus = Bus.start(ctx, log, ['boost']);
         const live = { rpm: null, rpmAt: 0, speed: null, speedAt: 0, oil: null, coolant: null, soc: null, pressures: {}, pAt: 0, tyreTemps: {}, tAt: 0,
             cbs: null, cc: null, ccNames: new Map(), ccOn: new Map(), units: null, oilCl: null, oilKm: null, plugKm: null, volts: null };
+        const gearOil = new GearOil();
         let shown = false, reading = false, version = 0;
         const changed = () => { version++; if (loop) loop.kick(); };
         const engineStopped = () => live.rpm === 0 && Date.now() - live.rpmAt < 5000 && !(live.speed > 0.5);
@@ -198,10 +201,8 @@ mgu.run({
             }],
             ['de.bmw.infrastructure.analytics.BasicDataSet', {
                 basicDataSet: (v) => {
-                    const raw = v && v.valueTemperatureTransmissionOil;
-                    if (typeof raw !== 'number' || raw === 255) return;
-                    if (live.gearboxFirst === undefined) live.gearboxFirst = raw;
-                    if (raw !== live.gearboxFirst) live.gearbox = raw - 48;          // a car that never fills it stays put
+                    gearOil.broadcast(v && v.valueTemperatureTransmissionOil, live.oil);
+                    live.gearbox = gearOil.sure(Date.now());                         // a car that never fills it: asked in sampleDrive
                 },
             }],
         ];
@@ -357,6 +358,12 @@ mgu.run({
         }
         const u16 = (r) => (r && r[0] === 0x62 && r.length >= 5 ? (r[3] << 8) | r[4] : null);
         const u32 = (r, at) => (r && r[0] === 0x62 && r.length >= 3 + at + 4 ? ((r[3 + at] << 24) | (r[4 + at] << 16) | (r[5 + at] << 8) | r[6 + at]) >>> 0 : null);
+        /** Where this car's 12 V voltage comes from, found once and kept per car. */
+        let voltsOf = null, voltsCar = null;
+        const volts = () => {
+            if (!voltsOf || voltsCar !== P.carKey) { voltsCar = P.carKey; voltsOf = new Volts.Volts({ saved: caps().voltSource, confirm: 1 }); }
+            return voltsOf;
+        };
         /** The engine unit's values: 12 V voltage (a resting one after the car slept), oil level, oil and spark plug km. */
         async function readEngine() {
             if (useDemo() || !shown) return;
@@ -374,14 +381,16 @@ mgu.run({
                     }
                     P.vinRead = true;
                 }
-                // the voltage, oil level, oil and plug km in one round (lib/reads.js); not asked once the car did not answer
-                const want = [['volts', 0x5853], ['oilLevel', 0x5811], ['oilKm', 0x4404], ['plugKm', 0x4163]].filter((q) => q[0] === 'volts' || caps()[q[0]] !== false);
+                // oil level, oil and plug km in one round (lib/reads.js); not asked once the car did not answer
+                const want = [['oilLevel', 0x5811], ['oilKm', 0x4404], ['plugKm', 0x4163]].filter((q) => caps()[q[0]] !== false);
                 const got = await reader.read(ENGINE, want.map((q) => q[1]));
-                const v = u16(got[0x5853]);
+                // the 12 V voltage, from whichever unit of this car has it (lib/volts.js)
+                const v = await volts().read((unit, did) => reader.read(unit, [did]).then((o) => (link.shown ? o[did] : undefined)));
                 // "not on this car" only from the unit's confirmed refusal, never from a missed read (F111)
-                if (v != null && v > 6000 && v < 16000) found('volts', true); else if (reader.none(ENGINE, 0x5853)) found('volts', false);
-                if (v != null && v > 6000 && v < 16000) {
-                    live.volts = v / 1000;
+                if (v != null) found('volts', true); else if (volts().none) found('volts', false);
+                if (v != null) {
+                    if (caps().voltSource !== volts().source.id) { caps().voltSource = volts().source.id; save(); }
+                    live.volts = v;
                     const parked = P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER;
                     if (engineStopped() && parked && settings.get('nightly') !== 'off') restReading(live.volts);
                 }
@@ -523,6 +532,8 @@ mgu.run({
             const x = { t: Date.now(), rpm: live.rpm, coolant: live.coolant, oil: live.oil, speed: live.speed, outside: live.outside, gearbox: live.gearbox, volts: live.volts, gear: live.gear };
             try {
                 await getLink();
+                await gearOil.poll((unit, did) => reader.read(unit, [did]).then((o) => (link.shown ? o[did] : undefined)), Date.now());
+                live.gearbox = x.gearbox = gearOil.sure(Date.now());
                 const p = engineNow(), c = caps(), dcap = P.dcCaps = P.dcCaps || {};
                 if (p.cylinders && !dc.cylinders) dc.cylinders = p.cylinders;
                 const per = { misfire: [], rough: [], ignition: [] };
@@ -626,9 +637,11 @@ mgu.run({
                     if (!shown || useDemo() || reading) return;
                     const now = Date.now();
                     if (!engineStopped() && !(sp.started && now - sp.started < 4000)) return;
-                    const v = u16(await link.read(ENGINE, 0x5853).catch(() => null));
+                    const src = volts().source;
+                    if (!src) return;
+                    const v = Volts.decode(src, await link.read(src.unit, src.did).catch(() => null));
                     if (v == null) return;
-                    if (sp.started && now - sp.started < 4000) sp.min = sp.min == null ? v / 1000 : Math.min(sp.min, v / 1000);
+                    if (sp.started && now - sp.started < 4000) sp.min = sp.min == null ? v : Math.min(sp.min, v);
                     else if (sp.started && sp.min != null) {
                         P.startMin = sp.min; P.starts.push([now, sp.min]); P.starts = P.starts.slice(-14);
                         sp.started = null; sp.min = null; save(); changed();

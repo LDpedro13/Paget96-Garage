@@ -2,7 +2,7 @@
   "id": "p96_standby",
   "title": "Standby",
   "description": "A calm clock for waiting and night drives: digits that never move, outside with an ice warning, 12 V battery, range, doors, seat and wheel heating, climate, this drive and today, and a trip book: every drive, the months and since the last refuelling",
-  "version": "1.1.76",
+  "version": "1.1.77",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGS1",
@@ -108,15 +108,9 @@
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ],
   "config": {
-    "comment": "raw -> value * factor + offset, BMW's own scalings as in upstream's apps. dme: the 12 V voltage from the engine unit's battery sensor (IBS) with UDS 0x22 5853 (0.001 V) through the kit's read-only link, which refuses anything that is not a read; read every 10 s only while Clock or Glance is on the screen, never when the car is locked and left.",
+    "comment": "raw -> value * factor + offset, BMW's own scalings as in upstream's apps.",
     "scaling": {
       "ambient": {"factor": 0.5, "offset": -40, "invalid": 255}
-    },
-    "dme": {
-      "ecu": 18,
-      "volts": [
-        {"did": "5853", "bytes": 2, "at": 0, "factor": 0.001, "offset": 0, "min": 6, "max": 16, "note": "IBS battery voltage, 0.001 V"}
-      ]
     }
   }
 }

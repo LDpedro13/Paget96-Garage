@@ -239,7 +239,8 @@ rate) and the speed of each wheel. From the engine unit, with read requests only
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
-on engines with an electric wastegate, its position and the duty cycle at its actuator. When Datalog is not on the screen nothing goes on
+on engines with an electric wastegate, its position and the duty cycle at its actuator. The gearbox oil temperature is
+asked from the gearbox unit (22 6000) only while the car's own signal does not move. When Datalog is not on the screen nothing goes on
 the bus; runs are still timed from the broadcasts.
 
 **How it works out the numbers.**
@@ -360,7 +361,8 @@ Every card's info popup is in [docs/media/p96_health/popups/](docs/media/p96_hea
 12 V charge the battery sensor reports, the speed (Health counts the km it sees), the tyre pressures, the
 service list the cluster shows, and the Check Control messages. Over the head unit's diagnostic link, only while
 Health's screen is shown: the fault memory and info memory of every unit, the engine's permanent emission faults,
-a fault's freeze frame when you open it, and from the engine unit the 12 V voltage, the oil level and the km on the
+a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
+from the engine unit the oil level and the km on the
 oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
 car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not. Nothing is read in the background over the diagnostic link.
 
@@ -454,8 +456,8 @@ a warm dark colour. Standby only reads.
 
 Broadcast signals only (outside, 12 V charge, range and fuel, the trip computer's average, speed, day
 or night, door switches, seat and wheel heating, climate, A/C, blower, locked and left), plus one
-read: the 12 V voltage from the engine unit's battery sensor (22 5853) through the kit's read-only
-link, every 10 seconds and only while Clock or Glance is shown. A card appears only once your car
+read: the 12 V voltage from the engine unit's battery sensor (22 5853), or from another unit on cars
+without it (22 F442), through the kit's read-only link, every 10 seconds and only while Clock or Glance is shown. A card appears only once your car
 has sent its value. Details: [apps/p96_standby/README.md](apps/p96_standby/README.md).
 
 #### Limits

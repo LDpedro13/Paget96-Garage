@@ -251,8 +251,8 @@ const INFO = {
         text: 'From the car\'s engine signals. The coolant warms first; the oil follows minutes later, so wait for the oil before a run.',
         note: 'Normal 85 to ' + M.ZONES.coolant.hot + ' °C; the car runs it hotter when you drive gently.' },
     gearbox: { label: 'Gearbox', title: 'Gearbox oil temperature', draw: THERMO('gearbox'),
-        text: 'From the car\'s gearbox signal. An automatic shifts faster when its oil is warm; launch control may wait for it.',
-        note: 'Ready from ' + M.ZONES.gearbox.cold + ' °C, normal up to ' + M.ZONES.gearbox.hot + ' °C. Some cars never send it: then it shows --.' },
+        text: 'From the car\'s gearbox signal, or from the gearbox unit on cars that do not send it. An automatic shifts faster when its oil is warm; launch control may wait for it.',
+        note: 'Ready from ' + M.ZONES.gearbox.cold + ' °C, normal up to ' + M.ZONES.gearbox.hot + ' °C. A manual has none: then it shows --.' },
     logSessions: {
         label: 'Sessions', title: 'Every evening at the strip', draw: A.logArt,
         text: 'Runs less than two hours apart are one session. Each session shows its date, how many runs, its best time and the air.\n\n' +

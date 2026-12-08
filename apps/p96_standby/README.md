@@ -48,7 +48,8 @@ fuel in the tank, the odometer and the trip computer's average (KombiIF), speed 
 (Vehicle), the door switches (DoorsWindowsRoofMirrors), seat heating (Climate), steering wheel heating,
 the climate control and A/C (ClimateMaster), the blower (Climate2) and whether the car is locked and
 left (VehicleCondition). The 12 V voltage has no broadcast signal, so it is read from the engine
-unit's battery sensor (22 5853) through the kit's read-only link, every 10 seconds and only while
+unit's battery sensor (22 5853), or where a car has none (diesels, some M engines, electric cars) from the supply of the
+engine, gearbox or high-voltage battery unit (22 F442), through the kit's read-only link, every 10 seconds and only while
 Clock or Glance is on the screen, never while the car is locked and left.
 
 A card, a row or a small value appears only once your car has sent its value.

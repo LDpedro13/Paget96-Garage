@@ -18,8 +18,8 @@
  *   VehicleCondition.VehicleCondition                    locked and left: no request at all, so the car can sleep
  * From the Electric app (lib/engine.js electricShare, a file it writes): a hybrid's or an electric car's charge, electric
  * range and charging. A petrol or diesel car has no such file: nothing changes for it.
- * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is DME 22 5853 through the kit's
- * ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
+ * One diagnostic read: the 12 V voltage has no broadcast signal (F8), so it is read (22 5853, or F442 where a car
+ * has no 5853, lib/volts.js) through the kit's ReadOnlyDiag (which refuses anything that is not a read), every 10 s and only while the Clock or Glance page is
  * on the screen.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
@@ -29,10 +29,10 @@ const path = require('path');
 const mgu = require('./kit/mgu');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
 const Sleep = require('./kit/sleep');
-const { DidReader } = require('./kit/dids');
 const UI = require('./garage_ui');
 const E = require('./garage_engine');
 const Report = require('./garage_report');
+const Volts = require('./garage_volts');
 const M = require('./model');
 const P = require('./pages');
 const Trips = require('./trips');
@@ -182,19 +182,18 @@ mgu.run({
         const touch = () => { lastTap = now(); };
 
         /* ---------- the 12 V voltage: one read, only while Clock or Glance is shown ---------- */
-        const dme = cfg.dme || {};
-        let link = null, rd = null, linkFailed = false, voltAt = 0, reading = false;
+        const source = new Volts.Volts();
+        let link = null, linkFailed = false, voltAt = 0, reading = false;
         const wantVolts = () => shown && st.page === 'main' && (st.tab === 0 || st.tab === 1) && !live.left && !usingDemo() && !linkFailed;
         async function readVolts() {
-            if (reading || !wantVolts() || now() - voltAt < VOLT_MS || !(dme.volts && dme.volts.length)) return;
+            if (reading || !wantVolts() || now() - voltAt < VOLT_MS) return;
             reading = true; voltAt = now();
             try {
                 if (!link) {
                     link = new ReadOnlyDiag(ctx.signals, log);
                     try { await link.init(); } catch (e) { linkFailed = true; log.warn('engine unit link: ' + e); return; }
-                    rd = new DidReader(link, { ecu: dme.ecu || 18 });
                 }
-                const v = await rd.value('volts', dme.volts);
+                const v = await source.read((unit, did) => link.read(unit, did));
                 if (M.isNum(v)) put('volts', v);
             } catch (e) { log.warn('12 V read: ' + e); }
             finally { reading = false; }

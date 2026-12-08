@@ -26,6 +26,7 @@ const Live = require('./garage_live');     // values that keep coming, units tha
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();   // what the car sends on its own (F109)
 const fs = require('fs');
 const path = require('path');
+const GearOil = (function () { try { return require('./garage_gearoil'); } catch (e) { return require('../../lib/gearoil'); } })().GearOil;   // the gearbox oil's two sources (F137)
 const E = require('./garage_engine');
 const CT = require('./garage_time');   // the car's time (the head unit keeps UTC)
 const UI = require('./garage_ui');
@@ -56,6 +57,7 @@ mgu.run({
         const L = m.live;
 
         /* ---------- broadcast signals: only listened to ---------- */
+        const gearOil = new GearOil();
         const extra = {
             // (the steering wheel's angle and the sport display's boost come from lib/bus.js, one watch each, F111)
             // how fast the car turns, 0.005 degrees a second a step from -163.84, 65535 = no value
@@ -75,18 +77,11 @@ mgu.run({
                 ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) L.outside = raw * 0.5 - 40; },
             },
             'de.bmw.infrastructure.analytics.BasicDataSet': {
-                // gearbox oil, °C + 48, 255 = no value; a car that never fills it stays at one number (shown as --)
+                // gearbox oil (lib/gearoil.js), shown from the first value (owner 2026-12-04 03:16: the gearbox belongs in
+                // Warm-up from the start); a car that never fills it stays at one number: the gearbox unit is asked then
                 basicDataSet: (v) => {
-                    const raw = v && v.valueTemperatureTransmissionOil;
-                    if (typeof raw !== 'number' || raw === 255) return;
-                    const c = raw - 48;
-                    // shown from the first value (owner 2026-12-04 03:16: the gearbox belongs in Warm-up from the start);
-                    // a car that never fills it stays at one number while the engine oil warms 25 °C: then it is dropped
-                    if (L.gearboxFirst === undefined) { L.gearboxFirst = c; L.oilAtGearbox = L.oil; }
-                    if (c !== L.gearboxFirst) L.gearboxMoved = true;
-                    const stuck = !L.gearboxMoved && typeof L.oil === 'number' && typeof L.oilAtGearbox === 'number' && L.oil - L.oilAtGearbox >= 25;
-                    if (typeof L.oilAtGearbox !== 'number' && typeof L.oil === 'number') L.oilAtGearbox = L.oil;
-                    L.gearbox = stuck ? undefined : c;
+                    gearOil.broadcast(v && v.valueTemperatureTransmissionOil, L.oil);
+                    L.gearbox = gearOil.value(Date.now());
                 },
             },
         };
@@ -175,6 +170,13 @@ mgu.run({
             if (detector && !detector.known()) await detector.run();
             if (detector && detector.facts.units === 2 && shown && !m.isDemo()) { if (!bank2) bank2 = new Bank2Reader(link, { onValues: onBank2, units: dmeUnits }); bank2.start(); }
         }
+        // the gearbox oil from its own unit, only until the car's broadcast proves itself (lib/gearoil.js says when)
+        setInterval(() => {
+            if (!shown || !dme || m.isDemo()) return;
+            gearOil.poll((unit, did) => link.read(unit, did, 1500), Date.now())
+                .catch((e) => log.warn('gearbox oil: ' + (e && e.message ? e.message : e)))
+                .then(() => { L.gearbox = gearOil.value(Date.now()); });
+        }, 1000);
         const dmeOff = () => { if (dme) dme.stop(); if (bank2) bank2.stop(); };
         ui.onVisible((name, v) => {
             if (name !== SCREEN) return;

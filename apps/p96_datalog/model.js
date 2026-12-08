@@ -312,7 +312,7 @@ class Model {
         }
         // the directions settle once; the wheels' scale is written again only when it moved by 1 % or more
         const was = JSON.parse(this.slideKept), is = s.learned();
-        if (now !== this.slideKept && (was.yaw !== is.yaw || was.lat !== is.lat || !was.wheel || Math.abs(is.wheel / was.wheel - 1) > 0.01)) { this.slideKept = now; this._saveCar(); }
+        if (now !== this.slideKept && (was.yaw !== is.yaw || was.lat !== is.lat || was.form !== is.form || !was.wheel || Math.abs(is.wheel / was.wheel - 1) > 0.01)) { this.slideKept = now; this._saveCar(); }
     }
 
     /**

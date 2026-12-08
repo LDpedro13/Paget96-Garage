@@ -97,6 +97,14 @@ test('wheel speeds: the scale from straight steady driving at different speeds, 
     const o = new Slide();
     for (let i = 0; i < 400; i++) o.feed(t += 50, { speed: 30 + i / 4, steer: 0, gLat: 0, wheels: { FL: 1000, FR: 1000, RL: 1000, RR: 1000 } });
     assert.strictEqual(o.wheels(raw(50)), null, 'a number that does not follow the speed is no wheel speed');
+    // a count from the middle with its bytes swapped: 65407 on every wheel while the car stands
+    const swap = (x) => ((x & 0xFF) << 8) | (x >> 8), odd = (kmh) => { const n = swap(32767 + Math.round(kmh * 16)); return { FL: n, FR: n, RL: n, RR: n }; };
+    assert.strictEqual(odd(0).FL, 65407);
+    const c = new Slide();
+    for (let i = 0; i < 400; i++) c.feed(t += 50, { speed: 30 + i / 4, steer: 0, gLat: 0, wheels: odd(30 + i / 4) });
+    assert.strictEqual(c.wheels(odd(0)).FL, 0, 'standing is 0, not a speed');
+    assert(Math.abs(c.wheels(odd(90)).RR - 90) < 0.5);
+    assert(Math.abs(new Slide({ saved: c.learned() }).wheels(odd(90)).RR - 90) < 0.5, 'the form is kept with the scale');
 });
 
 test('start lights: five reds, a wait, green; the response split into you and the car', () => {

@@ -18,6 +18,8 @@
  * wheels still roll about where they point, so there it is held, loosely, by the steering.
  * Nothing is assumed about which way a signal counts: the yaw rate has to agree with the steering and the sideways g with
  * the yaw rate over many samples first. The wheels' scale is not documented either: learned against the speed.
+ * Nor is their form: most cars count from 0, one with the curved display reads 65407 on every wheel while it stands,
+ * which is a count from the middle (32767) with its two bytes swapped. Each form is tried, the one that follows the speed stays.
  */
 const G0 = 9.80665, RAD = Math.PI / 180;
 // a mid size BMW: wheelbase and the centre of gravity's distance to the axles (m), steering ratio, slip of a gripping axle per m/s²
@@ -25,6 +27,13 @@ const BASE = 2.85, FRONT = 1.42, REAR = BASE - FRONT, RATIO = 15.5, REAR_SLIP = 
 const ON_DEG = 10, OFF_DEG = 6, OFF_MS = 700, MIN_KMH = 20, MIN_S = 0.7, SPIN_DEG = 100, KEEP = 40;
 const isNum = (x) => typeof x === 'number' && isFinite(x);
 const WHEELS = ['FL', 'FR', 'RL', 'RR'];
+const MID = 32767;
+/** The forms a wheel's raw number can have: what it says as a count that is 0 when the wheel stands. */
+const FORMS = {
+    plain: (x) => x,
+    middle: (x) => Math.abs(x - MID),
+    swapped: (x) => Math.abs((((x & 0xFF) << 8) | (x >> 8)) - MID),
+};
 
 /** Which way a signal counts against another: +1, -1, or 0 while they have not agreed often enough. */
 class Direction {
@@ -41,13 +50,14 @@ class Slide {
     constructor(o) {
         const s = (o && o.saved) || {};
         this.yawDir = new Direction(s.yaw); this.latDir = new Direction(s.lat);
-        this.scale = isNum(s.wheel) && s.wheel > 0 ? s.wheel : null; this.ratios = [];
+        this.scale = isNum(s.wheel) && s.wheel > 0 ? s.wheel : null; this.form = FORMS[s.form] ? s.form : 'plain';
+        this.ratios = {};
         this.list = ((o && o.list) || []).slice(-KEEP);
         this.vy = 0; this.bias = 0; this.latOff = 0; this.t = null; this.live = null; this.now = null;
     }
     get ready() { return !!(this.yawDir.sign && this.latDir.sign); }
     get best() { return this.list.reduce((a, s) => (!s.spin && (!a || s.points > a.points) ? s : a), null); }
-    learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale }; }
+    learned() { return { yaw: this.yawDir.sign, lat: this.latDir.sign, wheel: this.scale, form: this.form }; }
 
     feed(t, d) {
         const last = this.t, dt = last === null ? 0 : (t - last) / 1000;
@@ -121,23 +131,30 @@ class Slide {
 
     /** Straight and steady, all four wheels turn at the car's speed: that gives the raw number's scale. */
     _wheelScale(d) {
-        const w = d.wheels;
-        if (!w || !isNum(d.speed) || d.speed < 25 || !isNum(d.steer) || Math.abs(d.steer) > 8 || Math.abs(d.gLat || 0) > 0.08) return;
-        if (!WHEELS.every((k) => isNum(w[k]) && w[k] > 0)) return;
-        const mean = (w.FL + w.FR + w.RL + w.RR) / 4;
-        if (WHEELS.some((k) => Math.abs(w[k] / mean - 1) > 0.03)) return;
-        this.ratios.push([d.speed / mean, d.speed]);
-        if (this.ratios.length > 200) this.ratios.shift();
-        if (this.ratios.length < 80 || this.ratios.length % 20) return;
+        const raw = d.wheels;
+        if (!raw || !isNum(d.speed) || d.speed < 25 || !isNum(d.steer) || Math.abs(d.steer) > 8 || Math.abs(d.gLat || 0) > 0.08) return;
+        if (!WHEELS.every((k) => isNum(raw[k]))) return;
+        Object.keys(FORMS).some((f) => this._tryForm(f, WHEELS.map((k) => FORMS[f](raw[k])), d.speed));
+    }
+    /** One more sample for one form; true once that form gave the scale. */
+    _tryForm(form, w, speed) {
+        if (!w.every((x) => x > 0)) return false;
+        const mean = (w[0] + w[1] + w[2] + w[3]) / 4, r = this.ratios[form] || (this.ratios[form] = []);
+        if (w.some((x) => Math.abs(x / mean - 1) > 0.03)) return false;
+        r.push([speed / mean, speed]);
+        if (r.length > 200) r.shift();
+        if (r.length < 80 || r.length % 20) return false;
         // believed only when it is one scale at different speeds
-        const q = this.ratios.map((x) => x[0]).sort((a, b) => a - b), v = this.ratios.map((x) => x[1]), mid = q[q.length >> 1];
+        const q = r.map((x) => x[0]).sort((a, b) => a - b), v = r.map((x) => x[1]), mid = q[q.length >> 1];
         const steady = (q[Math.floor(q.length * 0.9)] - q[Math.floor(q.length * 0.1)]) / mid < 0.03;
-        if (steady && Math.max.apply(null, v) - Math.min.apply(null, v) >= 15) { this.scale = mid; this.ratios.length = 0; }
+        if (!steady || Math.max.apply(null, v) - Math.min.apply(null, v) < 15) return false;
+        this.scale = mid; this.form = form; this.ratios = {};
+        return true;
     }
     wheels(raw) {
         if (!this.scale || !raw || !WHEELS.every((k) => isNum(raw[k]))) return null;
-        const out = {};
-        WHEELS.forEach((k) => { out[k] = Math.max(0, raw[k] * this.scale); });
+        const out = {}, count = FORMS[this.form];
+        WHEELS.forEach((k) => { out[k] = Math.max(0, count(raw[k]) * this.scale); });
         return out;
     }
 }
