@@ -37,6 +37,10 @@ const CLAIM = 9, TOUCH = 105, CLOSED = 106;
 // mgu-render/1 (mgu-store native/mgu-render/PROTOCOL.md)
 const X = { MODE: 0x4d520001, GRAB: 0x4d520002, PIXMAP: 0x4d520003, PIXELS: 0x4d520004, READY: 0x4d520101, STATE: 0x4d520102, CCU: 0x4d520103 };
 const X_MODE_LAYER = 1, X_MODE_EMBED = 2;
+// mgu-render frees the fonts and pictures of the apps seen least recently when it runs out of room, and disconnects such an
+// app when it comes on screen, so it sends them anew. A connection that had held for HELD_MS is made again after SOON_MS:
+// with the usual RETRY_MS the app opened to three seconds of nothing. One that keeps closing waits RETRY_MS.
+const RETRY_MS = 3000, SOON_MS = 50, HELD_MS = 10000;
 
 function msg(type, payload) {
     const len = payload ? payload.length : 0;
@@ -142,14 +146,16 @@ class RenderClient extends EventEmitter {
         });
         s.on('data', (d) => this._data(d));
         s.on('error', (e) => {
-            if (!this.connected) this.at = (this.at || 0) + 1;      // the next socket at the next try
+            // the next socket at the next try; not after the quick one: a renderer that restarts needs a moment longer
+            if (!this.connected && !this.quick) this.at = (this.at || 0) + 1;
             if (!this.errLogged) { this.errLogged = true; this.log.warn('renderd: ' + e.message); }
         });
         s.on('close', () => {
             const was = this.ready;
             this.connected = this.ready = this.native = false; this.sock = null; this.waiting = false; this.onScreen = null;
             if (was) { this.log.warn('renderd: connection closed'); this.emit('close'); }
-            if (!this.closed) this.retry = setTimeout(() => { this.retry = null; this.connect(); }, this.soon ? 0 : 3000);
+            this.quick = !this.soon && was && Date.now() - this.readyT >= (this.opts.heldMs || HELD_MS);
+            if (!this.closed) this.retry = setTimeout(() => { this.retry = null; this.connect(); }, this.soon ? 0 : this.quick ? SOON_MS : RETRY_MS);
             this.soon = false;
         });
         return this;
@@ -252,7 +258,7 @@ class RenderClient extends EventEmitter {
                 // the refresh rate), offered only where the HMI loaded that template
                 this.fullBox = (caps & 512) && p.length >= 68 ? { x: p.readInt32LE(52), y: p.readInt32LE(56), w: p.readInt32LE(60), h: p.readInt32LE(64) } : null;
             } else if (type === E.READY) {
-                this.ready = true; this.errLogged = false;
+                this.ready = true; this.errLogged = false; this.readyT = Date.now();
                 this.screen = { w: p.readUInt32LE(4), h: p.readUInt32LE(8) };
                 this.touch = p.length >= 16 && p.readUInt32LE(12) !== 0;
                 this.log.info('renderd: connected, screen ' + this.screen.w + 'x' + this.screen.h +
