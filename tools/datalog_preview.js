@@ -9,6 +9,7 @@
  *   <frames>/<gif>/NNNN.png               the frames of the GIFs (tools/make_gif.py turns them into GIFs)
  *
  *   node tools/datalog_preview.js [media dir] [frames dir]
+ *   node tools/datalog_preview.js --gifs [frames dir]      only the frames of drift.gif and laps.gif (a minute, not five)
  *
  * Every frame is drawn the way the app draws it (pages.js draw()); the clock only moves the demo and the glides. It also
  * fails when an info text is too long for its popup. The README media come from here too (the emulator capture,
@@ -37,6 +38,8 @@ const { INFO } = require(path.join(APP, 'info'));
 // --car <id>: the pages of one demo car of lib/engine.js (the compatibility gallery), no GIF frames
 let argv = process.argv.slice(2), CAR = null;
 if (argv[0] === '--car') { CAR = argv[1]; argv = argv.slice(2); }
+const GIFS = argv[0] === '--gifs';
+if (GIFS) argv[0] = undefined;
 const media = path.resolve(argv[0] || path.join(ROOT, '.stage', 'datalog-preview'));
 const framesDir = path.resolve(argv[1] || path.join(ROOT, '.stage', 'datalog-frames'));
 fs.mkdirSync(media, { recursive: true });
@@ -90,6 +93,38 @@ function press(key) {
     if (long.length) throw new Error('info text too long for its popup: ' + long.join(', '));
 }
 
+/* ---------- GIF frames: how they are made, and the two pages with a GIF of their own ---------- */
+
+function frames(name, fps, ms, script, fast) {
+    const dir = path.join(framesDir, name);
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    const step = 1000 / fps, n = Math.round(ms / step);
+    let k = 0;
+    for (let i = 0; i < n; i++) {
+        if (script) script(i * step);
+        // 60 fps between the frames kept, so the motion is what the car shows
+        const end = VT + step * (fast || 1);
+        while (VT < end) { VT += 16; m.tick(VT); }
+        fs.writeFileSync(path.join(dir, String(k++).padStart(4, '0') + '.png'), frame().cv.png(1));
+    }
+    return n;
+}
+/** Drift: a whole slide, nose left, over to the right and straight again, as fast as it happens. */
+function gifDrift() {
+    m.ui.page = 'Drift';
+    while (m.demo.phase === 'skid') run(50);
+    while (m.demo.phase !== 'skid') run(50);
+    frame();
+    console.log('drift %d', frames('drift', 12.5, 9000));
+}
+/** Laps: from the last lap's end through most of the next one, ten times as fast, then the lap times. */
+function gifLaps() {
+    m.ui.page = 'Laps';
+    for (let i = 0, v = null; i < 24000 && !(v && v.running && m.laps().laps.length >= 3 && v.s < 0.02 * m.laps().track.len); i++) { run(50); v = m.laps().view(m.lapNow()); }
+    console.log('laps %d', frames('laps', 12.5, 11500, (ms) => { if (ms >= 8800) m.ui.page = 'Lap times'; }, 10));
+}
+
 /* ---------- screenshots ---------- */
 
 if (!CAR) values.clipRec = 'on';         // Clip recording on for the Clips page (off again before Settings)
@@ -101,6 +136,7 @@ if (!CAR) {
     m.demoClipRec.event(VT, 'hard brake');
     while (m.demoClipRec.pending) run(250);
 }
+if (GIFS) { gifDrift(); gifLaps(); process.exit(0); }
 // wait for the moment a run has just ended and the car stands again
 while (m.log().state !== 'ready') run(250);
 if (CAR) {
@@ -181,21 +217,7 @@ m.ui.view = 'main'; m.ui.page = 'Now';
 
 /* ---------- GIF frames ---------- */
 
-function frames(name, fps, ms, script) {
-    const dir = path.join(framesDir, name);
-    fs.rmSync(dir, { recursive: true, force: true });
-    fs.mkdirSync(dir, { recursive: true });
-    const step = 1000 / fps, n = Math.round(ms / step);
-    let k = 0;
-    for (let i = 0; i < n; i++) {
-        if (script) script(i * step);
-        // 60 fps between the frames kept, so the motion is what the car shows
-        const end = VT + step;
-        while (VT < end) { VT += 16; m.tick(VT); }
-        fs.writeFileSync(path.join(dir, String(k++).padStart(4, '0') + '.png'), frame().cv.png(1));
-    }
-    return n;
-}
+gifDrift(); gifLaps();
 // the walk through: a run from READY on the Runs page, then the other pages
 while (m.log().state !== 'ready') run(250);
 m.ui.page = 'Runs';

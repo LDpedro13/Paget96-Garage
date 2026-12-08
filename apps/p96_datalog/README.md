@@ -22,6 +22,29 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 ![Datalog explained: the boost popup and How to use](../../docs/media/p96_datalog/explain.gif)
 
+**Drift: the car as it stands on its way.**
+
+![Drift: a slide to one side and over to the other, the front wheels steering against it](../../docs/media/p96_datalog/drift.gif)
+
+- The arrow is where the car goes, the 3D car is where it points. The angle between them is the slide, on the scale above
+  and as the big number. The two white marks are your best slide.
+- You see the wheels through the body. The front ones turn as you turn the steering wheel, so you see your counter-steer.
+- The colour round the wheels is how much that end slides: blue grips, amber from 15°, red from 30°.
+- On the right: the counter-steer, how much the front and the rear slide, the speed, and every slide with its largest angle,
+  time, distance and points.
+- The car has the paint you chose in Settings, else the app's colour.
+
+**Laps: a lap timer that needs no list of tracks.**
+
+![Laps: a lap against the best one, then every lap with its sectors, ten times as fast as it is driven](../../docs/media/p96_datalog/laps.gif)
+
+- Start a session and drive one lap. The line is drawn from the car's own position, and once you are back where you were, the
+  track is known. No internet, and the position never leaves the car.
+- On the track: green where you are faster than in your best lap, amber where you are slower. The blue dot is you, the grey one is
+  where you were in your best lap at this moment, the white line is the start.
+- Lap times shows every lap with its three sectors, and where your best lap was fast or slow.
+- The GIF runs ten times as fast as the lap is driven. Both GIFs show demo data.
+
 | Page | Screenshot |
 |---|---|
 | Now: boost, the air, the run, oil and gearbox | ![](../../docs/media/p96_datalog/now.png) |

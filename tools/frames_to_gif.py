@@ -3,17 +3,83 @@
 # Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 """Turn a folder of PNG frames into a README GIF: 960 px wide, under 3 MB.
 
-    python tools/frames_to_gif.py <frames-dir> <out.gif> [fps]
+    python tools/frames_to_gif.py <frames-dir> <out.gif> [fps] [--steady]
+
+--steady: for a page whose background drifts all the time. One palette with room kept for the small bright colours (amber, red,
+green, light blue), and a pixel changes only when it really moved away from what is shown, so the size goes to what moves (numpy).
 
 A developer tool (Pillow). It lowers the colours until the GIF is under 3 MB.
 """
 import glob
 import os
+import struct
 import sys
 
 from PIL import Image
 
 MAX = 3 * 1024 * 1024
+
+
+def write(images, out, fps):
+    """The frames as they are, colour 255 see-through (Pillow's own save works the changes out again and makes them bigger)."""
+    from PIL import ImageFile
+    w, h = images[0].size
+    with open(out, 'wb') as f:
+        f.write(b'GIF89a' + struct.pack('<HHBBB', w, h, 0xF7, 0, 0) + bytes(images[0].getpalette()[:768]).ljust(768, bytes(1)))
+        f.write(bytes([0x21, 0xFF, 11]) + b'NETSCAPE2.0' + bytes([3, 1, 0, 0, 0]))
+        for im in images:
+            f.write(bytes([0x21, 0xF9, 4]) + struct.pack('<BHBB', 5, round(100 / fps), 255, 0))
+            f.write(bytes([0x2C]) + struct.pack('<HHHHBB', 0, 0, w, h, 0, 8))
+            im.encoderconfig = (8, False)
+            ImageFile._save(im, f, [ImageFile._Tile('gif', (0, 0, w, h), 0, 'P')])
+            f.write(bytes(1))
+        f.write(bytes([0x3B]))
+
+
+def steady(frames, out, fps):
+    import numpy as np
+    px = [np.asarray(f) for f in frames]
+    some = np.concatenate([a[::3, ::3].reshape(-1, 3) for a in px[::4]])
+
+    def colours(a, n):
+        side = int(len(a) ** 0.5)
+        q = Image.fromarray(a[:side * side].astype(np.uint8).reshape(side, side, 3)).quantize(colors=n, method=Image.MEDIANCUT)
+        return np.array(q.getpalette()[:3 * n]).reshape(-1, 3)
+
+    # half the palette for what fills the page, then one colour at a time for what is still shown worst, however small it is:
+    # a light blue dot, a red line round a wheel
+    pal = colours(np.random.RandomState(1).permutation(some), 128)
+    every = np.concatenate([a.reshape(-1, 3) >> 2 for a in px[::2]]).astype(np.int32)
+    num, many = np.unique(every[:, 0] << 12 | every[:, 1] << 6 | every[:, 2], return_counts=True)
+    num = num[many >= 12]
+    seen = np.stack([num >> 12, num >> 6 & 63, num & 63], axis=1) * 4 + 2
+    off = np.min([((seen - c) ** 2).sum(axis=1) for c in pal], axis=0)
+    while len(pal) < 255 and off.max() > 0:
+        c = seen[off.argmax()]
+        pal = np.concatenate([pal, c[None]])
+        off = np.minimum(off, ((seen - c) ** 2).sum(axis=1))
+    # the nearest of them for every colour there is (Pillow's own match is a rough one)
+    cube = np.stack(np.meshgrid(*[np.arange(64)] * 3, indexing='ij'), axis=-1).reshape(-1, 3) * 4 + 2
+    near = np.concatenate([((c[:, None] - pal[None]) ** 2).sum(axis=2).argmin(axis=1) for c in np.array_split(cube, 64)])
+    flat = [int(v) for v in pal.reshape(-1)]
+    flat += [0] * (768 - len(flat))
+    for hold in (10, 14, 18, 24, 32):
+        shown, res = px[0].astype(np.int16), []
+        for a in px:
+            move = np.abs(a.astype(np.int16) - shown).max(axis=2) > hold
+            shown = np.where(move[..., None], a, shown).astype(np.int16)
+            k = shown.astype(np.int32) >> 2
+            ix = near[k[..., 0] << 12 | k[..., 1] << 6 | k[..., 2]]
+            # what did not move is see-through: long runs of one number, which a GIF packs to almost nothing
+            im = Image.fromarray((np.where(move, ix, 255) if res else ix).astype(np.uint8), 'P')
+            im.putpalette(flat)
+            res.append(im)
+        write(res, out, fps)
+        size = os.path.getsize(out)
+        print('%s: %d frames, steady %d, %.2f MB' % (out, len(res), hold, size / 1048576))
+        if size <= MAX:
+            return 0
+    return 1
 
 
 def main(argv):
@@ -29,6 +95,8 @@ def main(argv):
         im = Image.open(f).convert('RGB')
         h = round(im.height * 960 / im.width)
         frames.append(im.resize((960, h), Image.LANCZOS))
+    if '--steady' in argv:
+        return steady(frames, out, fps)
     for colours in (256, 192, 128, 96, 64):
         # each frame its own palette: the orange and green stay true (a shared one made them brown)
         q = [f.quantize(colors=colours, method=Image.MEDIANCUT, dither=Image.NONE) for f in frames]
