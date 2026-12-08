@@ -10,7 +10,7 @@
   "iconGlyph": "wrench",
   "autostart": true,
   "mguHmi": ["ID7", "ID8"],
-  "requires": { "p96-renderd": "0.3.3", "idrive7-renderd": "2.1.18" },
+  "requires": { "p96-renderd": "0.3.4", "idrive7-renderd": "2.1.18" },
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme",

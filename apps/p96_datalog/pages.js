@@ -26,6 +26,7 @@ const XD = require('./xdrive');
 const ART = require('./art');
 const FM = require('./fuelmix');
 const DR = require('./driftpage');
+const DH = require('./drifthud');
 const LP = require('./lapspage');
 function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
@@ -683,11 +684,11 @@ function pageLapTimes(cv, m, t) {
     UI.dialogHold(cv, 'dllapnew', m.ui.lapnew ? LP.newSession(m) : null, t);
 }
 
-/* ---------- Drift (T75): driftpage.js ---------- */
+/* ---------- Drift (T75): drifthud.js ---------- */
 
 function pageDrift(cv, m) {
     const now = m.lastT || Date.now();
-    DR.pageDrift(cv, m, { U: units(m), info: INFO, when: (ms) => (dayName(ms, now) === 'Today' ? clock(ms) : dayName(ms, now)) });
+    DH.pageDrift(cv, m, { U: units(m), info: INFO, when: (ms) => (dayName(ms, now) === 'Today' ? clock(ms) : dayName(ms, now)) });
 }
 
 /* ---------- Dyno ---------- */

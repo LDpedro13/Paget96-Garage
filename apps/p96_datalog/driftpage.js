@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 /**
- * The Drift page (slide.js's numbers), the Cockpit tiles made of them (wheel speeds, slip angle, power) and the start
- * lights of the Runs page (startlights.js). Our own drawings, in the lines and the accent every Garage picture has.
+ * The Cockpit tiles made of slide.js's numbers (wheel speeds, slip angle, power) and the start lights of the Runs page
+ * (startlights.js); the Drift page itself is drifthud.js. Our own drawings, in the lines and the accent every Garage
+ * picture has.
  *
- *   pageDrift(cv, m, { U, info, when })      U: the units, info: INFO, when(ms): a time as text
  *   lightsCard(cv, m, x, y, w, h, o)         the five lights with what to do, the response after the start
  *   slipCar(cv, cx, cy, k, angle, steer)     a car from above turned by angle (degrees, + nose left), front wheels too
  */
@@ -66,63 +66,6 @@ function angleArc(cv, cx, cy, r, angle, best) {
         cv.text(String(Math.abs(d)), cx + sx * (r + 29), cy + sy * (r + 29) + 5, 14, C.soft, { align: 'center', literal: true });
     });
     if (isNum(best) && best > 0) [-1, 1].forEach((s) => { const q = pos(s * best) * RAD; cv.line(cx + Math.sin(q) * (r - 10), cy - Math.cos(q) * (r - 10), cx + Math.sin(q) * (r + 8), cy - Math.cos(q) * (r + 8), 3, C.text); });
-}
-
-function pageDrift(cv, m, o) {
-    const T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN, H = UI.hh(), U = o.U, v = m.v, s = m.slide(), now = s.now, info = o.info;
-    const lw = UI.pw(560), x = L + lw + 14, w = R - x, best = s.best;
-    // left: the car as it stands on its way, the way is up
-    UI.card(cv, L, T, lw, H, 'Angle', { info: info.slip });
-    const cx = L + lw / 2, r = Math.min(lw * 0.36, (H - 118) * 0.62), cy = T + 78 + r;
-    const ang = now ? UI.glide('dlslip', now.angle) : 0, road = isNum(v.steer) ? v.steer / 15.5 : 0;
-    angleArc(cv, cx, cy, r, ang, best ? best.peak : null);
-    cv.line(cx, cy - r + 14, cx, cy - r * 0.62, 2.5, UI.withAlpha(C.text, 0.55));
-    cv.stroke([[cx - 7, cy - r + 24], [cx, cy - r + 14], [cx + 7, cy - r + 24]], 2.5, UI.withAlpha(C.text, 0.55));
-    slipCar(cv, cx, cy + r * 0.06, r * 0.0118, ang, road, now ? { rear: angleCol(now.rear * 2), front: angleCol(now.front * 2) } : null);
-    const a = Math.abs(ang), by = T + H - 24;
-    if (!s.ready) {
-        UI.wrap(cv, 'Drive a few normal corners first: Datalog learns which way this car counts its sensors.', 16, lw - 44).slice(0, 2)
-            .forEach((ln, i) => cv.text(ln, cx, by - 18 + i * 21, 16, C.amber, { align: 'center', literal: true }));
-    } else {
-        const tx = now ? a.toFixed(0) : '--', nw = cv.textWidth(tx, 50, { font: 'num', literal: true });
-        cv.text(tx, L + 22, by, 50, now ? (a >= S.ON_DEG ? angleCol(a) : C.text) : C.dim, { font: 'num', literal: true });
-        cv.text('°', L + 24 + nw, by - 12, 26, C.dim, { literal: true });
-        cv.text(!now ? 'no signal' : a < 3 ? 'straight' : ang > 0 ? 'nose left' : 'nose right', L + lw - 22, by - 4, 18, C.soft, { align: 'right', literal: true });
-    }
-    // right, above: what the car does
-    const h1 = 112, gap = 12, cells = [['Counter-steer', now ? now.counter : null, 0, '°', info.slipTyres], ['Front tyres slip', now ? now.front : null, 0, '°', info.slipTyres],
-        ['Rear tyres slip', now ? now.rear : null, 0, '°', info.slipTyres], ['Speed', U.speed(v.speed), 0, U.speedU, info.slides]], cw = (w - 3 * gap) / 4;
-    cells.forEach((c, i) => {
-        const bx = x + i * (cw + gap), g = isNum(c[1]) ? UI.glide('dldr|' + i, c[1]) : null;
-        UI.tileFace(cv, bx, T, cw, h1);
-        UI.fitText(cv, c[0], bx + 14, T + 28, 16, C.sub, { font: 'label', literal: true }, cw - 24);
-        const t = isNum(g) ? Math.abs(g).toFixed(c[2]) : '--', nw = cv.textWidth(t, 38, { font: 'bold', literal: true });
-        cv.text(t, bx + 14, T + 78, 38, C.strong, { font: 'bold', literal: true });
-        cv.text(c[3], bx + 18 + nw, T + 78, 17, C.soft, { literal: true });
-        if (cv.target && c[4]) cv.target(bx, T, cw, h1, () => UI.openInfo(c[4]), 'dldr|' + i, 6);
-    });
-    // right, below: the slide going on, the last ones and the best
-    const ty = T + h1 + gap, th = H - h1 - gap, live = s.live, rows = s.list.slice().reverse();
-    UI.card(cv, x, ty, w, th, live ? 'Sliding now' : 'Slides and their points', { info: info.slides });
-    const cols = [20, 0.25, 0.4, 0.55, 0.72].map((c, i) => x + (i ? Math.round(c * w) : c)), top = ty + 66, pitch = 36, n = Math.max(1, Math.floor((th - 84) / pitch));
-    const row = (q, y, name, col, mark) => {
-        if (mark) UI.listBand(cv, x + 12, y - 25, w - 24, 34);
-        const cell = (t, i, c, f) => UI.fitText(cv, t, cols[i], y, 18, c || col, { font: f || 'label', literal: true }, (i < 4 ? cols[i + 1] : x + w - 90) - cols[i] - 8);
-        cell(name, 0); cell(Math.round(q.peak) + '° ' + (q.left ? 'left' : 'right'), 1, null, 'bold'); cell(q.secs.toFixed(1) + ' s', 2);
-        cell(U.imp ? Math.round(q.metres * 3.28084) + ' ft' : Math.round(q.metres) + ' m', 3);
-        cell(q.spin ? 'spin' : q.links ? q.links + (q.links === 1 ? ' change of side' : ' changes of side') : 'one side', 4, q.spin ? C.red : C.soft);
-        cv.text(String(Math.round(q.points)), x + w - 22, y, 21, q === best ? C.green : col, { font: 'bold', align: 'right', literal: true });
-    };
-    if (!live && !rows.length) {
-        UI.wrap(cv, 'No slide yet. One counts from ' + S.ON_DEG + '° at ' + Math.round(U.speed(S.MIN_KMH)) + ' ' + U.speedU + ' or more. Only on a closed course, never on the road.', 17, w - 44)
-            .forEach((ln, i) => cv.text(ln, x + 20, top + 6 + i * 24, 17, C.dim, { literal: true }));
-        return;
-    }
-    const list = [];
-    if (live) list.push([live, 'now', C.amber, true]);
-    if (best) list.push([best, 'best', C.text, !live]);
-    rows.forEach((q) => { if (q !== best) list.push([q, o.when(q.at), C.text, false]); });
-    list.slice(0, n).forEach((q, i) => row(q[0], top + 6 + i * pitch, q[1], q[2], q[3]));
 }
 
 /* ---------- Cockpit tiles ---------- */
@@ -207,4 +150,4 @@ function lightsArt(cv, x, y, w, h, t) {
     cv.text(green ? Math.round(ms) + ' ms' : 'wait', cx, y + h * 0.68, 46, green ? C.text : C.dim, { font: 'num', align: 'center', literal: true });
 }
 
-module.exports = { pageDrift, lightsCard, slipCar, slipTile, powerTile, slipArt, lightsArt, angleCol };
+module.exports = { lightsCard, slipCar, slipTile, powerTile, slipArt, lightsArt, angleCol };

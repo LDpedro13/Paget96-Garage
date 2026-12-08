@@ -110,13 +110,13 @@ function frames(name, fps, ms, script, fast) {
     }
     return n;
 }
-/** Drift: a whole slide, nose left, over to the right and straight again, as fast as it happens. */
+/** Drift: a whole slide, nose left, over to the right, left again and straight, then what it was worth, as fast as it happens. */
 function gifDrift() {
     m.ui.page = 'Drift';
     while (m.demo.phase === 'skid') run(50);
     while (m.demo.phase !== 'skid') run(50);
     frame();
-    console.log('drift %d', frames('drift', 12.5, 9000));
+    console.log('drift %d', frames('drift', 10, 14200));
 }
 /** Laps: from the last lap's end through most of the next one, ten times as fast, then the lap times. */
 function gifLaps() {
@@ -162,7 +162,8 @@ shot('laps', 300);
 m.ui.page = 'Lap times'; shot('lap-times', 300);
 // Drift in the middle of a slide, the Cockpit with the tiles made of it, the start lights before and after the start
 m.ui.page = 'Drift';
-while (!(m.demo.phase === 'skid' && m.demo.phaseT > 1.7)) run(50);
+while (m.demo.phase === 'skid') run(50);
+while (!(m.demo.phase === 'skid' && m.demo.phaseT > 5.6)) { run(50); if (m.demo.phase === 'skid') frame(); }
 shot('drift', 300);
 {
     const S = P.sets(m), k = S.add();

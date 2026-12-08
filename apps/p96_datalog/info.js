@@ -155,9 +155,9 @@ const INFO = {
     },
     slip: {
         label: 'Angle', title: 'How far the car is sideways', draw: D.slipArt,
-        text: 'The angle between where the nose points and where the car really goes; the way it goes is up. 0° is straight, ' +
-            'from 10° the car slides.\n\nWorked out from the speed, the yaw rate, the sideways g and the steering wheel. The white ' +
-            'marks are the angle of your best slide.',
+        text: 'The angle between where the nose points and where the car really goes. On the ground the arrow shows the way it ' +
+            'goes, the coloured fan the angle to the nose. From 10° the car slides.\n\nWorked out from the speed, the yaw rate, the ' +
+            'sideways g and the steering wheel. The white marks are the angle of your best slide.',
         note: 'An estimate, a few degrees off. The steering ratio and wheelbase are a mid size BMW\'s.',
     },
     slipTyres: {
@@ -169,9 +169,9 @@ const INFO = {
     },
     slides: {
         label: 'Slides', title: 'Every slide and its points', draw: D.slipArt,
-        text: 'A slide counts from 10° at 20 km/h and ends when the car is straight again. It shows the largest angle, how long and ' +
-            'how far, and how often it changed side.\n\nPoints grow with the angle and the speed, a quarter more for every change of ' +
-            'side. A spin gets none. The last 40 slides are kept.',
+        text: 'A slide counts from 10° at 20 km/h and goes on over a straight moment of 1.5 s. Points grow with the angle and the ' +
+            'speed. Every 60 m and every second change of side raise the multiplier, up to x5. A spin gets none.\n\nThe last 40 ' +
+            'slides are kept. Play shows the last 8 and the best 4 again, from any side.',
         note: 'Only on a closed course, never on the road.',
     },
     runsToday: {
@@ -370,9 +370,9 @@ const TOPICS = [
             'how far ahead or behind your best you are.\n\nLap times lists the laps with their sectors and shows where your best ' +
             'lap was fast. The track stays for your next session there.' },
     { title: 'Drift', needs: 'slip', draw: D.slipArt, note: 'Only on a closed course, never on the road.',
-        text: 'Drift shows how far the car is sideways, how much you steer against it, how much the front and the rear tyres ' +
-            'slip, and a list of your slides with their points.\n\nDrive a few normal corners first: Datalog learns which way ' +
-            'your car counts its sensors. The angle is an estimate.' },
+        text: 'Drift shows your car as it slides, the angle on the ground, the points as they come in and what each slide was ' +
+            'worth. Under Slides, Play shows one again, slowly and from any side.\n\nDrive a few normal corners first: Datalog ' +
+            'learns which way your car counts its sensors. The angle is an estimate.' },
     { title: 'Dyno sheet', needs: 'torque', draw: A.dynoArt, note: 'Estimated at the engine, not a real dyno.',
         text: 'In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws ' +
             'power and torque over the rpm, corrected to standard air.\n\nThe Dyno page shows the widest pull of the session, ' +

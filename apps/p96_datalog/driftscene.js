@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+/**
+ * The Drift page's scene: the car (driftcar.js) on the ground of a closed course, seen from behind the way it goes. The
+ * ground runs under it at its real speed, the rear tyres leave marks and smoke, the headlights show where the nose points,
+ * and the angle lies on the ground as a fan between the way the car goes and its nose. Our own drawings.
+ *
+ *   const s = new Scene();
+ *   s.step(now, d)                 d: { angle, heading, road, kmh, rear, brake } as slide.js has them (degrees, + left)
+ *   s.draw(cv, cx, cy, o)          cx, cy: where the car stands on the page; o: { paint, colour(angle), view (degrees the
+ *                                  camera stands round the car), left, right, top, bottom: what may be drawn on }
+ *   s.pulse(colour)                a ring runs out over the ground (a bonus)
+ *   s.reset()
+ *
+ * The world: metres, x to the right and y ahead of where the car first stood; an angle turns to the left. The camera is the
+ * one the car's pictures were taken with, so the ground lies exactly under its wheels.
+ */
+function lib() { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } }
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
+const REC = (function () { try { return require('./kit/record'); } catch (e) { return require('../../kit/runtime/record'); } })();
+const UI = lib(), C = UI.C, RAD = Math.PI / 180;
+const DC = require('./driftcar');
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const REAR_Y = -1.32, TRACK = 0.76, RING = 4.5, MARK_S = 6, MARKS = 150, PUFFS = 72;
+// without the pack the car's picture is the one every app has; its camera stands lower, the scene keeps this one
+const CAM = { elev: 21, dist: 9, target: 0.62, pxm: 112, w: 840, h: 560 };
+
+/* ---------- smoke: four puffs, each at LEVELS strengths, made once ---------- */
+const PUFF = 96, SHAPES = 4, LEVELS = 8, PUFF_ID = 0x6a20cf00;
+let puffs = false;
+function makePuffs() {
+    if (puffs) return;
+    puffs = true;
+    let seed = 41;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let s = 0; s < SHAPES; s++) {
+        // a cloud: soft balls round a middle one, then squeezed to 0..1
+        const balls = [[0, 0, 0.62, 1]];
+        for (let i = 0; i < 13; i++) { const a = rnd() * 6.283, d = 0.2 + rnd() * 0.36; balls.push([Math.cos(a) * d, Math.sin(a) * d, 0.2 + rnd() * 0.24, 0.35 + rnd() * 0.5]); }
+        const v = new Float32Array(PUFF * PUFF);
+        let top = 0;
+        for (let y = 0; y < PUFF; y++) for (let x = 0; x < PUFF; x++) {
+            const px = (x + 0.5) / PUFF * 2 - 1, py = (y + 0.5) / PUFF * 2 - 1, edge = clamp((1 - Math.hypot(px, py)) / 0.45, 0, 1);
+            let q = 0;
+            balls.forEach((b) => { const d = Math.hypot(px - b[0], py - b[1]) / b[2]; if (d < 1) { const f = 1 - d * d; q += f * f * b[3]; } });
+            v[y * PUFF + x] = q * edge * edge * (3 - 2 * edge); top = Math.max(top, v[y * PUFF + x]);
+        }
+        for (let l = 0; l < LEVELS; l++) {
+            const px = new Uint8Array(PUFF * PUFF * 4), k = (l + 1) / LEVELS * 0.5;
+            for (let i = 0, o = 0; i < v.length; i++, o += 4) {
+                const q = Math.pow(v[i] / top, 0.8) * k, y = Math.floor(i / PUFF) / PUFF, lit = 1 - 0.3 * y;
+                px[o] = 214 * q * lit; px[o + 1] = 224 * q * lit; px[o + 2] = 240 * q * lit; px[o + 3] = 255 * q;
+            }
+            REC.setImage(PUFF_ID + s * LEVELS + l, PUFF, PUFF, px);
+        }
+    }
+}
+
+class Scene {
+    constructor() { this.reset(); }
+    reset() {
+        this.t = null; this.lean = 0; this.x = 0; this.y = 0; this.psi = null; this.beta = 0; this.cam = null; this.road = 0; this.kmh = 0; this.slip = 0; this.brake = 0;
+        this.marks = [[], []]; this.mark = 0; this.smoke = []; this.due = 0; this.seed = 7; this.pulses = []; this.run = 0; this.moved = 0; this.clock = 0;
+    }
+    rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
+    get lively() { return this.kmh > 1 || this.smoke.length > 0 || this.pulses.length > 0; }
+    pulse(col) { this.pulses.push({ t: this.clock, col: col }); if (this.pulses.length > 4) this.pulses.shift(); }
+
+    step(now, d) {
+        const dt = this.t === null ? 0 : clamp((now - this.t) / 1000, 0, 0.1), gap = this.t !== null && now - this.t > 1000;
+        this.t = now;
+        if (gap) { this.marks = [[], []]; this.smoke = []; }
+        this.advance(dt, d);
+    }
+    advance(dt, d) {
+        // the values come 20 times a second, the picture 60 times: everything eases to them
+        const ease = (k) => 1 - Math.exp(-k * dt);
+        this.clock += dt;
+        if (this.psi === null || Math.abs(d.heading - this.psi) > 120) this.psi = d.heading;
+        this.psi += (d.heading - this.psi) * ease(14);
+        this.beta += (d.angle - this.beta) * ease(14);
+        this.road += (d.road - this.road) * ease(12);
+        this.kmh += (d.kmh - this.kmh) * ease(10);
+        this.slip += ((d.rear || 0) - this.slip) * ease(10);
+        this.brake += ((d.brake ? 1 : 0) - this.brake) * ease(16);
+        const way = this.psi - this.beta, v = this.kmh / 3.6, a = way * RAD;
+        if (this.cam === null) this.cam = way;
+        this.lean += (clamp(this.beta, -60, 60) - this.lean) * ease(3.5);
+        // the camera follows the way the car goes a little late, so a change of side swings through the picture
+        this.cam += (way - this.cam) * ease(5);
+        this.x -= Math.sin(a) * v * dt; this.y += Math.cos(a) * v * dt; this.run += v * dt;
+        this._marks(dt, v); this._smoke(dt, v, a);
+        this.pulses = this.pulses.filter((p) => this.clock - p.t < 0.9);
+    }
+    /** A point of the car (metres to its right, ahead of its middle) in the world. */
+    at(r, f) { const p = this.psi * RAD, c = Math.cos(p), s = Math.sin(p); return [this.x + r * c - f * s, this.y + r * s + f * c]; }
+    _marks(dt, v) {
+        const b = Math.abs(this.beta), want = v > 2.5 ? clamp((b - 5) / 9, 0, 1) : 0;
+        // comes quickly, goes slowly: a change of side does not cut the marks
+        this.mark += (want - this.mark) * (1 - Math.exp(-(want > this.mark ? 9 : 1.6) * dt));
+        [-1, 1].forEach((s, i) => {
+            const q = this.marks[i], last = q[q.length - 1], p = this.at(s * TRACK, REAR_Y);
+            if (this.mark > 0.04) { if (!last || last.end || Math.hypot(p[0] - last.x, p[1] - last.y) > 0.4) q.push({ x: p[0], y: p[1], t: this.clock, k: this.mark, a: b, end: false }); }
+            else if (last) last.end = true;
+            while (q.length > MARKS || (q.length && this.clock - q[0].t > MARK_S)) q.shift();
+        });
+    }
+    _smoke(dt, v, a) {
+        const b = Math.abs(this.beta), k = clamp((b - 9) / 28, 0, 1) * clamp((v - 3) / 4, 0, 1) * (0.5 + 0.5 * clamp(this.slip / 30, 0, 1));
+        this.due += k * 44 * dt;
+        while (this.due >= 1) {
+            this.due -= 1;
+            const p = this.at((this.rnd() < 0.5 ? -1 : 1) * TRACK + (this.rnd() - 0.5) * 0.25, REAR_Y - 0.15 - this.rnd() * 0.25), keep = 0.5 + this.rnd() * 0.28;
+            if (this.smoke.length >= PUFFS) this.smoke.shift();
+            this.smoke.push({ x: p[0], y: p[1], z: 0.15, vx: -Math.sin(a) * v * keep + (this.rnd() - 0.5) * 1.7, vy: Math.cos(a) * v * keep + (this.rnd() - 0.5) * 1.7, vz: 0.35 + this.rnd() * 0.6,
+                age: 0, life: 1.1 + this.rnd() * 1.1, r: 0.28 + this.rnd() * 0.2, s: (this.rnd() * SHAPES) | 0, k: 0.45 + 0.55 * k });
+        }
+        this.smoke.forEach((q) => {
+            const f = Math.exp(-0.9 * dt);
+            q.age += dt; q.vx *= f; q.vy *= f; q.vz *= Math.exp(-0.7 * dt);
+            q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+        });
+        this.smoke = this.smoke.filter((q) => q.age < q.life);
+    }
+
+    /* ---------- drawing ---------- */
+
+    draw(cv, cx, cy, o) {
+        if (this.psi === null) return;
+        const K = DC.ready() ? DC.cam() : CAM, zk = cv.__zk || 1, e = K.elev * RAD, ce = Math.cos(e), se = Math.sin(e), f = K.pxm * K.dist / zk, D = K.dist;
+        // in a slide the camera stands a little to the side: the car shows its flank, the marks run across the picture
+        const cam = this.cam - 0.4 * this.lean + (o.view || 0), cc = Math.cos(cam * RAD), cs = Math.sin(cam * RAD), self = this;
+        // a point of the world on the page: [x, y, depth], null behind the camera
+        const P = (wx, wy, wz) => {
+            const dx = wx - self.x, dy = wy - self.y, X = dx * cc + dy * cs, Y = dy * cc - dx * cs, h = (wz || 0) - K.target - D * se, d = (Y + D * ce) * ce - h * se;
+            return d < 1.6 ? null : [cx + f * X / d, cy - f * ((Y + D * ce) * se + h * ce) / d, d];
+        };
+        const inside = (p) => p && p[0] > o.left && p[0] < o.right && p[1] > o.top && p[1] < o.bottom + 30;
+        // towards the page's edges everything fades, so the scene has no frame
+        const edge = (p) => clamp((p[0] - o.left) / 90, 0, 1) * clamp((o.right - p[0]) / 90, 0, 1) * clamp((p[1] - o.top) / 70, 0, 1) * clamp((o.bottom + 40 - p[1]) / 40, 0, 1);
+        this._ground(cv, P, inside, edge);
+        this._beams(cv, P);
+        this._fan(cv, P, o);
+        this._drawMarks(cv, P, inside, o);
+        this._pulses(cv, P, o);
+        const far = [], near = [];
+        this.smoke.forEach((q) => { const p = P(q.x, q.y, q.z); if (p) (p[2] > D + 0.4 ? far : near).push([p, q]); });
+        this._puffs(cv, far, f, o);
+        const yaw = this.psi - cam;
+        if (this.brake > 0.2) this._brakeLight(cv, P);
+        if (!DC.draw(cv, cx, cy, yaw, { steer: this.road, brake: this.brake, paint: o.paint })) {
+            car3d().drawCar(cv, { x: cx - 230, y: cy - 110, w: 460, h: 220 }, { yaw: yaw, pitch: 70 }, { floor: false, warm: false });
+        }
+        this._puffs(cv, near, f, o);
+    }
+    _ground(cv, P, inside, edge) {
+        const R = 26, st = 2, x0 = Math.ceil((this.x - R) / st) * st, y0 = Math.ceil((this.y - R) / st) * st, light = UI.look.theme === 'light', dot = light ? [30, 60, 100] : [175, 215, 255];
+        // lines 4 m apart, each third one stronger, in pieces that fade
+        const line = (ax, ay, bx, by, major) => {
+            const n = 10;
+            let a = P(ax, ay);
+            for (let i = 1; i <= n; i++) {
+                const b = P(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
+                if (a && b && (inside(a) || inside(b))) {
+                    const k = clamp(1 - ((a[2] + b[2]) / 2 - 7) / 26, 0, 1) * Math.min(edge(a), edge(b));
+                    if (k > 0.03) cv.line(a[0], a[1], b[0], b[1], major ? 1.8 : 1.2, dot.concat([Math.round((major ? 92 : 44) * k)]));
+                }
+                a = b;
+            }
+        };
+        for (let x = Math.ceil((this.x - R) / 4) * 4; x <= this.x + R; x += 4) line(x, this.y - R, x, this.y + R, x % 12 === 0);
+        for (let y = Math.ceil((this.y - R) / 4) * 4; y <= this.y + R; y += 4) line(this.x - R, y, this.x + R, y, y % 12 === 0);
+        // a stud in the middle of every square
+        for (let x = x0; x <= this.x + R; x += st) for (let y = y0; y <= this.y + R; y += st) {
+            if (x % 4 === 0 || y % 4 === 0) continue;
+            const p = P(x, y);
+            if (!inside(p)) continue;
+            const k = clamp(1 - (p[2] - 6) / 20, 0, 1) * edge(p);
+            if (k < 0.05) continue;
+            const w = clamp(34 / p[2], 1.4, 5);
+            cv.roundRect(p[0] - w, p[1] - w * 0.36, w * 2, w * 0.72, w * 0.36, dot.concat([Math.round(130 * k)]));
+        }
+    }
+    /** The headlights on the ground ahead of the nose, fading along their way and to their sides. */
+    _beams(cv, P) {
+        const light = UI.look.theme === 'light', N = 12, from = 2.6, len = 9;
+        for (let w = 0; w < 4; w++) {
+            const L = [], R = [];
+            for (let i = 0; i <= N; i++) {
+                const u = i / N, half = (0.62 + u * 2.5) * (1 - w * 0.2), a = this.at(-half, from + u * len), b = this.at(half, from + u * len), p = P(a[0], a[1]), q = P(b[0], b[1]);
+                if (!p || !q) break;
+                L.push(p); R.push(q);
+            }
+            for (let i = 0; i + 1 < L.length; i++) {
+                const k = Math.pow(1 - i / N, 1.5);
+                cv.fill([L[i], L[i + 1], R[i + 1], R[i]], [225, 238, 255, Math.max(1, Math.round((light ? 26 : 15) * k))]);
+            }
+        }
+    }
+    _brakeLight(cv, P) {
+        for (let i = 5; i > 0; i -= 0.25) {
+            const pts = [];
+            for (let j = 0; j < 20; j++) { const a = j / 20 * 6.2832, p = this.at(Math.cos(a) * (0.5 + i * 0.32), -3 + Math.sin(a) * (0.25 + i * 0.22)), q = P(p[0], p[1]); if (!q) return; pts.push(q); }
+            cv.fill(pts, [255, 30, 24, Math.max(1, Math.round(3.4 * this.brake))]);
+        }
+    }
+    /** The angle on the ground: a scale round the car with 0 where it goes, filled up to its nose. */
+    _fan(cv, P, o) {
+        const way = this.psi - this.beta, b = this.beta, ab = Math.abs(b), col = o.colour(ab), ink = C.text, low = o.low || o.bottom + 30;
+        const seen = (p) => (p ? clamp((p[0] - o.left - 46) / 50, 0, 1) * clamp((o.right - 46 - p[0]) / 50, 0, 1) * clamp((low - p[1]) / 40, 0, 1) : 0);
+        const g = (deg, r) => { const a = deg * RAD; return P(this.x - Math.sin(a) * r, this.y + Math.cos(a) * r); };
+        const arc = (from, to, r, w, c) => {
+            const n = Math.max(2, Math.ceil(Math.abs(to - from) / 4)), O = [], I = [];
+            for (let i = 0; i <= n; i++) { const d = way + from + (to - from) * i / n; O.push(g(d, r + w)); I.push(g(d, r)); }
+            const k = O.map((p, i) => Math.min(seen(p), seen(I[i])));
+            if (k.every((x) => x === 1)) { cv.fill(O.concat(I.slice().reverse()), c, true); return; }
+            // near a card or the buttons it fades, piece by piece
+            for (let i = 0; i < n; i++) { const a = Math.min(k[i], k[i + 1]); if (a > 0.04) cv.fill([O[i], O[i + 1], I[i + 1], I[i]], UI.withAlpha(c, a * (c.length > 3 ? c[3] / 255 : 1)), true); }
+        };
+        let was = g(way - 90, RING);
+        for (let d = -85; d <= 90; d += 5) { const p = g(way + d, RING), k = Math.min(seen(was), seen(p)); if (k > 0.05) cv.line(was[0], was[1], p[0], p[1], 1.6, UI.withAlpha(ink, 0.32 * k)); was = p; }
+        for (let d = -90; d <= 90; d += 10) {
+            const big = d % 30 === 0, p = g(way + d, RING + 0.1), q = g(way + d, RING + (big ? 0.42 : 0.24)), lit = b > 0 ? d > 0 && d <= b : d < 0 && d >= b;
+            const k = Math.min(seen(p), seen(q));
+            if (k < 0.05) continue;
+            cv.line(p[0], p[1], q[0], q[1], big ? 2.4 : 1.5, lit ? col : UI.withAlpha(ink, (big ? 0.6 : 0.3) * k));
+            if (big && d) { const n = g(way + d, RING + 0.82); if (seen(n) > 0.6) cv.text(String(Math.abs(d)), n[0], n[1] + 5, 14, lit ? col : C.soft, { align: 'center', font: 'label', literal: true }); }
+        }
+        if (ab > 1.5) {
+            [[0.6, 1, 0.1], [0.78, 1, 0.12], [0.9, 1, 0.16]].forEach((q) => arc(0, b, RING * q[0], RING * (q[1] - q[0]), UI.withAlpha(col, q[2])));
+            arc(0, b, RING - 0.02, 0.1, col);
+        }
+        // the nose's own mark, and the way the car goes as arrows that run with it
+        const n0 = g(this.psi, RING - 0.12), n1 = g(this.psi, RING + 0.5);
+        const nk = Math.min(seen(n0), seen(n1));
+        if (nk > 0.05) cv.line(n0[0], n0[1], n1[0], n1[1], 4, UI.withAlpha(ab > 3 ? col : C.text, nk));
+        for (let i = 0; i < 3; i++) {
+            const u = this.kmh > 1 ? (i + (this.run * 0.35) % 1) / 3 : i / 3, r = RING + 1.15 + u * 1.5, k = Math.sin(Math.PI * clamp(u, 0.06, 0.94)), a = way * RAD;
+            const pt = (s, fw) => P(this.x - Math.sin(a) * (r + fw) + Math.cos(a) * s, this.y + Math.cos(a) * (r + fw) + Math.sin(a) * s);
+            const q = [pt(-0.34, 0), pt(0, 0.34), pt(0.34, 0)];
+            const see = Math.min(seen(q[0]), seen(q[1]), seen(q[2]));
+            if (see > 0.05) cv.stroke(q, 3, UI.withAlpha(ink, 0.75 * k * see));
+        }
+    }
+    _drawMarks(cv, P, inside, o) {
+        const colour = o.colour;
+        this.marks.forEach((q) => {
+            // pieces of a few points, each one shape in one colour
+            for (let i = 0; i < q.length - 1; i += 4) {
+                const piece = q.slice(i, i + 5), L = [], R = [];
+                let ok = piece.length > 1, see = false, fade = 1;
+                for (let j = 0; ok && j < piece.length; j++) {
+                    const a = piece[Math.max(0, j - 1)], b = piece[Math.min(piece.length - 1, j + 1)], m = piece[j], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+                    const nx = -(b.y - a.y) / l * 0.12, ny = (b.x - a.x) / l * 0.12, p = P(m.x + nx, m.y + ny), r = P(m.x - nx, m.y - ny);
+                    if (!p || !r || (m.end && j < piece.length - 1)) { ok = false; break; }
+                    if (inside(p)) see = true;
+                    fade = Math.min(fade, clamp((p[0] - o.left) / 60, 0, 1) * clamp((o.right - p[0]) / 60, 0, 1));
+                    L.push(p); R.push(r);
+                }
+                if (!ok || !see || fade <= 0) continue;
+                const m = piece[piece.length >> 1], life = clamp(1 - (this.clock - m.t) / MARK_S, 0, 1), k = m.k * fade * Math.pow(life, 0.8);
+                if (k < 0.03) continue;
+                const wide = L.map((p, j) => [p[0] + (p[0] - R[j][0]) * 0.75, p[1] + (p[1] - R[j][1]) * 0.75]).concat(R.map((p, j) => [p[0] + (p[0] - L[j][0]) * 0.75, p[1] + (p[1] - L[j][1]) * 0.75]).reverse());
+                cv.fill(wide, UI.withAlpha(colour(m.a), 0.2 * k), true);
+                cv.fill(L.concat(R.reverse()), UI.withAlpha(colour(m.a), 0.85 * k), true);
+            }
+        });
+    }
+    _pulses(cv, P, o) {
+        this.pulses.forEach((p) => {
+            const u = (this.clock - p.t) / 0.9, r = RING + (1 - Math.pow(1 - u, 3)) * 1.5, a = [], b = [];
+            for (let i = 0; i <= 48; i++) {
+                const g = i / 48 * 6.28319, s = Math.sin(g), c = Math.cos(g), q = P(this.x + s * r, this.y + c * r), z = P(this.x + s * (r - 0.12 - 0.3 * (1 - u)), this.y + c * (r - 0.12 - 0.3 * (1 - u)));
+                if (!q || !z) return;
+                a.push(q); b.push(z);
+            }
+            for (let i = 0; i < 48; i += 2) {
+                const k = clamp((a[i + 1][0] - o.left - 40) / 60, 0, 1) * clamp((o.right - 40 - a[i + 1][0]) / 60, 0, 1) * (1 - u);
+                if (k > 0.04) cv.fill([a[i], a[i + 1], a[i + 2], b[i + 2], b[i + 1], b[i]], UI.withAlpha(p.col, 0.5 * k), true);
+            }
+        });
+    }
+    _puffs(cv, list, f, o) {
+        if (!list.length) return;
+        makePuffs();
+        list.sort((a, b) => b[0][2] - a[0][2]);
+        list.forEach((z) => {
+            const p = z[0], q = z[1], u = q.age / q.life, r = (q.r + 1.5 * Math.pow(u, 0.65)) * f / p[2];
+            // up close it thins out instead of covering the page
+            const k = Math.min(1, u * 9) * Math.pow(1 - u, 1.4) * q.k * clamp((p[2] - 2.6) / 3, 0, 1), l = Math.round(k * LEVELS) - 1;
+            if (l < 0 || p[0] < o.left - 30 || p[0] > o.right + 30 || p[1] < o.top || p[1] > o.bottom + r * 0.4) return;
+            cv.image(PUFF_ID + q.s * LEVELS + l, p[0] - r, p[1] - r, 2 * r, 2 * r);
+        });
+    }
+}
+
+module.exports = { Scene, RING };

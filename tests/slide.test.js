@@ -8,7 +8,7 @@
 const assert = require('assert');
 const path = require('path');
 const APP = path.join(__dirname, '..', 'apps', 'p96_datalog');
-const { Slide } = require(path.join(APP, 'slide'));
+const { Slide, tapeAt, gradeOf, MULT_MAX } = require(path.join(APP, 'slide'));
 const { StartLights } = require(path.join(APP, 'startlights'));
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack)); } };
@@ -131,6 +131,67 @@ test('start lights: too early, never left, on the gas before the green, cancelle
     l.arm(0); l.tick(4850, true, 60); l.tick(4900, true, 60);
     assert(Math.abs(l.launch(5000) - 0.2) < 1e-9); assert.strictEqual(l.result.you, null);
     l.arm(0); l.tick(2000, false, 0); assert.strictEqual(l.phase, 'off');
+});
+
+/** Samples straight into the scoring: angle(t) in degrees at a steady speed, every 50 ms. */
+function score(s, t0, secs, kmh, angle) {
+    for (let t = 0; t < secs * 1000; t += 50) {
+        const a = angle(t / 1000);
+        s.now = { angle: a, front: 2, rear: Math.abs(a), counter: 0, turn: 0, road: 0, steady: 0, g: 0.5 };
+        s._slide(t0 + t, 0.05, kmh, a); s._tape(t0 + t, kmh);
+    }
+}
+test('points: degrees times metres, the multiplier a step every 60 m, up to x5', () => {
+    const s = new Slide();
+    // 20 degrees at 10 m/s: 2 s are 20 m, 400 points, no bonus yet
+    score(s, 1000, 2.05, 36, () => 20);
+    assert(Math.abs(s.live.points - 400) < 1, 'points ' + s.live.points); assert.strictEqual(s.live.mult, 1);
+    score(s, 3050, 4.5, 36, () => 20);
+    assert.strictEqual(s.live.mult, 2, 'past 60 m');
+    score(s, 7550, 60, 36, () => 20);
+    assert.strictEqual(s.live.mult, MULT_MAX);
+    assert.deepStrictEqual(s.events.filter((e) => e.kind === 'step').slice(-1)[0].text, 'x' + MULT_MAX);
+});
+
+test('a change of side goes on with the slide, a straight moment too, two seconds straight end it', () => {
+    const s = new Slide();
+    score(s, 1000, 2, 36, () => 25); score(s, 3000, 1, 36, () => 0); score(s, 4000, 2, 36, () => -25);
+    assert(s.live, 'one slide'); assert.strictEqual(s.live.links, 1);
+    score(s, 6000, 2, 36, () => 0);
+    assert.strictEqual(s.live, null); assert.strictEqual(s.list.length, 1); assert.strictEqual(s.list[0].links, 1);
+    assert(s.list[0].secs > 4.8 && s.list[0].secs < 5.2, 'without the straight end: ' + s.list[0].secs);
+});
+
+test('a spin gets nothing and is never the best', () => {
+    const s = new Slide();
+    score(s, 1000, 3, 50, (t) => 20 + t * 40);
+    assert.strictEqual(s.list.length, 1); assert(s.list[0].spin); assert.strictEqual(s.list[0].points, 0); assert.strictEqual(s.best, null);
+    assert.strictEqual(s.events.filter((e) => e.kind === 'spin').length, 1);
+    score(s, 4000, 1, 50, () => 0); score(s, 5000, 2, 50, () => 25); score(s, 7000, 2, 50, () => 0);
+    assert.strictEqual(s.list.length, 2, 'straight again: the next slide counts'); assert.strictEqual(s.best, s.list[1]);
+});
+
+test('slides from before the multiplier count ten times, once', () => {
+    const s = new Slide({ list: [{ at: 1, peak: 30, points: 120 }] });
+    assert.strictEqual(s.list[0].points, 1200);
+    assert.strictEqual(new Slide({ list: s.list }).list[0].points, 1200);
+});
+
+test('tapes: the newest 8 and the best 4 stay, with the second before the slide, and read between two rows', () => {
+    const s = new Slide();
+    let t = 1000;
+    for (let i = 0; i < 16; i++) { score(s, t, 1.5, 36, () => 0); score(s, t + 1500, i < 4 ? 6 : 1.5, 36, () => 30); t += 10000; score(s, t - 2500, 2, 36, () => 0); }
+    assert.strictEqual(s.list.length, 16); assert.strictEqual(s.tapes.length, 12);
+    const first = s.tapes[0], q = tapeAt(first, 1025);
+    assert.strictEqual(first.at, s.list[0].at); assert(first.rows[0][0] <= -900, 'starts before: ' + first.rows[0][0]);
+    assert(Math.abs(q.angle - 30) < 0.1); assert(Math.abs(q.kmh - 36) < 0.1); assert(q.points > tapeAt(first, 500).points);
+    const again = new Slide({ list: s.list, tapes: JSON.parse(JSON.stringify(s.tapes)) });
+    assert.deepStrictEqual(again.tape(first.at), first);
+    assert.deepStrictEqual(new Slide({ tapes: [null, { at: 1 }, { at: 2, rows: [] }] }).tapes, [], 'a broken file is no tape');
+});
+
+test('the grades climb with the points', () => {
+    assert.deepStrictEqual([0, 2500, 8000, 20000, 45000].map((p) => gradeOf(p).stars), [1, 2, 3, 4, 5]);
 });
 
 process.exit(failed ? 1 : 0);

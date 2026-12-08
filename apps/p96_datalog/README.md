@@ -22,17 +22,20 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 ![Datalog explained: the boost popup and How to use](../../docs/media/p96_datalog/explain.gif)
 
-**Drift: the car as it stands on its way.**
+**Drift: your car sliding, the points as they come in.**
 
-![Drift: a slide to one side and over to the other, the front wheels steering against it](../../docs/media/p96_datalog/drift.gif)
+![Drift: a slide to one side, over to the other and back, the points and the multiplier climbing, then the result](../../docs/media/p96_datalog/drift.gif)
 
-- The arrow is where the car goes, the 3D car is where it points. The angle between them is the slide, on the scale above
-  and as the big number. The two white marks are your best slide.
-- You see the wheels through the body. The front ones turn as you turn the steering wheel, so you see your counter-steer.
-- The colour round the wheels is how much that end slides: blue grips, amber from 15°, red from 30°.
-- On the right: the counter-steer, how much the front and the rear slide, the speed, and every slide with its largest angle,
-  time, distance and points.
-- The car has the paint you chose in Settings, else the app's colour.
+- The car is a 3D G20 in the paint you chose in Settings, else the app's colour. Its front wheels turn as you turn the
+  steering wheel, so you see your counter-steer. It leaves tyre marks and smoke, and its brake lamps light up.
+- The angle lies on the ground: the arrow is the way the car goes, the coloured fan goes from there to its nose. The same
+  number is on the dial at the left, where the two white marks are your best slide.
+- Points are the angle times the metres slid. Every 60 m and every second change of side raise the multiplier, up to x5. On top
+  come bonuses: a change of side, a deep angle, a long slide, one held steady, a fast entry, full counter-steer. A spin gets none.
+- After the slide you see what it was worth, one to five stars. Slides has all of them.
+- Play shows a slide again: at full, half or quarter speed, from behind, the side, the front or going round it. Tap the time line
+  to jump. The last 8 and your best 4 can be played.
+- The GIF shows demo data. Nothing leaves the car.
 
 **Laps: a lap timer that needs no list of tracks.**
 
@@ -56,7 +59,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Runs: off the lights, you and the car apart | ![](../../docs/media/p96_datalog/start-lights-done.png) |
 | Laps: the track learned on your first lap, this lap against your best | ![](../../docs/media/p96_datalog/laps.png) |
 | Lap times: every lap with its three sectors, where the best one was fast | ![](../../docs/media/p96_datalog/lap-times.png) |
-| Drift: the 3D car from above at its angle, its wheels in sight and steering as you steer, the counter-steer, the tyres' slip and the slides of the day | ![](../../docs/media/p96_datalog/drift.png) |
+| Drift: your car at its angle with its marks and smoke, the angle on the ground, the points and the multiplier | ![](../../docs/media/p96_datalog/drift.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
 | Correction: three air temperatures, pressure, the SAE factor | ![](../../docs/media/p96_datalog/correction.png) |

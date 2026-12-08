@@ -8,7 +8,7 @@
   "iconGlyph": "lights",
   "mguHmi": ["ID7", "ID8"],
   "requires": {
-    "p96-renderd": "0.3.3",
+    "p96-renderd": "0.3.4",
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0"
   },

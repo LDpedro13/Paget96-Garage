@@ -25,7 +25,7 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build import LIB  # one list: the emulator ships what a build ships
-CAR = os.path.join(ROOT, 'renderer', 'prebuilt', 'garage_car.bin')
+PACKS = [os.path.join(ROOT, 'renderer', 'prebuilt', n) for n in ('garage_car.bin', 'garage_drift.bin')]
 
 
 def copy_over(src, dst):
@@ -52,8 +52,9 @@ def setup(upstream, emu):
         shutil.copytree(os.path.join(ROOT, 'apps', app_id), app, ignore=shutil.ignore_patterns('README.md'))
         for name, as_name in LIB.items():
             shutil.copy(os.path.join(ROOT, 'lib', name), os.path.join(app, as_name))
-        if os.path.isfile(CAR):
-            shutil.copy(CAR, os.path.join(app, 'garage_car.bin'))
+        for pack in PACKS:
+            if os.path.isfile(pack):
+                shutil.copy(pack, app)
     os.makedirs(os.path.join(emu, 'oap-sdk'))
     open(os.path.join(emu, 'oap-sdk', 'index.js'), 'w').write('module.exports = {};\n')
     open(os.path.join(emu, 'oap-sdk', 'package.json'), 'w').write('{"name": "oap-sdk", "version": "0.0.0"}\n')

@@ -109,7 +109,10 @@ class Model {
         this.slidesFile = this.o.dataDir ? path.join(this.o.dataDir, 'datalog_slides.json') : null;
         let slides = [];
         if (this.slidesFile) { try { slides = JSON.parse(fs.readFileSync(this.slidesFile, 'utf8')).slides || []; } catch (e) { /* none yet */ } }
-        this.realSlide = new Slide({ saved: kept0.slide, list: slides.filter((s) => s && typeof s.at === 'number' && typeof s.peak === 'number') });
+        this.tapesFile = this.o.dataDir ? path.join(this.o.dataDir, 'datalog_slide_tapes.json') : null;
+        let tapes = [];
+        if (this.tapesFile) { try { tapes = JSON.parse(fs.readFileSync(this.tapesFile, 'utf8')).tapes || []; } catch (e) { /* none yet */ } }
+        this.realSlide = new Slide({ saved: kept0.slide, tapes: tapes, list: slides.filter((s) => s && typeof s.at === 'number' && typeof s.peak === 'number') });
         this.slideKept = JSON.stringify(this.realSlide.learned()); this.slideLast = this.realSlide.list[this.realSlide.list.length - 1];
         this.demoSlide = null;
         // the lap timer (T96): its own clock, which never jumps when the head unit sets its time
@@ -326,6 +329,7 @@ class Model {
         if (last !== this.slideLast) {
             this.slideLast = last;
             if (this.slidesFile) { try { fs.writeFileSync(this.slidesFile, JSON.stringify({ v: 1, slides: s.list })); } catch (e) { if (this.o.log) this.o.log.warn('slides: ' + e.message); } }
+            if (this.tapesFile) { try { fs.writeFileSync(this.tapesFile, JSON.stringify({ v: 1, tapes: s.tapes })); } catch (e) { if (this.o.log) this.o.log.warn('slide tapes: ' + e.message); } }
         }
         // the directions settle once; the wheels' scale is written again only when it moved by 1 % or more
         const was = JSON.parse(this.slideKept), is = s.learned();

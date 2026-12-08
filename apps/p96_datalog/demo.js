@@ -10,7 +10,7 @@
  * a 1.45 bar target), a lift, a stop, idle again. Each run is a little different. The charge air climbs run after
  * run (the intercooler soaks heat) and cools while the car stands; the oil, gearbox and tyres warm up from cold.
  *
- * With demo.skids a slide on a closed place follows each dyno pull: nose left, over to the right, straight again.
+ * With demo.skids a slide on a closed place follows each dyno pull: nose left, over to the right, left again, straight.
  * demo.lights ('wait', 'go'): the driver stands until the start lights turn green.
  *
  *   const demo = new Demo(seed);
@@ -42,11 +42,11 @@ function rng(seed) {
     return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
 
-/** The demo's slide at second s of it: -1 (nose right) to 1 (nose left). */
-const SKID_S = 7.6;
+/** The demo's slide at second s of it, 1 is 33 degrees to the left: left, deep to the right, left again, straight. */
+const SKID_S = 12.4;
 function skidAt(s) {
     const e = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-    return e(s / 1.2) - 2 * e((s - 3) / 1.6) + e((s - 6.4) / 1.2);
+    return e(s / 1.2) - 2.5 * e((s - 3.2) / 1.5) + 2.6 * e((s - 7.2) / 1.6) - 1.1 * e((s - 11.2) / 1.2);
 }
 const RAD = Math.PI / 180;
 

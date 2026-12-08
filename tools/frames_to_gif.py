@@ -18,6 +18,7 @@ import sys
 from PIL import Image
 
 MAX = 3 * 1024 * 1024
+STILL = 22
 
 
 def write(images, out, fps):
@@ -39,6 +40,11 @@ def write(images, out, fps):
 def steady(frames, out, fps):
     import numpy as np
     px = [np.asarray(f) for f in frames]
+    # the page as it is without what moves; where a frame is almost that, it is exactly that, so nothing that went by
+    # (smoke, a glow) leaves a trace behind
+    still = np.median(np.stack(px[::max(1, len(px) // 40)]), axis=0).astype(np.int16)
+    rest = [np.abs(a.astype(np.int16) - still).max(axis=2) <= STILL for a in px]
+    px = [np.where(q[..., None], still, a).astype(np.uint8) for a, q in zip(px, rest)]
     some = np.concatenate([a[::3, ::3].reshape(-1, 3) for a in px[::4]])
 
     def colours(a, n):
@@ -63,10 +69,11 @@ def steady(frames, out, fps):
     near = np.concatenate([((c[:, None] - pal[None]) ** 2).sum(axis=2).argmin(axis=1) for c in np.array_split(cube, 64)])
     flat = [int(v) for v in pal.reshape(-1)]
     flat += [0] * (768 - len(flat))
-    for hold in (10, 14, 18, 24, 32):
+    for hold in (6, 10, 14, 18, 24, 32):
         shown, res = px[0].astype(np.int16), []
-        for a in px:
-            move = np.abs(a.astype(np.int16) - shown).max(axis=2) > hold
+        for a, q in zip(px, rest):
+            d = np.abs(a.astype(np.int16) - shown).max(axis=2)
+            move = np.where(q, d > 0, d > hold)
             shown = np.where(move[..., None], a, shown).astype(np.int16)
             k = shown.astype(np.int32) >> 2
             ix = near[k[..., 0] << 12 | k[..., 1] << 6 | k[..., 2]]
