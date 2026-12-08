@@ -47,7 +47,7 @@ the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the
 - **The word behind.** `watermark(cv, word, x, y, size)`: the page's state in large faint capitals behind it.
 - **Type and corners.** Labels in the regular font, numbers thin, corners 3 to 6 px; buttons have a thin edge.
 - **Settings.** A list of sections on the left (`sectionList()`): the app's own rows (one section, or one per
-  `row.group`), Display, Demo, Time and About (the maker, Send a report, the app's log); the chosen section's
+  `row.group`), All apps (the shared settings), Display, Demo, Time and About (the maker, Send a report, the app's log); the chosen section's
   rows on the right, flat, paged with up and down when they do not fit. `settingsShow(name)` opens a section.
 - **Popups and dialogs** fit what the screen shows (a zoomed app is narrower), in the page's blue with a thin
   edge and small corners.
@@ -233,6 +233,26 @@ above our picture, so `title()` draws nothing and the tabs and back pill start a
 taps reach our buttons there, lets a finger swipe the tab bar where the kit runs the screen, and orders the
 targets so a button on a card is pressed before the card (the kit presses the first target under a finger).
 
+## Settings every app shares
+
+**Hard rule for every app, every new one included** (owner, 2026-12-08). Most of an app's Settings are the same as in every other
+Garage app; only what its own pages need is its own.
+
+- The section **All apps** holds Theme (`theme`: Sunrise / sunset, Dark, Light), Follow ambient lighting (`followAmbient`, on by
+  default), Colour (`appColour`, nine colours, the theme's blue by default) and Units (`units`).
+- The whole app takes the front ambient light's colour. A car that sends none, or Follow switched off: the colour picked. It is
+  the same in Dark, Light and Sunrise / sunset, and titles hold 4.5 : 1 on the page in every one of them. Data colours (green,
+  amber, red) never change.
+- The four are one choice for all apps, through the notes of `lib/units.js` (`shared()`): a change in one app is taken by the
+  others within 30 s and by an app installed later at its first start.
+- The note under them says so (`UI.SHARED_NOTE`). It is never left out.
+- An app gets all of it by calling `UI.attach(ctx)` and drawing its Settings with `UI.settingsPage()`, with `U.ROW` among its rows.
+  Its `app.json` lists `followAmbient` and `units`, `ComfortFunctionIuK.statusAmbientLightInteriorColour` and
+  `Vehicle.statusDayNightChangeOver`. An app never draws its own version of these settings.
+- Display, Demo, Time, Statistics and About come from the library too.
+
+`tests/ambient.test.js` fails for an app that misses any of this.
+
 The Display card is the same in every app (owner, 2026-11-26 17:39), from `UI.DISPLAY_SETTINGS`. Demo data is Off or On, Off by
 default, and nothing turns it on by itself (owner, 2026-11-26 20:20): while it is on, `UI.header({ demo: true, onDemo })` draws the
 amber DEMO pill where LIVE sits and every card drawn after it carries a small amber DEMO top right; every app ends its How to use
@@ -261,6 +281,8 @@ ever writes another app's files. Every app has the Units row (Datalog, Health, E
 | `renderer` | Renderer | GPU (`auto`) / Software | GPU |
 | `fps` | Frame rate | Auto (60 touched or moving, else 30) / 15 / 30 / 60 fps | Auto |
 | `followAmbient` | Follow ambient lighting | switch | on |
+| `appColour` | Colour | Blue, Ice, Teal, Green, Yellow, Orange, Red, Pink, Purple | Blue |
+| `theme` | Theme | Sunrise / sunset, Dark, Light | Sunrise / sunset |
 | `demo` | Demo data | Off / On (an old saved Auto reads as Off) | Off |
 | `timeZone` | Time zone | Auto, a zone, or a UTC offset (a stepper through the list) | Auto |
 
@@ -300,35 +322,16 @@ A widget an app needs goes into `lib/ui.js` and this table, never into one app.
 
 ## Follow the ambient light (owner, D11)
 
-The UI accent (the orange of tabs, ring, buttons, title) follows the colour of the car's FRONT
-ambient light (the area around the dashboard), so the screen matches the cabin. Only `C.orange` /
-`C.amber` change at run time. **The icons keep their own colours** (the OS X look of docs/ICONS.md).
+The whole page follows the colour of the car's FRONT ambient light (the area around the dashboard), so the screen matches the
+cabin: the background, the menu, the cards and the titles are turned from the theme's blue to the light's hue, their brightness
+kept (`look.tintDeg`, `tint()`). **The icons on the home screen keep their own colours** (docs/ICONS.md).
 
-Where the colour comes from, in order:
+The colour is the car's own, `ComfortFunctionIuK.statusAmbientLightInteriorColour`: a hue from 0 to 4094 round the colour wheel,
+4095 for none. It changes live, also with the driving mode. Never read the light modules over LIN for this: the read holds the
+gateway for seconds and hangs some body modules (upstream #197).
 
-1. The front colour the Ambient config app saved (its `look` setting), if our apps can read it. (unsure:
-   not checked yet whether one app can read another app's settings on the head unit)
-2. The car's own colour: `ComfortFunctionIuK.statusAmbientLightInteriorColour` gives the slot (1 to 12)
-   of BMW's menu; a table maps the slot to a colour. Which colour a slot is depends on the car, so the
-   table is checked on a real car before it ships.
-3. Orange.
+**Data never changes colour (owner, D14).** Red means the limit or bad, amber warm, green ok; a chart, ring, gauge or status text
+keeps its own colours whatever the cabin light is.
 
-Never read the light modules over LIN for this: the read holds the gateway for seconds, fights the
-Ambient config app's writes, and hangs some body modules (upstream #197).
-
-**Live, with the driving modes (owner, 17:18, D13).** The accent changes when the front colour
-changes, also when the Ambient config app changes it for a driving mode: the car's own colour slot
-signal changes with it, and for its own per-mode looks the app's saved `mode_<mode>` look is read for
-the mode the car reports (`FES statusFESVehicleDynamicSwitchHMI`), if readable. The accent glides
-to the new colour (about 0.5 s). Short overlays (turn glow, open door red, strobe, welcome) are
-ignored so the UI does not blink.
-
-**Only the chrome follows (owner, 17:19, D14).** `C.accent` is the chrome: title, selected tab, tab
-arrows and dots, the button glyphs. Every chart, sparkline, ring, gauge, bar, pill and status text
-keeps its fixed colour (`C.orange`, the status colours), because red means the limit or bad, amber
-warm, green ok, and that must never change with the cabin light. When the accent becomes live, the
-cached chrome layers must carry the accent in their cache key.
-
-A colour too dark, too pale or too close to the status colours (green ok, amber warming) is adjusted
-in lightness so text and charts stay readable. On by default, with a setting "Follow ambient lighting" to turn it off
-(owner, 17:13). Every app has it on its Settings page.
+Titles are deepened on the light page and lightened on the dark one until they read (4.5 : 1). On by default; without a light, or
+with following off, the app's own Colour is used: see [Settings every app shares](#settings-every-app-shares).

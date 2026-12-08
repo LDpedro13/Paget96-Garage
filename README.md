@@ -346,7 +346,7 @@ Demo car shows each layout.
 | Electric: the speed ring in place of the boost | ![](docs/media/cars/datalog-electric.png) |
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
-Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m or 1/2 mile), Boost target (the
+Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Datalog's own: Run length (201 m, 402 m or 1/2 mile), Boost target (the
 mark on the boost ring, 1.45 bar by default), Tyre target (hot, 2.40 bar by default, the Tyres page compares with it)
 and Units (metric or imperial).
 
@@ -453,7 +453,7 @@ Engine page and no engine items in Service. Settings, Demo car shows each layout
 | Diesel: rough running and the rail pressure | ![](docs/media/cars/health-engine-b57-diesel.png) |
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
-Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Health's own: Nightly battery check (on or off), Battery warning at (the
+Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Health's own: Nightly battery check (on or off), Battery warning at (the
 resting voltage that counts as low, 12.4 V by default), Tyre warning at (how much lower than the other three a tyre
 may be, 0.1 bar), Units, Our intervals (strict or as the car), and the interval of each of our items (engine oil,
 spark plugs, air filter, gearbox oil, coolant), which you can also change by tapping the item on the Service page.
@@ -678,7 +678,7 @@ car has no exhaust: the app says so on its one page and reads nothing. Settings,
 | Electric: no exhaust | ![](docs/media/cars/exhaust-electric.png) |
 
 **Settings.** The Display block (the same in every Paget96 Garage app): Renderer, Frame rate (Auto by default: 60 fps while you touch or the page moves, 30 otherwise; 15, 30 or 60 always),
-Follow ambient lighting, Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
+Theme, Follow ambient lighting, Colour and Units (shared by every Garage app), Demo data (Off or On, Off by default; while it is on the header says DEMO, tap it to turn it off), Time zone (Auto, or a zone from the list), and while the demo runs Demo car (B48, B58, S58, S63 V8, B57 diesel, PHEV or EV). Then Exhaust's own:
 Hold OPEN and CLOSE (sent again every 15 s), Close: hand back above (3 000, 4 000, 5 000 rpm or never), and on a
 car with two flaps, Left flap is (bank 1 or 2).
 
@@ -711,13 +711,14 @@ the car's own light settings and the lamp outputs read live.
 
 **Safety.** Colours and shows go to the car at once (Demo data stays on the drawing). The shows run only while the car stands still,
 for a show on private ground: each flash lasts at most 150 ms and the car switches it off itself, a run stops by
-itself after 30 s, when the car moves, when you leave the app, and with Stop all on every page. The ambient goes
-back to the car's own colour when the app stops.
+itself after 30 s, when the car moves, when you leave the app, and with Stop all on every page. The ambient
+colour you choose stays on when you leave the app and comes back at the next start, until The car's own colour or Stop all;
+locked and left, nothing is written.
 
 **Limits.**
 
 - Not tried on a car yet.
-- On the car only the ambient really fades: the outside lamps switch on and off, so a smooth show steps there.
+- A show runs slower on the car than in the picture when a beat has many lamps or a new cabin colour: the car takes one request at a time. Smooth fades the picture only; on the car a show steps.
 - Which lamps a car has is not read yet: every body controller of these cars has the same twelve light functions.
 - The Outside settings are kept, not written yet: writing waits for a read of the car's own coding first.
 
@@ -788,8 +789,14 @@ Every Paget96 Garage app follows the same rules, so once you know one, you know 
   and the exhaust flap (Exhaust).
 - **Edge to edge.** Every app takes the whole screen: the side menu and its < start at the screen's left edge,
   with the same margin the pages use. There is no setting for it.
-- **Settings like the car's.** A list of sections on the left (the app's own, Display, Demo, Time, About) and
+- **Settings like the car's.** A list of sections on the left (the app's own, All apps, Display, Demo, Time, About) and
   the chosen section's settings on the right, so every control has room.
+- **Set once, for all apps.** Settings, All apps: Theme (Sunrise / sunset, Dark or Light), Follow ambient lighting (on by
+  default), Colour (nine to pick from, used when the car has no ambient light or following is off) and Units. A change in one
+  Garage app reaches all the others within half a minute, and the page says so.
+
+  ![Settings, All apps](docs/media/settings-all-apps.png)
+
 - **Send a report.** Every app has it in Settings, About: see [Send a report](#send-a-report).
 - **Your popups stay on top.** An app must never cover the car's own popups (work in progress).
 
@@ -891,11 +898,14 @@ Issues and pull requests are welcome here, for the apps and for the kit alike. A
 
 1. **Be tested before it is opened.** Run the tests (`node tests/<name>.test.js`) and the shots, and try the change
    on a car or in the emulator. Say in the pull request how it was tested and on which car (iDrive version, model).
-2. **Follow the concept.** Everything looks like BMW's newest system, Operating System X, as the rest of Paget96
+2. **Keep the shared settings.** Every app, a new one too, has Theme, Follow ambient lighting, Colour and Units in Settings, All
+   apps, from `lib/ui.js`, and adds only the settings its own pages need (`tests/ambient.test.js` fails without them).
+   See [docs/DESIGN.md](docs/DESIGN.md#settings-every-app-shares).
+3. **Follow the concept.** Everything looks like BMW's newest system, Operating System X, as the rest of Paget96
    Garage does (see [BMW Operating System X on your iDrive 7](#bmw-operating-system-x-on-your-idrive-7) and
    [How every app works](#how-every-app-works)): the same menu, tiles, colours, glow and motion, the shared parts of
    `lib/` reused, never a look of its own.
-3. **Show what changed, as a picture, a GIF or a video.** Every change you can see comes with it, whichever shows the
+4. **Show what changed, as a picture, a GIF or a video.** Every change you can see comes with it, whichever shows the
    change best: a screenshot for a still screen (each changed screen, before and after, in the dark and the light
    theme), a GIF or a short video for anything that moves, animates or reacts to touch.
 

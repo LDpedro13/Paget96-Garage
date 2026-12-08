@@ -14,6 +14,10 @@
     "idrive7-renderd": "2.1.18"
   },
   "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's day or night, for the Sunrise / sunset theme",
+      "statusDayNightChangeOver": "rs"
+    },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the accent colour",
       "statusAmbientLightInteriorColour": "rs"

@@ -14,6 +14,10 @@
     "mgu-inputgate": "1.1.0"
   },
   "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle": {
+      "_optional": "the car's day or night, for the Sunrise / sunset theme",
+      "statusDayNightChangeOver": "rs"
+    },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_optional": "which engine the car has (read once)",
       "_instances": "SystemFunctionsInternalTasuInst1",
