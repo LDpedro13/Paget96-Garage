@@ -70,6 +70,8 @@ fs.readdirSync(path.join(ROOT, 'apps')).forEach((app) => {
         watched(fs.readFileSync(path.join(dir, f), 'utf8')).forEach((q) => need.push([q[0], q[1], f + ' watches']));
     });
     // a diagnostic link lets a parked car sleep only when the app hears that it is parked (kit/runtime/sleep.js)
+    const all = fs.readdirSync(dir).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join(' ');
+    if (/(?:require|kit)\((?:'\.\/kit\/|')(?:readonly-)?diag'\)/.test(all)) need.push(['com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu', '_methods', 'its diagnostic link']);
     if ((spec.signals || {})['com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu']) Sleep.FIELDS.forEach((f) => need.push([Sleep.IFACE, f, 'kit/sleep.js']));
     need.forEach((q) => {
         n++;

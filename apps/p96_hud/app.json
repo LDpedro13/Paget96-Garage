@@ -2,10 +2,11 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.48",
+  "version": "0.1.49",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
+  "autostart": true,
   "mguHmi": [
     "ID7"
   ],
@@ -15,6 +16,16 @@
     "mgu-inputgate": "1.1.0"
   },
   "signals": {
+    "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_instances": "SystemFunctionsInternalTasuInst1",
+      "_methods": ["sendTasuRequest"],
+      "_broadcasts": ["sendTasuResponse"]
+    },
+    "de.bmw.infrastructure.VehicleCondition": {
+      "_optional": "the car parked and left: nothing is sent to it, so it can sleep",
+      "VehicleCondition": "s",
+      "vehicleConditionNoCrc": "s"
+    },
     "de.bmw.infotainment.vehicle.CDS": {
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs"

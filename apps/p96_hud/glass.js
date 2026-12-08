@@ -3,8 +3,9 @@
 'use strict';
 /**
  * The HUD itself: the picture (hud-draw.js) as an image layer on cluster-render's 'hud' target, the scene of the
- * head-up display (800 x 480 on iDrive 7; on a G21 about x 120..680, y 120..360 of it is seen, Redline's test
- * pattern). cluster_render_client.js is cluster-render's own client (MPL-2.0, Robert Nisipeanu), copied as its
+ * head-up display. cluster-render says how big it is when the app connects ("hud:800x480"): 800 x 480 on most cars (on a
+ * G21 about x 120..680, y 120..360 of it is seen, Redline's test pattern), 480 x 240 on the smaller HUD (F40, F44, Z4),
+ * 353 x 203 was reported on a G87; on those the picture is made as big as fits, in the middle. cluster_render_client.js is cluster-render's own client (MPL-2.0, Robert Nisipeanu), copied as its
  * header asks.
  *
  * Frames: 30 a second at most, only when the frame changed, only the boxes of pixels that changed.
@@ -22,6 +23,19 @@ const H = require('./hud-draw');
 
 const SCENE = { w: 800, h: 480 };
 const WIN = { x: 120, y: 120, w: H.IW, h: H.IH };     // what a G21 shows of the scene
+const FILL = 0.92;                                    // of a smaller HUD: room to move it and for the edge
+
+/** The HUD's size in cluster-render's list of targets ("panel:1920x720 hud:480x240"), or the usual 800 x 480. */
+function sceneOf(targets) {
+    const m = /(?:^|[\s,;])hud:(\d{2,4})x(\d{2,4})/.exec(String(targets || ''));
+    return m && Number(m[1]) >= 100 && Number(m[2]) >= 60 ? { w: Number(m[1]), h: Number(m[2]) } : SCENE;
+}
+/** The picture's window at 100 % on a scene: the measured one, else the biggest that fits, in the middle. */
+function winOf(sc) {
+    if (sc.w === SCENE.w && sc.h === SCENE.h) return WIN;
+    const k = Math.min(1, sc.w * FILL / H.IW, sc.h * FILL / H.IH), w = Math.round(H.IW * k), h = Math.round(H.IH * k);
+    return { x: Math.round((sc.w - w) / 2), y: Math.round((sc.h - h) / 2), w: w, h: h };
+}
 // 30 a second, as Redline's top rate: only the part that changed goes over, so a frame is a few kB, not the whole
 // 560 x 240 picture (owner 2026-12-02 02:05: "sto samo 15 slika")
 const FPS = 30;
@@ -57,24 +71,25 @@ function packRects(d, w, rs) {
 }
 
 /** The picture's rectangle on the scene: the window at 100 %, scaled about its middle and moved. */
-function rectOf(place) {
-    const k = Math.max(0.5, Math.min(1.4, (Number(place && place.size) || 100) / 100));
-    const w = Math.round(WIN.w * k), h = Math.round(WIN.h * k);
-    const x = Math.round(WIN.x + (WIN.w - w) / 2 + (Number(place && place.x) || 0));
-    const y = Math.round(WIN.y + (WIN.h - h) / 2 + (Number(place && place.y) || 0));
-    return { x: Math.max(0, Math.min(SCENE.w - w, x)), y: Math.max(0, Math.min(SCENE.h - h, y)), w: w, h: h };
+function rectOf(place, scene) {
+    const sc = scene || SCENE, win = winOf(sc);
+    const k = Math.min(sc.w / win.w, sc.h / win.h, Math.max(0.5, Math.min(1.4, (Number(place && place.size) || 100) / 100)));
+    const w = Math.round(win.w * k), h = Math.round(win.h * k);
+    const x = Math.round(win.x + (win.w - w) / 2 + (Number(place && place.x) || 0));
+    const y = Math.round(win.y + (win.h - h) / 2 + (Number(place && place.y) || 0));
+    return { x: Math.max(0, Math.min(sc.w - w, x)), y: Math.max(0, Math.min(sc.h - h, y)), w: w, h: h };
 }
 
 /** The test pattern: the whole scene with frames every 40 px and the picture's rectangle, so it can be placed. */
-function testPattern(r) {
-    const cv = new Canvas(SCENE.w, SCENE.h);
+function testPattern(r, scene) {
+    const sc = scene || SCENE, cv = new Canvas(sc.w, sc.h);
     cv.clear([0, 0, 0, 255]);
-    for (let i = 0; i * 40 < SCENE.h / 2; i++) {
+    for (let i = 0; i * 40 < sc.h / 2; i++) {
         const c = i === 3 ? [255, 220, 120, 255] : [134, 227, 244, 120];
-        cv.strokeRoundRect(i * 40 + 1, i * 40 + 1, SCENE.w - i * 80 - 2, SCENE.h - i * 80 - 2, 2, 2, c);
+        cv.strokeRoundRect(i * 40 + 1, i * 40 + 1, sc.w - i * 80 - 2, sc.h - i * 80 - 2, 2, 2, c);
     }
     cv.strokeRoundRect(r.x, r.y, r.w, r.h, 8, 3, [146, 240, 184, 255]);
-    cv.text('HUD', r.x + r.w / 2, r.y + r.h / 2 + 12, 40, [242, 248, 255, 255], { align: 'center', font: 'bold', literal: true });
+    cv.text('HUD', r.x + r.w / 2, r.y + r.h / 2 + 12, Math.min(40, Math.round(r.h / 3)), [242, 248, 255, 255], { align: 'center', font: 'bold', literal: true });
     return cv;
 }
 
@@ -82,14 +97,18 @@ class Glass {
     constructor(log) {
         this.log = log;
         this.cr = null; this.layer = 0; this.mode = 'off'; this.rect = null; this.sentKey = ''; this.lastAt = 0;
+        this.scene = SCENE;            // cluster-render says it at every connect
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
+    _client() { return new ClusterRender('p96_hud'); }
     _connect() {
         if (this.cr) return;
-        this.cr = new ClusterRender('p96_hud');
-        this.cr.on('ready', () => { this.layer = 0; this.sentKey = ''; this.whole = true; this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
-        this.cr.on('disconnected', () => { this.layer = 0; this.log.warn('hud: cluster-render went away, reconnecting'); });
+        this.cr = this._client();
+        // the client makes its old layer again by itself at a reconnect: it is dropped for a new one of the HUD's size now,
+        // else the last picture before a restart stays on the glass under the new one
+        this.cr.on('ready', () => { this._drop(); this.scene = sceneOf(this.cr.targets); this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
+        this.cr.on('disconnected', () => { this.log.warn('hud: cluster-render went away, reconnecting'); });
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'hud') return;
             const s = state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '');
@@ -105,14 +124,14 @@ class Glass {
     show(mode, place, f, now) {
         if (mode !== 'on' && mode !== 'test') { if (this.cr) this.close(); this.mode = mode; return; }
         this._connect();
-        const r = rectOf(place), rk = r.x + ',' + r.y + ',' + r.w + ',' + r.h;
+        const r = rectOf(place, this.scene), rk = r.x + ',' + r.y + ',' + r.w + ',' + r.h;
         if (mode !== this.mode || (this.rect && this.rect !== rk && mode === 'test')) this._drop();
         this.mode = mode;
-        if (!this.cr || !this.cr.connected) return;
+        if (!this.cr || !this.cr.ready) return;
         if (mode === 'test') {
             if (this.layer) return;
-            this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: SCENE.w, h: SCENE.h, fps: 1 });
-            if (this.layer) this.cr.pixels(this.layer, null, asBuffer(testPattern(r).d));
+            this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: this.scene.w, h: this.scene.h, fps: 1 });
+            if (this.layer) this.cr.pixels(this.layer, null, asBuffer(testPattern(r, this.scene).d));
             this.rect = rk;
             return;
         }
@@ -134,4 +153,4 @@ class Glass {
     }
 }
 
-module.exports = { Glass, rectOf, testPattern, changedBoxes, packRects, WIN, SCENE };
+module.exports = { Glass, rectOf, sceneOf, winOf, testPattern, changedBoxes, packRects, WIN, SCENE };

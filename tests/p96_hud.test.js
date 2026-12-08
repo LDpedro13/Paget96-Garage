@@ -40,6 +40,46 @@ const big = G.rectOf({ size: 140, x: 300, y: 300 });
 assert.ok(big.x + big.w <= 800 && big.y + big.h <= 480 && big.x >= 0 && big.y >= 0, 'the picture stays on the scene');
 assert.strictEqual(G.testPattern(G.rectOf({})).w, 800);
 console.log('ok   p96_hud glass');
+// the HUD's size comes from the car's renderer: the smaller ones get the whole picture, in the middle
+{
+    assert.deepStrictEqual(G.sceneOf('panel:1920x720 hud:480x240'), { w: 480, h: 240 });
+    assert.deepStrictEqual(G.sceneOf('panel:1920x720'), G.SCENE);
+    assert.deepStrictEqual(G.sceneOf(undefined), G.SCENE);
+    [[480, 240], [353, 203]].forEach((q) => {
+        const sc = { w: q[0], h: q[1] }, r = G.rectOf({ size: 100, x: 0, y: 0 }, sc);
+        assert.ok(Math.abs(r.x * 2 + r.w - sc.w) <= 1 && Math.abs(r.y * 2 + r.h - sc.h) <= 1, 'in the middle of ' + q.join(' x '));
+        assert.ok(Math.abs(r.w / r.h - H.IW / H.IH) < 0.03 && r.w > sc.w * 0.8, 'as big as fits, not stretched');
+        [[140, 400, 400], [140, -400, -400], [60, 400, -400]].forEach((z) => {
+            const b = G.rectOf({ size: z[0], x: z[1], y: z[2] }, sc);
+            assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= sc.w && b.y + b.h <= sc.h, 'stays on ' + q.join(' x '));
+        });
+        const t = G.testPattern(r, sc);
+        assert.ok(t.w === sc.w && t.h === sc.h);
+    });
+    console.log('ok   p96_hud smaller head-up displays');
+}
+// the renderer went away and came back (a restart): the old picture is dropped, one new one is made, at the size told now
+{
+    const EventEmitter = require('events');
+    const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter(), live = new Set();
+    let ref = 0, last = null;
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, pixels: () => true,
+        image(o) { last = o; live.add(++ref); return ref; }, drop(r) { live.delete(r); } });
+    g._client = () => cr;
+    const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    const come = (targets) => { cr.targets = targets; cr.ready = true; cr.emit('ready'); };
+    g.show('on', {}, f, 1000);
+    assert.strictEqual(live.size, 0, 'nothing before the renderer answered');
+    come('panel:1920x720 hud:800x480'); g.show('on', {}, f, 2000);
+    assert.strictEqual(live.size, 1);
+    cr.ready = false; cr.emit('disconnected'); g.show('on', {}, f, 3000);
+    come('panel:1920x720 hud:480x240'); g.show('on', {}, f, 4000); g.show('on', {}, f, 5000);
+    assert.strictEqual(live.size, 1, 'one picture on the glass after a restart');
+    assert.ok(last.x + last.w <= 480 && last.y + last.h <= 240);
+    g.show('off');
+    assert.strictEqual(live.size, 0);
+    console.log('ok   p96_hud comes back after a restart');
+}
 // only what changed goes to the HUD: two frames a few hundred rpm apart differ in small boxes
 {
     const D2 = require('../apps/p96_hud/demo');
