@@ -104,6 +104,15 @@ test('range: climate off before learning gives range back, the A/C costs range',
     assert.ok(off > on, 'off ' + off + ' > on ' + on);
     assert.ok(ac < on, 'A/C ' + ac + ' < on ' + on);
 });
+test('range: the typical A/C draw is small in mild weather and grows with the heat (F122)', () => {
+    const R = require(path.join(APP, 'range'));
+    assert.ok(R.acKwTypical(18) <= 0.5 && R.acKwTypical(21) < 0.7, '21 °C: ' + R.acKwTypical(21));
+    for (let t = 0; t < 35; t++) assert.ok(R.acKwTypical(t + 1) >= R.acKwTypical(t), 'less at ' + (t + 1) + ' °C');
+    assert.ok(R.acKwTypical(35) >= 1.5);
+    const a = new M.RangeModel({}).auxRate(21, 0.776, 'ac');
+    assert.strictEqual(a.learned, false, 'the Climate card says typical until it has learned');
+    near(a.rate * 0.776, 0.5 + R.acKwTypical(21), 0.01, 'climate and A/C, kW');
+});
 test('range: the charge below the engine start point does not count', () => {
     const m = new M.RangeModel({});
     assert.strictEqual(est(m, 11, 15, true).mid, 0);

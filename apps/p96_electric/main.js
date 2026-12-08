@@ -10,7 +10,7 @@
  *
  * Signals (each optional): speed (Vehicle2), engine speed (CDS: a hybrid's engine on or off), outside
  * (EnvironmentalInformation), climate on / A/C / blower (ClimateMaster, Climate2), seat and wheel heating (Climate,
- * SteeringWheelClimate), the battery's temperature (Efficiencytainment2), the driving mode (FES), the trip
+ * SteeringWheelClimate), the battery's temperature (Efficiencytainment2), the driving mode (FES, MDrive), the trip
  * computer's average and the cluster's clock, for the car's time zone (KombiIF), the car locked and left (VehicleCondition).
  * Reads (kit/readonly-diag.js, which refuses anything that is not a read; identifiers in app.json config):
  *   the charge every 15 s (5 s while a page is shown), the pack's voltage and current every second while shown
@@ -31,6 +31,7 @@ const Sleep = require('./kit/sleep');
 const UI = require('./garage_ui');
 const E = require('./garage_engine');
 const Report = require('./garage_report');
+const { DriveMode } = require('./garage_drivemode');
 const M = require('./model');
 const Modes = require('./modes');
 const P = require('./pages');
@@ -81,6 +82,7 @@ mgu.run({
         const live = { soc: null, socT: 0, outside: null, speed: null, speedT: 0, rpm: null, rpmT: 0, climate: null, ac: null, blower: null,
             seats: {}, wheel: null, batt: null, mode: null, fuelAvg: null, left: false, kw: null, kwT: 0, packV: null, amps: null,
             cells: null, cellsAsked: false, coolant: null, limits: null, usable: null, stored: null, b48: null, dc: null, v12: null, lastMove: 0, pace: null };
+        const driveMode = new DriveMode();       // the mode shown (lib/drivemode.js)
         const kwHist = [];
         let kwSeq = 0, lastCar = 0;
         const entries = (v, key, out) => {
@@ -146,7 +148,13 @@ mgu.run({
                 if (e) live.batt = { avg: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorage), min: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorageMinimum),
                     max: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorageMaximum) };
             } }],
-            [FES, { statusFESVehicleDynamicSwitchHMI: (v) => { modes.mode(v && v.actualValueModeDrivingExperience, now()); const m = M.driveModeOf(v && v.actualValueModeDrivingExperience); if (m) live.mode = m; } }],
+            [FES, { statusFESVehicleDynamicSwitchHMI: (v) => {
+                const raw = v && v.actualValueModeDrivingExperience;
+                modes.mode(raw, now());      // the switch goes by the car's own mode only, never by M Drive's setting
+                if (M.driveModeOf(raw)) { driveMode.fromCar(raw, true); live.mode = M.driveModeOf(driveMode.now()); }
+            } }],
+            // an M car's own engine setting: the usual mode above can stay at Comfort there (F121)
+            ['de.bmw.infotainment.misc.MDrive', { controlDisplayMSystems: (v) => { if (driveMode.fromM(v)) live.mode = M.driveModeOf(driveMode.now()); } }],
             ['de.bmw.infotainment.KombiIF', { statusRangeTankStatus: (v) => {
                 if (!v || typeof v.fluidLevelFuelTank !== 'number' || !(v.fluidLevelFuelTank > 0 && v.fluidLevelFuelTank < 255) || kind() === 'bev') return;
                 live.fuelL = v.fluidLevelFuelTank;

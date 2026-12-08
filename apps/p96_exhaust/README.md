@@ -65,7 +65,8 @@ you picked goes again when it is on. On a car with a controlled flap its positio
 ## What it reads from the car
 
 From the car's broadcasts: engine speed, speed (Exhaust counts the km it sees),
-gear, drive mode, coolant and outside temperature. From the engine unit, only while Exhaust's screen is shown:
+gear, drive mode (on M cars also M Drive's engine setting, whichever changed last), coolant and outside
+temperature. From the engine unit, only while Exhaust's screen is shown:
 soot, ash and the load of the particulate filter, its temperature, the exhaust temperature after the catalyst (the
 engine unit's model), the exhaust camshaft and the engine load; and the flap's state. A diesel's engine unit has
 identifiers of its own: there Exhaust asks for the soot, ash, load and temperature of the filter, the regeneration's

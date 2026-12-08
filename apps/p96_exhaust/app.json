@@ -3,7 +3,7 @@
   "title": "Exhaust",
   "name": "Exhaust",
   "description": "Paget96 Garage: the exhaust from the engine to the tail pipe. The exhaust flap with your own rules, the particulate filter and its regenerations, short drives and ash, the catalyst warm-up, how the sound is made and a better sound without changing anything",
-  "version": "1.2.70",
+  "version": "1.2.71",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "PGE1",
@@ -43,6 +43,10 @@
     "de.bmw.infotainment.drivingexcitement.FES": {
       "_optional": "the drive mode, for the drive mode rules and the Sport tip",
       "statusFESVehicleDynamicSwitchHMI": "rs"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "_optional": "M Drive's engine setting (M cars), for the same rules",
+      "controlDisplayMSystems": "rs"
     },
     "de.bmw.infrastructure.EnvironmentalInformation": {
       "_optional": "the outside temperature at a cold start",

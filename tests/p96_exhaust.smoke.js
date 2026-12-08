@@ -38,6 +38,7 @@ fs.writeFileSync(path.join(dir, 'garage_warmup.js'), fs.readFileSync(path.join(R
 fs.writeFileSync(path.join(dir, 'garage_units.js'), fs.readFileSync(path.join(ROOT, 'lib', 'units.js')));
 fs.writeFileSync(path.join(dir, 'garage_live.js'), fs.readFileSync(path.join(ROOT, 'lib', 'live.js')));
 fs.writeFileSync(path.join(dir, 'garage_reads.js'), fs.readFileSync(path.join(ROOT, 'lib', 'reads.js')));
+fs.writeFileSync(path.join(dir, 'garage_drivemode.js'), fs.readFileSync(path.join(ROOT, 'lib', 'drivemode.js')));
 // every string drawn, so a test can look at the words on the page
 const drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
@@ -109,7 +110,10 @@ const drive = (rpm) => {
     broadcast('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', { speedVehicleCentreOfGravity: 80 / 0.015625 });
     broadcast('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: 4 });
 };
-async function frame() { lastCv = null; await sleep(20); await renderFn(); return lastCv; }
+// the next picture drawn: a page at rest is not drawn again at once (UI.frameDue), so asked until it is, at most 5 s
+async function frame() { lastCv = null; for (const end = Date.now() + 5000; !lastCv && Date.now() < end;) { await sleep(20); await renderFn(); } return lastCv; }
+/** Frames until the target key is there (a busy computer), at most 5 s. */
+async function frameWith(key) { let cv; const end = Date.now() + 5000; do cv = await frame(); while (!(cv && cv.targets.some((q) => q.key === key)) && Date.now() < end); return cv; }
 async function tap(key) {
     let cv = await frame();
     // a tab scrolled out of the bar is no target: the bar's right arrow brings it in, as a finger would
@@ -193,6 +197,19 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     loadRaw = 40;                 // 30 %: the rule lets go, the car decides again
     for (let i = 0; i < 25; i++) { drive(2400); await sleep(100); }
     assert.strictEqual(flapSent()[flapSent().length - 1], '12 2F 60 FD 00', 'not handed back once the load fell');
+    // an M car (F121): the driving mode stays at Comfort (drive() sends 4), M Drive's engine setting goes to Sport plus and
+    // back: the "Sport mode" rule opens the flap and lets it go
+    const engine = (n) => broadcast('de.bmw.infotainment.misc.MDrive', 'controlDisplayMSystems', { controlDisplayEngineMode: n });
+    const beforeM = flapSent().length;
+    engine(1);
+    for (let i = 0; i < 8; i++) { drive(2400); await sleep(100); }
+    assert.strictEqual(flapSent().length, beforeM, 'M Drive in Comfort moved the flap');
+    engine(3);
+    for (let i = 0; i < 12; i++) { drive(2400); await sleep(100); }
+    assert.strictEqual(flapSent()[flapSent().length - 1], '12 2F 60 FD 03 03 E8', 'Sport plus through M Drive did not open the flap');
+    engine(1);
+    for (let i = 0; i < 12; i++) { drive(2400); await sleep(100); }
+    assert.strictEqual(flapSent()[flapSent().length - 1], '12 2F 60 FD 00', 'not handed back once M Drive left Sport');
     // a favourite button as the flap's button (owner 2026-11-27 22:20): opening the app opens the flap
     settings.set('openAction', 'open');
     const opened = flapSent().length;
@@ -236,10 +253,10 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     cv = await frame();
     assert.ok(cv.targets.some((q) => q.key === 'p96button|repmake'), 'no Make QR code on the report page');
     await tap('p96button|repmake');
-    cv = await frame();
+    cv = await frameWith('p96button|repdone');
     assert.ok(cv.targets.some((q) => q.key === 'p96button|repdone'), 'no Done on the code page');
     await tap('p96button|repdone');
-    cv = await frame();
+    cv = await frameWith('p96button|report');
     assert.ok(cv.targets.some((q) => q.key === 'p96button|report'), 'Done did not go back to Settings');
     assert.strictEqual(sent.slice(before).filter((s) => !/^[0-9A-F]{2} 22 /.test(s)).length, 0, 'the report sent something to the car (reads, service 22, are fine)');
     const multi = sent.filter((s) => /^12 22 /.test(s) && s.split(' ').length > 4);

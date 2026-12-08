@@ -197,12 +197,14 @@ function fakeLink(multi) {
     return L;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits until fn() holds, at most 5 s (a busy computer needs longer than any fixed wait); returns whether it did. */
+const until = async (fn) => { const t0 = process.hrtime(); while (!fn()) { if (process.hrtime(t0)[0] >= 5) return false; await wait(2); } return true; };
 
 test('engine unit: reads only, values scaled, nothing after stop()', async () => {
     const link = fakeLink(true), got = [];
     const dme = new DmeReader(link, { gapMs: 5, onValues: (v) => got.push(v) });
     dme.start();
-    await wait(120);                                 // room for every request in turn, also on a busy machine
+    await until(() => link.sent.length > 8);         // room for every request in turn, also on a busy machine
     dme.stop();
     const n = link.sent.length;
     await wait(60);
@@ -230,7 +232,7 @@ test('engine unit: a car without the wastegate is not asked for it again and aga
     Date.now = () => fake;                           // every loop is 4 s later: a single read is due each time
     const tick = setInterval(() => { fake += 4000; }, 1);
     dme.start();
-    await wait(120);
+    await until(() => link.sent.length > 40);
     dme.stop();
     clearInterval(tick); Date.now = realNow;
     const asked = link.sent.filter((q) => q.length === 4 && q[2] === 0x59 && q[3] === 0x27).length;
@@ -326,7 +328,7 @@ test('engine unit: one identifier a request when several are refused', async () 
     const link = fakeLink(false), got = [];
     const dme = new DmeReader(link, { gapMs: 1, onValues: (v) => got.push(v) });
     dme.start();
-    await wait(80);
+    await until(() => link.sent.filter((q) => q.length === 4).length > 12);
     dme.stop();
     assert.strictEqual(dme.multi, false, 'switched to single reads');
     const singles = link.sent.filter((q) => q.length === 4);
@@ -353,7 +355,7 @@ test('engine unit asleep when Datalog opens: nothing given up, the reads go on, 
     assert(got.every((v) => !Object.keys(v).length), 'no value made up while it sleeps');
     assert.deepStrictEqual(dme.tries, {}, 'nothing counted as missing from this car');
     link.silent = false;
-    await wait(60);
+    await until(() => got.some((v) => typeof v.manifold === 'number') && got.some((v) => typeof v.wastegate === 'number'));
     dme.stop();
     assert(got.some((v) => typeof v.manifold === 'number'), 'the manifold pressure arrives once it answers');
     assert(got.some((v) => typeof v.wastegate === 'number'), 'and the wastegate, never given up');
@@ -370,10 +372,10 @@ test('engine unit goes quiet: asked again with one probe at a time, not with eve
     await wait(300);
     const probes = link.sent.length - n;
     link.silent = false;
-    await wait(500);
+    const again = await until(() => dme.units.answering(0x12, Date.now()));
     dme.stop();
     assert(probes <= 2, 'at most a probe while quiet (' + probes + ')');
-    assert(dme.units.answering(0x12, Date.now()), 'answering again after the next probe');
+    assert(again, 'answering again after the next probe');
 });
 
 test('a V8\'s second engine unit: bank 2 boost and wastegate, read only, one identifier a request when refused (T51)', async () => {
@@ -382,7 +384,8 @@ test('a V8\'s second engine unit: bank 2 boost and wastegate, read only, one ide
         const link = fakeLink(multi), got = [];
         const b2 = new Bank2Reader(link, { gapMs: 1, onValues: (v) => got.push(v) });
         b2.start();
-        await wait(40);
+        const has = (k) => got.some((q) => typeof q[k] === 'number');
+        await until(() => has('charge2') && has('wastegate2'));
         b2.stop();
         const n = link.sent.length;
         await wait(30);

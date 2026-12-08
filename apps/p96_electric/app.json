@@ -3,7 +3,7 @@
   "title": "Electric",
   "draft": true,
   "description": "The high-voltage battery of a plug-in hybrid or an electric car: real electric range that learns your driving, electric and engine km per drive, where the power goes, regen, cells, temperature and health, charging with the time to your target, and every charge with its cost; on a 48 V mild hybrid its 48 V battery",
-  "version": "0.1.47",
+  "version": "0.1.48",
   "vendor": "custom",
   "autostart": true,
   "loggingId": "PGV1",
@@ -62,6 +62,10 @@
       "_optional": "the driving mode (Electric, Hybrid, Sport), and the car's own switch for it, used only for the two choices in Settings (modes.js)",
       "statusFESVehicleDynamicSwitchHMI": "rs",
       "fesVehicleDynamicSwitchHMI": "w"
+    },
+    "de.bmw.infotainment.misc.MDrive": {
+      "_optional": "M Drive's engine setting (M cars), for the driving mode",
+      "controlDisplayMSystems": "rs"
     },
     "de.bmw.infotainment.KombiIF": {
       "_optional": "the fuel in the tank (refuels, fuel per drive) and the trip computer's average, for a hybrid, and the time the cluster shows (Time zone, Auto)",

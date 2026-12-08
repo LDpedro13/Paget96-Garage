@@ -32,7 +32,8 @@ const APP = path.join(ROOT, 'apps', 'p96_electric');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js',
     'cartime.js': 'garage_time.js', 'paints.js': 'garage_paints.js', 'car3d.js': 'garage_car3d.js', 'warmup.js': 'garage_warmup.js',
-    'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js' };
+    'live.js': 'garage_live.js', 'units.js': 'garage_units.js', 'clip.js': 'garage_clip.js', 'bus.js': 'garage_bus.js', 'reads.js': 'garage_reads.js', 'volts.js': 'garage_volts.js', 'gearoil.js': 'garage_gearoil.js',
+    'drivemode.js': 'garage_drivemode.js' };
 Object.keys(LIB).forEach((f) => fs.writeFileSync(path.join(dir, LIB[f]), fs.readFileSync(path.join(ROOT, 'lib', f))));
 fs.mkdirSync(path.join(dir, 'kit'));
 fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
@@ -129,7 +130,9 @@ async function tap(key) {
     state(5); mode('PHEV_HYBRID_STANDARD'); state(10); await sleep(900);
     assert.strictEqual(writes.length, 0, 'off: nothing is written');
     settings.set('bcStart', true);
-    state(5); state(10); await sleep(500);
+    // the car answers as soon as it is asked: without an answer the app rightly asks once more after 6 s (300 ms here)
+    state(5); state(10);
+    for (const end = realNow() + 2500; realNow() < end && !writes.length;) await sleep(10);
     assert.deepStrictEqual(writes, [['FES.fesVehicleDynamicSwitchHMI', 'PHEV_BATTERYCONTROL']]);
     mode('PHEV_BATTERYCONTROL'); await sleep(900);
     assert.strictEqual(writes.length, 1, 'once');

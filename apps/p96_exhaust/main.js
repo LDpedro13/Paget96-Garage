@@ -11,7 +11,8 @@
  * Where the values come from:
  *   broadcast (always, nothing is sent to the car): CDS statusEngineSpeed2, statusEngineTemperature (coolant);
  *     Vehicle2 statusCarSpeed2 (the km Exhaust counts itself); VehicleInformation statusGearboxDrive / DataPowerTrain2
- *     (gear); FES statusFESVehicleDynamicSwitchHMI (drive mode); EnvironmentalInformation ExteriorTemperature
+ *     (gear); FES statusFESVehicleDynamicSwitchHMI and, on M cars, MDrive controlDisplayMSystems (drive mode,
+ *     lib/drivemode.js); EnvironmentalInformation ExteriorTemperature
  *   the engine unit, 22 <DID> (several in one request, lib/reads.js) through the kit's read-only link, while the screen is shown (exlink.js):
  *     soot, ash, filter load and temperature, exhaust after the catalyst, exhaust camshaft, load (model.js CATALOG);
  *     with the screen closed only load and exhaust temperature, once a second, while a rule on them can decide a flap
@@ -35,10 +36,11 @@ const { ExLink } = require('./exlink');
 const ClusterGear = (function () { try { return require('./kit/cluster-gear'); } catch (e) { return require('../../kit/runtime/cluster-gear'); } })();
 const Sleep = (function () { try { return require('./kit/sleep'); } catch (e) { return require('../../kit/runtime/sleep'); } })();
 const Reads = (function () { try { return require('./garage_reads'); } catch (e) { return require('../../lib/reads'); } })();   // several values in one request (F110)
+const { DriveMode } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', VI = 'de.bmw.infrastructure.VehicleInformation';
 const FES = 'de.bmw.infotainment.drivingexcitement.FES', ENV = 'de.bmw.infrastructure.EnvironmentalInformation';
-const PT = 'de.bmw.powertrain.Powertrain';
+const PT = 'de.bmw.powertrain.Powertrain', MDRIVE = 'de.bmw.infotainment.misc.MDrive';
 const HOUR = 3600000, MIN = M.MIN, STALE = 5000;
 const ENGINE_STOPPED_RPM = 400;     // a hybrid's stopped engine leaves its run-down value (kit/car.js)
 // the gear: names or wire numbers (G1 = 3 .. G10 = 12, R = 1, N_OR_P = 2), and DataPowerTrain2's selection (_1 = 5 ..)
@@ -104,7 +106,7 @@ mgu.run({
 
         /* ---------- live values ---------- */
         const v = {}, at = {};
-        const seenModes = new Set();
+        const seenModes = new Set(), driveMode = new DriveMode();
         let ownGear = false;          // the gearbox itself sends the engaged gear
         const put = (k, x) => { if (x === null || x === undefined || (typeof x === 'number' && !isFinite(x))) return; v[k] = x; at[k] = Date.now(); };
         const fresh = (k, ms) => (at[k] && Date.now() - at[k] < (ms || STALE) ? v[k] : null);
@@ -196,8 +198,19 @@ mgu.run({
                     // every value is kept, a mode this app does not know too: an unknown one used to be dropped, so the
                     // mode stayed at the last known one (owner, 2026-12-01: Sport plus and Sport individual not seen)
                     if (!seenModes.has(String(raw))) { seenModes.add(String(raw)); log.info('drive mode from the car: ' + raw + ' = ' + R.modeWords(raw)); }
-                    put('mode', raw);
+                    driveMode.fromCar(raw, R.modeClass(raw) !== null);
+                    put('mode', driveMode.now());
                     if (R.modeClass(raw) === null) return;
+                    if (!caps().mode) found('mode', true);
+                },
+            }],
+            // an M car's own engine setting: the usual mode above can stay at Comfort there (F121)
+            [MDRIVE, {
+                controlDisplayMSystems: (x) => {
+                    if (!driveMode.fromM(x)) return;
+                    const raw = 'M Drive ' + JSON.stringify(x.controlDisplayEngineMode);
+                    if (!seenModes.has(raw)) { seenModes.add(raw); log.info('engine setting from the car: ' + raw); }
+                    put('mode', driveMode.now());
                     if (!caps().mode) found('mode', true);
                 },
             }],
