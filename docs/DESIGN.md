@@ -85,6 +85,10 @@ with a table of what each shows). Where this section and the one above differ, t
   watermark behind the page (COMFORT).
 - **3D models.** Real shaded models, never line drawings: the car (front, rear, side, top view, cabin), seats,
   the cockpit. They stand on a glowing floor ellipse, lit cyan from below, and every one turns with a finger.
+- **Nothing is made inside a frame.** A picture of the car is unpacked and put together in short pieces between frames
+  (`bake` in `lib/car3d.js`) and sent ahead (`upload` in `lib/render.js`); until it is there the nearest one is drawn. An app
+  keeps at most 60 pictures at the renderer. A part that only fades is one picture drawn with `UI.faded`, never one picture a
+  step. Measure with `node tools/bench_car3d.js` and `node tools/bench_drift.js` before and after a change.
 - **Status.** Good states in green icons (Check-Control OK), warnings amber, the lamp icons in the left strip
   green when on.
 - **Motion.** Selections slide (bands, underlines), popups grow from 96 % with a fade, the car slides in over

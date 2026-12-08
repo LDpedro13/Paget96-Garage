@@ -110,7 +110,7 @@ if (process.env.GARAGE_FRAME !== 'off') {
         quad(pts, c) { this.c.convex(this.P(pts), c); return this; }
         triangle(pts, c) { this.c.convex(this.P(pts), c); return this; }
         fillPolys(polys, c) { this.c.fillPolys(polys.map((q) => this.P(q)), c); return this; }
-        drawImage(src, sw, sh, x, y, w, h) { const S = this.S; this.c.drawImage(src, sw, sh, this.X(x), this.Y(y), w * S, h * S); return this; }
+        drawImage(src, sw, sh, x, y, w, h, alpha) { const S = this.S; this.c.drawImage(src, sw, sh, this.X(x), this.Y(y), w * S, h * S, alpha); return this; }
         // blends (drawImage is opaque); a layer is drawn S times its size
         blit(src, x, y) { this.c.blit(this.S === 1 ? src : scaled(src, this.S), this.X(x), this.Y(y)); return this; }
         _blit(f, gx, gy, gw, gh, dx, dy, sc, col) { this.c._blit(f, gx, gy, gw, gh, this.X(dx), this.Y(dy), sc * this.S, col); }

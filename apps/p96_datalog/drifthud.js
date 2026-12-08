@@ -214,7 +214,6 @@ function pageLive(cv, m, o) {
     const B = boxOf(), s = m.slide(), now = Date.now(), sc = live.scene, st = stage(B);
     events(s, now);
     sc.step(now, dataOf(m));
-    L.stage(cv, B.cx, B.cy);
     sc.draw(cv, B.cx, B.cy, st);
     const n = s.now, g = (k, v) => UI.glide('dldh|' + k, v);
     const d = n ? { angle: sc.beta, front: g('f', n.front), rear: g('r', n.rear), counter: g('c', n.counter), turn: g('t', n.turn), g: g('g', n.g), steady: g('s', n.steady), kmh: sc.kmh, trail: sc.trail } : null;
@@ -293,7 +292,6 @@ function pagePlay(cv, m, o) {
     st.view = play.turn;
     st.low = B.T + B.H - 108;
     B.cy -= 46;
-    L.stage(cv, B.cx, B.cy);
     sc.draw(cv, B.cx, B.cy, st);
     // how fast it turned: the heading's own slope
     const b0 = S.tapeAt(tape, play.ms - 60), b1 = S.tapeAt(tape, play.ms + 60), way = Math.sign(d.angle) || 1;

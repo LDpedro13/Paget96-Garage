@@ -42,8 +42,8 @@ function hull(pts) {
     return half(q).concat(half(q.slice().reverse()));
 }
 
-/* ---------- smoke: four puffs, each at LEVELS strengths, made once ---------- */
-const PUFF = 96, SHAPES = 4, LEVELS = 8, PUFF_ID = 0x6a20cf00;
+/* ---------- smoke: four puffs, made once, drawn as strong as they are ---------- */
+const PUFF = 96, SHAPES = 4, PUFF_ID = 0x6a20cf00;
 let puffs = false;
 function makePuffs() {
     if (puffs) return;
@@ -62,14 +62,12 @@ function makePuffs() {
             balls.forEach((b) => { const d = Math.hypot(px - b[0], py - b[1]) / b[2]; if (d < 1) { const f = 1 - d * d; q += f * f * b[3]; } });
             v[y * PUFF + x] = q * edge * edge * (3 - 2 * edge); top = Math.max(top, v[y * PUFF + x]);
         }
-        for (let l = 0; l < LEVELS; l++) {
-            const px = new Uint8Array(PUFF * PUFF * 4), k = (l + 1) / LEVELS * 0.5;
-            for (let i = 0, o = 0; i < v.length; i++, o += 4) {
-                const q = Math.pow(v[i] / top, 0.8) * k, y = Math.floor(i / PUFF) / PUFF, lit = 1 - 0.3 * y;
-                px[o] = 214 * q * lit; px[o + 1] = 224 * q * lit; px[o + 2] = 240 * q * lit; px[o + 3] = 255 * q;
-            }
-            REC.setImage(PUFF_ID + s * LEVELS + l, PUFF, PUFF, px);
+        const px = new Uint8Array(PUFF * PUFF * 4);
+        for (let i = 0, o = 0; i < v.length; i++, o += 4) {
+            const q = Math.pow(v[i] / top, 0.8), y = Math.floor(i / PUFF) / PUFF, lit = 1 - 0.3 * y;
+            px[o] = 214 * q * lit; px[o + 1] = 224 * q * lit; px[o + 2] = 240 * q * lit; px[o + 3] = 255 * q;
         }
+        REC.setImage(PUFF_ID + s, PUFF, PUFF, px);
     }
 }
 
@@ -381,9 +379,9 @@ class Scene {
         list.forEach((z) => {
             const p = z[0], q = z[1], u = q.age / q.life, r = (q.r + 1.5 * Math.pow(u, 0.65)) * f / p[2];
             // up close it thins out instead of covering the page
-            const k = Math.min(1, u * 9) * Math.pow(1 - u, 1.4) * q.k * clamp((p[2] - 2.6) / 3, 0, 1), l = Math.round(k * LEVELS) - 1;
-            if (l < 0 || p[0] < o.left - 30 || p[0] > o.right + 30 || p[1] < o.top || p[1] > o.bottom + r * 0.4) return;
-            cv.image(PUFF_ID + q.s * LEVELS + l, p[0] - r, p[1] - r, 2 * r, 2 * r);
+            const k = Math.min(1, u * 9) * Math.pow(1 - u, 1.4) * q.k * clamp((p[2] - 2.6) / 3, 0, 1);
+            if (k < 0.05 || p[0] < o.left - 30 || p[0] > o.right + 30 || p[1] < o.top || p[1] > o.bottom + r * 0.4) return;
+            UI.faded(cv, k * 0.5, () => cv.image(PUFF_ID + q.s, p[0] - r, p[1] - r, 2 * r, 2 * r));
         });
     }
 }

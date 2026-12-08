@@ -63,7 +63,8 @@ class Canvas {
     }
 
     /** Draw an opaque RGBA image (sw x sh bytes) scaled into x, y, w, h, nearest pixel. */
-    drawImage(src, sw, sh, x, y, w, h) {
+    drawImage(src, sw, sh, x, y, w, h, alpha) {
+        const al = alpha === undefined ? 1 : Math.max(0, Math.min(1, alpha));
         const x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y));
         const x1 = Math.min(this.w, Math.round(x + w)), y1 = Math.min(this.h, Math.round(y + h));
         if (x1 <= x0 || y1 <= y0) return this;
@@ -74,13 +75,13 @@ class Canvas {
             for (let px = x0; px < x1; px++, di += 4) {
                 const si = (sy + Math.min(sw - 1, ((px - x + 0.5) * fx) | 0)) * 4;
                 // premultiplied, as the GPU renderer blends it (GL_ONE, 1 - alpha): alpha 0 with colour adds light
-                const a = src[si + 3];
+                const a = src[si + 3] * al;
                 if (a === 255) { d[di] = src[si]; d[di + 1] = src[si + 1]; d[di + 2] = src[si + 2]; }
                 else {
                     const ia = 255 - a;
-                    d[di] = Math.min(255, src[si] + ((d[di] * ia + 127) / 255 | 0));
-                    d[di + 1] = Math.min(255, src[si + 1] + ((d[di + 1] * ia + 127) / 255 | 0));
-                    d[di + 2] = Math.min(255, src[si + 2] + ((d[di + 2] * ia + 127) / 255 | 0));
+                    d[di] = Math.min(255, src[si] * al + ((d[di] * ia + 127) / 255 | 0));
+                    d[di + 1] = Math.min(255, src[si + 1] * al + ((d[di + 1] * ia + 127) / 255 | 0));
+                    d[di + 2] = Math.min(255, src[si + 2] * al + ((d[di + 2] * ia + 127) / 255 | 0));
                 }
                 d[di + 3] = 255;
             }
@@ -634,7 +635,7 @@ class ScaledCanvas {
     polyline(pts, width, c) { this.canvas.polyline(this._pts(pts), width * this.k, c); return this; }
     stroke(pts, width, c) { this.canvas.stroke(this._pts(pts), width * this.k, c); return this; }
     fillUnder(pts, baseY, c) { this.canvas.fillUnder(this._pts(pts), baseY * this.k, c); return this; }
-    drawImage(src, sw, sh, x, y, w, h) { const k = this.k; this.canvas.drawImage(src, sw, sh, x * k, y * k, w * k, h * k); return this; }
+    drawImage(src, sw, sh, x, y, w, h, alpha) { const k = this.k; this.canvas.drawImage(src, sw, sh, x * k, y * k, w * k, h * k, alpha); return this; }
     blit(src, x, y) { return this.drawImage(src.d, src.w, src.h, x, y, src.w, src.h); }
     text(str, x, y, size, c, opts) {
         const k = this.k, o = opts && opts.spacing ? Object.assign({}, opts, { spacing: opts.spacing * k }) : opts;
