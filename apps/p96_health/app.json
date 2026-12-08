@@ -3,7 +3,7 @@
   "title": "Health",
   "name": "Health",
   "description": "Paget96 Garage: one look at the whole car. Faults by unit with their history, the emission readiness and a clear, the 12 V battery, the car's service items with reset, tyres, fluids, a score from 0 to 100 and a report to share as a QR code",
-  "version": "1.3.70",
+  "version": "1.3.71",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "OB48",
@@ -14,7 +14,12 @@
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme",
-      "statusDayNightChangeOver": "rs"
+      "statusDayNightChangeOver": "rs",
+      "statusNewCurrentUnitsStatusExt": "rs"
+    },
+    "de.bmw.infotainment.drivingexcitement.FES": {
+      "_optional": "boost as the car's sport display shows it, for the Drive check when the engine unit's reads have none",
+      "statusSwitchDriveDynamicSport2": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the accent colour",
@@ -33,8 +38,17 @@
       "statusCarSpeed2": "rs"
     },
     "de.bmw.infotainment.vehicle.TPMS": {
-      "_optional": "tyre pressures (cars with tyre pressure sensors)",
-      "statusTyrePressure": "rs"
+      "_optional": "tyre pressures and temperatures (cars with tyre pressure sensors)",
+      "statusTyrePressure": "rs",
+      "statusTyreTemperature": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "the outside temperature, for the Drive check and the cold tyre readings",
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "gearbox oil temperature, for the Drive check",
+      "basicDataSet": "s"
     },
     "de.bmw.infotainment.KombiInterface_2": {
       "ccList": "rs",

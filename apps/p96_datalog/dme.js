@@ -62,6 +62,8 @@ const RANGE = { intake: [-40, 90], charge: [-40, 140], manifold: [0.1, 4.5], kPa
     knock: [-30, 30], lambda: [0.5, 2.5], rail: [1, 3000] };
 /** A value never seen is asked on its own this many times, then only the multi read keeps looking for it (a car without it). */
 const SINGLE_TRIES = 3;
+/** Shared requests refused in a row before a unit is read one identifier a request. */
+const MULTI_FAILS = 3;
 const ok = (name, v) => typeof v === 'number' && isFinite(v) && v >= RANGE[name][0] && v <= RANGE[name][1];
 
 class DmeReader {
@@ -118,8 +120,9 @@ class DmeReader {
                     if (!this.on || gen !== this.gen) return;
                     got = M.parseMulti(uds, DIDS);
                     // refused, or not one value in it twice in a row: this unit takes one identifier a request
-                    if (uds && Object.keys(got).length) this.multi = true;
-                    else if (uds && this.multi !== true && ++this.multiFails >= 2) {
+                    // (MULTI_FAILS in a row: a single refusal may be another app's, every app sees every unit's replies, F111)
+                    if (uds && Object.keys(got).length) { this.multi = true; this.multiFails = 0; }
+                    else if (uds && this.multi !== true && ++this.multiFails >= MULTI_FAILS) {
                         this.multi = false;
                         if (this.o.log) this.o.log.info('dme: one identifier a request (' + uds.map((b) => ('0' + b.toString(16)).slice(-2)).join(' ') + ')');
                     }
@@ -226,7 +229,7 @@ class Bank2Reader {
         this.on = false;
         this.gen = 0;
         this.values = {};
-        this.multi = null;
+        this.multi = null; this.multiFails = 0;
         this.units = this.o.units || new Live.Units();
     }
     start() { if (this.on) return; this.on = true; this.loop(++this.gen); }
@@ -245,8 +248,8 @@ class Bank2Reader {
                 const uds = await this.ask(() => this.link.readMany(ECU2, keys.map((k) => parseInt(k, 16)), 1500));
                 if (!this.on || gen !== this.gen) return;
                 got = M.parseMulti(uds, BANK2);
-                if (uds && Object.keys(got).length) this.multi = true;
-                else if (uds && uds[0] === 0x7F && this.multi !== true) this.multi = false;   // one identifier a request
+                if (uds && Object.keys(got).length) { this.multi = true; this.multiFails = 0; }
+                else if (uds && uds[0] === 0x7F && this.multi !== true && ++this.multiFails >= MULTI_FAILS) this.multi = false;   // one identifier a request (F111)
             } else {
                 for (const k of keys) {
                     const uds = await this.ask(() => this.link.read(ECU2, parseInt(k, 16), 1500));

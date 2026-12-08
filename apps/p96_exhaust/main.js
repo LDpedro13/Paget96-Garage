@@ -82,6 +82,18 @@ mgu.run({
         let version = 0, loop = null;
         const changed = () => { version++; if (loop && loop.kick) loop.kick(); };
         const found = (k, yes) => { if (M.found(caps(), k, yes)) { save(); changed(); } };
+        /*
+         * F111: a value was noted as "not on this car" from one refusal, which may be another app's (every app sees every
+         * unit's replies), and was never asked again. Now it takes the unit's refusals in a row (lib/reads.js, and
+         * REFUSED_AFTER below for the OBD reads); what the old rule noted is forgotten once, so it is asked again.
+         */
+        if (P.capsV !== 2) {
+            Object.keys(P.caps || {}).forEach((car) => { const c = P.caps[car] || {}; Object.keys(c).forEach((k) => { if (c[k] === false && k !== 'flap' && k !== 'flap2') delete c[k]; }); });
+            P.capsV = 2;
+        }
+        const REFUSED_AFTER = 3, refusedRow = {};
+        /** One more refusal of key in a row (true once it is REFUSED_AFTER), or an answer (clears the count). */
+        const refusedNow = (key, refused) => { if (!refused) { delete refusedRow[key]; return false; } return (refusedRow[key] = (refusedRow[key] || 0) + 1) >= REFUSED_AFTER; };
         /* the engine (lib/engine.js): fuel, cylinders, one or two engine units, asked once and kept (engine.json) */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
         let detector = null;
@@ -250,7 +262,7 @@ mgu.run({
             if (detector.facts.fuel === 'diesel' && caps().adblue !== false) {
                 const r = await el.physical(0x12, 0x01, [0x85], 1500, (x) => (x[0] === 0x41 && x[1] === 0x85) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                 const lv = E.parseAdBlue(r);
-                if (lv != null) { put('adblue', lv); found('adblue', true); } else if (r && r[0] === 0x7F) found('adblue', false);
+                if (lv != null) { refusedNow('adblue', false); put('adblue', lv); found('adblue', true); } else if (r && refusedNow('adblue', r[0] === 0x7F)) found('adblue', false);
             }
             // the standard OBD values T33 adds: the pressure across the particulate filter per bank (01 7A, 7B) and the
             // catalysts' own temperatures (01 3C bank 1, 3D bank 2); each asked until the car says it has none
@@ -258,7 +270,7 @@ mgu.run({
                 if (caps()[key] === false) return;
                 const r = await el.physical(0x12, 0x01, [pid], 1500, (x) => (x[0] === 0x41 && x[1] === pid) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                 const x = parse(r, pid);
-                if (x != null) { put(key, x); found(key, true); } else if (r && (r[0] === 0x7F || r[0] === 0x41)) found(key, false);
+                if (x != null) { refusedNow(key, false); put(key, x); found(key, true); } else if (r && refusedNow(key, r[0] === 0x7F || r[0] === 0x41)) found(key, false);
             };
             if (detector.facts.engine !== false) {
                 await obd('dp1', 0x7A, E.parseFilterDp); await obd('dp2', 0x7B, E.parseFilterDp);

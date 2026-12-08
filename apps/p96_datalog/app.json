@@ -2,7 +2,7 @@
   "id": "p96_datalog",
   "title": "Datalog",
   "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
-  "version": "1.3.71",
+  "version": "1.3.72",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "P96D",
@@ -15,7 +15,8 @@
   "signals": {
     "de.bmw.infotainment.vehicle.Vehicle": {
       "_optional": "the car's day or night, for the Sunrise / sunset theme",
-      "statusDayNightChangeOver": "rs"
+      "statusDayNightChangeOver": "rs",
+      "statusNewCurrentUnitsStatusExt": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the accent colour",
@@ -33,8 +34,22 @@
       "statusEngineTemperature": "rs"
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "engine torque for the dyno while the engine unit is not read",
-      "statusActualValueTorque2": "rs"
+      "_optional": "engine torque for the dyno while the engine unit is not read, boost as the car's sport display shows it",
+      "statusActualValueTorque2": "rs",
+      "statusSwitchDriveDynamicSport2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS2": {
+      "_optional": "forward and sideways g",
+      "statusLongitudinalAccelerationMassCenter": "rs",
+      "statusLateralAccelerationMassCenter": "rs"
+    },
+    "de.bmw.powertrain.AcceleratorPedal": {
+      "_optional": "the accelerator while the engine unit is not read",
+      "AngleAcceleratorPedal": "rs"
+    },
+    "de.bmw.chassis.SteeringAngle": {
+      "_optional": "the steering wheel's angle",
+      "ActualSteeringAngleDriver": "rs"
     },
     "de.bmw.infrastructure.VehicleInformation": {
       "_optional": "the engaged gear (dyno pulls in one gear)",

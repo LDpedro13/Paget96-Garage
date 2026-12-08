@@ -117,6 +117,29 @@ test('an id left out of a shared reply is read on its own again', async () => {
     r.stop();
 });
 
+test('F111: one refusal that was another app\'s does not make a value refused', async () => {
+    const list = ids(2), link = car({ 0x12: { ids: data(list) } });
+    // the first single read of 0x5801 gets a stray refusal (another app's request to the same unit)
+    let stray = 1;
+    const read = link.read;
+    link.read = (unit, id) => (id === 0x5801 && stray-- > 0 ? later([0x7F, 0x22, 0x31]) : read(unit, id));
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    const got = await r.read(0x12, list);
+    assert.deepStrictEqual(got[0x5801], [0x62, 0x58, 0x01, 1], 'asked again at once, and the value came');
+    assert.strictEqual(r.refused(0x12, 0x5801), false);
+    r.stop();
+});
+
+test('F111: a refusal counts only after REFUSE_CONFIRM in a row', async () => {
+    const list = ids(1), link = car({ 0x12: { ids: {} } });
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    const got = await r.read(0x12, list);
+    assert.deepStrictEqual(got[0x5800], [0x7F, 0x22, 0x31]);
+    assert.strictEqual(link.sent.length, Reads.REFUSE_CONFIRM, 'asked REFUSE_CONFIRM times before it counts');
+    assert.strictEqual(r.refused(0x12, 0x5800), true);
+    r.stop();
+});
+
 test('a unit that refuses several in one request is read one at a time', async () => {
     const list = ids(5), link = car({ 0x12: { ids: data(list), multi: false } });
     const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
@@ -124,9 +147,10 @@ test('a unit that refuses several in one request is read one at a time', async (
     let got = await r.read(0x12, list);
     assert.deepStrictEqual(got[0x5804], [0x62, 0x58, 0x04, 4, 0xAA], 'the refused shared request is asked again one by one');
     got = await r.read(0x12, list);
+    got = await r.read(0x12, list);
     link.sent.length = 0;
     got = await r.read(0x12, list);
-    assert.ok(link.sent.every((s) => s.ids.length === 1), 'after two refusals: one at a time');
+    assert.ok(link.sent.every((s) => s.ids.length === 1), 'after MULTI_FAILS refusals in a row: one at a time');
     assert.strictEqual(link.sent.length, 5);
     assert.deepStrictEqual(got[0x5800], [0x62, 0x58, 0x00, 0, 0xAA]);
     r.stop();

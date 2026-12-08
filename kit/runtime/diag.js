@@ -139,7 +139,10 @@ class Diag extends EventEmitter {
      * talking to the same ECU at the same time.
      */
     async physical(target, sid, data, timeoutMs, accept, opts) {
-        let t, hardTimer, onFrame, finish, done = false;
+        // taken: the transport has taken this request. A refusal (7F <sid> <nrc>) names no identifier, so one that comes
+        // before then is another request's (another app reading the same unit) and is never this one's answer: taken as
+        // ours, it made a value the unit has look refused, and the apps hid it as "not on this car" (F111)
+        let t, hardTimer, onFrame, finish, done = false, taken = false;
         const got = new Promise((resolve) => {
             finish = (v) => {
                 if (done) return;
@@ -157,12 +160,14 @@ class Diag extends EventEmitter {
                     return;
                 }
                 if (accept && !accept(f.uds)) return;
+                if (!taken && f.uds[0] === 0x7F) return;
                 finish(f.uds);
             };
             this.on('frame', onFrame);
             if (opts && opts.hardTimeoutMs) hardTimer = setTimeout(() => finish(null), opts.hardTimeoutMs);
         });
         try { this._check(await this.send(target, sid, data, opts)); } catch (e) { finish(null); throw e; }
+        taken = true;
         if (!done && !t) t = setTimeout(() => finish(null), timeoutMs || 4000); // from when the transport took it
         return got;
     }

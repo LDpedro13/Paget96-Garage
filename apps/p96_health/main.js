@@ -67,6 +67,19 @@ mgu.run({
         /** What this car supports, remembered per car (by its VIN, read from the engine unit when the screen first shows). */
         const caps = () => (P.caps[P.carKey] = P.caps[P.carKey] || {});
         const found = (k, yes) => { if (M.found(caps(), k, yes)) { save(); changed(); } };
+        /*
+         * F111: "this car has none" was noted from a read that got no answer or a stray refusal (every app sees every
+         * unit's replies), and a value noted so is never asked again, so whole pages and values stayed away on cars that
+         * have them. Now only a unit's own refusal, confirmed (lib/reads.js), notes it; what the old rule noted is forgotten
+         * once, so it is asked again.
+         */
+        if (P.capsV !== 2) {
+            Object.keys(P.caps || {}).forEach((car) => { const c = P.caps[car] || {}; Object.keys(c).forEach((k) => { if (c[k] === false) delete c[k]; }); });
+            if (P.dcCaps) Object.keys(P.dcCaps).forEach((k) => { if (P.dcCaps[k] === false) delete P.dcCaps[k]; });
+            P.capsV = 2;
+        }
+        /** A unit's own refusal (7F, not busy or pending): the only answer that says "not on this car". */
+        const refusal = (r) => !!(r && r[0] === 0x7F && r[2] !== 0x21 && r[2] !== 0x78);
         let saveTimer = null;
         const save = () => {
             if (saveTimer) return;
@@ -300,7 +313,7 @@ mgu.run({
                 });
                 const fm = await link.readMemory('fault', 0x0D);
                 take(fm, 'fault');
-                found('faults', units.size > 0);
+                if (units.size > 0) found('faults', true);      // no reply at all proves nothing (F111)
                 // the info memory and permanent faults only where the car answered them before, or has not been asked yet
                 if (shown && caps().info !== false) {
                     try {
@@ -308,13 +321,14 @@ mgu.run({
                         let ok = false;
                         im.replies.forEach((u) => { if (u && u[0] === 0x59) ok = true; });
                         take(im, 'info');
-                        found('info', ok);
+                        if (ok) found('info', true);
+                        else if (im.replies.size > 0 && Array.from(im.replies.values()).every(refusal)) found('info', false);
                     } catch (e) { log.warn('info memory: ' + e); }
                 }
                 if (shown && caps().perm !== false) {
                     try {
-                        const perm = M.parsePermanent(await link.readPermanent());
-                        found('perm', perm.ok);
+                        const pr = await link.readPermanent(), perm = M.parsePermanent(pr);
+                        if (perm.ok) found('perm', true); else if (refusal(pr)) found('perm', false);
                         if (perm.ok) { const u = units.get(ENGINE) || { addr: ENGINE, dtcs: [] }; perm.dtcs.forEach((d) => u.dtcs.push(d)); units.set(ENGINE, u); }
                     } catch (e) { log.warn('permanent faults: ' + e); }
                 }
@@ -360,7 +374,8 @@ mgu.run({
                 const want = [['volts', 0x5853], ['oilLevel', 0x5811], ['oilKm', 0x4404], ['plugKm', 0x4163]].filter((q) => q[0] === 'volts' || caps()[q[0]] !== false);
                 const got = await reader.read(ENGINE, want.map((q) => q[1]));
                 const v = u16(got[0x5853]);
-                found('volts', v != null && v > 6000 && v < 16000);
+                // "not on this car" only from the unit's confirmed refusal, never from a missed read (F111)
+                if (v != null && v > 6000 && v < 16000) found('volts', true); else if (reader.refused(ENGINE, 0x5853)) found('volts', false);
                 if (v != null && v > 6000 && v < 16000) {
                     live.volts = v / 1000;
                     const parked = P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER;
@@ -368,13 +383,13 @@ mgu.run({
                 }
                 const ask = (k, did) => (caps()[k] === false ? null : got[did] || null);
                 const oil = ask('oilLevel', 0x5811);
-                if (caps().oilLevel !== false || oil) found('oilLevel', !!(oil && oil[0] === 0x62 && oil.length >= 4 && oil[3] !== 255));
+                if (oil && oil[0] === 0x62 && oil.length >= 4 && oil[3] !== 255) found('oilLevel', true); else if (reader.refused(ENGINE, 0x5811)) found('oilLevel', false);
                 if (oil && oil[0] === 0x62 && oil.length >= 4 && oil[3] !== 255) live.oilCl = oil[3];
                 const okr = ask('oilKm', 0x4404), ok = u16(okr);
-                if (caps().oilKm !== false || ok != null) found('oilKm', ok != null);
+                if (ok != null) found('oilKm', true); else if (reader.refused(ENGINE, 0x4404)) found('oilKm', false);
                 if (ok != null) live.oilKm = ok * 10;
                 const pk = u32(ask('plugKm', 0x4163), 6);
-                if (caps().plugKm !== false || pk != null) found('plugKm', pk != null && pk < 1000000);
+                if (pk != null && pk < 1000000) found('plugKm', true); else if (reader.refused(ENGINE, 0x4163)) found('plugKm', false);
                 if (pk != null && pk < 1000000) live.plugKm = pk;
                 // which service items the cluster knows how to reset (22 10 02, a read): only those get a Reset
                 if (caps().cbs && !caps().cbsIds) {
@@ -391,13 +406,14 @@ mgu.run({
             readingReady = true;
             try {
                 await getLink();
-                const r01 = M.parseReadiness(await link.readReadiness(0x01), 0x01);
-                found('readiness', r01.ok);
+                const raw01 = await link.readReadiness(0x01), r01 = M.parseReadiness(raw01, 0x01);
+                if (r01.ok) found('readiness', true); else if (refusal(raw01)) found('readiness', false);
                 if (!r01.ok) return;
                 let r41 = null;
                 if (caps().readinessDrive !== false) {
-                    r41 = M.parseReadiness(await link.readReadiness(0x41), 0x41, r01.engine);
-                    found('readinessDrive', r41.ok);
+                    const raw41 = await link.readReadiness(0x41);
+                    r41 = M.parseReadiness(raw41, 0x41, r01.engine);
+                    if (r41.ok) found('readinessDrive', true); else if (refusal(raw41)) found('readinessDrive', false);
                 }
                 P.obd = { r01: r01, r41: r41 && r41.ok ? r41 : null, at: Date.now() };
                 const now = M.readiness(r01, r41);
@@ -441,7 +457,6 @@ mgu.run({
             const u = UN.of(settings.get('units'));
             return { temp: (c) => Math.round(u.temp(c)) + ' ' + u.tempU, press: (b) => u.press(b).toFixed(u.pressD) + ' ' + u.pressU };
         };
-        const answers = (addr) => unitWatch.answering(addr, Date.now());
         const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
@@ -461,7 +476,7 @@ mgu.run({
                 for (const r of cyl) {
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
-                    else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true && answers(0x12)) found(r.kind, false);
+                    else if (r.cyl === 1 && r.addr === 0x12 && c[r.kind] !== true && reader.refused(0x12, r.did)) found(r.kind, false);
                 }
                 for (const k of keys) {
                     const d = M.ENGINE_DIDS[k], cap = d.cap || k;
@@ -471,7 +486,7 @@ mgu.run({
                         const r = await el.physical(0x12, 0x01, [0x23], 1500, (x) => (x[0] === 0x41 && x[1] === 0x23) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                         if (r && r[0] === 0x41 && r.length >= 4) v = ((r[2] << 8) | r[3]) * 10 / 100;
                     }
-                    if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && answers(0x12)) found(cap, false);
+                    if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && reader.refused(0x12, d.did)) found(cap, false);
                 }
             } catch (e) { log.warn('engine page: ' + e); } finally { readingEngine = false; changed(); }
         }
@@ -522,8 +537,8 @@ mgu.run({
                 }
                 for (const k of dkeys) {
                     const v = dval(DRIVE_DIDS[k], replyOf(got, 0x12, DRIVE_DIDS[k].did));
-                    // "this car has none" only from an engine unit that answers (lib/live.js)
-                    if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && answers(0x12)) dcap[k] = false;
+                    // "this car has none" only from the engine unit's own confirmed refusal (F111), never a missed read
+                    if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && reader.refused(0x12, DRIVE_DIDS[k].did)) dcap[k] = false;
                 }
                 if (x.manifold != null && x.ambient != null) x.boost = x.manifold - x.ambient;
                 else if (bus.get('boost') != null) x.boost = bus.get('boost');     // what the car pushes by itself (lib/bus.js)

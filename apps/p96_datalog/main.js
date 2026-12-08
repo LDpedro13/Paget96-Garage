@@ -57,26 +57,7 @@ mgu.run({
 
         /* ---------- broadcast signals: only listened to ---------- */
         const extra = {
-            // the steering wheel's angle, as the car's own M Cockpit shows it: signed, 0.04395 ° a step (as Live Data reads it)
-            // boost as the car's sport display shows it (upstream Redline, issue #186): 0.01 bar a step, or 0.1 psi a
-            // step on a car set to psi (then the first values read implausibly high and are left out); 255 = none (F109)
-            'de.bmw.infotainment.drivingexcitement.FES': {
-                statusSwitchDriveDynamicSport2: (v) => {
-                    const raw = v && v.displayBoostPressure;
-                    if (typeof raw !== 'number' || raw === 255 || raw < 0) return;
-                    const bar = raw * 0.01;
-                    if (bar > 4) return;
-                    L.busBoost = bar; L.busBoostT = Date.now();
-                },
-            },
-            'de.bmw.chassis.SteeringAngle': {
-                ActualSteeringAngleDriver: (v) => {
-                    const raw = v && v.actualValueSteeringAngleDriver;
-                    if (typeof raw !== 'number' || raw < 0 || raw > 65535) return;
-                    const a = (raw >= 32768 ? raw - 65536 : raw) * 0.04395;
-                    if (a >= -900 && a <= 900) L.steer = a;
-                },
-            },
+            // (the steering wheel's angle and the sport display's boost come from lib/bus.js, one watch each, F111)
             'de.bmw.infrastructure.EnvironmentalInformation': {
                 // the mirror sensor: 0.5 °C a step from -40, 255 = no value (as Drag Timer reads it)
                 ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) L.outside = raw * 0.5 - 40; },
@@ -100,7 +81,10 @@ mgu.run({
         const carCtx = Object.create(ctx);
         carCtx.settings = UI.demoSettings(settings);
         car = new Car(carCtx, ['rpm', 'speed', 'accel', 'temps', 'torque', 'gear'], extra);
-        const bus = Bus.start(ctx, log, ['pedal', 'boost', 'gLat', 'gLong', 'steer', 'outside']);
+        // what the car sends on its own (lib/bus.js); sideways and forward g come with the car object (accel), the outside
+        // air with the watch above, so they are not watched twice (F111: each needs its app.json signals entry)
+        const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
+        bus.onChange((id, x) => { if (id === 'steer') L.steer = x; else if (id === 'boost') { L.busBoost = x; L.busBoostT = Date.now(); } });
         const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
         car.onSample((d, t) => {
             if (d.demo) return;
@@ -108,10 +92,7 @@ mgu.run({
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
-            if (!num(L.gLat) && num(b('gLat'))) L.gLat = b('gLat');
-            if (!num(L.gLong) && num(b('gLong'))) L.gLong = b('gLong');
-            if (!num(L.steer) && num(b('steer'))) L.steer = b('steer');
-            if (!num(L.outside) && num(b('outside'))) L.outside = b('outside');
+            if (num(b('steer'))) L.steer = b('steer');
             if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) L.pedal = pd; }
             if (num(b('boost'))) { L.busBoost = b('boost'); L.busBoostT = Date.now(); }
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
