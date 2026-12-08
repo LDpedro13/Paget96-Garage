@@ -618,8 +618,8 @@ status and its km counters, and the standard engine load.
 
 **Works with.** Every BMW with an engine where the MGU Store runs (iDrive 7 or 8). The drawing shows the car's own
 cylinders, one or two turbos and one or two pipes. One flap (60 FD) or a V8's two flaps, each on its own engine unit
-(61 1E, as upstream does). Petrol cars: the OPF page. Diesels: the DPF page and words, the SCR catalyst in the drawing
-and the AdBlue tank when the engine unit reports it. A plug-in hybrid: the values while the engine runs. An electric
+(61 1E, as upstream does). Petrol cars: the OPF page. Diesels: the DPF page and words, the SCR catalyst in the drawing,
+the AdBlue tank with how far it lasts, and the nitrogen oxides before and after the SCR catalyst, each when the engine unit reports it. A plug-in hybrid: the values while the engine runs. An electric
 car has no exhaust: the app says so on its one page and reads nothing. Settings, Demo car shows each layout.
 
 | Car | Screenshot |

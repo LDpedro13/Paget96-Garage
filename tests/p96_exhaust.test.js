@@ -502,6 +502,17 @@ test('a real car: the engine from its answers and what Exhaust found', () => {
     // nothing known yet: the drawing follows the Setup page, no filter name guessed
     assert.strictEqual(E.filterName(M.engineFor({}, {}, {})), 'filter');
 });
+test('a diesel with SCR: how far the AdBlue lasts and the NOx, fillers are no values', () => {
+    const D = M.catalogFor('diesel'), say = (k, raw) => M.decode(D[k][0], [0x62, D[k][0].did >> 8, D[k][0].did & 0xFF, raw >> 8, raw & 0xFF]);
+    assert.ok(Math.abs(say('adblueKm', 32768) - 5000) < 1);
+    assert.strictEqual(say('adblueKm', 0), null, 'a car without AdBlue'); assert.strictEqual(say('adblueKm', 65535), null);
+    assert.ok(Math.abs(say('noxIn', 12483) - 300) < 0.1);
+    assert.strictEqual(say('noxOut', 65535), null, 'a cold sensor');
+    assert.strictEqual(M.catalogFor('petrol').noxOut, undefined);
+    const caps = M.capsForCar(E.demoCar('b48'));
+    assert.ok(!caps.noxOut && !caps.adblueKm && M.capsForCar(E.demoCar('b57')).noxOut);
+    assert.ok(!M.regenAsked(0) && !M.regenAsked(null) && [1, 3, 5, 6].every(M.regenAsked), 'any number but 0 asks for one');
+});
 test('demo values per car: a diesel cooler and with AdBlue, an EV without engine values', () => {
     const t = Date.UTC(2026, 10, 26, 17, 40);
     assert.ok(DEMO.values(t, E.demoCar('b57')).adblue > 0 && DEMO.values(t, E.demoCar('b57')).rpm < 2600);

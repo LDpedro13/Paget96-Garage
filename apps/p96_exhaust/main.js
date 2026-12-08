@@ -258,7 +258,7 @@ mgu.run({
             }
             return out;
         }
-        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad', 'regenState'], SLOW = ['ash', 'exVanos', 'catO2', 'sinceKm', 'gapKm'];
+        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad', 'regenState', 'noxIn', 'noxOut'], SLOW = ['ash', 'exVanos', 'catO2', 'sinceKm', 'gapKm', 'adblueKm', 'scrClean'];
         let slowAt = 0;
         let engineNow = null;            // the engine of the last frame: the regeneration's temperatures follow its filter
         const regen = new M.Regen(P.regens, () => E.filterFigures(engineNow), P.sinceKm);
@@ -491,7 +491,8 @@ mgu.run({
                     rpm: fresh('rpm'), speed: fresh('speed'), gear: fresh('gear', 10000), mode: fresh('mode', 3600000), coolant: fresh('coolant', 60000),
                     outside: fresh('outside', 600000), soot: fresh('soot', 10000), ash: fresh('ash', 120000), load: fresh('load', 10000), pfTemp: fresh('pfTemp', 10000),
                     egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: fresh('dp1', 120000), dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
-                    regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000) },
+                    regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000),
+                    adblueKm: fresh('adblueKm', 120000), noxIn: fresh('noxIn', 10000), noxOut: fresh('noxOut', 10000), scrClean: fresh('scrClean', 120000) },
                     hist: hist, regens: P.regens, regen: regen.now(now), loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
                     flapLog: P.flapLog, flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };

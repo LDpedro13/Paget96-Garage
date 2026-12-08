@@ -135,7 +135,7 @@ if (CAR) {
     const pages = M.pagesFor(caps, CAR);
     pages.forEach((i) => shot(names[i], () => { V.page = i; }, infos));
     shot('help-cars', () => { V.mode = 'help'; V.helpSel = VIEW.helpTopics().length - 1; });
-    if (CAR.diesel) { reset(); settle(300); UI.openInfo(VIEW.info('adblue')); settle(2600); png(frame(), path.join(out, 'popup-adblue.png')); shots.push('popup-adblue'); }
+    if (CAR.diesel) ['adblue', 'nox'].forEach((k) => { reset(); settle(300); UI.openInfo(VIEW.info(k)); settle(2600); png(frame(), path.join(out, 'popup-' + k + '.png')); shots.push('popup-' + k); });
     console.log('%s: %d pictures in %s (%s)', CAR.id, shots.length, out, shots.join(', '));
 } else if (!gifDir) {
     const names = ['now', 'flap', 'flap-log', 'opf', 'filter-care', 'cold-start', 'sound', 'better-sound', 'history', 'setup', 'home'];

@@ -43,10 +43,12 @@ const CATALOG = {
 /**
  * A diesel's engine unit (DDE 7x, 8x, 9x) has other identifiers than a petrol one. None of these was read on a car of
  * ours yet (unsure). sinceKm: km since the last finished regeneration; gapKm: the car's own average between two;
- * regenState: 1 and 6 asked for, 2 and 4 running (unsure: believed only with a hot filter, see Regen). engLoad is the
+ * regenState: 2 and 4 running (unsure: believed only with a hot filter, see Regen), any other but 0 asked for (the sources
+ * disagree on the single numbers, F138). engLoad is the
  * standard calculated load (F4 04). What only a petrol unit has is not asked.
  */
 const TEMP_A = { t: 'u16', k: 0.1, o: -3276.7, min: -40, max: 1200 }, TEMP_B = { t: 'u16', k: 0.03128099, o: -50, min: -40, max: 1200 };
+const NOX = { t: 'u16', k: 0.03204395, o: -100, min: -50, max: 1999 };         // ppm, all ones (2000) while the sensor is cold
 const CATALOG_DIESEL = {
     soot: [{ did: 0x44BE, t: 'u16', k: 0.01525902, min: 0, max: 200 }],
     ash: [{ did: 0x44BD, t: 'u16', k: 0.01525902, min: 0, max: 300 }],
@@ -56,6 +58,11 @@ const CATALOG_DIESEL = {
     regenState: [{ did: 0x44BB, t: 'u8', k: 1, min: 0, max: 15 }],
     sinceKm: [{ did: 0x44BF, t: 'u32', k: 0.001, min: 0, max: 10000 }],
     gapKm: [{ did: 0x44C7, t: 'u16', k: 1, min: 1, max: 10000 }],
+    // the SCR catalyst: how far the AdBlue lasts (0 is a car without it), the nitrogen oxides before and after, the car's own average
+    adblueKm: [{ did: 0x4692, t: 'u16', k: 0.15259022, min: 1, max: 9999 }],
+    noxIn: [Object.assign({ did: 0x450A }, NOX)],
+    noxOut: [Object.assign({ did: 0x4508 }, NOX)],
+    scrClean: [{ did: 0x4DF7, t: 'u16', k: 0.1, min: 1, max: 100 }],
 };
 const catalogFor = (fuel) => (fuel === 'diesel' ? CATALOG_DIESEL : CATALOG);
 /** Reads a value from a 22 reply (62 <did> <data>) with its entry, or null. */
@@ -89,7 +96,7 @@ const REGEN_PAUSE = 3 * MIN;
 /** The km counter may start again a little after the filter cooled: a regeneration that ended this recently is the one. */
 const REGEN_LATE = 30 * MIN;
 const regenRuns = (s) => s === 2 || s === 4;
-const regenAsked = (s) => s === 1 || s === 6;
+const regenAsked = (s) => s > 0;             // asked where no regeneration runs: a 2 or 4 with a cold filter waits too
 
 /**
  * Watches the filter for regenerations. feed(t, { pfTemp, soot, load, km }) with the values when they were read; a
@@ -441,8 +448,9 @@ function loadDays(samples, now, days) {
 /* ---------- what this car has ---------- */
 
 /** What the car can report, found when it first answers and remembered per car. Demo shows everything. */
-const CAPS = ['rpm', 'speed', 'gear', 'mode', 'coolant', 'outside', 'soot', 'ash', 'load', 'pfTemp', 'egt', 'exVanos', 'engLoad', 'catO2', 'flap', 'flap2', 'adblue', 'dp1', 'dp2', 'catT1', 'catT2', 'regenState', 'sinceKm', 'gapKm'];
-const DIESEL_ONLY = ['regenState', 'sinceKm', 'gapKm'];
+const CAPS = ['rpm', 'speed', 'gear', 'mode', 'coolant', 'outside', 'soot', 'ash', 'load', 'pfTemp', 'egt', 'exVanos', 'engLoad', 'catO2', 'flap', 'flap2', 'adblue', 'dp1', 'dp2', 'catT1', 'catT2', 'regenState', 'sinceKm', 'gapKm', 'adblueKm', 'noxIn', 'noxOut', 'scrClean'];
+const SCR_ONLY = ['adblueKm', 'noxIn', 'noxOut', 'scrClean'];
+const DIESEL_ONLY = ['regenState', 'sinceKm', 'gapKm'].concat(SCR_ONLY);
 const ALL_CAPS = (function () { const o = {}; CAPS.forEach((k) => { o[k] = true; }); return o; })();
 const has = (caps, k) => !!(caps && caps[k] === true);
 /** Notes a reply: sets caps[k], says whether it changed. A true is never taken back by a miss. */
@@ -502,6 +510,7 @@ function capsForCar(p) {
     if (p.diesel) ['exVanos', 'catO2', 'egt'].forEach((k) => { o[k] = false; });
     o.flap = p.flaps > 0; o.flap2 = p.flaps > 1;
     o.adblue = !!p.scr;
+    if (!p.scr) SCR_ONLY.forEach((k) => { o[k] = false; });
     return o;
 }
 /**

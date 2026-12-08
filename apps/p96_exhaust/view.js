@@ -142,8 +142,17 @@ function now(cv, S, V, A, t) {
         sub: (v.soot != null ? 'soot ' + v.soot.toFixed(1) + ' g' : '') + (has(S, 'ash') && v.ash != null ? ', ash ' + Math.round(v.ash) + ' g' : ''),
         color: v.load != null && v.load >= 80 ? 'warm' : 'ok', history: h.load, minSpan: 4, seq: h.seq, every: 1000, info: info('opfLoad') }));
     else if (has(S, 'soot')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: fname() + ' soot', value: v.soot, decimals: 1, unit: 'g', sub: 'in the particulate filter', color: 'ok', info: info('opfLoad') }));
-    if (has(S, 'adblue')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'AdBlue tank', value: v.adblue, decimals: 0, unit: '%',
-        sub: v.adblue == null ? 'reading' : v.adblue < 15 ? 'low: top up soon' : 'for the SCR catalyst', color: v.adblue != null && v.adblue < 15 ? 'warm' : 'info', info: info('adblue') }));
+    // the AdBlue tank in %, with how far it lasts where the car says so; a car that says only that shows the distance
+    const left = has(S, 'adblueKm') ? v.adblueKm : null, low = (v.adblue != null && v.adblue < 15) || (left != null && left < 2000);
+    if (has(S, 'adblue') || has(S, 'adblueKm')) {
+        const pct = has(S, 'adblue');
+        const sub = v.adblue == null && left == null ? 'reading' : pct && left != null ? 'for about ' + dist(left, 10) + (low ? ', top up soon' : '') : low ? 'low: top up soon' : 'for the SCR catalyst';
+        cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: pct ? 'AdBlue tank' : 'AdBlue lasts', value: pct ? v.adblue : left == null ? null : U.dist(left), decimals: 0, unit: pct ? '%' : U.distU,
+            sub: sub, color: low ? 'warm' : 'info', info: info('adblue') }));
+    }
+    if (has(S, 'noxOut')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'NOx after the SCR', value: v.noxOut == null ? null : Math.max(0, v.noxOut), decimals: 0, unit: 'ppm',
+        sub: v.noxOut == null ? 'the sensor is warming up' : (has(S, 'noxIn') && v.noxIn != null ? 'before it ' + Math.round(Math.max(0, v.noxIn)) : '') + (has(S, 'scrClean') && v.scrClean != null ? (has(S, 'noxIn') && v.noxIn != null ? ', ' : '') + 'cleans ' + Math.round(v.scrClean) + ' % on average' : ''),
+        color: 'ok', info: info('nox') }));
     // the flap has its own card on Home
     if (has(S, 'rpm')) cards.push((x, w) => UI.stat(cv, x, y, w, ch, { label: 'Engine', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true,
         sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : (v.gear ? 'gear ' + v.gear : ''), color: '#ecf0f5', history: h.rpm, minSpan: 200, seq: h.seq, every: 1000, info: info('engine') }));
