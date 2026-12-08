@@ -33,7 +33,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Runs: off the lights, you and the car apart | ![](../../docs/media/p96_datalog/start-lights-done.png) |
 | Laps: the track learned on your first lap, this lap against your best | ![](../../docs/media/p96_datalog/laps.png) |
 | Lap times: every lap with its three sectors, where the best one was fast | ![](../../docs/media/p96_datalog/lap-times.png) |
-| Drift: the car's angle, the counter-steer, the tyres' slip and the slides of the day | ![](../../docs/media/p96_datalog/drift.png) |
+| Drift: the 3D car from above at its angle, its wheels in sight and steering as you steer, the counter-steer, the tyres' slip and the slides of the day | ![](../../docs/media/p96_datalog/drift.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
 | Correction: three air temperatures, pressure, the SAE factor | ![](../../docs/media/p96_datalog/correction.png) |

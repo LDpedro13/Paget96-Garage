@@ -10,6 +10,7 @@
  *   slipCar(cv, cx, cy, k, angle, steer)     a car from above turned by angle (degrees, + nose left), front wheels too
  */
 function lib() { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } }
+function car3d() { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } }
 const UI = lib(), C = UI.C, RAD = Math.PI / 180;
 const S = require('./slide');
 const SL = require('./startlights');
@@ -33,6 +34,8 @@ const SMOOTH = (function () {
 })();
 const GLASS = [[[-15, -20], [0, -23], [15, -20], [12.5, -8], [-12.5, -8]], [[-12.5, 24], [12.5, 24], [15, 36], [0, 38.5], [-15, 36]]];
 function slipCar(cv, cx, cy, k, angle, steer, marks) {
+    // the 3D car every Garage app has, from above; the drawn one below only where its pictures are missing
+    if (car3d().turnedCar(cv, cx, cy, 100 * k, angle, steer, marks || undefined)) return;
     const rot = (p, a, ox, oy) => { const s = Math.sin(a), c = Math.cos(a); return [ox + p[0] * c - p[1] * s, oy + p[0] * s + p[1] * c]; };
     const a = -(angle || 0) * RAD, at = (p) => rot([p[0] * k, p[1] * k], a, cx, cy);
     const lw = Math.max(2, k * 1.3), l1 = light();
