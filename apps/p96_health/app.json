@@ -31,11 +31,13 @@
       "statusMenuCCMessage": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed, the temperatures and the 12 V charge the car sends",
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs",
       "statusBattery2": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
     },
     "de.bmw.infotainment.vehicle.TPMS": {
@@ -52,6 +54,7 @@
       "basicDataSet": "s"
     },
     "de.bmw.infotainment.KombiInterface_2": {
+      "_optional": "Check Control messages and the service list as the head unit has them",
       "ccList": "rs",
       "newCCMessage": "rs",
       "cbsDataServiceList": "rs"
@@ -74,6 +77,7 @@
       "vehicleConditionNoCrc": "s"
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "the car's control units: faults, service and live values",
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": ["sendTasuRequest"],
       "_broadcasts": ["sendTasuResponse"]

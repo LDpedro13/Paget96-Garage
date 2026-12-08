@@ -25,10 +25,12 @@
       "statusShowTimeDate": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed and the temperatures the car sends",
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
     },
     "de.bmw.powertrain.Powertrain": {
@@ -58,6 +60,7 @@
       "vehicleConditionNoCrc": "s"
     },
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "the engine unit: the flap's state and switching it",
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": ["sendTasuRequest"],
       "_broadcasts": ["sendTasuResponse"]

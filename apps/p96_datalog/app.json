@@ -23,6 +23,7 @@
       "statusAmbientLightInteriorColour": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
     },
     "de.bmw.infotainment.KombiIF": {
@@ -30,6 +31,7 @@
       "statusShowTimeDate": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed and the temperatures the car sends",
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs"
     },

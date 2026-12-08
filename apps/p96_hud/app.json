@@ -15,6 +15,7 @@
   },
   "signals": {
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
+      "_optional": "which engine the car has (read once)",
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": ["sendTasuRequest"],
       "_broadcasts": ["sendTasuResponse"]
@@ -25,10 +26,12 @@
       "vehicleConditionNoCrc": "s"
     },
     "de.bmw.infotainment.vehicle.CDS": {
+      "_optional": "the engine speed and the temperatures the car sends",
       "statusEngineSpeed2": "rs",
       "statusEngineTemperature": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
+      "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
     },
     "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
@@ -40,6 +43,7 @@
       "dataDisplayGearboxSecure": "s"
     },
     "de.bmw.infrastructure.VehicleInformation": {
+      "_optional": "the gear and the selector: without it the gear is worked out from the engine speed and the speed",
       "statusGearboxDrive": "s",
       "DataPowerTrain2": "s"
     },
