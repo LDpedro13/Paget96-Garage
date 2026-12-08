@@ -34,6 +34,7 @@ test('ice rule: 3 °C and below possible, 0 and below likely, an app\'s own line
     assert.strictEqual(Ice.LINE, 3);
     assert.deepStrictEqual([3.5, 3, 0.5, 0, -4].map((t) => Ice.risk(t)), ['none', 'possible', 'possible', 'likely', 'likely']);
     assert.strictEqual(Ice.risk(2.5, 2), 'none');
+    assert.deepStrictEqual([[1, 1], [1.5, 1], [0.5, 0], [0, 0], [0, '0']].map((q) => Ice.risk(q[0], q[1])), ['possible', 'none', 'none', 'likely', 'likely']);
     assert.strictEqual(Ice.risk(6, 6), 'possible');
     assert.strictEqual(Ice.risk(6, '6'), 'possible');
     [null, undefined, NaN, '2'].forEach((t) => assert.strictEqual(Ice.risk(t), null));
@@ -146,6 +147,9 @@ test('words: the ice line of Settings', () => {
     assert.strictEqual(word({ outside: 3 }).word, 'ICE RISK');
     assert.strictEqual(word({ outside: 3 }, { iceAt: 2 }).word, 'NO WARNING');
     assert.strictEqual(word({ outside: 6 }, { iceAt: '6' }).word, 'ICE RISK');
+    assert.strictEqual(word({ outside: 1 }, { iceAt: 1 }).word, 'ICE RISK');
+    assert.strictEqual(word({ outside: 1 }, { iceAt: 0 }).word, 'NO WARNING');
+    assert.strictEqual(word({ outside: 0 }, { iceAt: 0 }).word, 'ICE RISK');
 });
 
 /* ---------- the pages ---------- */

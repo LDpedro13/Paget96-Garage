@@ -127,5 +127,6 @@ test('every app asks for the light\'s colour', () => {
         const s = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps', id, 'app.json'), 'utf8'));
         if (!(s.settings || []).some((q) => q.key === 'followAmbient')) return;
         assert((s.signals['de.bmw.infotainment.misc.ComfortFunctionIuK'] || {}).statusAmbientLightInteriorColour, id + ' never gets the ambient colour');
+        assert((s.signals['de.bmw.infotainment.drivingexcitement.FES'] || {}).statusFESVehicleDynamicSwitchHMI, id + ' never gets the drive mode, which can change the light');
     });
 });

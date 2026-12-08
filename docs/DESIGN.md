@@ -330,8 +330,11 @@ The whole page follows the colour of the car's FRONT ambient light (the area aro
 cabin: the background, the menu, the cards and the titles are turned from the theme's blue to the light's hue, their brightness
 kept (`look.tintDeg`, `tint()`). **The icons on the home screen keep their own colours** (docs/ICONS.md).
 
-The colour is the car's own, `ComfortFunctionIuK.statusAmbientLightInteriorColour`: a hue from 0 to 4094 round the colour wheel,
-4095 for none. It changes live, also with the driving mode. Never read the light modules over LIN for this: the read holds the
+The colour is the car's own, `ComfortFunctionIuK.statusAmbientLightInteriorColour` (`lib/ambient.js`): a hue from 0 to 4094 round
+the colour wheel, 4095 for none. Most cars leave the hue empty and name only a place in their own colour menu. Which colour a
+place is differs by car and may change with the drive mode, so it is learned once for that place and mode, in one app for all:
+from a tap on a colour in Settings, from what Lights reads when it looks for the lights, and while Lights colours the cabin itself
+from Lights. Never read the light modules over LIN for this: the read holds the
 gateway for seconds and hangs some body modules (upstream #197).
 
 **Data never changes colour (owner, D14).** Red means the limit or bad, amber warm, green ok; a chart, ring, gauge or status text

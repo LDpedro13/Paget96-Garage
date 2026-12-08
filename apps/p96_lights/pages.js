@@ -449,25 +449,44 @@ function pageCoding(cv, v, st, t, act) {
         return;
 
     }
-    UI.card(cv, L, T, lw, hh, 'Read the coding');
-    UI.wrap(cv, 'Reads the coding of the body controller and both headlight units, reads only: nothing in the car changes. It takes a few minutes; stay parked with the ignition on.', 17, lw - 40)
+    const run = s && s.running;
+    if (c.ask && !run) {
+        // the full search has its own screen: what it does, then Start
+        UI.card(cv, L, T, R - L, hh, 'Full search');
+        UI.wrap(cv, 'Searches everything from the beginning: every place in the body controller and both headlight units, also the ones that were searched before.', 20, R - L - 60)
+            .forEach((ln, i) => cv.text(ln, L + 20, T + 84 + i * 28, 20, C.text, lit));
+        UI.wrap(cv, 'It is the slow one. Use it when something seems to be missing, or after the car was coded or updated. Read now is enough otherwise: it reads what is known already and goes on where the search stopped.', 17, R - L - 60)
+            .forEach((ln, i) => cv.text(ln, L + 20, T + 164 + i * 24, 17, C.dim, lit));
+        UI.wrap(cv, 'Nothing in the car changes, and nothing found before is lost. You can stop it at any time and go on later.', 17, R - L - 60)
+            .forEach((ln, i) => cv.text(ln, L + 20, T + 234 + i * 24, 17, C.dim, lit));
+        UI.button(cv, L + 20, T + hh - 64, 'Start the full search', act.codingFull, { key: 'lcfullgo', filled: true });
+        const kw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
+        UI.button(cv, R - 20 - kw, T + hh - 64, 'Back', () => act.codingAsk(false), { key: 'lcaskback' });
+        return;
+    }
+    UI.card(cv, L, T, lw, hh, run && s.full ? 'Full search: everything from the beginning' : 'Read the coding');
+    UI.wrap(cv, 'Reads the coding of the body controller and both headlight units, reads only: nothing in the car changes. Stay parked with the ignition on. What was found once is remembered: the next read skips the search and goes on where it stopped.', 17, lw - 40)
         .forEach((ln, i) => cv.text(ln, L + 20, T + 70 + i * 24, 17, C.text, lit));
     UI.wrap(cv, 'Every read is kept in the app as a backup: a change to the coding, when it comes, starts from it and can always go back to it.', 16, lw - 40)
-        .forEach((ln, i) => cv.text(ln, L + 20, T + 160 + i * 22, 16, C.dim, lit));
-    if (s && s.running) {
-        const f = s.total ? s.done / s.total : 0, bw = lw - 40;
+        .forEach((ln, i) => cv.text(ln, L + 20, T + 166 + i * 22, 16, C.dim, lit));
+    if (run) {
+        const f = s.total ? Math.max(0, Math.min(1, s.done / s.total)) : 0, bw = lw - 40;
         cv.text((s.unit || '') + ': ' + Math.round(f * 100) + ' %, ' + s.found + ' records found', L + 20, T + 250, 17, C.text, lit);
         cv.roundRect(L + 20, T + 266, bw, 8, 4, C.track);
         cv.roundRect(L + 20, T + 266, Math.max(8, bw * f), 8, 4, C.accent);
     } else if (s && s.dump) {
-        cv.text('Done: ' + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, s.found ? C.green : C.amber, lit);
+        cv.text((s.dump.complete === false ? 'So far: ' : 'Done: ') + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, s.found ? C.green : C.amber, lit);
         // how each unit answered, so a read that found little says why
         require('./coding').unitLines(s.dump).slice(0, 3).forEach((ln, i) => cv.text(ln, L + 20, T + 280 + i * 22, 15, C.dim, lit));
     }
-    if (c.note) cv.text(c.note, L + 20, T + (s && s.dump && !s.running ? 350 : 290), 16, C.amber, lit);
+    const note = c.note || (s && s.note);
+    if (note) cv.text(note, L + 20, T + (s && s.dump && !s.running ? 350 : run ? 304 : 260), 16, C.amber, lit);
     const by = T + hh - 64;
     if ((s && s.running) || c.waiting) UI.button(cv, L + 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, { key: 'lcstop' });
-    else UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });
+    else {
+        UI.button(cv, L + 20, by, 'Read now', act.codingRead, { key: 'lcread', filled: true });
+        if (act.codingAsk) UI.button(cv, L + 36 + Math.ceil(cv.textWidth('Read now', 17, { font: 'bold' })) + 44, by, 'Full search', () => act.codingAsk(true), { key: 'lcfull' });
+    }
     const cw = Math.ceil(cv.textWidth('Back', 17, { font: 'bold' })) + 44;
     UI.button(cv, L + lw - 20 - cw, by, 'Back', act.codingClose, { key: 'lcback' });
     // right: the reads kept, newest first, and the codes to send the newest

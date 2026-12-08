@@ -25,7 +25,7 @@ const lit = { literal: true };
 const WATCH = 3;         // GETTING COLD: this close above the ice line and falling
 const deg = (c, d) => (isNum(c) ? U.temp(c).toFixed(d == null ? 1 : d) : '--') + ' ' + U.tempU;
 const fast = () => Math.round(U.speed(M.FAST)) + ' ' + U.speedU;
-const lineOf = (s) => Number((s || {}).iceAt) || Ice.LINE;
+const lineOf = (s) => { const v = (s || {}).iceAt, n = Number(v); return v === undefined || v === null || v === '' || !(n >= 0) ? Ice.LINE : n; };
 let ICE_AT = Ice.LINE;   // the ice line of this frame (Settings), for the illustrations
 
 /* ---------- the words ---------- */
@@ -74,7 +74,7 @@ function iceArt(cv, x, y, w, h, t) {
     cv.line(cx, top, cx, bot, 22, '#2a3f63');
     cv.line(cx, bot, cx, Y(temp), 12, col);
     cv.circle(cx, bot + 8, 20, col);
-    [[ICE_AT, C.amber, 'ice line ' + deg(ICE_AT, 0)], [0, C.red, 'freezing ' + deg(0, 0)]].forEach((q) => {
+    (ICE_AT < 2 ? [[ICE_AT, ICE_AT ? C.amber : C.red, 'ice line ' + deg(ICE_AT, 0)]] : [[ICE_AT, C.amber, 'ice line ' + deg(ICE_AT, 0)], [0, C.red, 'freezing ' + deg(0, 0)]]).forEach((q) => {
         cv.line(cx + 22, Y(q[0]), cx + 60, Y(q[0]), 2.5, q[1]);
         cv.text(q[2], cx + 70, Y(q[0]) + 5, 15, q[1], lit);
     });
@@ -173,7 +173,7 @@ function tempScale(cv, x, y, w, temp, at, big) {
     for (let c = lo; c <= hi; c += 5) cv.text(Math.round(U.temp(c)) + (c === hi ? ' ' + U.tempU : ''), X(c), y + h + 20, 13, C.dim, { align: c === hi ? 'right' : 'center', literal: true });
     if (big) {
         cv.text('freezing', (x + X(0)) / 2, y - 10, 14, C.red, { align: 'center', font: 'bold', literal: true });
-        cv.text('ice band', (X(0) + X(at)) / 2, y - 10, 14, C.amber, { align: 'center', font: 'bold', literal: true });
+        if (at >= 2) cv.text('ice band', (X(0) + X(at)) / 2, y - 10, 14, C.amber, { align: 'center', font: 'bold', literal: true });
     }
     if (isNum(temp)) { const m = X(UI.glide('rc|scale|' + x + '|' + y, temp, {})); cv.roundRect(m - 3, y - 7, 6, h + 14, 3, C.text); }
 }
@@ -275,7 +275,7 @@ function pageIce(cv, v, st, e) {
     cv.fillRect(g.x0, yi, g.x1 - g.x0, y0 - yi, UI.withAlpha(C.amber, 0.13));
     cv.fillRect(g.x0, y0, g.x1 - g.x0, g.Y(g.r.lo) - y0, UI.withAlpha(C.red, 0.17));
     cv.text('ice line ' + deg(e.at, 0), g.x1 - 8, yi - 6, 13, C.amber, { align: 'right', literal: true });
-    cv.text('freezing', g.x1 - 8, y0 - 6, 13, C.red, { align: 'right', literal: true });
+    if (e.at >= 2) cv.text('freezing', g.x1 - 8, y0 - 6, 13, C.red, { align: 'right', literal: true });
     if (!rs.length) cv.text('Collecting: one reading every 30 s', ox + ow / 2, T + H / 2, 18, C.dim, ctr);
 }
 
@@ -333,7 +333,7 @@ const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
 
 const APP_ROWS = [
     { key: 'iceAt', label: 'Ice risk at and below', hint: 'The ice line: ICE RISK from this outside temperature down', type: 'choice', default: Ice.LINE,
-        options: [[2, '2 °C'], [3, '3 °C'], [4, '4 °C'], [5, '5 °C'], [6, '6 °C']] },
+        options: [[0, '0 °C'], [1, '1 °C'], [2, '2 °C'], [3, '3 °C'], [4, '4 °C'], [5, '5 °C'], [6, '6 °C']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
 ];

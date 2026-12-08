@@ -2,7 +2,7 @@
   "id": "p96_datalog",
   "title": "Datalog",
   "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, lap timer that learns any track, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
-  "version": "1.3.84",
+  "version": "1.3.85",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "P96D",
@@ -39,7 +39,8 @@
       "_optional": "engine torque for the dyno while the engine unit is not read, boost as the car's sport display shows it, how DSC stands (Drift)",
       "statusActualValueTorque2": "rs",
       "statusSwitchDriveDynamicSport2": "rs",
-      "statusDSCSwitchHMI": "rs"
+      "statusDSCSwitchHMI": "rs",
+      "statusFESVehicleDynamicSwitchHMI": "rs"
     },
     "de.bmw.infotainment.vehicle.CDS2": {
       "_optional": "forward and sideways g, the yaw rate (how far the car is sideways)",

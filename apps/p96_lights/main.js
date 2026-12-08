@@ -29,6 +29,7 @@ const { Search } = require('./search');
 const CO = require('./comfort');
 const DR = require('./door');
 const { turns } = require('./turns');
+const AMB = (function () { try { return require('./garage_ambient'); } catch (e) { return require('../../lib/ambient'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 
 
@@ -58,12 +59,10 @@ mgu.run({
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
             // the car sends an object ({ statusHueInteriorLight, ... }); its raw JSON once showed on the page (owner photo,
             // 2026-12-01 15:42). Shown: the hue as the car sends it, 4095 and up meaning none; never raw JSON
+            // most cars send only a place in the car's own colour menu
             statusAmbientLightInteriorColour: (v) => {
-                const num = (x) => (typeof x === 'number' && x >= 0 && x < 4095 ? x : null);
-                if (typeof v === 'number') { carAmbient = num(v) == null ? null : 'hue ' + v; return; }
-                if (!v || typeof v !== 'object') { carAmbient = null; return; }
-                const h = num(v.statusHueInteriorLight) != null ? v.statusHueInteriorLight : num(v.colour);
-                carAmbient = h == null ? null : 'hue ' + h;
+                const h = AMB.statusOf(v).hue, m = /(\d+)$/.exec(String((v && v.statusMenuAmbientePanoramicRoofInteriorLighting) || ''));
+                carAmbient = h != null ? 'hue ' + h : m && Number(m[1]) >= 1 && Number(m[1]) <= 12 ? 'colour ' + m[1] + ' of the car menu' : null;
             },
         }, log).catch(() => {});
 
@@ -93,7 +92,7 @@ mgu.run({
                     diag = turns(d); linkWhy = null;
                     lights = new Lights({ diag, log, known: settings.get('lightsKnown') });
                     footwells();
-                    lights.on('found', () => { try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
+                    lights.on('found', () => { if (UI.look.ambient && !V.ours && !comfort) UI.look.ambient.read(lights.lights, now() - 30000); try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
                     lamps = new Lamps({ diag, log, allowed: () => (V.run ? allowed('lamps') : 'you stopped it'), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
                     if (comfort) lights.hold('comfort', true);
                     // looked for only with someone in the car; a car that never says so: only while the app is on screen
@@ -135,6 +134,12 @@ mgu.run({
             lights.hold('left', left);
         }, 1000);
         setInterval(lookComfort, 10000);
+        // the colour Lights puts on the front of the cabin, for every Garage app (lib/ambient.js); the car's own: null
+        setInterval(() => {
+            const r = V.regionColours, front = r.dash || r.frontDoors, on = V.ours && lights && !left && !comfort && armed();
+            const c = !on ? null : front ? front.rgb : V.sceneSent && !V.scene.own ? V.scene.upper.rgb : null;
+            if (UI.look.ambient) UI.look.ambient.ours(c);
+        }, 8000);
 
         /* ---------- what is on screen ---------- */
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false, now: t0 };
@@ -276,23 +281,27 @@ mgu.run({
         setInterval(() => { readLive().catch(() => {}); }, 1500);
         // a read asked for while driving starts as soon as the car stands still (codingRead)
         setInterval(() => {
-            if (CV.waiting && !moving() && !(CV.read && CV.read.state.running)) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); });
+            if (CV.waiting && !moving() && !(CV.read && CV.read.state.running)) codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); });
         }, 1000);
 
         /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
-        const CODING = require('./coding');
+        const CODING = require('./coding'), WAIT_STILL = 'Waiting for the car to stand still: the read goes on by itself';
         const CV = { read: null, codes: null, page: 0, saved: null, list: CODING.listDumps(ctx.dataDir) };
-        async function codingRead() {
+        async function codingRead(full) {
+            CV.full = !!full; CV.ask = false;
             if (usingDemo()) { CV.note = 'Demo values are on: turn Demo off in Settings to read the car'; return; }
             // pressed while driving (owner 2026-12-05 04:09: "kliknem na dugme, sada vozim auto i nista nije ucitalo"): the
             // read waits and starts by itself once the car stands still, instead of a note that is easy to miss
-            if (moving()) { CV.waiting = true; CV.note = 'Waiting for the car to stand still: the read starts by itself'; return; }
-            CV.waiting = false;
+            if (moving()) { CV.waiting = true; CV.note = WAIT_STILL; return; }
+            CV.waiting = false; CV.note = null;
             let d;
             try { d = await reader(); } catch (e) { CV.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
             CV.note = null; CV.codes = null; CV.page = 0;
-            CV.read = CODING.reader(d, log);
+            // what was found before is asked again, the search goes on where it stopped (owner, 2026-12-09 00:03)
+            CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: () => left || (moving() ? WAIT_STILL : false), full: CV.full });
             const dump = await CV.read.run();
+            // the car drove off: never read on the move, but nobody has to press it again at the next stop (owner, 2026-12-09 00:16)
+            if (CV.read.state.note === WAIT_STILL) { CV.waiting = true; CV.full = false; CV.read.state.note = null; CV.note = WAIT_STILL; CV.dump = dump; return; }
             CV.saved = CODING.saveDump(ctx.dataDir, dump);
             if (!CV.saved) CV.note = 'Read, but the copy could not be saved in the app\'s folder';
             CV.list = CODING.listDumps(ctx.dataDir);
@@ -319,6 +328,8 @@ mgu.run({
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
             coding: () => { st.page = 'coding'; CV.list = CODING.listDumps(ctx.dataDir); },
             codingRead: () => { if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
+            codingAsk: (on) => { CV.ask = !!on; },
+            codingFull: () => { if (!CV.read || !CV.read.state.running) codingRead(true).catch((e) => { CV.note = String(e).slice(0, 90); }); },
             codingStop: () => { if (CV.waiting) { CV.waiting = false; CV.note = null; return; } if (CV.read) CV.read.stop(); },
             codingShow: () => {
                 const dump = CV.dump || (CV.list[0] ? JSON.parse(require('fs').readFileSync(CV.list[0].file, 'utf8')) : null);
@@ -326,7 +337,7 @@ mgu.run({
                 CV.codes = CODING.codesOf(dump, P.QR_ROOM); CV.page = 0;
             },
             codingPage: (d) => { if (CV.codes) CV.page = Math.max(0, Math.min(CV.codes.length - 1, CV.page + d)); },
-            codingClose: () => { if (CV.codes) CV.codes = null; else { st.page = 'main'; } },
+            codingClose: () => { if (CV.codes) CV.codes = null; else if (CV.ask) CV.ask = false; else { st.page = 'main'; } },
             // the lamps are read live whenever the Outside page is open, never a choice (owner 2026-12-01 22:16: "uvek pravo stanje")
             live: () => { V.live.on = true; readLive().catch(() => {}); },
             pause: () => {
@@ -438,7 +449,7 @@ mgu.run({
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), looking: !!(search && search.busy), comfort: comfort && armed() },
                 carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
-                coding: { state: CV.read ? CV.read.state : null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
+                coding: { state: CV.read ? CV.read.state : null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
                 lamps: { kind: lamps ? lamps.kind : null, running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
             };
         }
