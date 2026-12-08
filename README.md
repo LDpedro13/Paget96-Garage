@@ -709,7 +709,8 @@ back to the car's own colour when the app stops.
 **Works with.** BMWs with the MGU Store on iDrive 7 and a body controller of the G series (BDC); the ambient
 lights the body controller lists decide the regions shown.
 
-**Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (on or off).
+**Settings.** The Display block (the same in every Paget96 Garage app), then Lights' own: Open door red (the line on an open door
+blinks red), its second strip for a door line in two parts (off by default, both blink about half as fast), and Charge light.
 
 <a id="p96_hud"></a>
 

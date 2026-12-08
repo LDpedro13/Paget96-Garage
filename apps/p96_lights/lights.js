@@ -457,8 +457,10 @@ class Lights extends EventEmitter {
                     // all written: a still colour (or giving back) sent once more a little later
                     if (this._checks > 0 && !this._checkAt) { this._checks--; this._checkAt = this.now() + (this.checkMs || AGAIN_MS); }
                     // nothing due: a moving scene looks again soon, a still one when its next renewal is due
-                    const moving = S.moves(this.scene) || !!(this._flash && this.now() < this._flash.until);
-                    const next = this._checkAt ? Math.max(20, this._checkAt - this.now()) : moving ? 40 : 1000;
+                    // (Garage: an overlay too. With no scene the writing ended after its first frame: an open door glowed once, a
+                    // region's own colour ran out after 5 s)
+                    const moving = S.moves(this.scene) || !!(this._flash && this.now() < this._flash.until) || !!(this._overs && this._overs.size);
+                    const next = moving ? 40 : this._checkAt ? Math.max(20, this._checkAt - this.now()) : 1000;
                     if (this.scene || moving || this._checkAt) this._timer = setTimeout(() => this._kick(), next);
                     return;
                 }

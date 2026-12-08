@@ -35,8 +35,10 @@ const TITLE = 'LIGHTS';
 const TABS = ['Ambient', 'Shows', 'Outside'];
 
 const APP_ROWS = [
-    { key: 'doorRed', label: 'Open door red', hint: 'The lights on an open door blink red, as the car\'s own warning does', type: 'choice', default: 'on',
+    { key: 'doorRed', label: 'Open door red', hint: 'The line on an open door blinks red, as the car\'s own warning does', type: 'choice', default: 'on',
         options: [['on', 'On'], ['off', 'Off']] },
+    { key: 'doorTwo', label: 'Open door red, second strip', hint: 'For a door line in two parts: both blink, about half as fast', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
     // the charge light (charge.js, D43): off by default
     { key: 'chargeLight', label: 'Charge light', hint: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
@@ -131,6 +133,12 @@ function gateLine(v, what) {
     // no arming (owner 2026-12-02 01:52: the app works at once): a line only when something holds it back (the demo
     // has its DEMO pill, the car moving holds the shows), else nothing
     if (!v.armed) return null;
+    if (what === 'ambient') {
+        const a = v.ambient || {};
+        if (a.comfort) return ['The Comfort tool colours the cabin. Turn its ambient light off to use this.', C.red];
+        if (a.looking && !a.n) return ['Looking for the car\'s ambient lights...', C.dim];
+        if (a.state === 'none') return ['The car\'s ambient lights did not answer. Lights asks again every 2 minutes.', C.amber];
+    }
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
     if (v.lamps && v.lamps.note) return [v.lamps.note, C.dim];
     return null;
@@ -188,6 +196,8 @@ function pageAmbient(cv, v, st, t, act) {
     // what the car's own menu says now, and which lights the body controller has (read from the car)
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
     if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
+    const am = v.ambient || {};
+    if (v.armed && am.state === 'none' && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
@@ -207,7 +217,7 @@ function pageAmbient(cv, v, st, t, act) {
         cx0 += ww + 8;
     });
     const gy = cy0 + 46;
-    if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy - 8, 12, C.dim, { align: 'right', literal: true });
+    if (!listed) cv.text('BMW\'s set of regions until the car lists its own', x + w - 20, gy + 4, 12, C.dim, { align: 'right', literal: true });
     // the room down to Effect: the colours as round lenses in one row (as the car's own colour choice), or the palette
     const AH = Math.max(90, T + UI.hh() - 74 - 74 - 34 - gy);
     const cur = ((rc2[reg] || (reg === 'all' ? up : null)) || {}).rgb;

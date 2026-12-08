@@ -31,6 +31,18 @@ sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights
 Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
 headlights' temperature in the Strobe notes follows it; the 90 °C limit itself does not change.
 
+**Open door red** (Settings, on by default): the line on an open door blinks red until it shuts. Only the line, since every
+light is a write of its own to the car and more of them make the blink slower. A door line in two parts can blink as a whole
+(second strip, off by default).
+
+**When the lights do not answer** the Ambient page says so and has Look again. Lights also asks again by itself every 2 minutes
+while someone is in the car.
+
+**With the Comfort tool** (behind IterioDev's Ambient Light and Seats apps) colouring the cabin, Lights writes nothing to the
+ambient light and says so, instead of both writing over each other. It only looks at that tool's files.
+
+None of these three is tried on a car yet.
+
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
 light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
 10 %, amber when low and green near full, then every light goes back to the car. It reads the charge from the Electric

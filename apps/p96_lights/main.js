@@ -24,6 +24,9 @@ const PF = require('./profiles');
 // (named CARV: start() has its own CV, the coding read, which hid this one from the flow show)
 const CARV = require('./carview');
 const CH = require('./charge');
+const { Search } = require('./search');
+const CO = require('./comfort');
+const DR = require('./door');
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
 
 
@@ -39,7 +42,7 @@ mgu.run({
         const armed = () => !usingDemo();
 
         /* ---------- the car: speed, locked and left ---------- */
-        let speed = null, left = false;
+        let speed = null, left = false, shown = false;
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
             statusCarSpeed2: (v) => { const k = v && v.speedVehicleCentreOfGravity; if (typeof k === 'number' && k !== 65535) speed = k * 0.015625; },
         }, log, { pollMs: 2000 }).catch(() => {});
@@ -63,7 +66,7 @@ mgu.run({
         }, log).catch(() => {});
 
         /* ---------- the body controller, only once armed ---------- */
-        let diag = null, lights = null, lamps = null, linking = null;
+        let diag = null, lights = null, lamps = null, linking = null, search = null, comfort = false;
         const allowed = (what) => {
             if (!armed()) return 'simulated';
             if (left) return 'the car is locked and left';
@@ -82,13 +85,33 @@ mgu.run({
                     footwells();
                     lights.on('found', () => { try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
                     lamps = new Lamps({ diag, log, allowed: (what) => allowed(what === 'show' || what === 'sequence' || what === 'strobe' ? 'lamps' : what), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
-                    lights.find().catch((e) => log.warn('lights: ' + e));
+                    if (comfort) lights.hold('comfort', true);
+                    // looked for only with someone in the car; a car that never says so: only while the app is on screen
+                    const guard = Sleep.of(ctx.signals, log);
+                    search = new Search({ lights, log, hangs: settings.get('lightsHangs'), may: () => armed() && !left && !comfort && !(lamps && lamps.running) && (shown || guard.state !== null),
+                        keep: (n) => { try { settings.set('lightsHangs', n, 'app'); } catch (e) { /* not saved */ } } });
+                    search.tick();
                     lamps.find().catch((e) => log.warn('lamps: ' + e));
-                } catch (e) { log.warn('body controller: ' + e); diag = null; lights = null; lamps = null; }
+                } catch (e) { log.warn('body controller: ' + e); diag = null; lights = null; lamps = null; search = null; }
                 linking = null;
             })();
             return linking;
         }
+
+        setInterval(() => { if (search) search.tick(); }, 1000);
+        // another tool colouring the same lights (comfort.js): ours writes nothing meanwhile, and says so on the page
+        const lookComfort = () => {
+            const on = CO.colouring(require('fs'));
+            if (on === comfort) return;
+            comfort = on;
+            log.info('lights: the Comfort tool ' + (on ? 'colours the cabin, Lights stands aside' : 'is off, Lights writes again'));
+            if (!lights) return;
+            // what our lights show is no longer what we wrote last: every one is written again
+            if (!on) { lights._last.clear(); lights.redraw(); }
+            lights.hold('comfort', on);
+        };
+        lookComfort();
+        setInterval(lookComfort, 10000);
 
         /* ---------- what is on screen ---------- */
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false, now: t0 };
@@ -126,17 +149,15 @@ mgu.run({
             if (why) log.info('lights: stopped, ' + why);
         };
         /*
-         * An open door: every light on that door blinks red (owner, 2026-11-27 00:40: as the car's own warning does on
-         * cars that have it), over whatever colour is on, until the door shuts. Setting Open door red; armed only.
+         * An open door: that door's line blinks red (owner, 2026-11-27 00:40: as the car's own warning does on cars that
+         * have it; which lights: door.js), over whatever colour is on, until the door shuts. Setting Open door red; armed only.
          */
-        const DOOR_FIELDS = { statusDoorSwitchDRD: /^Driver front door/, statusDoorSwitchPSD: /^Passenger front door/,
-            statusDoorSwitchDRDR: /^Driver rear door/, statusDoorSwitchPSDR: /^Passenger rear door/ };
         let openDoors = [];
         // with a door open the footwells are the car's own: its bright white entry light, not a colour of ours
         const footwells = () => { if (lights) lights.carOwn('entry', openDoors.length ? (l) => /^Footwell/.test((l && l.name) || '') : null); };
         ctx.signals.watch('de.bmw.body.DoorsWindowsRoofMirrors', '1', {
             CentralLockingSystemAndPanelStatus: (v) => {
-                const now2 = Object.keys(DOOR_FIELDS).filter((k) => v && (v[k] === 1 || /_OFFEN$/.test(String(v[k]))));
+                const now2 = Object.keys(DR.DOORS).filter((k) => v && (v[k] === 1 || /_OFFEN$/.test(String(v[k]))));
                 if (now2.join() === openDoors.join()) return;
                 const was = openDoors; openDoors = now2;
                 footwells();
@@ -144,7 +165,7 @@ mgu.run({
                 link().then(() => {
                     if (!lights) return;
                     was.filter((k) => now2.indexOf(k) < 0).forEach((k) => lights.overlay('door|' + k, null));
-                    now2.forEach((k) => lights.overlay('door|' + k, (l) => DOOR_FIELDS[k].test((l && l.name) || ''), (ms) => ({ rgb: [255, 0, 0], bright: Math.floor(ms / 500) % 2 ? 0 : 100 })));
+                    now2.forEach((k) => lights.overlay('door|' + k, (l) => DR.lightsOf(lights.lights, k, val('doorTwo') === 'on').indexOf(l) >= 0, DR.blink));
                 });
             },
         }, log).catch(() => {});
@@ -246,6 +267,7 @@ mgu.run({
             topic: (i) => { st.topic = i; },
             set: (k, v) => { settings.set(k, v, 'user'); if (k === 'demo' && v !== 'on') link(); if (k === 'demo' && v === 'on') stopAll('demo'); },
             stopAll: () => stopAll('Stop all'),
+            lookAgain: () => { if (search) search.again(); else link(); },
             region: (k) => { V.region = k; },
             // the controller's buttons on the Ambient page: a push round (dir -1 or 1), leaning back (dp 1) or straight above (-1)
             // each holds the car there for 10 s (owner, 2026-11-27 00:59), then it turns on by itself from that pose
@@ -352,7 +374,7 @@ mgu.run({
         };
         // safeguards beside Stop all: leaving the app stops everything, and so does the car moving (lamps.js also stops
         // a run after 30 s by itself, and the car switches each flash off on its own)
-        ui.onVisible((name, on) => { if (name === 'MAIN' && !on) stopAll('the app left the screen'); });
+        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (!on) stopAll('the app left the screen'); });
         setInterval(() => { if (lamps && lamps.running && moving() !== false) stopAll('the car moves'); }, 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
@@ -368,7 +390,7 @@ mgu.run({
             const beatF = V.playAt != null || !armed() ? ((t - (V.playAt || t0)) / PF.msOf(p, store)) % PF.BEATS : 0, beat = Math.floor(beatF);
             return {
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
-                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed() },
+                ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), looking: !!(search && search.busy), comfort: comfort && armed() },
                 carAmbient: carAmbient, view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
                 coding: { state: CV.read ? CV.read.state : null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page },
                 lamps: lamps ? { kind: lamps.kind, running: lamps.running, note: lamps.note } : { running: V.playAt != null && !armed() ? null : null },
@@ -490,7 +512,7 @@ mgu.run({
             st.status = armed() ? 'LIVE' : 'DEMO'; st.statusColor = armed() ? 'ok' : 'warm';
             if (lamps && !lamps.running && V.playAt != null && armed()) V.playAt = null;      // the car ended it (time, gate)
             // draw only what changed (D36): the page's state and the view (V: the car's turn, regions, the show playing)
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V], ['view', 'live']);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, V, comfort, lights && [lights.state, lights.lights.length], !!(search && search.busy)], ['view', 'live']);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
