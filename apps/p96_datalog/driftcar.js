@@ -17,7 +17,7 @@
  * wheel has and blurred as its speed asks. A pack without them (an older one) leaves the wheels as they are.
  *
  * Only half a turn is packed, the other half is its mirror image. Nothing heavy happens in a frame (lib/car3d.js bake): an
- * angle is made beside the frames, two thirds of its size (SOFT of them stay, the furthest goes first), the
+ * angle is made beside the frames, two thirds of its size (softs() of them stay, the furthest goes first), the
  * nearest one there is shown until it comes, and the ones round it are made ahead, so a slide finds them ready. An angle
  * held for SHARP_MS gets its picture in full size (SHARP of them). The wheels, the spokes and the brake lamps are small and
  * change all the time: two pictures each that take turns.
@@ -30,7 +30,9 @@ const REC = (function () { try { return require('./kit/record'); } catch (e) { r
 const C3 = (function () { try { return require('./garage_car3d'); } catch (e) { return require('../../lib/car3d'); } })();
 const UI = (function () { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } })();
 
-const BASE = 0x6a20d000, SOFT = 52, SHARP = 4, SHARP_MS = 120, AHEAD = 24, KITS = 120, PIECE = 8192;
+// small angles kept, and made ahead either way: 60 degrees, or 110 where the renderer holds them (lib/render.js holds())
+const roomy = () => !!(UI.holds && UI.holds() >= 200), softs = () => (roomy() ? 96 : 52), ahead = () => (roomy() ? 44 : 24);
+const BASE = 0x6a20d000, SHARP = 4, SHARP_MS = 120, KITS = 120, PIECE = 8192;
 let PACK = null;
 function pack() {
     if (PACK) return PACK;
@@ -157,7 +159,7 @@ function frameOf(i) {
     return j <= half ? { f: ix.frames[j], flip: false, j: j } : { f: ix.frames[n - j], flip: true, j: j };
 }
 const placed = (q, flip) => ({ w: q[4], h: q[5], x: flip ? pack().ix.w - q[2] - q[4] : q[2], y: q[3], dw: q[4], dh: q[5] });
-const about = { i: 0 };       // the angle the window of small pictures lies round (AHEAD either way)
+const about = { i: 0 };       // the angle the window of small pictures lies round (ahead() either way)
 const apart = (a, b) => { const n = (pack().ix.frames.length - 1) * 2, d = (((a - b) % n) + n) % n; return Math.min(d, n - d); };
 /** How far the picture of key q is from that angle; in another paint than like: furthest of all. */
 function farOff(q, like) { const c = q.indexOf('|'); return q.slice(c) !== like.slice(like.indexOf('|')) ? 1e6 : apart(Number(q.slice(0, c)), about.i); }
@@ -186,7 +188,7 @@ function askSoft(i, paint, front, then) {
     const ix = pack().ix, half = ix.frames.length - 1, j = frameOf(i).j, h = j <= half ? j : 2 * half - j;
     C3.bake.ask('drift' + h + '|' + paint.join(), () => softJob(h, paint), (out) => {
         // the mirror image only where the car may turn to soon
-        out.forEach((z) => { if (z[0] === j || apart(z[0], about.i) <= AHEAD) hold(soft, SOFT, z[0] + '|' + paint.join(), z[1], z[2]); });
+        out.forEach((z) => { if (z[0] === j || apart(z[0], about.i) <= ahead()) hold(soft, softs(), z[0] + '|' + paint.join(), z[1], z[2]); });
         if (then) then();
     }, front, failed);
 }
@@ -197,7 +199,7 @@ function askSharp(i, paint) {
 }
 let warming = null;         // { i, paint, at }: the angles round i (about.i) are being made, one after the other, while the page is drawn
 function warm(w) {
-    for (let a = 0; a <= AHEAD; a++) for (const d of a ? [a, -a] : [0]) {
+    for (let a = 0; a <= ahead(); a++) for (const d of a ? [a, -a] : [0]) {
         if (soft.has(keyOf(w.i + d, w.paint))) continue;
         askSoft(w.i + d, w.paint, false, () => {
             if (!C3.bake.live()) return;
@@ -315,7 +317,7 @@ function drawCar(cv, cx, cy, yaw, o) {
     steering = frameOf(want).flip ? -(o.steer || 0) : o.steer || 0;
     if (now.i !== want) { now.i = want; now.since = t; }
     // a slide swings to both sides of where the car goes: the window stays until the car leaves it
-    if (apart(want, about.i) > AHEAD - 6) about.i = want;
+    if (apart(want, about.i) > ahead() - 6) about.i = want;
     const there = soft.has(keyOf(want, paint));
     if (!there) askSoft(want, paint, true, C3.bake.wake);
     const i = nearest(want, paint);

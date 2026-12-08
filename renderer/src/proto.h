@@ -186,12 +186,14 @@ enum {
  * the app's own Settings (Display, Draw only what changed); without the field the conf's partial_redraw holds */
 #define P96_DRAW_TOKEN "p96draw="
 enum {
-    P9_READY = 0x50390101,  /* daemon -> client: u32 P9 version, u32 caps (P9CAP_*) */
+    P9_READY = 0x50390101,  /* daemon -> client: u32 P9 version, u32 caps (P9CAP_*)[, with P9CAP_PICTURES:
+                               u32 pictures an app may hold, u32 bytes of them] */
 };
 enum {
     P9CAP_POLY = 1,         /* OP_P9_POLY */
     P9CAP_RCLIP = 2,        /* OP_P9_RCLIP */
     P9CAP_SAME_FRAME = 4,   /* a frame that repeats the one on screen is not drawn again (its TICK still comes) */
+    P9CAP_PICTURES = 8,     /* P9_READY says how many pictures an app may hold (without it: 64) */
 };
 enum {
     OP_P9_POLY = 0x50390011,  /* width c n (x y)*n  polyline, round caps and joins, see-through without darker joins */

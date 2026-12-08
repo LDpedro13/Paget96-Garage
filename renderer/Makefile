@@ -92,6 +92,8 @@ in-test: build/$(OUT)/mgu-render
 	LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless build/$(OUT)/test_video
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_ramp test/test_ramp.c src/gfx.c src/log.c -lEGL -lGLESv2 -lm
 	LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless build/$(OUT)/test_ramp
+	$(CC) $(CFLAGS) -o build/$(OUT)/test_pictures test/test_pictures.c src/gfx.c src/log.c -lEGL -lGLESv2 -lm
+	LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless build/$(OUT)/test_pictures
 	$(CC) $(CFLAGS) -Wl,--wrap=pipe2,--wrap=fork,--wrap=kill,--wrap=waitpid -o build/$(OUT)/test_gate test/test_gate.c src/gate.c src/log.c
 	build/$(OUT)/test_gate
 	$(CC) $(CFLAGS) -o build/$(OUT)/test_client_read test/test_client_read.c $(filter-out src/main.c,$(SRC)) $(GEN_C) $(LIBS)

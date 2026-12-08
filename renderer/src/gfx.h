@@ -25,14 +25,15 @@ typedef struct gfx_image {
 } gfx_image;
 
 /* pictures: per app at most GFX_IMG_MAX of them / GFX_IMG_BYTES of pixels, all apps together GFX_IMG_ALL
-   (the kit keeps under the per-app limits by itself: it drops the least recently drawn). Upstream images
+   (a kit keeps under 64 / 32 MB by itself: it drops the least recently drawn; a client that asked for P9 is told
+   these in P9_READY. 64 was too few for a car that turns: 72 angles). Upstream images
    (sides up to GFX_UPSTREAM_SIDE) and pixmaps (GFX_PIXMAP_SIDE) count towards the count and the all-apps total. */
 #define GFX_IMG_SIDE 1024
 #define GFX_UPSTREAM_SIDE 4096
 #define GFX_PIXMAP_SIDE 2048
-#define GFX_IMG_MAX 64
-#define GFX_IMG_BYTES (32u << 20)
-#define GFX_IMG_ALL (96u << 20)
+#define GFX_IMG_MAX 320
+#define GFX_IMG_BYTES (96u << 20)
+#define GFX_IMG_ALL (160u << 20)
 #define GFX_PIXELS_RECTS 64
 
 /* a video (proto.h MI_VIDEO): its frame file, the newest frame on the GPU as Y, U, V luminance textures */

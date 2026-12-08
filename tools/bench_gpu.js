@@ -5,19 +5,21 @@
  * For the benches (bench_drift.js, bench_car3d.js): an app's own connection to a renderer that only counts. It holds as many
  * pictures as renderer/src/gfx.h says and refuses the rest, as the real one does.
  *
- *   const g = gpu(root, kit)      kit: the folder with the kit's record.js and renderd.js, lib/render.js already loaded on it
+ *   const g = gpu(root, kit, old)   old: one that holds 64 pictures and does not say so (the Store's, ours before 0.3.7); kit: the folder with the kit's record.js and renderd.js, lib/render.js already loaded on it
  *   g.client.frame(recorder)      g.sent (bytes of pictures), g.refused, g.missing (drawn, but not there), g.held (a Set), g.max
  *   await g.rest(ms)              what was asked for in the background comes in for ms; returns the longest piece of it
  */
 const fs = require('fs');
 const path = require('path');
 const now = () => { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; };
-function gpu(root, kit) {
-    const max = Number(/GFX_IMG_MAX (\d+)/.exec(fs.readFileSync(path.join(root, 'renderer', 'src', 'gfx.h'), 'utf8'))[1]);
+function gpu(root, kit, old) {
+    const src = fs.existsSync(path.join(root, 'renderer', 'src', 'gfx.h')) ? fs.readFileSync(path.join(root, 'renderer', 'src', 'gfx.h'), 'utf8') : '';
+    const max = old ? 64 : Number(/GFX_IMG_MAX (\d+)/.exec(src)[1]);
     const g = { held: new Set(), sent: 0, refused: 0, missing: 0, max: max, now: now };
     const { RenderClient } = require(path.join(kit, 'renderd'));
     const client = g.client = new RenderClient('bench', { info() {}, warn() {} }, { native: true });
     client.native = client.ready = client.visible = client.connected = true;
+    if (max > 64) client.p96 = { version: 1, caps: 15, pics: max, bytes: 96 << 20 };
     client.placement = { x: 0, y: 0, w: 1600, h: 520, scale: 1 };
     client._write = (b) => {
         const type = b.readUInt32LE(0), id = b.length >= 12 ? b.readUInt32LE(8) : 0;
