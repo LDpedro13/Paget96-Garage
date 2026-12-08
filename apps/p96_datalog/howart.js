@@ -37,6 +37,25 @@ function driftArt(cv, x, y, w, h, t) {
     words(cv, a < 3 ? 'straight' : a.toFixed(0) + '° ' + (D.scene.beta > 0 ? 'nose left' : 'nose right'), cx, y + h - 16, a >= 10 ? colour(a) : C.soft, 20, true);
 }
 
+/* ---------- DSC and DTC: standing still, DTC with one press, DSC off with two, DSC on again at any speed ---------- */
+
+function dscArt(cv, x, y, w, h, t) {
+    const p = t % 11, cx = x + w / 2, mode = p < 2 ? 0 : p < 5.2 ? 1 : p < 9.4 ? 2 : 0, moving = p > 6.6, armed = p >= 4 && p < 5.2;
+    const kmh = !moving ? 0 : Math.round(46 * ease((p - 6.6) / 1.4)), names = ['DSC on', 'DTC', 'DSC off'], gap = 10, bw = (w - 24 - 2 * gap) / 3, by = y + h * 0.56, bh = 56;
+    words(cv, String(kmh), cx - 16, y + h * 0.26, C.text, 64, true);
+    words(cv, 'km/h', cx + 18 + cv.textWidth(String(kmh), 64, { font: 'bold', literal: true }) / 2, y + h * 0.26, C.soft, 18);
+    words(cv, moving ? 'driving' : 'standing still', cx, y + h * 0.26 + 34, moving ? C.soft : C.green, 18, true);
+    const at = (i) => x + 12 + i * (bw + gap);
+    names.forEach((s, i) => {
+        const on = i === mode, dim = moving && i > 0 && !on;
+        cv.roundRect(at(i), by, bw, bh, 12, on ? C.accent : UI.withAlpha(C.text, dim ? 0.04 : 0.1));
+        words(cv, s, at(i) + bw / 2, by + 35, on ? C.onAccent : dim ? C.dim : C.text, 19, on);
+    });
+    // the presses: DTC at 2, DSC off at 4 and 5.2, DSC on at 9.4
+    [[2, 1], [4, 2], [5.2, 2], [9.4, 0]].forEach((q) => { const d = p - q[0]; if (d > -0.5 && d < 0.4) finger(cv, at(q[1]) + bw * 0.72, by + bh * 0.72, 1 - clamp(Math.abs(d) * 3, 0, 1)); });
+    words(cv, armed ? 'press it again' : p >= 9.4 ? 'DSC on: always, also while driving' : moving ? 'DTC and DSC off wait until you stop' : mode === 2 ? 'nothing catches a slide now' : mode === 1 ? 'the wheels may slip more' : 'as the car starts', cx, y + h - 22, armed ? C.amber : C.soft, 17, true);
+}
+
 /* ---------- Cockpit sets: hold the name, drag a tile onto the cockpit ---------- */
 
 function cockpitArt(cv, x, y, w, h, t) {
@@ -117,4 +136,4 @@ function bottleneckArt(cv, x, y, w, h, t) {
     words(cv, p < 2.8 ? 'one hard pull' : sort < 0.9 ? 'every part is judged' : 'start here: a better intercooler', x + w / 2, y + h - 12, sort < 0.9 ? C.soft : C.amber, 17, true);
 }
 
-module.exports = { driftArt, cockpitArt, clipsArt, bottleneckArt };
+module.exports = { driftArt, dscArt, cockpitArt, clipsArt, bottleneckArt };

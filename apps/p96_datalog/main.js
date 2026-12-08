@@ -12,7 +12,8 @@
  * is shown: nothing goes on the bus while it is hidden, and nothing is ever written. One exception to "only while
  * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the Cancel key every 250 ms
  * and the DSC is identified (xdrive.js). The one write is xDrive off and back on (2E DB E1 00 / 01 to the DSC, through
- * xdlink.js), only on the DSC variant where the way back is known, stationary in P, each read back.
+ * xdlink.js), only on the DSC variant where the way back is known, stationary in P, each read back. DSC on, DTC and DSC
+ * off from the Drift page (stability.js, Off by default) are the car's own message for it, not a diagnostic write.
  *
  * The pages: pages.js. The values and the run logs: model.js. Runs: runs.js; dyno pulls: dyno.js; the engine unit:
  * dme.js; demo data: demo.js. Node 8.
@@ -112,11 +113,22 @@ mgu.run({
         // tyres: the car's TPMS in the car's own units (lib/bus.js, the same for Health)
         const tyreP = Bus.tyreBar, tyreT = Bus.tyreTemp;
         const ty = L.tyres;
+        let tpms = null;
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
             statusTyrePressure: (v) => { ty.p = { FL: tyreP(v.actualValuePressureTyreFLH), FR: tyreP(v.actualValuePressureTyreFRH), RL: tyreP(v.actualValuePressureTyreRLH), RR: tyreP(v.actualValuePressureTyreRRH) }; },
             statusTyreTemperature: (v) => { ty.t = { FL: tyreT(v.actualValueTemperatureTyreFLH), FR: tyreT(v.actualValueTemperatureTyreFRH), RL: tyreT(v.actualValueTemperatureTyreRLH), RR: tyreT(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { ty.target = { FL: tyreP(v.targetPressureTyreFLH), FR: tyreP(v.targetPressureTyreFRH), RL: tyreP(v.targetPressureTyreRLH), RR: tyreP(v.targetPressureTyreRRH) }; },
-        }, log, { pollMs: 10000 }).then((s) => log.info('signal TPMS ' + (s.error ? 'error: ' + s.error : 'subscribed')));
+        }, log, { pollMs: 10000 }).then((s) => { tpms = s.error ? null : s; log.info('signal TPMS ' + (s.error ? 'error: ' + s.error : 'subscribed')); });
+
+        /* ---------- DSC and DTC from the Drift page (T138, stability.js): only its buttons send, nothing by itself ---------- */
+        const DS = require('./stability');
+        const ds = m.ds = new DS.Stability({ log, demo: () => m.isDemo(), on: () => m.setting(DS.SETTING) === true,
+            write: (v) => (tpms && tpms.available ? ctx.signals.set(tpms.proxy, 'chassisControl', v) : null),
+            car: () => ({ speed: L.speed, t: L.speedT }),
+            onChange: () => UI.frameWake() });
+        ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusDSCSwitchHMI: (v) => ds.state(v, Date.now()) }, log)
+            .then((s) => log.info('signal DSC state ' + (s.error ? 'error: ' + s.error : 'subscribed')));
+        setInterval(() => ds.tick(Date.now()), 500);
 
         // where the car is, for the lap timer (laps.js): the navigation's own position, degrees, about three a second. It
         // is only used while a session runs, never logged and never in a report

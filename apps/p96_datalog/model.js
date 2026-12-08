@@ -393,6 +393,9 @@ const APP_ROWS = [
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,
+    // DSC on, DTC and DSC off as buttons on the Drift page (T138, stability.js): Off by default, turning it on asks first
+    { key: 'dscButtons', group: 'Drift', label: 'DSC and DTC on the Drift page', type: 'bool', default: false,
+        hint: 'Buttons for DSC on, DTC and DSC off. Off: nothing is sent' },
     // xDrive off by holding Cancel 4 s (I50, T60, xdrive.js): Off by default, turning it on asks first (pages.js). Off:
     // nothing is read or sent. While on, the hint is the status line (pages.js).
     { key: 'xdriveHold', group: 'xDrive', label: 'xDrive off by Cancel hold', type: 'bool', default: false,

@@ -67,7 +67,9 @@ function body(f, paint) {
     for (let j = 0, i = 0; j < m.length; j++, i += 4) {
         const k = m[j];
         if (!k) continue;
-        const l = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+        let l = 0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2];
+        // the planes between the lit edges deeper, as polished paint at night
+        if (l < 150) l *= 0.5 + l / 300;
         let hl = (l - 150) / 105;
         hl = hl <= 0 ? 0 : hl * hl;
         const kf = k / 255, add = l * hl * 0.8;

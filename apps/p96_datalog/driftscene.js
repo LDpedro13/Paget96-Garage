@@ -4,7 +4,8 @@
 /**
  * The Drift page's scene: the car (driftcar.js) on the ground of a closed course, seen from behind the way it goes. The
  * ground runs under it at its real speed, the rear tyres leave marks and smoke, the headlights show where the nose points,
- * and the angle lies on the ground as a fan between the way the car goes and its nose. Our own drawings.
+ * and the angle lies on the ground as light between the way the car goes and its nose, inside a whole ring round the car. Light in the
+ * accent runs out from under it. Our own drawings.
  *
  *   const s = new Scene();
  *   s.step(now, d)                 d: { angle, heading, road, kmh, rear, brake } as slide.js has them (degrees, + left),
@@ -22,13 +23,24 @@ function car3d() { try { return require('./garage_car3d'); } catch (e) { return 
 const REC = (function () { try { return require('./kit/record'); } catch (e) { return require('../../kit/runtime/record'); } })();
 const UI = lib(), C = UI.C, RAD = Math.PI / 180;
 const DC = require('./driftcar');
+const L = require('./driftlight');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const REAR_Y = -1.32, TRACK = 0.76, RING = 4.5, MARK_S = 6, MARKS = 150, PUFFS = 72;
+const REAR_Y = -1.32, TRACK = 0.76, RING = 3.35, MARK_S = 6, MARKS = 150, PUFFS = 72, TRAIL_N = 64;
 // without the pack the car's picture is the one every app has; its camera stands lower, the scene keeps this one
-const CAM = { elev: 21, dist: 9, target: 0.62, pxm: 112, w: 840, h: 560 };
+const CAM = { elev: 27, dist: 9, target: 0.62, pxm: 112, w: 840, h: 560 };
 
 /* a tyre mark's ribbons, from the halo to the middle: half the width in metres, the strength, 1: the hot colour */
 const TRAIL = [[0.460, 0.001], [0.414, 0.003], [0.368, 0.009], [0.322, 0.024], [0.276, 0.053], [0.230, 0.103], [0.184, 0.177], [0.138, 0.267], [0.092, 0.349], [0.046, 0.333, 1]];
+
+/** The outline round points on the screen, in one direction. */
+function hull(pts) {
+    const q = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), half = (list) => {
+        const h = [];
+        list.forEach((p) => { while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (p[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (p[0] - h[h.length - 2][0]) <= 0) h.pop(); h.push(p); });
+        h.pop(); return h;
+    };
+    return half(q).concat(half(q.slice().reverse()));
+}
 
 /* ---------- smoke: four puffs, each at LEVELS strengths, made once ---------- */
 const PUFF = 96, SHAPES = 4, LEVELS = 8, PUFF_ID = 0x6a20cf00;
@@ -75,7 +87,7 @@ class Scene {
     constructor() { this.reset(); }
     reset() {
         this.t = null; this.lean = 0; this.x = 0; this.y = 0; this.psi = null; this.beta = 0; this.cam = null; this.road = 0; this.kmh = 0; this.slip = 0; this.brake = 0;
-        this.marks = [[], []]; this.mark = 0; this.smoke = []; this.due = 0; this.seed = 7; this.pulses = []; this.run = 0; this.moved = 0; this.front = { kmh: 0, deg: 0 }; this.back = { kmh: 0, deg: 0 }; this.clock = 0;
+        this.marks = [[], []]; this.mark = 0; this.smoke = []; this.due = 0; this.seed = 7; this.pulses = []; this.run = 0; this.moved = 0; this.front = { kmh: 0, deg: 0 }; this.back = { kmh: 0, deg: 0 }; this.clock = 0; this.trail = [];
     }
     rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
     get lively() { return this.kmh > 1 || this.smoke.length > 0 || this.pulses.length > 0; }
@@ -112,6 +124,9 @@ class Scene {
         this.cam += (way - this.cam) * ease(5);
         this.x -= Math.sin(a) * v * dt; this.y += Math.cos(a) * v * dt; this.run += v * dt;
         this._marks(dt, v); this._smoke(dt, v, a);
+        // the angle over the last seconds, for the card's trace
+        const n = Math.floor(this.clock * 10), tr = this.trail;
+        if (!tr.length || tr[tr.length - 1][0] !== n) { tr.push([n, this.beta]); if (tr.length > TRAIL_N) tr.shift(); }
         this.pulses = this.pulses.filter((p) => this.clock - p.t < 0.9);
     }
     /** A point of the car (metres to its right, ahead of its middle) in the world. */
@@ -170,14 +185,17 @@ class Scene {
         const edge = (p) => clamp((p[0] - o.left) / 90, 0, 1) * clamp((o.right - p[0]) / 90, 0, 1) * clamp((p[1] - o.top) / 70, 0, 1) * clamp((o.bottom + 40 - p[1]) / 40, 0, 1);
         this._ground(cv, P, inside, edge);
         if (!o.small) this._beams(cv, P);         // in a small picture they would run out of its frame
+        this._under(cv, P, f, o);
         this._fan(cv, P, o);
         this._drawMarks(cv, P, inside, o);
         this._pulses(cv, P, o);
         const far = [], near = [];
         this.smoke.forEach((q) => { const p = P(q.x, q.y, q.z); if (p) (p[2] > D + 0.4 ? far : near).push([p, q]); });
+        // where the rear tyres burn
+        if (this.mark > 0.1) [-1, 1].forEach((s) => { const a = this.at(s * TRACK, REAR_Y), p = P(a[0], a[1]); if (p) L.glow(cv, p[0], p[1], 1.05 * f / p[2], 0.62 * f / p[2], o.colour(Math.abs(this.beta)), 0.75 * this.mark); });
         this._puffs(cv, far, f, o);
         const yaw = this.psi - cam;
-        if (this.brake > 0.2) this._brakeLight(cv, P);
+        this._tail(cv, P, f);
         if (!DC.draw(cv, cx, cy, yaw, { steer: this.road, brake: this.brake, paint: o.paint,
             turn: { front: [this.front.deg, blurOf(this.front.kmh)], rear: [this.back.deg, blurOf(this.back.kmh)] } })) {
             car3d().drawCar(cv, { x: cx - 230, y: cy - 110, w: 460, h: 220 }, { yaw: yaw, pitch: 70 }, { floor: false, warm: false });
@@ -194,23 +212,33 @@ class Scene {
                 const b = P(ax + (bx - ax) * i / n, ay + (by - ay) * i / n);
                 if (a && b && (inside(a) || inside(b))) {
                     const k = clamp(1 - ((a[2] + b[2]) / 2 - 7) / 26, 0, 1) * Math.min(edge(a), edge(b));
-                    if (k > 0.03) cv.line(a[0], a[1], b[0], b[1], major ? 1.8 : 1.2, dot.concat([Math.round((major ? 92 : 44) * k)]));
+                    if (k > 0.03) cv.line(a[0], a[1], b[0], b[1], major ? 1.8 : 1.2, dot.concat([Math.round((major ? 60 : 24) * k)]));
                 }
                 a = b;
             }
         };
         for (let x = Math.ceil((this.x - R) / 4) * 4; x <= this.x + R; x += 4) line(x, this.y - R, x, this.y + R, x % 12 === 0);
         for (let y = Math.ceil((this.y - R) / 4) * 4; y <= this.y + R; y += 4) line(this.x - R, y, this.x + R, y, y % 12 === 0);
-        // a stud in the middle of every square
+        // a stud in the middle of every square; at speed it runs out to a streak along the way the car goes
+        const way = (this.psi - this.beta) * RAD, run = Math.min(2.2, this.kmh / 3.6 * 0.055), sx = -Math.sin(way) * run, sy = Math.cos(way) * run;
         for (let x = x0; x <= this.x + R; x += st) for (let y = y0; y <= this.y + R; y += st) {
             if (x % 4 === 0 || y % 4 === 0) continue;
             const p = P(x, y);
             if (!inside(p)) continue;
             const k = clamp(1 - (p[2] - 6) / 20, 0, 1) * edge(p);
             if (k < 0.05) continue;
-            const w = clamp(34 / p[2], 1.4, 5);
-            cv.roundRect(p[0] - w, p[1] - w * 0.36, w * 2, w * 0.72, w * 0.36, dot.concat([Math.round(130 * k)]));
+            const w = clamp(24 / p[2], 1.2, 3.4), q = run > 0.12 ? P(x + sx, y + sy) : null;
+            if (q) cv.line(p[0], p[1], q[0], q[1], w * 0.8, dot.concat([Math.round(96 * k / (1 + 0.5 * run))]));
+            else cv.roundRect(p[0] - w, p[1] - w * 0.4, w * 2, w * 0.8, w * 0.4, dot.concat([Math.round(130 * k)]));
         }
+    }
+    /** The light from under the car: three soft pools along its length, in the accent, towards the angle's colour in a slide. */
+    _under(cv, P, f, o) {
+        const b = Math.abs(this.beta), col = b > 12 ? UI.mix(C.accent, o.colour(b), clamp((b - 12) / 20, 0, 0.6)) : C.accent;
+        [-1.45, 0, 1.45].forEach((y) => {
+            const a = this.at(0, y), p = P(a[0], a[1]);
+            if (p) L.glow(cv, p[0], p[1], 2.5 * f / p[2], 1.35 * f / p[2], L.deep(col), 0.7);
+        });
     }
     /** The headlights on the ground ahead of the nose, fading along their way and to their sides. */
     _beams(cv, P) {
@@ -228,12 +256,10 @@ class Scene {
             }
         }
     }
-    _brakeLight(cv, P) {
-        for (let i = 5; i > 0; i -= 0.25) {
-            const pts = [];
-            for (let j = 0; j < 20; j++) { const a = j / 20 * 6.2832, p = this.at(Math.cos(a) * (0.5 + i * 0.32), -3 + Math.sin(a) * (0.25 + i * 0.22)), q = P(p[0], p[1]); if (!q) return; pts.push(q); }
-            cv.fill(pts, [255, 30, 24, Math.max(1, Math.round(3.4 * this.brake))]);
-        }
+    /** The tail lamps on the ground behind the car, much brighter while it brakes. */
+    _tail(cv, P, f) {
+        const a = this.at(0, -2.75), p = P(a[0], a[1]);
+        if (p) L.glow(cv, p[0], p[1], 1.9 * f / p[2], 0.8 * f / p[2], [255, 26, 20], 0.2 + 0.7 * this.brake);
     }
     /** The angle on the ground: a scale round the car with 0 where it goes, filled up to its nose. */
     _fan(cv, P, o) {
@@ -248,30 +274,52 @@ class Scene {
             // near a card or the buttons it fades, piece by piece
             for (let i = 0; i < n; i++) { const a = Math.min(k[i], k[i + 1]); if (a > 0.04) cv.fill([O[i], O[i + 1], I[i + 1], I[i]], UI.withAlpha(c, a * (c.length > 3 ? c[3] / 255 : 1)), true); }
         };
-        let was = g(way - 90, RING);
-        for (let d = -85; d <= 90; d += 5) { const p = g(way + d, RING), k = Math.min(seen(was), seen(p)); if (k > 0.05) cv.line(was[0], was[1], p[0], p[1], 1.6, UI.withAlpha(ink, 0.32 * k)); was = p; }
-        for (let d = -90; d <= 90; d += 10) {
-            const big = d % 30 === 0, p = g(way + d, RING + 0.1), q = g(way + d, RING + (big ? 0.42 : 0.24)), lit = b > 0 ? d > 0 && d <= b : d < 0 && d >= b;
-            const k = Math.min(seen(p), seen(q));
+        // a number the car would cut in half is left out: its body as a box on the screen, a little larger than it is
+        const turn = this.psi * RAD, body = [];
+        [[-0.95, -2.35, 0.2], [0.95, -2.35, 0.2], [-0.95, 2.35, 0.2], [0.95, 2.35, 0.2], [-0.75, -1.9, 1.5], [0.75, -1.9, 1.5], [-0.75, 1, 1.5], [0.75, 1, 1.5]].forEach((c) => {
+            const p = P(this.x + c[0] * Math.cos(turn) - c[1] * Math.sin(turn), this.y + c[0] * Math.sin(turn) + c[1] * Math.cos(turn), c[2]);
+            if (p) body.push(p);
+        });
+        const edge = hull(body), behind = (n) => edge.length > 2 && edge.every((p, i) => {
+            const q = edge[(i + 1) % edge.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+            return ((q[0] - p[0]) * (n[1] - p[1]) - (q[1] - p[1]) * (n[0] - p[0])) / l > -14;
+        });
+        // the ring, whole: a fine line, and a fainter one inside it
+        [[RING, 1.8, 0.42], [RING - 0.3, 1, 0.16]].forEach((z) => {
+            let was = g(way - 180, z[0]);
+            for (let d = -175; d <= 180; d += 5) { const p = g(way + d, z[0]), k = Math.min(seen(was), seen(p)); if (k > 0.05) cv.line(was[0], was[1], p[0], p[1], z[1], UI.withAlpha(ink, z[2] * k)); was = p; }
+        });
+        for (let d = -175; d <= 180; d += 5) {
+            const big = d % 30 === 0, mid = d % 10 === 0, front = Math.abs(d) <= 90, lit = ab > 1.5 && (b > 0 ? d >= 0 && d <= b : d <= 0 && d >= b);
+            if (!front && !mid) continue;
+            const p = g(way + d, RING + 0.07), q = g(way + d, RING + (big ? 0.40 : mid ? 0.24 : 0.15)), k = Math.min(seen(p), seen(q));
             if (k < 0.05) continue;
-            cv.line(p[0], p[1], q[0], q[1], big ? 2.4 : 1.5, lit ? col : UI.withAlpha(ink, (big ? 0.6 : 0.3) * k));
-            if (big && d) { const n = g(way + d, RING + 0.82); if (seen(n) > 0.6) cv.text(String(Math.abs(d)), n[0], n[1] + 5, 14, lit ? col : C.soft, { align: 'center', font: 'label', literal: true }); }
+            cv.line(p[0], p[1], q[0], q[1], big ? 2.6 : 1.5, lit ? UI.withAlpha(UI.mix(col, '#ffffff', 0.35), k) : UI.withAlpha(ink, (big ? 0.7 : 0.34) * (front ? 1 : 0.5) * k));
+            if (big && d && front) { const n = g(way + d, RING + 0.74); if (seen(n) > 0.6 && !behind(n)) cv.text(String(Math.abs(d)), n[0], n[1] + 5, 15, lit ? col : C.soft, { align: 'center', font: 'label', literal: true }); }
         }
         if (ab > 1.5) {
-            // the fan: light that gathers towards the ring, in steps too small to see
-            for (let i = 0; i < 9; i++) { const r = 0.44 + 0.06 * i; arc(0, b, RING * r, RING * (1 - r), UI.withAlpha(col, 0.03 + 0.005 * i)); }
-            arc(0, b, RING - 0.02, 0.1, col);
+            // the angle: light that gathers towards the ring, in steps too small to see
+            for (let i = 0; i < 12; i++) { const r = 0.3 + 0.057 * i; arc(0, b, RING * r, RING * (1 - r), UI.withAlpha(col, 0.035 + 0.006 * i)); }
+            // and runs out past it
+            for (let i = 6; i > 0; i--) arc(0, b, RING, 0.19 * i, UI.withAlpha(col, 0.05));
+            // its rim: a halo either side of a bright line
+            for (let i = 4; i > 0; i--) arc(0, b, RING - 0.075 * i, 0.06 + 0.15 * i, UI.withAlpha(col, 0.11));
+            arc(0, b, RING - 0.035, 0.11, col);
+            arc(0, b, RING, 0.035, UI.mix(col, '#ffffff', 0.65));
         }
-        // the nose's own mark, and the way the car goes as arrows that run with it
-        const n0 = g(this.psi, RING - 0.12), n1 = g(this.psi, RING + 0.5);
-        const nk = Math.min(seen(n0), seen(n1));
-        if (nk > 0.05) cv.line(n0[0], n0[1], n1[0], n1[1], 4, UI.withAlpha(ab > 3 ? col : C.text, nk));
+        // the nose: a white needle on the ring with its own light
+        const n0 = g(this.psi, RING - 0.42), n1 = g(this.psi, RING + 0.52), n2 = g(this.psi, RING), nk = Math.min(seen(n0), seen(n1));
+        if (nk > 0.05) {
+            if (n2) L.glow(cv, n2[0], n2[1], 46, 30, ab > 3 ? col : C.accent, 0.8 * nk);
+            cv.line(n0[0], n0[1], n1[0], n1[1], 4.5, UI.withAlpha(C.text, nk));
+        }
+        // the way the car goes: solid arrows that run with it, the furthest the faintest
         for (let i = 0; i < 3; i++) {
-            const u = this.kmh > 1 ? (i + (this.run * 0.35) % 1) / 3 : i / 3, r = RING + 1.15 + u * 1.5, k = Math.sin(Math.PI * clamp(u, 0.06, 0.94)), a = way * RAD;
+            const u = this.kmh > 1 ? (i + (this.run * 0.35) % 1) / 3 : i / 3, r = RING + 0.75 + u * 1.9, k = Math.sin(Math.PI * clamp(u, 0.08, 0.94)), a = way * RAD;
             const pt = (s, fw) => P(this.x - Math.sin(a) * (r + fw) + Math.cos(a) * s, this.y + Math.cos(a) * (r + fw) + Math.sin(a) * s);
-            const q = [pt(-0.34, 0), pt(0, 0.34), pt(0.34, 0)];
-            const see = Math.min(seen(q[0]), seen(q[1]), seen(q[2]));
-            if (see > 0.05) cv.stroke(q, 3, UI.withAlpha(ink, 0.75 * k * see));
+            const q = [pt(-0.42, -0.1), pt(0, 0.34), pt(0.42, -0.1), pt(0.42, 0.12), pt(0, 0.56), pt(-0.42, 0.12)];
+            const see = Math.min.apply(null, q.map(seen));
+            if (see > 0.05) { cv.fill([q[0], q[1], q[4], q[5]], UI.withAlpha(C.accent, 0.95 * k * see), true); cv.fill([q[1], q[2], q[3], q[4]], UI.withAlpha(C.accent, 0.95 * k * see), true); }
         }
     }
     /*
@@ -309,18 +357,21 @@ class Scene {
             }
         });
     }
+    /** A ring of light that runs out over the ground: no edge, it gathers to a fine bright line. */
     _pulses(cv, P, o) {
+        const N = 64, low = o.low || o.bottom + 30;
         this.pulses.forEach((p) => {
-            const u = (this.clock - p.t) / 0.9, r = RING + (1 - Math.pow(1 - u, 3)) * 1.5, a = [], b = [];
-            for (let i = 0; i <= 48; i++) {
-                const g = i / 48 * 6.28319, s = Math.sin(g), c = Math.cos(g), q = P(this.x + s * r, this.y + c * r), z = P(this.x + s * (r - 0.12 - 0.3 * (1 - u)), this.y + c * (r - 0.12 - 0.3 * (1 - u)));
-                if (!q || !z) return;
-                a.push(q); b.push(z);
-            }
-            for (let i = 0; i < 48; i += 2) {
-                const k = clamp((a[i + 1][0] - o.left - 40) / 60, 0, 1) * clamp((o.right - 40 - a[i + 1][0]) / 60, 0, 1) * (1 - u);
-                if (k > 0.04) cv.fill([a[i], a[i + 1], a[i + 2], b[i + 2], b[i + 1], b[i]], UI.withAlpha(p.col, 0.5 * k), true);
-            }
+            const u = (this.clock - p.t) / 0.9, r = RING + (1 - Math.pow(1 - u, 3)) * 1.5, w = 0.1 + 0.34 * (1 - u);
+            const round = (at) => { const out = []; for (let i = 0; i <= N; i++) { const g = i / N * 6.28319; out.push(P(this.x + Math.sin(g) * at, this.y + Math.cos(g) * at)); } return out; };
+            [[1, 0.12], [0.6, 0.16], [0.28, 0.22], [0.08, 0.5]].forEach((z) => {
+                const a = round(r + w * z[0]), b = round(r - w * z[0]);
+                const k = a.map((q, i) => (q && b[i] ? Math.round(8 * clamp((q[0] - o.left - 40) / 90, 0, 1) * clamp((o.right - 40 - q[0]) / 90, 0, 1) * clamp((low - q[1]) / 60, 0, 1)) / 8 : 0));
+                // pieces as strong as each other are one shape, so no seam shows
+                for (let i = 0, j; i < N; i = j) {
+                    for (j = i + 1; j < N && k[j] === k[i]; j++);
+                    if (k[i] > 0.05 && a[j] && b[j]) cv.fill(a.slice(i, j + 1).concat(b.slice(i, j + 1).reverse()), UI.withAlpha(p.col, z[1] * k[i] * (1 - u)), true);
+                }
+            });
         });
     }
     _puffs(cv, list, f, o) {
@@ -337,4 +388,4 @@ class Scene {
     }
 }
 
-module.exports = { Scene, RING };
+module.exports = { Scene, RING, TRAIL_N };

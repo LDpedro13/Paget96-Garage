@@ -47,6 +47,9 @@ fs.mkdirSync(media, { recursive: true });
 const values = { demo: 'on', demoCar: CAR || 'b48' };
 const settings = { get: (k) => values[k], set: (k, v) => { values[k] = v; } };
 const m = new Model({ settings, demo: () => true });
+const { Stability } = require('../apps/p96_datalog/stability');
+m.ds = new Stability({ log: { info() {}, warn() {} }, demo: () => true, on: () => values.dscButtons === true, write: () => null, car: () => null });
+values.dscButtons = true;
 // the side menu in the car frame (tools/carframe.js preloaded)
 if (global.CF) global.CF.tabs = () => { const t = P.tabsFor(m); return [t, t.indexOf(m.ui.page), m.ui.view]; };
 // Settings, Send a report: the flow as the app makes it (lib/report.js), on the app's own app.json

@@ -374,6 +374,10 @@ const TOPICS = [
         text: 'Drift shows your car as it slides, the angle on the ground, the points as they come in and what each slide was ' +
             'worth. Under Slides, Play shows one again, slowly and from any side.\n\nDrive a few normal corners first: Datalog ' +
             'learns which way your car counts its sensors. The angle is an estimate.' },
+    { title: 'DSC and DTC', needs: 'slip', draw: HW.dscArt, note: 'Only on a closed course, never on the road.',
+        text: 'On Drift, press DSC and DTC once and confirm: the page gets buttons for DSC on, DTC and DSC off. DTC and DSC off work ' +
+            'only while the car stands still, and DSC off needs a second press. DSC on always works.\n\nThe filled button is what ' +
+            'the car itself says. If the car does not follow, use its own DSC button. Every new start begins with DSC on.' },
     { title: 'Dyno sheet', needs: 'torque', draw: A.dynoArt, note: 'Estimated at the engine, not a real dyno.',
         text: 'In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws ' +
             'power and torque over the rpm, corrected to standard air.\n\nThe Dyno page shows the widest pull of the session, ' +

@@ -23,6 +23,7 @@ const { sheet, power: hpOf } = require('./dyno');
 const { INFO, TOPICS } = require('./info');
 const { APP_ROWS } = require('./model');
 const XD = require('./xdrive');
+const DS = require('./stability');
 const ART = require('./art');
 const FM = require('./fuelmix');
 const DR = require('./driftpage');
@@ -1454,6 +1455,18 @@ function xdriveMessage(m) {
         text: String(r.text || ''), buttons: [{ label: 'OK', kind: 'primary', run: () => { m.ui.xmsg = null; } }] };
 }
 
+/** The warning before the DSC and DTC buttons of the Drift page go on (T138, stability.js). */
+function dscWarning(m) {
+    const close = () => { m.ui.dwarn = false; };
+    return { label: 'Drift', labelColor: 'bad', h: 480, title: 'Turn on the DSC and DTC buttons?',
+        text: 'The Drift page gets buttons for DSC on, DTC and DSC off, as the car\'s own DSC button. With DTC the car lets the ' +
+            'wheels slip more; with DSC off nothing catches a slide. Use them only on a closed course.\n\nDTC and DSC off work only ' +
+            'while the car stands still, DSC on always. Every new start of the car begins with DSC on.',
+        note: 'Not tried on a car yet. The DSC button in the car always works.',
+        buttons: [{ label: 'Cancel', run: close },
+            { label: 'I understand, turn on', kind: 'bad', run: () => { if (m.settings) m.settings.set(DS.SETTING, true, 'user'); close(); } }] };
+}
+
 /* ---------- one frame ---------- */
 
 const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
@@ -1479,14 +1492,17 @@ function draw(cv, m, t) {
         UI.settingsPage(cv, rows, vals, (k, val) => {
             // xDrive by Cancel hold (I50): turning it on asks first; it stays Off until the warning is confirmed
             if (k === XD.SETTING && val === true && m.setting(k) !== true) { ui.xwarn = true; return; }
+            if (k === DS.SETTING && val === true && m.setting(k) !== true) { ui.dwarn = true; return; }
             if (m.settings) m.settings.set(k, val);
         }, { car: true, title: NAME, appLabel: 'Datalog',
             onBack: () => { ui.view = 'main'; }, onHelp: () => { ui.view = 'help'; }, onReport: m.report ? () => m.report.open() : null, onLog: m.report ? () => m.report.openLog() : null });
         UI.dialogHold(cv, 'dlxdrive', ui.xwarn ? xdriveWarning(m) : null, t);
+        UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
         UI.dialogHold(cv, 'dlxdfire', ui.xmsg ? xdriveMessage(m) : null, t);
     } else {
         head(cv, m);
         PAGES[ui.page](cv, m, t);
+        UI.dialogHold(cv, 'dldsc', ui.dwarn ? dscWarning(m) : null, t);
         UI.dialogHold(cv, 'dlxdfire', ui.xmsg ? xdriveMessage(m) : null, t);
     }
     UI.overlay(cv, t);

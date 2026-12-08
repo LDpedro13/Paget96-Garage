@@ -114,6 +114,19 @@ itself as soon as the car stands still in P (and the same 4 s hold switches it b
 while xDrive is off also switches it back on. Not tested by us: the owner's car has no xDrive, so other drivers test
 it (D44).
 
+**DSC and DTC on the Drift page (Settings, Drift).** Off by default; turning it on shows a warning that must be
+confirmed. Then the Drift page has three buttons: DSC on, DTC and DSC off. DTC and DSC off are sent only while the car
+stands still, by its own speed signal not older than 1.5 s, and only when the car says how its DSC stands; DSC off needs
+a second press within 5 s. DSC on is always sent, also while driving. Nothing is ever sent by itself, and one press is
+one request: if the car does not follow within 4 s the page says so and nothing is sent again.
+
+The write: the car's own message for its chassis menus (`de.bmw.infotainment.vehicle.TPMS`, `chassisControl`), member
+`operationModeTractionDSC` with `DSC_EINSCHALTEN`, `TRAKTIONSMODUS_EINSCHALTEN` or `DSC_AUSSCHALTEN`. It is not a
+diagnostic write and changes no coding. The same message carries tyre requests; every one of them always says "no
+request", checked right before it is sent. The button that is filled is the state the car reports (`FES`,
+`statusDSCSwitchHMI`). Not tried on a car yet: whether a car takes this request from an app is not known. The car's own
+DSC button always works, and every new start begins with DSC on.
+
 **How it works out the numbers.**
 
 - Start lights: five red lights, then green after a wait that is different every time. Off the lights is shown in two
@@ -235,48 +248,52 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>6. Drift</b><br><br>Drift shows your car as it slides, the angle on the ground, the points as they come in and what each slide was worth. Under Slides, Play shows one again, slowly and from any side.<br><br>Drive a few normal corners first: Datalog learns which way your car counts its sensors. The angle is an estimate.<br><br><b>Only on a closed course, never on the road.</b></td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/dsc-and-dtc.gif" width="400" alt="DSC and DTC"></td>
+<td><b>7. DSC and DTC</b><br><br>On Drift, press DSC and DTC once and confirm: the page gets buttons for DSC on, DTC and DSC off. DTC and DSC off work only while the car stands still, and DSC off needs a second press. DSC on always works.<br><br>The filled button is what the car itself says. If the car does not follow, use its own DSC button. Every new start begins with DSC on.<br><br><b>Only on a closed course, never on the road.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/dyno-sheet.gif" width="400" alt="Dyno sheet"></td>
-<td><b>7. Dyno sheet</b><br><br>In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws power and torque over the rpm, corrected to standard air.<br><br>The Dyno page shows the widest pull of the session, its peaks marked.<br><br><b>Estimated at the engine, not a real dyno.</b></td>
+<td><b>8. Dyno sheet</b><br><br>In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws power and torque over the rpm, corrected to standard air.<br><br>The Dyno page shows the widest pull of the session, its peaks marked.<br><br><b>Estimated at the engine, not a real dyno.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/weather-correction.gif" width="400" alt="Weather correction"></td>
-<td><b>8. Weather correction</b><br><br>Warm or thin air costs power. Datalog corrects every time to standard air (SAE J1349) from the intake air temperature and the outside pressure, so runs on different days can be compared.<br><br>Correction shows the three air temperatures, the pressure and the factor.<br><br><b>The raw time is always next to the corrected one.</b></td>
+<td><b>9. Weather correction</b><br><br>Warm or thin air costs power. Datalog corrects every time to standard air (SAE J1349) from the intake air temperature and the outside pressure, so runs on different days can be compared.<br><br>Correction shows the three air temperatures, the pressure and the factor.<br><br><b>The raw time is always next to the corrected one.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/boost.gif" width="400" alt="Boost"></td>
-<td><b>9. Boost</b><br><br>Boost is how much the turbo pushes the air in. Datalog reads the manifold pressure and the outside pressure from the engine unit and shows both, and the boost between them.<br><br>Set your boost target in Settings; Boost shows when the run reached it, and the wastegate when your engine has one.<br><br><b>Boost = manifold pressure minus outside pressure.</b></td>
+<td><b>10. Boost</b><br><br>Boost is how much the turbo pushes the air in. Datalog reads the manifold pressure and the outside pressure from the engine unit and shows both, and the boost between them.<br><br>Set your boost target in Settings; Boost shows when the run reached it, and the wastegate when your engine has one.<br><br><b>Boost = manifold pressure minus outside pressure.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/bottleneck.gif" width="400" alt="Bottleneck"></td>
-<td><b>10. Bottleneck</b><br><br>Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and whether later pulls lose power.<br><br>The top red row is what holds the car back; tap any row for the evidence, what to do and its values live.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
+<td><b>11. Bottleneck</b><br><br>Do a few full throttle pulls (3 s or more each, 2nd or 3rd gear from about 2 500 rpm). Bottleneck judges each pull: turbo and boost, the intercooler, the intake air, knock, spark, fuel, exhaust, engine and gearbox heat, and whether later pulls lose power.<br><br>The top red row is what holds the car back; tap any row for the evidence, what to do and its values live.<br><br><b>Only on closed roads or a strip. Never in traffic.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/tyres-and-temps.gif" width="400" alt="Tyres and temps"></td>
-<td><b>11. Tyres and temps</b><br><br>Tyres shows each tyre's pressure and temperature from the car's tyre sensors, and how much each grew from cold to hot this session.<br><br>Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.<br><br><b>Set pressures cold, check them hot.</b></td>
+<td><b>12. Tyres and temps</b><br><br>Tyres shows each tyre's pressure and temperature from the car's tyre sensors, and how much each grew from cold to hot this session.<br><br>Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.<br><br><b>Set pressures cold, check them hot.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/cockpit-sets.gif" width="400" alt="Cockpit sets"></td>
-<td><b>12. Cockpit sets</b><br><br>Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.<br><br>Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.<br><br><b>Your sets are kept on the head unit.</b></td>
+<td><b>13. Cockpit sets</b><br><br>Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.<br><br>Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.<br><br><b>Your sets are kept on the head unit.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/clips.gif" width="400" alt="Clips"></td>
-<td><b>13. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
+<td><b>14. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/fuel-mix.gif" width="400" alt="Fuel mix"></td>
-<td><b>14. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
+<td><b>15. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/log-and-compare.gif" width="400" alt="Log and compare"></td>
-<td><b>15. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
+<td><b>16. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
-<td><b>16. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads. It never writes to the car.</b></td>
+<td><b>17. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads. It never writes to the car.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>17. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>18. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
 </table>
 <!-- /howto -->

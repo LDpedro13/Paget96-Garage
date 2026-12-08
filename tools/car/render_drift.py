@@ -31,11 +31,12 @@ import bpy
 from mathutils import Matrix, Vector
 
 W, H = 840, 560                          # px; pack_drift.py cuts each frame to what it holds
-ELEV, DIST, TARGET_Z = 21.0, 9.0, 0.62   # the camera: degrees up, metres from the target, the target's height
+ELEV, DIST, TARGET_Z = 27.0, 9.0, 0.62   # the camera: degrees up, metres from the target, the target's height
 PXM = 112.0                              # px per metre at the target
 STEP, STEERS = 2.5, list(range(-36, 37, 9))
 PIVOT_Y = 0.13                           # the model's own y of its middle
 RIM, SIDE = 0.262, 0.72                  # m: the rim's radius, the width of rim.png
+WORLD = 0.10                             # how much light comes from all round
 LIFT = 0.44                              # the model's tyres stand at z = -0.44
 
 argv = sys.argv[sys.argv.index('--') + 1:]
@@ -168,7 +169,7 @@ def plain(m, rgb, metal=0.0, rough=0.4, alpha=1.0, coat=0.0):
 for m in bpy.data.materials:
     n = m.name
     if n == 'paint' or 'PRIMARY' in n:
-        plain(m, (0.30, 0.30, 0.30), 0.55, 0.30, 1.0, 1.0)
+        plain(m, (0.17, 0.17, 0.17), 0.7, 0.30, 1.0, 1.0)
     elif n.startswith('glass'):
         plain(m, (0.010, 0.012, 0.016), 0.0, 0.16, 0.9, 0.0)
         principled(m)[1].inputs['Specular IOR Level'].default_value = 0.22
@@ -210,6 +211,7 @@ for o in meshes:
 bpy.ops.mesh.primitive_plane_add(size=30)
 floor = bpy.context.object
 floor.is_shadow_catcher = True
+floor.data.materials.append(dark)        # a light floor would show in the doors
 
 # ---------- camera ----------
 e = math.radians(ELEV)
@@ -237,16 +239,18 @@ def area(loc, at, sx, sy, power, rgb=(1, 1, 1)):
     return o
 
 
-lights = [area((0, 0.5, 6.0), (0, 0, 0), 3.2, 7.0, 190), area((0, -8, 3.4), (0, 0, 0.6), 7, 1.2, 70)]
+# narrow and bright: each edge of the body draws a line of light, the planes between them stay dark
+lights = [area((0, -8, 3.4), (0, 0, 0.6), 7, 0.8, 60), area((0, 7.5, 3.4), (0, 0, 0.8), 6, 0.6, 170, (0.86, 0.93, 1))]
 for s in (-1, 1):
-    lights.append(area((s * 6.5, -1.5, 2.4), (0, 0, 0.5), 7, 1.1, 85, (0.86, 0.93, 1)))
-    lights.append(area((s * 4.5, 6.5, 2.2), (0, 0, 0.7), 3, 1.2, 190, (0.8, 0.9, 1)))
+    lights.append(area((s * 1.9, 0, 5.2), (0, 0, 0.4), 0.5, 8.0, 95))
+    lights.append(area((s * 6.5, -1.0, 2.0), (0, 0, 0.6), 8, 0.5, 80, (0.86, 0.93, 1)))
+    lights.append(area((s * 4.5, 6.5, 2.2), (0, 0, 0.7), 3, 0.7, 210, (0.8, 0.9, 1)))
 world = bpy.data.worlds.new('w')
 sc.world = world
 world.use_nodes = True
 bg = next(n for n in world.node_tree.nodes if n.type == 'BACKGROUND')
 bg.inputs[0].default_value = (0.55, 0.68, 0.9, 1)
-bg.inputs[1].default_value = 0.16
+bg.inputs[1].default_value = WORLD
 
 # ---------- render settings ----------
 sc.render.engine = 'CYCLES'
@@ -360,7 +364,7 @@ for yaw in yaws:
                 s.material = m
         for l in lights:
             l.hide_render = False
-        bg.inputs[1].default_value = 0.16
+        bg.inputs[1].default_value = WORLD
     # the wheels alone, what the body hides cut out of them
     floor.hide_render = True
     for w in wheels:
