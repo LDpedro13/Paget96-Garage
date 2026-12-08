@@ -5,7 +5,8 @@
  * Exhaust's model: the engine unit's values and what they mean. No car, no screen in here, so the tests run it.
  *
  *   CATALOG       the exhaust values the engine unit reports (BMW's DME8FF_R tables, the same Live Data reads)
- *   Regen         a regeneration seen from the outside: filter hot and soot falling (no status signal found)
+ *   CATALOG_DIESEL the same for a diesel's engine unit, which has its own identifiers, a regeneration status and counters
+ *   Regen         a regeneration: the diesel's own status, else seen from the outside (filter hot and soot falling)
  *   drives()      the drive lengths of a week and whether the filter gets the chance to clean itself
  *   ashFuture()   how fast ash grows and when the filter is full of it (an estimate)
  *   lightOff()    how long the catalyst took to warm up after a cold start
@@ -39,12 +40,33 @@ const CATALOG = {
     engLoad: [{ did: 0x5813, t: 'u8', k: 0.75, min: 0, max: 192 }],
     catO2: [{ did: 0x5433, t: 'u16', k: 0.1, min: 1, max: 6000 }],
 };
+/**
+ * A diesel's engine unit (DDE 7x, 8x, 9x) has other identifiers than a petrol one. None of these was read on a car of
+ * ours yet (unsure). sinceKm: km since the last finished regeneration; gapKm: the car's own average between two;
+ * regenState: 1 and 6 asked for, 2 and 4 running (unsure: believed only with a hot filter, see Regen). engLoad is the
+ * standard calculated load (F4 04). What only a petrol unit has is not asked.
+ */
+const TEMP_A = { t: 'u16', k: 0.1, o: -3276.7, min: -40, max: 1200 }, TEMP_B = { t: 'u16', k: 0.03128099, o: -50, min: -40, max: 1200 };
+const CATALOG_DIESEL = {
+    soot: [{ did: 0x44BE, t: 'u16', k: 0.01525902, min: 0, max: 200 }],
+    ash: [{ did: 0x44BD, t: 'u16', k: 0.01525902, min: 0, max: 300 }],
+    load: [{ did: 0x5371, t: 'u16', k: 0.39215686, o: -12849.8, min: -0.5, max: 250 }],
+    pfTemp: [Object.assign({ did: 0x434A }, TEMP_A), Object.assign({ did: 0x44EF }, TEMP_B), Object.assign({ did: 0x4502 }, TEMP_B)],
+    engLoad: [{ did: 0xF404, t: 'u8', k: 100 / 255, min: 0, max: 100 }],
+    regenState: [{ did: 0x44BB, t: 'u8', k: 1, min: 0, max: 15 }],
+    sinceKm: [{ did: 0x44BF, t: 'u32', k: 0.001, min: 0, max: 10000 }],
+    gapKm: [{ did: 0x44C7, t: 'u16', k: 1, min: 1, max: 10000 }],
+};
+const catalogFor = (fuel) => (fuel === 'diesel' ? CATALOG_DIESEL : CATALOG);
 /** Reads a value from a 22 reply (62 <did> <data>) with its entry, or null. */
 function decode(e, reply) {
     if (!reply || reply[0] !== 0x62 || reply.length < 4 || ((reply[1] << 8) | reply[2]) !== e.did) return null;
     let raw;
     if (e.t === 'u8') raw = reply[3];
-    else {
+    else if (e.t === 'u32') {
+        if (reply.length < 7) return null;
+        raw = reply[3] * 0x1000000 + ((reply[4] << 16) | (reply[5] << 8) | reply[6]);
+    } else {
         if (reply.length < 5) return null;
         raw = (reply[3] << 8) | reply[4];
         if (e.t === 's16' && raw & 0x8000) raw -= 0x10000;
@@ -62,6 +84,12 @@ const REGEN_HOT = 550, REGEN_COOL = 480;
 const REGEN_DROP = 0.15;
 /** A gap in the samples this long: the engine was off (or the screen was not shown). */
 const REGEN_GAP = 2 * MIN;
+/** The diesel's status away this long: the regeneration is over (a shorter pause goes on as the same one). */
+const REGEN_PAUSE = 3 * MIN;
+/** The km counter may start again a little after the filter cooled: a regeneration that ended this recently is the one. */
+const REGEN_LATE = 30 * MIN;
+const regenRuns = (s) => s === 2 || s === 4;
+const regenAsked = (s) => s === 1 || s === 6;
 
 /**
  * Watches the filter for regenerations. feed(t, { pfTemp, soot, load, km }) with the values when they were read; a
@@ -69,13 +97,18 @@ const REGEN_GAP = 2 * MIN;
  * cools, the soot stops falling for 3 minutes, or the samples stop (cut short: the engine was switched off while it
  * still ran). history: the finished ones, newest first: { start, end, mins, loadBefore, loadAfter, sootBefore,
  * sootAfter, peak, km, cut }.
+ *
+ * A diesel says more (v.state, v.sinceKm). Its running status starts one once the filter is hot too, and ends it when
+ * it is away for 3 minutes. Its km counter starting again is the proof that one finished; when that happened with the
+ * app closed, it is kept as { start: when noticed, unseen: true, km } with nothing made up.
  */
 class Regen {
     /**
      * figures: lib/engine.js filterFigures of this car's filter ({ hot, cool }), or a function giving them (the engine
      * is known only after the car answered); a DPF's regeneration ends lower than an OPF's (F68).
      */
-    constructor(history, figures) {
+    constructor(history, figures, since) {
+        this.since = since == null ? null : since;      // the diesel's km counter at its last reading, kept by the app
         this.history = history || [];
         this.figures = figures || null;
         this.cur = null;            // the regeneration under way
@@ -87,33 +120,64 @@ class Regen {
         if (this.cur && t - this.last > REGEN_GAP) this._end(this.last, true);
         this.last = t;
         if (v.load != null) this.loadNow = v.load;
-        if (v.soot == null || v.pfTemp == null) return this.cur;
+        if (v.sinceKm != null) {
+            if (this.since != null && v.sinceKm < this.since - 1) this._finished(t, v);
+            this.since = v.sinceKm;
+        }
+        if (v.pfTemp == null) return this.cur;
+        const runs = regenRuns(v.state);
+        if (v.soot == null && !runs && !(this.cur && this.cur.told)) return this.cur;
         const fg = (typeof this.figures === 'function' ? this.figures() : this.figures) || {};
         this.hot = fg.hot || REGEN_HOT; this.cool = fg.cool || REGEN_COOL;
-        this.recent.push([t, v.soot, v.load]);
+        if (v.soot != null) this.recent.push([t, v.soot, v.load]);
         while (this.recent.length && t - this.recent[0][0] > 5 * MIN) this.recent.shift();
         const hi = this.recent.reduce((m, s) => (s[1] >= m[1] ? s : m), this.recent[0]);     // the latest time at the high
         if (!this.cur) {
-            if (v.pfTemp >= this.hot && hi[1] - v.soot >= REGEN_DROP) {
+            if (runs && v.pfTemp >= this.cool) {
+                this.cur = { start: t, sootBefore: v.soot, loadBefore: v.load, peak: v.pfTemp, km: v.km, low: v.soot, lowAt: t, told: true, ranAt: t,
+                    now: v.soot, load: v.load, temp: v.pfTemp };
+            } else if (v.soot != null && v.pfTemp >= this.hot && hi[1] - v.soot >= REGEN_DROP) {
                 this.cur = { start: hi[0], sootBefore: hi[1], loadBefore: hi[2] != null ? hi[2] : v.load, peak: v.pfTemp, km: v.km, low: v.soot, lowAt: t };
             }
             return this.cur;
         }
         const c = this.cur;
         c.peak = Math.max(c.peak, v.pfTemp);
-        c.now = v.soot; c.load = v.load; c.temp = v.pfTemp;
-        if (v.soot < c.low - 0.02) { c.low = v.soot; c.lowAt = t; }
+        c.temp = v.pfTemp;
+        if (v.load != null) c.load = v.load;
+        if (v.soot != null) {
+            c.now = v.soot;
+            if (c.low == null) { c.low = v.soot; c.sootBefore = v.soot; }
+            if (v.soot < c.low - 0.02) { c.low = v.soot; c.lowAt = t; }
+        }
+        if (runs) { c.told = true; c.ranAt = t; }
+        if (c.told) {                                   // the car says it: heat and soot no longer decide
+            if (t - c.ranAt > REGEN_PAUSE) this._end(t, false);
+            return this.cur;
+        }
         if (v.pfTemp < this.cool || t - c.lowAt > 3 * MIN) this._end(t, false);
         return this.cur;
     }
+    /** The diesel's km counter started again: one finished, the one under way, the last one seen, or one not seen. */
+    _finished(t, v) {
+        this.recent = [];               // the filter is still hot and the soot just fell: not the start of another one
+        if (this.cur) { this._end(t, false); this.history[0].cut = false; return; }
+        const last = this.history[0];
+        if (last && !last.unseen && t - last.end < REGEN_LATE) { last.cut = false; this.changed = true; return; }
+        this.history.unshift({ start: t, end: t, unseen: true, km: v.km != null ? Math.max(0, Math.round(v.km - v.sinceKm)) : null, cut: false });
+        this.history = this.history.slice(0, 20);
+        this.changed = true;
+    }
     _end(t, gap) {
+        this.changed = true;
         const c = this.cur;
         this.cur = null;
         if (!c) return;
-        const mins = Math.max(1, Math.round((Math.min(t, c.lowAt + MIN) - c.start) / MIN));
+        const mins = Math.max(1, Math.round(((c.told ? c.ranAt : Math.min(t, c.lowAt + MIN)) - c.start) / MIN));
         const after = c.load != null ? c.load : this.loadNow;
         // cut short: the samples stopped while it still burnt, or it left more than half of the load it found
-        const cut = gap || (c.loadBefore != null && after != null && after > c.loadBefore * 0.5);
+        // a diesel that counts its km since the last one has not finished while that counter runs on (_finished() clears it)
+        const cut = gap || (c.told && this.since != null) || (c.loadBefore != null && after != null && after > c.loadBefore * 0.5);
         this.history.unshift({ start: c.start, end: t, mins: mins, loadBefore: c.loadBefore, loadAfter: after, sootBefore: c.sootBefore,
             sootAfter: c.low, peak: Math.round(c.peak), km: c.km, cut: !!cut });
         this.history = this.history.slice(0, 20);
@@ -122,7 +186,7 @@ class Regen {
     now(t) {
         const c = this.cur;
         if (!c) return null;
-        return { mins: Math.max(0, Math.round((t - c.start) / MIN)), burnt: Math.max(0, c.sootBefore - (c.now != null ? c.now : c.low)),
+        return { mins: Math.max(0, Math.round((t - c.start) / MIN)), burnt: c.sootBefore == null ? null : Math.max(0, c.sootBefore - (c.now != null ? c.now : c.low)),
             temp: c.temp != null ? c.temp : c.peak, from: c.sootBefore, to: c.now != null ? c.now : c.low };
     }
 }
@@ -143,6 +207,14 @@ function untilNext(loadNow, loads, mark) {
     }
     const perKm = km > 50 && gain > 0 ? gain / km : null;
     return { left: left, km: perKm ? Math.round(left / perKm / 10) * 10 : null, perKm: perKm };
+}
+/** A diesel's own figures: km to its average gap, never below 0, or null. */
+const untilByAverage = (sinceKm, gapKm) => (sinceKm == null || gapKm == null ? null : Math.max(0, Math.round((gapKm - sinceKm) / 10) * 10));
+/** What a regeneration took off: '80 % to 20 %', in g where the car gives no load, '' when neither is known. */
+function burntText(r) {
+    if (r.loadBefore != null && r.loadAfter != null) return Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %';
+    if (r.sootBefore != null && r.sootAfter != null) return r.sootBefore.toFixed(1) + ' g to ' + r.sootAfter.toFixed(1) + ' g';
+    return '';
 }
 /** The average gap between regenerations, in days and km: { days, km } or null. */
 function averageGap(history) {
@@ -369,7 +441,8 @@ function loadDays(samples, now, days) {
 /* ---------- what this car has ---------- */
 
 /** What the car can report, found when it first answers and remembered per car. Demo shows everything. */
-const CAPS = ['rpm', 'speed', 'gear', 'mode', 'coolant', 'outside', 'soot', 'ash', 'load', 'pfTemp', 'egt', 'exVanos', 'engLoad', 'catO2', 'flap', 'flap2', 'adblue', 'dp1', 'dp2', 'catT1', 'catT2'];
+const CAPS = ['rpm', 'speed', 'gear', 'mode', 'coolant', 'outside', 'soot', 'ash', 'load', 'pfTemp', 'egt', 'exVanos', 'engLoad', 'catO2', 'flap', 'flap2', 'adblue', 'dp1', 'dp2', 'catT1', 'catT2', 'regenState', 'sinceKm', 'gapKm'];
+const DIESEL_ONLY = ['regenState', 'sinceKm', 'gapKm'];
 const ALL_CAPS = (function () { const o = {}; CAPS.forEach((k) => { o[k] = true; }); return o; })();
 const has = (caps, k) => !!(caps && caps[k] === true);
 /** Notes a reply: sets caps[k], says whether it changed. A true is never taken back by a miss. */
@@ -422,10 +495,11 @@ function groupsFor(caps, p) {
 function capsForCar(p) {
     const o = {};
     CAPS.forEach((k) => { o[k] = true; });
+    if (!p || !p.diesel) DIESEL_ONLY.forEach((k) => { o[k] = false; });
     if (!p || p.engine === false) { ['rpm', 'gear', 'coolant', 'soot', 'ash', 'load', 'pfTemp', 'egt', 'exVanos', 'engLoad', 'catO2', 'flap', 'flap2', 'dp1', 'dp2', 'catT1', 'catT2'].forEach((k) => { o[k] = false; }); return o; }
     if (!p.filter) ['soot', 'ash', 'load', 'pfTemp', 'dp1', 'dp2'].forEach((k) => { o[k] = false; });
     if (p.banks !== 2) ['dp2', 'catT2'].forEach((k) => { o[k] = false; });      // the second bank's values: a V8's
-    if (p.diesel) ['exVanos', 'catO2'].forEach((k) => { o[k] = false; });
+    if (p.diesel) ['exVanos', 'catO2', 'egt'].forEach((k) => { o[k] = false; });
     o.flap = p.flaps > 0; o.flap2 = p.flaps > 1;
     o.adblue = !!p.scr;
     return o;
@@ -451,6 +525,6 @@ function kindsFor(caps) {
 }
 
 module.exports = {
-    levelAt, migrateSetup, CT, CATALOG, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, ashFuture, ASH_FULL, lightOff,
+    levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, ashFuture, ASH_FULL, lightOff,
     LIGHT_OFF, COLD_COOLANT, keepDrive, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
     CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN };

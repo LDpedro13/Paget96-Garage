@@ -67,12 +67,16 @@ you picked goes again when it is on. On a car with a controlled flap its positio
 From the car's broadcasts: engine speed, speed (Exhaust counts the km it sees),
 gear, drive mode, coolant and outside temperature. From the engine unit, only while Exhaust's screen is shown:
 soot, ash and the load of the particulate filter, its temperature, the exhaust temperature after the catalyst (the
-engine unit's model), the exhaust camshaft and the engine load; and the flap's state.
+engine unit's model), the exhaust camshaft and the engine load; and the flap's state. A diesel's engine unit has
+identifiers of its own: there Exhaust asks for the soot, ash, load and temperature of the filter, the regeneration's
+status and its km counters, and the standard engine load.
 
 ## Limits
 
-- A regeneration is seen from the outside (the filter hot and the soot falling): the car reports no regeneration
-  status Exhaust could find. Only regenerations while the app is open are seen.
+- On a petrol car a regeneration is seen from the outside (the filter hot and the soot falling): the car reports no
+  status Exhaust could find, and only regenerations while the app is open are seen. On a diesel Exhaust asks for the
+  engine unit's own status, the km since the last regeneration and the car's average between two, so one that
+  finished with the app closed is listed too, without its figures. These diesel values were not tried on a car yet.
 - The regeneration mark (about 80 %), the point where a filter counts as full of ash (45 g) and the catalyst's
   working temperature (300 °C) are estimates; the car does not report them.
 - The km are the ones Exhaust counted from the speed, not the odometer.

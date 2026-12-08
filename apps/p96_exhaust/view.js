@@ -501,9 +501,11 @@ function flapLog(cv, S, V, A, t) {
 }
 
 /* ---------- OPF ---------- */
+/** A regeneration in one line: when, how long, what it took off. */
+function regenLine(r, now) { return M.ago(r.start, now) + (r.unseen ? ', with the app closed' : ', ' + r.mins + ' min' + (M.burntText(r) ? ', ' + M.burntText(r) : '')); }
 function opf(cv, S, V, A, t) {
-    // on a narrow (big) page the last regenerations stay on History: two cards share the width
-    const v = S.v || {}, third = UI.W >= 1300, w1 = third ? 430 : Math.round((X1 - X0 - 14) * 0.42), w2 = third ? 520 : X1 - X0 - 14 - w1;
+    // where the third card's four columns do not fit, the last regenerations stay on History: two cards share the width
+    const v = S.v || {}, third = X1 - X0 >= 1260, w1 = third ? Math.round((X1 - X0 - 28) * 0.28) : Math.round((X1 - X0 - 14) * 0.42), w2 = third ? Math.round((X1 - X0 - 28) * 0.33) : X1 - X0 - 14 - w1;
     UI.card(cv, X0, TOP, w1, UI.hh(), ENG && ENG.filter === 'dpf' ? 'Diesel particulate filter' : 'Particulate filter', { info: info('opf') });
     const cx = X0 + w1 / 2;
     if (has(S, 'load')) {
@@ -524,7 +526,11 @@ function opf(cv, S, V, A, t) {
     if (rn) {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [255, 128, 40, 40]);
         cv.text('REGENERATING NOW', bx + 20, TOP + 88, 22, C.orange, { font: 'bold', literal: true });
-        UI.fitText(cv, 'filter at ' + deg(rn.temp) + ', soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g', bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
+        UI.fitText(cv, 'filter at ' + deg(rn.temp) + (rn.from != null && rn.to != null ? ', soot burning off: ' + rn.from.toFixed(1) + ' g to ' + rn.to.toFixed(1) + ' g' : ''), bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
+    } else if (M.regenAsked(v.regenState)) {
+        cv.roundRect(bx, TOP + 52, bw, 78, 4, [255, 186, 70, 34]);
+        cv.text('Regeneration asked for', bx + 20, TOP + 88, 22, C.amber, { font: 'bold', literal: true });
+        UI.fitText(cv, 'the car starts it when the drive allows: a steady 15 minutes helps', bx + 20, TOP + 114, 15, C.text, { literal: true }, bw - 40);
     } else {
         cv.roundRect(bx, TOP + 52, bw, 78, 4, [70, 210, 130, 30]);
         cv.text('Not regenerating', bx + 20, TOP + 88, 22, C.green, { font: 'bold', literal: true });
@@ -533,12 +539,12 @@ function opf(cv, S, V, A, t) {
     }
     const pairs = [];
     if (rn) {
-        pairs.push(['Running for', rn.mins + ' min'], ['Soot burnt so far', rn.burnt.toFixed(1) + ' g'], ['Keep driving', '10 to 15 more minutes, steady, above 2 000 rpm'], ['Do not', 'switch off now if you can avoid it']);
+        pairs.push(['Running for', rn.mins + ' min'], ['Soot burnt so far', rn.burnt == null ? '--' : rn.burnt.toFixed(1) + ' g'], ['Keep driving', '10 to 15 more minutes, steady, above 2 000 rpm'], ['Do not', 'switch off now if you can avoid it']);
     } else {
-        const u = S.until, last = (S.regens || [])[0], gap = M.averageGap(S.regens);
-        pairs.push(['Until the next one', u && u.km != null ? 'about ' + dist(u.km) + ', if you drive like the last weeks' : u ? 'about ' + Math.round(u.left) + ' % more load' : '--']);
-        pairs.push(['Last one', last ? M.ago(last.start, S.at) + ', ' + last.mins + ' min, ' + Math.round(last.loadBefore) + ' % to ' + Math.round(last.loadAfter) + ' %' : 'none seen yet']);
-        pairs.push(['Average gap', gap ? 'every ' + Math.round(gap.days) + ' days' + (gap.km != null ? ', about ' + dist(gap.km, 10) : '') : 'after two, here']);
+        const u = S.until, last = (S.regens || [])[0], gap = M.averageGap(S.regens), byCar = M.untilByAverage(v.sinceKm, v.gapKm);
+        pairs.push(['Until the next one', byCar != null ? (byCar ? 'about ' + dist(byCar) + ', by the car\'s own average' : 'due, by the car\'s own average') : u && u.km != null ? 'about ' + dist(u.km) + ', if you drive like the last weeks' : u ? 'about ' + Math.round(u.left) + ' % more load' : '--']);
+        pairs.push(['Last one', v.sinceKm != null ? dist(v.sinceKm) + ' ago, counted by the car' : last ? regenLine(last, S.at) : 'none seen yet']);
+        pairs.push(['Average gap', v.gapKm != null ? 'about ' + dist(v.gapKm, 10) + ', counted by the car' : gap ? 'every ' + Math.round(gap.days) + ' days' + (gap.km != null ? ', about ' + dist(gap.km, 10) : '') : 'after two, here']);
         pairs.push(['Helps it finish', '15 min of steady driving, above 2 000 rpm']);
     }
     pairs.forEach((p, i) => {
@@ -550,15 +556,17 @@ function opf(cv, S, V, A, t) {
     if (!third) return;
     const tx = mx + w2 + 14, tw = X1 - tx;
     UI.card(cv, tx, TOP, tw, UI.hh(), 'Last 5 regenerations', { info: info('regens') });
-    const cols = [tx + 20, tx + 252, tx + 362, tx + 450];
+    const cols = [tx + 20, tx + 226, tx + 330, tx + 402];
     ['when', 'load', 'time', 'peak'].forEach((h, i) => cv.text(h, cols[i], TOP + 62, 14, C.dim, { font: 'bold', literal: true }));
     (S.regens || []).slice(0, 5).forEach((r, i) => {
         const yy = TOP + 92 + i * 58;
-        UI.fitText(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + dist(Math.max(0, S.kmNow - r.km)) + ' ago' : ''), cols[0], yy, 16, C.text, { literal: true }, 226);
-        cv.text(Math.round(r.loadBefore) + ' > ' + Math.round(r.loadAfter) + ' %', cols[1], yy, 16, C.text, { literal: true });
-        cv.text(r.mins + ' min', cols[2], yy, 16, C.text, { literal: true });
-        cv.text(deg(r.peak), cols[3], yy, 16, C.text, { literal: true });
-        cv.text(r.cut ? 'cut short: engine switched off, finished later' : 'complete', cols[0], yy + 20, 13, r.cut ? C.amber : C.green, { literal: true });
+        UI.fitText(cv, M.ago(r.start, S.at) + (r.km != null && S.kmNow != null ? ', ' + dist(Math.max(0, S.kmNow - r.km)) + ' ago' : ''), cols[0], yy, 16, C.text, { literal: true }, 196);
+        if (!r.unseen) {
+            UI.fitText(cv, M.burntText(r).replace(/ (%|g) to /, ' > ') || '--', cols[1], yy, 16, C.text, { literal: true }, 96);
+            cv.text(r.mins + ' min', cols[2], yy, 16, C.text, { literal: true });
+            cv.text(deg(r.peak), cols[3], yy, 16, C.text, { literal: true });
+        }
+        cv.text(r.unseen ? 'complete, with the app closed: noticed by the car\'s counter' : r.cut ? 'cut short: engine switched off, finished later' : 'complete', cols[0], yy + 20, 13, r.cut ? C.amber : C.green, { literal: true });
         if (i < 4) rule(cv, tx + 20, yy + 32, tw - 40);
     });
     if (!(S.regens || []).length) cv.text('None seen yet: the app keeps every one it sees.', cols[0], TOP + 100, 16, C.dim, { literal: true });
@@ -683,7 +691,11 @@ function better(cv, S, V, A, t) {
 /* ---------- History ---------- */
 function history(cv, S, V, A, t) {
     const lw = UI.pw(1000), days = M.loadDays(S.loads, S.at, 56), mark = S.mark || 80;
-    UI.chart(cv, X0, TOP, lw, UI.hh(), [
+    // a car that reports soot in g and no load: the soot's own weeks, with no mark (none is known in g)
+    const soots = has(S, 'load') ? null : M.loadDays(S.soots, S.at, 56);
+    if (soots) UI.chart(cv, X0, TOP, lw, UI.hh(), [{ name: 'soot', color: 'ok', values: soots.some((x) => x != null) ? soots : [null, null] }],
+        { label: 'Soot in the filter, last 8 weeks', info: info('hist'), min: 0, max: Math.max(20, Math.ceil(Math.max.apply(null, soots.map((x) => x || 0)) / 20) * 20), yTicks: 4, yUnit: 'g', xLabels: ['-8 w', '-6 w', '-4 w', '-2 w', 'now'], fill: false });
+    else UI.chart(cv, X0, TOP, lw, UI.hh(), [
         { name: 'filter load', color: 'ok', values: days.some((x) => x != null) ? days : [null, null] },
         { name: 'regeneration mark (estimate)', color: 'warm', values: [mark, mark] },
     ], { label: 'Filter load, last 8 weeks', info: info('hist'), min: 0, max: 100, yTicks: 4, yUnit: '%', xLabels: ['-8 w', '-6 w', '-4 w', '-2 w', 'now'], fill: false });
@@ -694,7 +706,7 @@ function history(cv, S, V, A, t) {
         cv.circle(rx + 26, yy + 8, 6, r.cut ? C.amber : C.green);
         if (i < list.length - 1) cv.line(rx + 26, yy + 22, rx + 26, yy + 66, 2, C.hair);
         cv.text(M.ago(r.start, S.at) + (r.cut ? ', cut short' : ''), rx + 48, yy + 13, 15, C.dim, { literal: true });
-        UI.fitText(cv, Math.round(r.loadBefore) + ' % to ' + Math.round(r.loadAfter) + ' %, ' + r.mins + ' min, ' + deg(r.peak), rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
+        UI.fitText(cv, r.unseen ? 'complete, with the app closed' : (M.burntText(r) ? M.burntText(r) + ', ' : '') + r.mins + ' min, ' + deg(r.peak), rx + 48, yy + 40, 19, C.text, { literal: true }, rw - 70);
     });
     if (!list.length) cv.text('None seen yet.', rx + 20, TOP + 80, 17, C.dim, { literal: true });
     const gap = M.averageGap(S.regens), af = M.ashFuture(S.ash);

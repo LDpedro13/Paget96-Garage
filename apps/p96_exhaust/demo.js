@@ -20,7 +20,7 @@ function values(t, car) {
     const s = t / 1000, w = Math.sin(s / 7), w2 = Math.sin(s / 3.1);
     if (car && car.engine === false) return { speed: 92 + 6 * w, mode: 1, outside: 4 };
     if (car && car.diesel) return { rpm: 2100 + 180 * w, speed: 92 + 6 * w, gear: 6, mode: 1, coolant: 88, outside: 4, soot: 22.4, ash: 31, load: 46,
-        pfTemp: 360 + 10 * w2, egt: 390 + 12 * w, engLoad: 58 + 6 * w2, adblue: 62, dp1: 34 + 3 * w2, catT1: 410 + 10 * w };
+        pfTemp: 360 + 10 * w2, egt: 390 + 12 * w, engLoad: 58 + 6 * w2, adblue: 62, dp1: 34 + 3 * w2, catT1: 410 + 10 * w, regenState: 0, sinceKm: 380, gapKm: 870 };
     const v8 = car && car.banks === 2;
     return { rpm: 3400 + 260 * w, speed: 92 + 6 * w, gear: 3, mode: 1, coolant: 91, outside: 4, soot: v8 ? 11.8 : 9.1, ash: v8 ? 19 : 14, load: 38,
         pfTemp: 560 + 12 * w2, egt: (v8 ? 680 : 640) + 14 * w, exVanos: 12.5 + w, engLoad: 72 + 6 * w2,
@@ -63,6 +63,7 @@ function state(now, car) {
         { start: now - 50 * DAY, mins: 7, loadBefore: 80, loadAfter: 52, peak: 610, km: 2250, cut: true },
         { start: now - 51 * DAY, mins: 19, loadBefore: 81, loadAfter: 22, peak: 648, km: 2220, cut: false },
     ];
+    regens.forEach((r) => { r.km += 5200 * 9.2 - 5200; });       // the same count as kmNow below
     // the filter load over 8 weeks: rising between regenerations, a drop at each
     const loads = [], loadsKm = [];
     const shape = [10, 30, 55, 78, 20, 40, 62, 80, 25, 45, 70, 38];

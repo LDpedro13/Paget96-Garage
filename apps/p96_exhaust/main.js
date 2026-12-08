@@ -217,14 +217,30 @@ mgu.run({
         /* ---------- the engine unit's values while the screen is shown (the rules' few in the background: bgTick) ---------- */
         let shown = false, reading = false;
         const pick = {};                 // value -> the catalog entry that answered
+        let catNow = null;
+        /**
+         * The values this engine has: a diesel's unit has its own identifiers. The fuel may become known only after some
+         * were asked (or in an older version were always asked) by the petrol list: what that found is forgotten once.
+         */
+        const catalog = () => {
+            const cat = M.catalogFor(engineFacts().fuel);
+            if (cat !== catNow) { if (catNow) Object.keys(pick).forEach((k) => { delete pick[k]; }); catNow = cat; }
+            if (cat === M.CATALOG_DIESEL && caps().list !== 'diesel') {
+                const c = caps();
+                Object.keys(M.CATALOG).concat(Object.keys(cat)).forEach((k) => { delete c[k]; delete v[k]; delete at[k]; });
+                c.list = 'diesel';
+                save(); changed();
+            }
+            return cat;
+        };
         /**
          * These values in one round: { key: value or null }. Each key's first catalog entry that answers is used from
          * then on; until then the next entry is asked in a second round when the first is refused. All keys of a round go
          * out together, several in one request once the reader knows their lengths.
          */
         async function readValues(keys) {
-            const c = caps(), out = {};
-            let todo = keys.filter((k) => !(c[k] === false && !pick[k])).map((k) => ({ k: k, tries: pick[k] ? [pick[k]] : M.CATALOG[k], i: 0, refused: 0 }));
+            const cat = catalog(), c = caps(), out = {};
+            let todo = keys.filter((k) => cat[k] && !(c[k] === false && !pick[k])).map((k) => ({ k: k, tries: pick[k] ? [pick[k]] : cat[k], i: 0, refused: 0 }));
             while (todo.length) {
                 const got = await reader.read(0x12, todo.map((q) => q.tries[q.i].did));
                 const next = [];
@@ -242,10 +258,10 @@ mgu.run({
             }
             return out;
         }
-        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad'], SLOW = ['ash', 'exVanos', 'catO2'];
+        const FAST = ['egt', 'pfTemp', 'soot', 'load', 'engLoad', 'regenState'], SLOW = ['ash', 'exVanos', 'catO2', 'sinceKm', 'gapKm'];
         let slowAt = 0;
         let engineNow = null;            // the engine of the last frame: the regeneration's temperatures follow its filter
-        const regen = new M.Regen(P.regens, () => E.filterFigures(engineNow));
+        const regen = new M.Regen(P.regens, () => E.filterFigures(engineNow), P.sinceKm);
         async function readLoop() {
             if (reading) return;
             reading = true;
@@ -255,9 +271,9 @@ mgu.run({
                     if (useDemo() || !link.available) { await sleep(1000); continue; }
                     const keys = FAST.concat(Date.now() - slowAt > 30000 ? SLOW : []);
                     if (keys.length > FAST.length) slowAt = Date.now();
+                    if (keys.length > FAST.length) await readEngine();      // first: the fuel says which list to ask
                     const got = await readValues(keys);
                     Object.keys(got).forEach((k) => { if (shown && got[k] !== null) put(k, got[k]); });
-                    if (keys.length > FAST.length) await readEngine();
                     afterRead();
                     await sleep(700);
                 }
@@ -289,12 +305,16 @@ mgu.run({
                 await obd('catT1', 0x3C, E.parseCatTemp); await obd('catT2', 0x3D, E.parseCatTemp);
             }
         }
-        let lastLoadAt = 0, lastLoadKm = -1e9, lastAshKm = -1e9;
+        let lastSootAt = 0, lastLoadAt = 0, lastLoadKm = -1e9, lastAshKm = -1e9;
         function afterRead() {
             const now = Date.now();
-            const was = regen.history.length;
-            regen.feed(now, { pfTemp: fresh('pfTemp'), soot: fresh('soot'), load: fresh('load'), km: Math.round(P.km) });
-            if (regen.history.length !== was) { P.regens = regen.history; save(); }
+            regen.feed(now, { pfTemp: fresh('pfTemp'), soot: fresh('soot'), load: fresh('load'), km: Math.round(P.km),
+                state: fresh('regenState'), sinceKm: fresh('sinceKm', 5000) });
+            if (regen.changed) { regen.changed = false; P.regens = regen.history; save(); }
+            // the counter is kept, so one that finished with the app closed is noticed at the next start
+            if (regen.since != null && (P.sinceKm == null || Math.abs(P.sinceKm - regen.since) >= 1)) { P.sinceKm = regen.since; save(); }
+            const soot = fresh('soot');
+            if (soot != null && now - lastSootAt > 10 * MIN) { lastSootAt = now; P.soots = (P.soots || []).concat([[now, Math.round(soot * 10) / 10]]).filter((p) => now - p[0] < 57 * M.DAY).slice(-1400); save(); }
             const load = fresh('load');
             if (load != null && now - lastLoadAt > 10 * MIN) { lastLoadAt = now; P.loads.push([now, Math.round(load * 10) / 10]); P.loads = P.loads.filter((p) => now - p[0] < 57 * M.DAY).slice(-1400); save(); }
             if (load != null && P.km - lastLoadKm > 10) { lastLoadKm = P.km; P.loadsKm.push([Math.round(P.km), Math.round(load * 10) / 10]); P.loadsKm = P.loadsKm.slice(-300); }
@@ -470,8 +490,9 @@ mgu.run({
                 S = { demo: false, at: now, live: carSeen || link.available, caps: caps(), v: {
                     rpm: fresh('rpm'), speed: fresh('speed'), gear: fresh('gear', 10000), mode: fresh('mode', 3600000), coolant: fresh('coolant', 60000),
                     outside: fresh('outside', 600000), soot: fresh('soot', 10000), ash: fresh('ash', 120000), load: fresh('load', 10000), pfTemp: fresh('pfTemp', 10000),
-                    egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: fresh('dp1', 120000), dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000) },
-                    hist: hist, regens: P.regens, regen: regen.now(now), loads: P.loads, loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
+                    egt: fresh('egt', 10000), exVanos: fresh('exVanos', 120000), engLoad: fresh('engLoad', 10000), adblue: fresh('adblue', 120000), dp1: fresh('dp1', 120000), dp2: fresh('dp2', 120000), catT1: fresh('catT1', 120000), catT2: fresh('catT2', 120000),
+                    regenState: fresh('regenState', 10000), sinceKm: fresh('sinceKm', 120000), gapKm: fresh('gapKm', 120000) },
+                    hist: hist, regens: P.regens, regen: regen.now(now), loads: P.loads, soots: P.soots || [], loadsKm: P.loadsKm, drives: P.drives, ash: P.ash, kmNow: Math.round(P.km),
                     warm: P.warm, warmWhen: P.warmWhen, warmOutside: P.warmOutside, lightOffs: P.lightOffs, starts: P.starts,
                     flapLog: P.flapLog, flapWeekLog: P.flapLog, setup: P.setup, setupFound: P.setupFound || {} };
             }

@@ -316,6 +316,63 @@ test('regeneration: the engine switched off during one: cut short', () => {
     assert.strictEqual(reg.history.length, 1);
     assert.ok(reg.history[0].cut);
 });
+test('a diesel: its own identifiers, four byte counters, nothing of the petrol list', () => {
+    const D = M.catalogFor('diesel');
+    assert.strictEqual(M.catalogFor('petrol'), M.CATALOG);
+    assert.strictEqual(M.catalogFor(null), M.CATALOG);
+    const petrol = [].concat.apply([], Object.keys(M.CATALOG).map((k) => M.CATALOG[k].map((e) => e.did)));
+    Object.keys(D).forEach((k) => D[k].forEach((e) => assert.ok(petrol.indexOf(e.did) < 0, k)));
+    assert.strictEqual(M.decode(D.sinceKm[0], [0x62, 0x44, 0xBF, 0x00, 0x04, 0xC2, 0xC0]), 312);
+    assert.strictEqual(M.decode(D.sinceKm[0], [0x62, 0x44, 0xBF, 0xFF, 0xFF, 0xFF, 0xFF]), null);
+    assert.strictEqual(M.decode(D.sinceKm[0], [0x62, 0x44, 0xBF, 0x00, 0x04]), null);
+    assert.ok(Math.abs(M.decode(D.soot[0], [0x62, 0x44, 0xBE, 0x05, 0xBC]) - 22.4) < 0.01);
+    assert.strictEqual(M.decode(D.soot[0], [0x62, 0x44, 0xBE, 0xFF, 0xFF]), null);
+    assert.ok(Math.abs(M.decode(D.pfTemp[0], [0x62, 0x43, 0x4A, 0x97, 0x6F]) - 600) < 0.01);       // 38767
+    assert.ok(Math.abs(M.decode(D.load[0], [0x62, 0x53, 0x71, 0x80, 0x74]) - 45.9) < 0.2);
+    assert.strictEqual(M.untilByAverage(312, 680), 370);
+    assert.strictEqual(M.untilByAverage(900, 680), 0);
+    assert.strictEqual(M.untilByAverage(null, 680), null);
+});
+test('a diesel regeneration: the status with a hot filter starts it, the km counter says it finished', () => {
+    const fig = { hot: 550, cool: 450 }, reg = new M.Regen([], fig, 640), t0 = Date.UTC(2026, 10, 20, 8);
+    // the status alone, the filter still cold: not yet
+    drive(reg, t0, 4, () => ({ pfTemp: 300, soot: 24, state: 2, sinceKm: 650, km: 1000 }));
+    assert.strictEqual(reg.cur, null);
+    // hot: it runs, through a pause of a minute
+    drive(reg, t0 + 5 * MIN, 12, (m) => ({ pfTemp: 610, soot: 24 - m, state: m > 5 && m < 6 ? 0 : 4, sinceKm: 655, km: 1005 }));
+    assert.ok(reg.cur && reg.cur.told);
+    assert.strictEqual(reg.history.length, 0);
+    reg.feed(t0 + 17 * MIN + 10000, { pfTemp: 600, soot: 11, state: 0, sinceKm: 0.1, km: 1017 });
+    assert.strictEqual(reg.cur, null);
+    assert.strictEqual(reg.history.length, 1);
+    assert.strictEqual(reg.history[0].cut, false);
+    assert.strictEqual(reg.history[0].mins, 12);
+    assert.strictEqual(M.burntText(reg.history[0]), '24.0 g to 12.0 g');
+});
+test('a diesel regeneration: status gone and the counter runs on, cut short; the counter a little later corrects it', () => {
+    const fig = { hot: 550, cool: 450 }, reg = new M.Regen([], fig, 640), t0 = Date.UTC(2026, 10, 20, 8);
+    drive(reg, t0, 10, (m) => ({ pfTemp: 610, soot: null, state: m < 5 ? 2 : 0, sinceKm: 650 }));
+    assert.strictEqual(reg.history.length, 1);
+    assert.strictEqual(reg.history[0].cut, true);
+    assert.strictEqual(M.burntText(reg.history[0]), '');
+    reg.feed(t0 + 12 * MIN, { pfTemp: 400, soot: null, state: 0, sinceKm: 1 });
+    assert.strictEqual(reg.history.length, 1);
+    assert.strictEqual(reg.history[0].cut, false);
+});
+test('a diesel regeneration with the app closed: noticed by the counter, no figures made up', () => {
+    const reg = new M.Regen([], null, 640), t0 = Date.UTC(2026, 10, 20, 8);
+    reg.feed(t0, { pfTemp: 200, soot: 4, state: 0, sinceKm: 80, km: 5000 });
+    assert.strictEqual(reg.history.length, 1);
+    const r = reg.history[0];
+    assert.ok(r.unseen && r.mins === undefined && r.peak === undefined);
+    assert.strictEqual(r.km, 4920);
+    // the same counter again, and a first reading ever, say nothing
+    reg.feed(t0 + 1000, { pfTemp: 200, soot: 4, state: 0, sinceKm: 80, km: 5000 });
+    assert.strictEqual(reg.history.length, 1);
+    const first = new M.Regen([], null, null);
+    first.feed(t0, { pfTemp: 200, soot: 4, sinceKm: 80, km: 5000 });
+    assert.strictEqual(first.history.length, 0);
+});
 test('until the next one: load left and km from the growth', () => {
     const u = M.untilNext(38, [[0, 20], [300, 29], [600, 38]], 80);
     assert.strictEqual(u.left, 42);
