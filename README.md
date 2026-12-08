@@ -104,7 +104,8 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 On Releases the Store reads the [`catalog` release](https://github.com/Paget96/Paget96-Garage/releases/tag/catalog):
 ready packages, each checked against the size and sha256 its `catalog.json` lists, so nothing is built in the car.
 A branch of this repository works too; then the Store builds each app on the head unit from source.
-`python tools/publish_catalog.py --mgu-store <checkout of mgu-store> --publish` rebuilds the catalog.
+Every push to `main` rebuilds and publishes the catalog when an app's version or texts changed (the release workflow runs
+`python tools/publish_catalog.py --mgu-store <checkout of mgu-store> --publish --if-changed`).
 Apps still being built are listed there as offers: the Store shows them as Pending, with no download until they are ready.
 
 **Usage statistics.** Every app's Settings has Statistics, Share usage statistics, Off by default. Its note says what

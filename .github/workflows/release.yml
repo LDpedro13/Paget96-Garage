@@ -1,6 +1,7 @@
 name: release
 # A GitHub release for every app version that reaches main: tag <app id>@<version>, the changes to that app since its
-# last release as the notes. The MGU Store installs from main as before; the releases are the history people can read.
+# last release as the notes. Then the MGU Store catalog (release `catalog`, read by a source added on Releases) is
+# rebuilt and published when what a car sees changed, so it never falls behind main (tools/publish_catalog.py).
 on:
   push:
     branches: [main]
@@ -35,3 +36,17 @@ jobs:
             gh release create "$tag" --target "$GITHUB_SHA" --title "$title $ver" --notes-file /tmp/notes.md
             echo "released $tag"
           done
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v7
+        with:
+          repository: robertnisipeanu/mgu-store
+          # pinned: its code runs here with a token that can write to this repository; raise it by hand after reading the changes
+          ref: ed56835450775e0cc5ef2dd021f33b20bd2c020e
+          path: .mgu-store
+          persist-credentials: false
+      - name: Publish the Store catalog when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/publish_catalog.py --mgu-store .mgu-store --publish --if-changed

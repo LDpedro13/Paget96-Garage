@@ -21,6 +21,9 @@ download against the size and sha256 listed here.
 - --publish: the release `catalog` (tag `catalog`) is created if missing; the packages are uploaded
   first and catalog.json last, and every component keeps its previous version beside the new one, so a
   car mid-update still finds what its catalog named. Needs `gh` signed in with write access.
+- --if-changed: publish only when what a car sees differs from the live catalog. The release workflow runs
+  this on every push to main, so the catalog never falls behind main again (it was five days behind on
+  2026-12-08 and still said iDrive 7 only).
 """
 import argparse
 import gzip
@@ -228,17 +231,50 @@ def publish(out):
     print('release:', rel['html_url'])
 
 
+# What a car sees of a component; the packages themselves are rebuilt with new timestamps each time, so their sha256
+# never matches the live one and cannot tell whether anything changed.
+SEEN = ('kind', 'version', 'title', 'description', 'author', 'mguHmi', 'requires', 'uninstallable', 'mguProvides', 'status')
+
+
+def summary(cat):
+    rows = {}
+    for kind in ('components', 'offers'):
+        for c in cat.get(kind, []):
+            rows[(kind, c['id'])] = {k: c.get(k) for k in SEEN}
+    return rows
+
+
+def live():
+    """The catalog cars read now, or None when there is none yet."""
+    try:
+        rel = json.loads(gh('repos/%s/releases/tags/%s' % (REPO, TAG)))
+    except subprocess.CalledProcessError:
+        return None
+    for a in rel.get('assets', []):
+        if a['name'] == 'catalog.json':
+            return json.loads(gh(a['url'], '-H', 'Accept: application/octet-stream'))
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--mgu-store', required=True, help='a checkout of robertnisipeanu/mgu-store (for deploy/hu artifact)')
     ap.add_argument('--out', default=os.path.join(ROOT, 'dist', 'catalog'))
     ap.add_argument('--publish', action='store_true')
+    ap.add_argument('--if-changed', action='store_true',
+                    help='with --publish: publish only when a version, head unit, text or requirement differs from the live '
+                         'catalog (the release workflow runs it on every push to main)')
     a = ap.parse_args()
     cat = build(os.path.abspath(a.mgu_store), os.path.abspath(a.out))
     for c in cat['components']:
         print('%-12s %-8s %8d %s' % (c['id'], c['version'], c['artifact']['size'], c['artifact']['sha256'][:16]))
     for o in cat.get('offers', []):
         print('%-12s offer    %s' % (o['id'], o['status']))
+    if a.publish and a.if_changed:
+        now = live()
+        if now is not None and summary(now) == summary(cat):
+            print('the live catalog already lists these versions: nothing published')
+            return
     if a.publish:
         publish(os.path.abspath(a.out))
 
