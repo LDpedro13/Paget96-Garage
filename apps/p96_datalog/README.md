@@ -27,7 +27,11 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Now: boost, the air, the run, oil and gearbox | ![](../../docs/media/p96_datalog/now.png) |
 | Warm-up: the safe rpm while the oils warm, how long until full revs, what to do meanwhile | ![](../../docs/media/p96_datalog/warm-up.png) |
 | Cockpit: sets of tiles you arrange yourself (tyres, altitude, pedal, steering, g, boost) | ![](../../docs/media/p96_datalog/cockpit.png) |
+| Cockpit: the tiles for each wheel's speed, the slip angle and the power at the engine | ![](../../docs/media/p96_datalog/cockpit-drift.png) |
 | Runs: the last run and every run today | ![](../../docs/media/p96_datalog/runs.png) |
+| Runs: the start lights, waiting for green | ![](../../docs/media/p96_datalog/start-lights.png) |
+| Runs: off the lights, you and the car apart | ![](../../docs/media/p96_datalog/start-lights-done.png) |
+| Drift: the car's angle, the counter-steer, the tyres' slip and the slides of the day | ![](../../docs/media/p96_datalog/drift.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
 | Correction: three air temperatures, pressure, the SAE factor | ![](../../docs/media/p96_datalog/correction.png) |
@@ -49,8 +53,9 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 The screenshots and GIFs come from the upstream emulator (the car's own draw engine) on demo data.
 
 **What it reads from the car.** Only reads, never writes. From the car's own broadcasts: speed, engine speed, engine
-torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor) and
-the tyre pressures and temperatures (TPMS). From the engine unit, with read requests only (UDS 22, through the kit's
+torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor),
+the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
+rate) and the speed of each wheel. From the engine unit, with read requests only (UDS 22, through the kit's
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
@@ -81,6 +86,15 @@ it (D44).
 
 **How it works out the numbers.**
 
+- Start lights: five red lights, then green after a wait that is different every time. Off the lights is shown in two
+  parts: you (green to the throttle) and the car (the throttle to moving). Moving before green is a false start.
+- Slip angle (Drift, Cockpit): the angle between where the car points and where it goes. No sensor in the car measures
+  it, so it is an estimate from the yaw rate, the sideways g, the speed and the steering. It first needs a few ordinary
+  corners to learn which way each of these counts, and it uses the wheelbase and steering ratio of a mid size BMW, so on
+  a much smaller or bigger car it is less exact. Not tried on a car yet, and only for a closed road or a track.
+- Speed of each wheel: the car does not say in which unit it sends it, so the scale is learned on a straight against the
+  car's own speed. Until then, and on a car that does not send it, the tile shows nothing.
+- Power at the engine: the engine's torque times its speed, shown in hp and kW. It is not the power at the wheels.
 - Times start when the car moves (0.5 km/h), so the reaction (throttle to moving) is shown on its own. Crossing
   moments are worked out between speed samples, so they do not depend on how often the car sends speed.
 - Weather correction: SAE J1349 from the intake air temperature and the outside pressure at the launch, as dry air.

@@ -117,7 +117,10 @@ function frameRefused(file, e) {
         fileLog('WARN', 'frames: the HMI refused one from RAM (' + (e && e.message || e) + '): written to the resource folder from now on');
     }
 }
-function fileLog(level, msg) {
+// a fault that repeats is counted instead of written again and again (repeats.js)
+const repeats = new (require('./repeats').Repeats)();
+function fileLog(level, msg) { repeats.add(Date.now(), level, msg).forEach((x) => writeLog(x[0], x[1])); }
+function writeLog(level, msg) {
     try {
         const st = fs.existsSync(LOG_FILE) ? fs.statSync(LOG_FILE) : null;
         if (st && st.size > 256 * 1024) fs.renameSync(LOG_FILE, LOG_FILE + '.1');
@@ -156,7 +159,7 @@ const log = {};
 // crashes otherwise only reach DLT; keep the reason next to the app's log (and with the start marker: safeboot.js)
 let safeBoot = null;
 process.on('uncaughtException', (e) => { fileLog('FATAL', 'uncaught: ' + (e && e.stack || e)); if (safeBoot) safeBoot.fail(e); process.exit(1); });
-process.on('exit', (code) => fileLog(code ? 'FATAL' : 'INFO', 'exit code ' + code + ' rss=' + Math.round(process.memoryUsage().rss / 1048576) + 'MB'));
+process.on('exit', (code) => { repeats.flush().forEach((x) => writeLog(x[0], x[1])); fileLog(code ? 'FATAL' : 'INFO', 'exit code ' + code + ' rss=' + Math.round(process.memoryUsage().rss / 1048576) + 'MB'); });
 
 /* ---------------- settings (persisted in data/settings.json) ---------------- */
 class Settings {

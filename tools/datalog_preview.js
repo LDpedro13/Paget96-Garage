@@ -119,6 +119,27 @@ const page = (name) => P.TABS[pages.indexOf(name)];
 // file names without spaces ('Fuel mix' is fuel-mix.png)
 pages.forEach((name) => { m.ui.page = page(name); shot(name.replace(/ /g, '-')); });
 values.clipRec = 'off';
+// Drift in the middle of a slide, the Cockpit with the tiles made of it, the start lights before and after the start
+m.ui.page = 'Drift';
+while (!(m.demo.phase === 'skid' && m.demo.phaseT > 1.7)) run(50);
+shot('drift', 300);
+{
+    const S = P.sets(m), k = S.add();
+    S.setTiles(k, ['wheels', 'slip', 'power', 'speed', 'g', 'torque']);
+    m.ui.page = 'Cockpit';
+    while (!(m.demo.phase === 'skid' && m.demo.phaseT > 1.7)) run(50);
+    shot('cockpit-drift', 300);
+    S.remove(k); S.select(0);
+}
+m.ui.page = 'Runs';
+while (!(m.log().state === 'ready' && m.demo.phase === 'idle')) run(50);
+press('p96button|dllights');
+while (m.lights.phase !== 'hold') run(50);
+shot('start-lights', 100);
+while (m.lights.phase !== 'done') { run(16); frame(); }
+shot('start-lights-done', 400);
+m.lights.cancel();
+while (m.log().state !== 'ready') run(250);
 // a run opened in the Log
 m.ui.page = page('log');
 const ses = require(path.join(APP, 'maths')).sessions(m.log().runs);
@@ -136,9 +157,9 @@ m.ui.logCompare = true; shot('compare'); m.ui.logCompare = false;
     const settle = p[0] === 'wastegate' ? ((5.5 - ((VT - START) / 1000) % 9) + 18) % 9 * 1000 : p[3];
     m.ui.page = page(p[1]); UI.openInfo(INFO[p[0]]); shot(p[2], settle); UI.closeInfo(); run(400);
 });
-// How to use and Settings (topic 0 is Warm-up, 5 Boost)
+// How to use and Settings (topic 0 is Warm-up, 7 Boost)
 m.ui.view = 'help'; m.ui.topic = 0; shot('help', 2600);
-m.ui.topic = 5; shot('help-boost', 3000);
+m.ui.topic = 7; shot('help-boost', 3000);
 m.ui.view = 'settings'; shot('settings');
 m.ui.view = 'main'; m.ui.page = 'Now';
 // Warm-up after a cold start: the demo's fluids set cold, 40 s of warming for the pace, then put back as they were

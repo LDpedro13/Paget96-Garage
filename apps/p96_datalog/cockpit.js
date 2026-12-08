@@ -36,6 +36,9 @@ const TILES = [
     { key: 'egt', name: 'Exhaust gas', icon: 'pipe', span: [1, 1] },
     { key: 'lambda', name: 'Lambda', icon: 'eye', span: [1, 1] },
     { key: 'knock', name: 'Knock', icon: 'alert', span: [1, 1] },
+    { key: 'power', name: 'Power', icon: 'engine', span: [1, 1] },
+    { key: 'wheels', name: 'Wheel speeds', icon: 'car', span: [1, 2] },
+    { key: 'slip', name: 'Slip angle', icon: 'share', span: [1, 1] },
     { key: 'rail', name: 'Fuel pressure', icon: 'chart', span: [1, 1] },
 ];
 const BY = {};

@@ -63,22 +63,50 @@ console.log('ok   p96_hud glass');
     const EventEmitter = require('events');
     const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter(), live = new Set();
     let ref = 0, last = null;
-    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, pixels: () => true,
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, status() {}, pixels: () => true,
         image(o) { last = o; live.add(++ref); return ref; }, drop(r) { live.delete(r); } });
     g._client = () => cr;
     const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
     const come = (targets) => { cr.targets = targets; cr.ready = true; cr.emit('ready'); };
     g.show('on', {}, f, 1000);
     assert.strictEqual(live.size, 0, 'nothing before the renderer answered');
-    come('panel:1920x720 hud:800x480'); g.show('on', {}, f, 2000);
+    come('panel:1920x720 hud:800x480'); cr.emit('status', 'targets: 2'); g.show('on', {}, f, 2000);
     assert.strictEqual(live.size, 1);
     cr.ready = false; cr.emit('disconnected'); g.show('on', {}, f, 3000);
-    come('panel:1920x720 hud:480x240'); g.show('on', {}, f, 4000); g.show('on', {}, f, 5000);
+    come('panel:1920x720 hud:480x240'); cr.emit('status', 'targets: 2'); g.show('on', {}, f, 4000); g.show('on', {}, f, 5000);
     assert.strictEqual(live.size, 1, 'one picture on the glass after a restart');
     assert.ok(last.x + last.w <= 480 && last.y + last.h <= 240);
     g.show('off');
     assert.strictEqual(live.size, 0);
     console.log('ok   p96_hud comes back after a restart');
+}
+// T81: nothing on the HUD until the car's display is up for a while; the renderer turned it off: said, nothing sent
+{
+    const R = require('../apps/p96_hud/ready'), EventEmitter = require('events');
+    const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter(), live = new Set();
+    let ref = 0, text = null, asked = 0;
+    Object.assign(cr, { ready: false, targets: 'hud:800x480', connect() {}, close() {}, set() {}, pixels: () => true,
+        image() { live.add(++ref); return ref; }, drop(r) { live.delete(r); }, status() { asked++; if (text !== null) cr.emit('status', text); } });
+    g._client = () => cr;
+    const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    const run = (from, to) => { for (let t = from; t <= to; t += 500) g.show('on', {}, f, t); };
+    text = 'target hud: idle\ndcsm: Dcsm2 not available yet';
+    g.show('on', {}, f, 0); cr.ready = true; cr.emit('ready'); run(500, 20000);
+    assert.ok(live.size === 0 && g.says() === 'wait' && asked < 10, 'the display is not up');
+    text = 'dcsm: Dcsm2 available for 3 s'; run(20500, 23500); text = 'dcsm: Dcsm2 available for 6 s'; run(24000, 24500);
+    assert.strictEqual(live.size, 0, 'just up: not yet');
+    const r = new R.Ready(); r.heard('dcsm: Dcsm2 available for 31 s', 50000);
+    assert.strictEqual(r.state(50000), 'ok');
+    r.heard('guard: hud overlay 0x1a 3: 1 strikes\ndcsm: Dcsm2 available for 31 s', 50000);
+    assert.ok(r.state(50000) === 'wait' && r.state(50000 + 90000) === 'ok', 'a drop was counted: two minutes');
+    text = 'dcsm: Dcsm2 available for 200 s'; run(25000, 40000);
+    assert.strictEqual(live.size, 1, 'ready: one picture');
+    text = 'guard: hud overlay 0x1a 3: disabled, 2 strikes\ndcsm: Dcsm2 available for 300 s'; run(40500, 80000);
+    assert.ok(live.size === 0 && g.says() === 'blocked', 'turned off by the renderer');
+    text = null; cr.ready = false; cr.emit('disconnected'); cr.ready = true; cr.emit('ready'); run(80500, 95000);
+    assert.ok(live.size === 1 && g.says() !== 'blocked', 'an older renderer says nothing: drawn after a moment');
+    assert.deepStrictEqual(R.read('guard: panel main 0x2 1: disabled, 2 strikes'), { blocked: false, strikes: 0, up: undefined }, 'another target is not the HUD');
+    console.log('ok   p96_hud waits for the display and says when the renderer turned the HUD off');
 }
 // only what changed goes to the HUD: two frames a few hundred rpm apart differ in small boxes
 {

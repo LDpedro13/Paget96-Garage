@@ -25,6 +25,7 @@ const { APP_ROWS } = require('./model');
 const XD = require('./xdrive');
 const ART = require('./art');
 const FM = require('./fuelmix');
+const DR = require('./driftpage');
 function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
@@ -35,7 +36,7 @@ const Clip = need('./garage_clip', '../../lib/clip');
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
 // Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
-const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Drift', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
 /** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
 function hasWarmup(m) {
     const p = m.car ? m.car() : null;
@@ -60,6 +61,8 @@ function tabsFor(m) {
         Temps: () => ['oil', 'coolant', 'gearbox', 'intake', 'charge', 'egt'].some((k) => m.has(k)),
         Bottleneck: () => m.has('torque') || m.has('boost'),
         Cockpit: () => ['tyres', 'kPa', 'pedal', 'boost'].some((k) => m.has(k)),
+        // Drift (T75): the yaw rate, the sideways g and the steering wheel
+        Drift: () => m.has('slip'),
         // Fuel mix (I49): a petrol engine; never a diesel, an electric car or one whose fuel is not known yet
         'Fuel mix': () => hasPetrol(m),
         // Clips (T58): while Clip recording is on, or when clips are saved
@@ -293,6 +296,33 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
     opts = opts || {};
     const v = m.v, U = units(m);
     const go = (page) => (opts.edit || tabsFor(m).indexOf(page) < 0 ? null : () => { m.ui.page = page; });
+    if (key === 'slip' || key === 'power') {
+        const en = UI.enter(x, y);
+        if (en.a < 1) cv.alpha(en.a);
+        if (key === 'slip') DR.slipTile(cv, m, x, y + en.dy, w, h); else DR.powerTile(cv, m, x, y + en.dy, w, h, m.powerTop());
+        if (en.a < 1) cv.alpha(1);
+        const g = go(key === 'slip' ? 'Drift' : 'Dyno');
+        if (g && cv.target) cv.target(x, y, w, h, g, 'go|' + key, 6);
+        return;
+    }
+    if (key === 'wheels') {
+        // the four wheel speeds round the car from above; a wheel that turns faster than the car goes is lit
+        const en = UI.enter(x, y), ws = v.wheels;
+        y += en.dy;
+        if (en.a < 1) cv.alpha(en.a);
+        UI.tileFace(cv, x, y, w, h);
+        const spin = (k) => ws && isNum(v.speed) && ws[k] > Math.max(v.speed + 4, v.speed * 1.08), lit = {};
+        M.WHEELS.forEach((k) => { if (spin(k)) lit[k] = [255, 176, 64]; });
+        const drawn = car3d().drawCar(cv, { x: x + w * 0.26, y: y + 24, w: w * 0.48, h: h - 70 }, { yaw: 0, pitch: 0 }, { up: true, floor: false, fit: true, tyres: lit });
+        const big = Math.max(20, Math.min(30, w / 9));
+        M.WHEELS.forEach((k, i) => {
+            const hub = drawn.at && drawn.at(k), left = i % 2 === 0, wy = hub ? hub.y : y + h * (i < 2 ? 0.25 : 0.7), tx = left ? x + 18 : x + w - 18;
+            cv.text(ws ? String(Math.round(UI.glide('dlckw|' + k, U.speed(ws[k])))) : '--', tx, wy + 8, big, spin(k) ? C.amber : C.strong, { font: 'bold', align: left ? 'left' : 'right', literal: true });
+        });
+        cv.text(ws ? U.speedU + ', each wheel' : m.has('wheels') ? 'wheel speeds' : 'wheel speeds, drive straight a while', x + w / 2, y + h - 12, 14, C.dim, { font: 'label', align: 'center', literal: true });
+        if (en.a < 1) cv.alpha(1);
+        return;
+    }
     if (key === 'tyres') {
         // the tyres: the car from above, nose up, each tyre's pressure and temperature at its corner with a line to it
         const en = UI.enter(x, y), ty = v.tyres || { p: {}, t: {} };
@@ -330,6 +360,8 @@ function cockpitTile(cv, m, key, x, y, w, h, opts) {
         cv.line(gc.x, gc.y - gr - 12, gc.x, gc.y + gr + 12, 1.5, withA(C.accent, 0.4));
         [-1, 1].forEach((s) => cv.stroke([[gc.x + s * (gr + 26), gc.y - 14], [gc.x + s * (gr + 14), gc.y], [gc.x + s * (gr + 26), gc.y + 14]], 2.5, C.accent));
         const dx = gc.x + UI.glide('dlck|gx', Math.max(-1, Math.min(1, gt))) * gr, dyy = gc.y - UI.glide('dlck|gy', Math.max(-1, Math.min(1, gl))) * gr;
+        // where the dot was in the last second and a half
+        (m.gTrail || []).forEach((q, i, a) => { if (i % 2 === 0) cv.circle(gc.x + Math.max(-1, Math.min(1, q[0])) * gr, gc.y - Math.max(-1, Math.min(1, q[1])) * gr, 2.5, withA(C.accent, Math.round(40 * (i + 1) / a.length) / 100)); });
         for (let k = 4; k >= 1; k--) cv.circle(dx, dyy, 4 + k * 3, withA(C.accent, 0.12));
         cv.circle(dx, dyy, 6, UI.mix(C.accent, '#ffffff', 0.5));
         const gtxt = (val, cap, sx) => {
@@ -383,7 +415,7 @@ function pageCockpit(cv, m, t) {
     places.forEach((p) => cockpitTile(cv, m, p.key, L + p.c * (w + gap), top + p.r * (rh + gap), p.w * w + (p.w - 1) * gap, p.h * rh + (p.h - 1) * gap));
     if (!places.length) {
         // an empty set says what to do with it, and opens its tiles
-        UI.rowTile(cv, L, top, CW, Math.min(120, hh), { icon: '+', outline: true, title: 'Add tiles to ' + set.name, sub: 'Pick from 20 tiles and put them in the order you like', onPress: () => { m.ui.cedit = S.sel; }, key: 'ckempty' });
+        UI.rowTile(cv, L, top, CW, Math.min(120, hh), { icon: '+', outline: true, title: 'Add tiles to ' + set.name, sub: 'Pick from ' + CKS.TILES.length + ' tiles and put them in the order you like', onPress: () => { m.ui.cedit = S.sel; }, key: 'ckempty' });
     }
     // the dialogs open and close with the motion table (OS X step 5): the last one fades out instead of vanishing
     UI.dialogHold(cv, 'dlcockpit', m.ui.cname ? renameDialog(cv, m, t, S) : m.ui.carr ? arrangeDialog(cv, m, t, S) : null, t);
@@ -533,6 +565,7 @@ function splitRows(run, U) {
     const trap = run && run.trap ? run.trap[fk] : null;
     rows.push(['Trap speed', isNum(trap) ? fix(U.speed(trap), 1) + ' ' + U.speedU : '--']);
     rows.push(['Reaction', run && isNum(run.reaction) ? secs(run.reaction) + ' s' : '--']);
+    if (run && isNum(run.response)) rows.push(['Off the lights', Math.round(run.response * 1000) + ' ms']);
     return rows;
 }
 /** The big card of one run: its time, the corrected time and the splits. live: the run going on now. */
@@ -620,7 +653,13 @@ function runTable(cv, m, x, y, w, runs, opts) {
 function pageRuns(cv, m) {
     const log = m.log(), runs = m.sessionRuns();
     runCard(cv, m, L, T, UI.pw(560), UI.hh(), log.last, { live: true });
-    const x = L + UI.pw(574), w = R - x;
+    const x = L + UI.pw(574), w = R - x, lt = m.lights;
+    // the start lights, offered while the car stands READY; while they run they take the list's place
+    if (log.state === 'ready' && lt.phase === 'off') {
+        const bw = Math.ceil(cv.textWidth('Start lights', 17, { font: 'label' })) + 48;
+        UI.button(cv, L + UI.pw(560) - 20 - bw, T + 84, 'Start lights', () => lt.arm(Date.now()), { key: 'dllights' });
+    }
+    if (lt.phase !== 'off') { DR.lightsCard(cv, m, x, T, w, UI.hh(), { info: INFO.startLights }); return; }
     UI.card(cv, x, T, w, UI.hh(), 'Runs today', { info: INFO.runsToday });
     if (!runs.length) ltext(cv, 'No runs in this session yet. Stop, wait for READY, go.', x + 20, T + 110, 20, C.dim);
     else runTable(cv, m, x, T + 60, w, runs, { max: 5 });
@@ -631,6 +670,13 @@ function pageRuns(cv, m) {
     const foot = (hasCorr ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + 'Times start when the car moves.';
     const fl = UI.wrap(cv, foot, 15, w - 40);
     fl.forEach((ln, i) => ltext(cv, ln, x + 20, UI.bottom() - 20 - (fl.length - 1 - i) * 21, 15, C.dim));
+}
+
+/* ---------- Drift (T75): driftpage.js ---------- */
+
+function pageDrift(cv, m) {
+    const now = m.lastT || Date.now();
+    DR.pageDrift(cv, m, { U: units(m), info: INFO, when: (ms) => (dayName(ms, now) === 'Today' ? clock(ms) : dayName(ms, now)) });
 }
 
 /* ---------- Dyno ---------- */
@@ -1398,7 +1444,7 @@ function xdriveMessage(m) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {

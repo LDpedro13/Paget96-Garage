@@ -129,7 +129,7 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.state;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says();
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)

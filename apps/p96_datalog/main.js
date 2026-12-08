@@ -58,6 +58,18 @@ mgu.run({
         /* ---------- broadcast signals: only listened to ---------- */
         const extra = {
             // (the steering wheel's angle and the sport display's boost come from lib/bus.js, one watch each, F111)
+            // how fast the car turns, 0.005 degrees a second a step from -163.84, 65535 = no value
+            'de.bmw.infotainment.vehicle.CDS2': {
+                statusYawVelocityVehicle: (v) => { const raw = v && v.yawVelocityVehicle; if (typeof raw === 'number' && raw !== 65535) { L.yaw = raw * 0.005 - 163.84; L.yawT = Date.now(); } },
+            },
+            // each wheel's speed as a raw number; its scale is learned against the car's speed (slide.js)
+            'de.bmw.powertrain.Powertrain': {
+                ActualValueRPMWheel: (v) => {
+                    const w = v ? { FL: v.actualValueRPMWheelFLH, FR: v.actualValueRPMwheelFRH, RL: v.actualValueRPMWheelRLH, RR: v.actualValueRPMWheelRRH } : {};
+                    const ok = Object.keys(w).length === 4 && Object.keys(w).every((k) => typeof w[k] === 'number' && w[k] >= 0 && w[k] < 65534);
+                    L.wheelsRaw = ok ? w : null; L.wheelsT = Date.now();
+                },
+            },
             'de.bmw.infrastructure.EnvironmentalInformation': {
                 // the mirror sensor: 0.5 °C a step from -40, 255 = no value (as Drag Timer reads it)
                 ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) L.outside = raw * 0.5 - 40; },
@@ -100,20 +112,8 @@ mgu.run({
             m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
         });
 
-        // tyres: the car's TPMS, pressure 0.1 a step in the car's own unit, temperature + 40 (as M Vitals reads them)
-        const tyreP = (raw) => {
-            if (typeof raw !== 'number' || raw >= 65532) return null;
-            const v = raw * 0.1;
-            if (v >= 0.5 && v <= 6) return v;                  // bar
-            if (v >= 7 && v < 60) { L.psi = true; return v / 14.5038; }
-            if (v >= 60 && v <= 600) return v / 100;            // kPa
-            return null;
-        };
-        const tyreT = (raw) => {
-            if (typeof raw !== 'number' || raw >= 65535) return null;
-            const v = raw - 40, c = L.psi ? (v - 32) * 5 / 9 : v;
-            return c > -40 && c < 150 ? c : null;
-        };
+        // tyres: the car's TPMS in the car's own units (lib/bus.js, the same for Health)
+        const tyreP = Bus.tyreBar, tyreT = Bus.tyreTemp;
         const ty = L.tyres;
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
             statusTyrePressure: (v) => { ty.p = { FL: tyreP(v.actualValuePressureTyreFLH), FR: tyreP(v.actualValuePressureTyreFRH), RL: tyreP(v.actualValuePressureTyreRLH), RR: tyreP(v.actualValuePressureTyreRRH) }; },
@@ -229,7 +229,7 @@ mgu.run({
             // the live values in the signature too: a new rpm, boost or g draws on the next frame instead of waiting for
             // the 200 ms rest redraw (owner 2026-12-05: the gauges were slow next to other apps)
             const v = m.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
-            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque)]);
+            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque), r1(v.slip), m.lights.phase, m.lights.lit]);
             if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs in its header too and routes their taps to ctx.onTab

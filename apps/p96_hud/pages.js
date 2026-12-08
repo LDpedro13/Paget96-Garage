@@ -38,7 +38,8 @@ UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.defaul
 const INFO = {
     glass: { label: 'On the glass', title: 'What the HUD shows', draw: null,
         text: 'This is the HUD as you see it through the windscreen: everything is light, black is clear glass, and it all fades out towards the edge of the HUD\'s window so nothing has a hard frame.\n\n' +
-            'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: the app steps aside while they show and comes back a moment after.' },
+            'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: the app steps aside while they show and comes back a moment after.\n\n' +
+            'After the car starts, the picture comes about half a minute after the car\'s display is up. If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car and keeps it off until it is updated in the Store. The line under the picture then says so.' },
     layout: { label: 'Layout', title: 'Three ways to use the glass', draw: null,
         text: 'Drive: the gear big in the middle with up to four values beside it, and the revs as a bar with the 1000 rpm numbers over it, a yellow mark at your shift point and the red zone always shown. The gear is the car\'s own; on a manual that does not send it, it is worked out from the revs and the speed and shown in mint.\n\n' +
             'Track: twelve shift lights counting you into the shift and all flashing at it, the gear, the lap time and the delta to your best.\n\n' +
@@ -83,6 +84,8 @@ function pageHud(cv, f, st, act) {
     // what the HUD says now (glass.js: cluster-render's target state)
     const g = String(st.glass || 'off');
     const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
+        : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
+        : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
         : /yield/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]

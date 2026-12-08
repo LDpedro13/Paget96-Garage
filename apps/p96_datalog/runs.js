@@ -14,6 +14,7 @@
  *
  * A run (saved as JSON):
  *   { at, length, result: { '0-100': s, 'd201': s, ... }, trap: { d201: km/h, ... }, reaction,
+ *     response (green start light to moving, s, null without the lights),
  *     intake, charge, outside, kPa, cf, da, grade (the road, + uphill, null unknown), boostPeak, boostTarget, trace: [[t, v, boost, manifold, ambient,
  *     intake, charge, outside, wastegate]] } (wastegate % open, null when the car does not report it; older runs lack it)
  * the air (intake, charge, outside in °C, kPa) as it was at the launch; trace every 0.2 s of the run.
@@ -32,7 +33,7 @@ const TRACE = ['t', 'v', 'boost', 'manifold', 'ambient', 'intake', 'charge', 'ou
 
 class RunLog {
     /**
-     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804), air() -> the values now
+     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804), onLaunch(t) -> the response or null, air() -> the values now
      * { intake, charge, outside, kPa, boost, manifold, ambient, boostTarget }, onDone(run), log }
      */
     constructor(opts) {
@@ -91,6 +92,8 @@ class RunLog {
     _launch() {
         const a = this.o.air ? this.o.air() || {} : {};
         this.atLaunch = { intake: a.intake, charge: a.charge, outside: a.outside, kPa: a.kPa, boostTarget: a.boostTarget };
+        // the start lights, when they were used: the seconds from the green to the car moving (startlights.js)
+        this.resp = this.o.onLaunch ? this.o.onLaunch(this.timer.tLaunch) : null;
         this.react = this.reaction.launch(this.tLast != null ? this.tLast : Date.now());
         this.trace = [this._row(0, 0)];
         this.slope = new M.SlopeMeter();
@@ -106,6 +109,7 @@ class RunLog {
         const run = {
             at: this.tLast != null ? Math.round(this.tLast) : r.at, length: this.len, result: r.result, trap: r.trap, vmax: Math.round(r.vmax * 10) / 10,
             reaction: this.react == null ? null : Math.round(this.react * 100) / 100,
+            response: typeof this.resp === 'number' ? Math.round(this.resp * 1000) / 1000 : null,
             intake: num(air.intake), charge: num(air.charge), outside: num(air.outside), kPa: num(air.kPa),
             cf: cf === null ? null : Math.round(cf * 10000) / 10000, da: M.densityAltitude(air.intake, air.kPa),
             boostPeak: peak, boostTarget: num(air.boostTarget), trace: trace,

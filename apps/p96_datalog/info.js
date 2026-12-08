@@ -7,6 +7,7 @@
  */
 const A = require('./art');
 const M = require('./maths');
+const D = require('./driftpage');
 const W = M.W;
 const FM = require('./fuelmix');
 
@@ -106,6 +107,34 @@ const INFO = {
             'depend on how often the car sends speed.',
         note: 'Green line: the time in standard air (SAE J1349). Road: the slope the car\'s acceleration sensor felt, ' +
             'with the time on a flat road beside the time as driven. Slope unknown: no acceleration for the run, time as driven only.',
+    },
+    startLights: {
+        label: 'Start lights', title: 'How fast do you leave?', draw: D.lightsArt,
+        text: 'With the car READY tap Start lights. Five red lights come on one after another and stay on for a time that is ' +
+            'different every time, then all turn green.\n\nThe response is the time from green until the car moves, split into you ' +
+            '(green to the accelerator) and the car (accelerator to moving). Moving before green is too early.',
+        note: 'It does not count into the run\'s time. Only on a closed road or a strip.',
+    },
+    slip: {
+        label: 'Angle', title: 'How far the car is sideways', draw: D.slipArt,
+        text: 'The angle between where the nose points and where the car really goes; the way it goes is up. 0° is straight, ' +
+            'from 10° the car slides.\n\nWorked out from the speed, the yaw rate, the sideways g and the steering wheel. The white ' +
+            'marks are the angle of your best slide.',
+        note: 'An estimate, a few degrees off. The steering ratio and wheelbase are a mid size BMW\'s.',
+    },
+    slipTyres: {
+        label: 'Tyres', title: 'Which end slides', draw: D.slipArt,
+        text: 'Each number is the angle between where the tyres point and where they go. A gripping tyre has a few degrees, ' +
+            'a sliding one 10 and more. More at the rear: the tail is out. More at the front: the car pushes straight on.\n\n' +
+            'Counter-steer is how far the front wheels are turned against the slide.',
+        note: 'Estimates, for comparing your own slides.',
+    },
+    slides: {
+        label: 'Slides', title: 'Every slide and its points', draw: D.slipArt,
+        text: 'A slide counts from 10° at 20 km/h and ends when the car is straight again. It shows the largest angle, how long and ' +
+            'how far, and how often it changed side.\n\nPoints grow with the angle and the speed, a quarter more for every change of ' +
+            'side. A spin gets none. The last 40 slides are kept.',
+        note: 'Only on a closed course, never on the road.',
     },
     runsToday: {
         label: 'Runs today', title: 'Every run of this session', draw: A.logArt,
@@ -295,6 +324,13 @@ const TOPICS = [
     { title: 'Read the result', draw: A.splitsArt, note: 'Lifting off before the line ends the run early.',
         text: 'Runs shows the last run big, with 0 to 100 km/h, 60 to 100 km/h, 201 m, the trap speed and your reaction.\n\n' +
             'The list on the right has every run of today, the best one marked.' },
+    { title: 'Start lights', draw: D.lightsArt, note: 'Only on closed roads or a strip. Never in traffic.',
+        text: 'On Runs, with the car READY, tap Start lights: five red lights, a wait of unknown length, then green.\n\n' +
+            'Datalog shows how long after green the car moved, and how much of it was you and how much the car.' },
+    { title: 'Drift', needs: 'slip', draw: D.slipArt, note: 'Only on a closed course, never on the road.',
+        text: 'Drift shows how far the car is sideways, how much you steer against it, how much the front and the rear tyres ' +
+            'slip, and a list of your slides with their points.\n\nDrive a few normal corners first: Datalog learns which way ' +
+            'your car counts its sensors. The angle is an estimate.' },
     { title: 'Dyno sheet', needs: 'torque', draw: A.dynoArt, note: 'Estimated at the engine, not a real dyno.',
         text: 'In 2nd or 3rd gear, from about 2 000 rpm, go full throttle to the shift point. Datalog keeps the pull and draws ' +
             'power and torque over the rpm, corrected to standard air.\n\nThe Dyno page shows the widest pull of the session, ' +
@@ -319,7 +355,7 @@ const TOPICS = [
     { title: 'Cockpit sets', draw: A.tyreArt, note: 'Your sets are kept on the head unit.',
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
             'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +
-            'There, drag any of the 20 tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
+            'There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.' },
     { title: 'Clips', draw: A.logArt, note: 'Clip recording is off until you turn it on in Settings.',
         text: 'Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces ' +
             'pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.' },

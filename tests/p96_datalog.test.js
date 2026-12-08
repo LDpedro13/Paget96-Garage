@@ -298,8 +298,8 @@ test('wastegate: in the run trace, on the Boost page only when the car reports i
 
 test('cockpit sets: Set 1 keeps the layout of the car\'s own; add, order, rename, tiles that fit, kept in a file', () => {
     const CKS = require(path.join(APP, 'cockpit'));
-    assert.strictEqual(CKS.TILES.length, 20);
-    assert.strictEqual(new Set(CKS.TILES.map((t) => t.art || t.icon)).size, 20, 'every tile its own picture');
+    assert.strictEqual(CKS.TILES.length, 23);
+    assert.strictEqual(new Set(CKS.TILES.map((t) => t.art || t.icon)).size, 23, 'every tile its own picture');
     assert.deepStrictEqual(CKS.layout(CKS.READY[0].tiles).map((p) => p.key + p.c + p.r).join(' '), 'tyres00 alt10 pedal20 steer30 g11 boost31');
     const file = path.join(os.tmpdir(), 'ck' + Date.now() + '.json');
     const S = new CKS.Sets(file);

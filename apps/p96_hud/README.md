@@ -16,5 +16,10 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 - **HUD:** the picture on the glass, and four layouts: Drive (gear, your values, revs), Track (shift lights, lap), Turn (the next turn) and Minimal (gear and speed). Show on the HUD: Off (only shown in the app), On, or Test (a test pattern on the glass).
 - **Position:** where the picture sits on the glass and how big it is; set Show on the HUD to Test to see the frame while you move it.
 
+After the car starts, the picture comes about half a minute after the car's display is up, because the Cluster renderer
+turns the HUD off when that display drops out twice just after something was put there. Once it has counted one drop, HUD
+waits two minutes. If the renderer has turned the HUD off, the line under the picture says so and nothing is sent: it
+stays off until Cluster renderer is updated in the Store. Not tried on a car yet.
+
 Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the speed,
 the temperatures and the boost on the screen and on the glass follow it. The next turn's distance is the car's own.

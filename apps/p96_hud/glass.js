@@ -14,12 +14,16 @@
  * (the media source list, playlists, recent calls) and for calls and other pop-ups (hud_yield_slots), and brings it
  * back a moment after. The layer keeps yield on (the default) for that (owner 2026-12-02 01:01).
  *
+ * Before the first picture: the car's display has to be up for a while, and the renderer must not have turned the HUD off
+ * (ready.js, T81).
+ *
  *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test'; place { size, x, y }
  *   g.close()
  */
 const { ClusterRender } = require('./cluster_render_client.js');
 const { Canvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 const H = require('./hud-draw');
+const { Ready } = require('./ready');
 
 const SCENE = { w: 800, h: 480 };
 const WIN = { x: 120, y: 120, w: H.IW, h: H.IH };     // what a G21 shows of the scene
@@ -99,6 +103,7 @@ class Glass {
         this.cr = null; this.layer = 0; this.mode = 'off'; this.rect = null; this.sentKey = ''; this.lastAt = 0;
         this.scene = SCENE;            // cluster-render says it at every connect
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
+        this.ready = new Ready(); this.may = ''; this.now = 0;
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
     _client() { return new ClusterRender('p96_hud'); }
@@ -107,27 +112,39 @@ class Glass {
         this.cr = this._client();
         // the client makes its old layer again by itself at a reconnect: it is dropped for a new one of the HUD's size now,
         // else the last picture before a restart stays on the glass under the new one
-        this.cr.on('ready', () => { this._drop(); this.scene = sceneOf(this.cr.targets); this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
+        this.cr.on('ready', () => { this._drop(); this.ready.reset(this.now); this.scene = sceneOf(this.cr.targets); this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
         this.cr.on('disconnected', () => { this.log.warn('hud: cluster-render went away, reconnecting'); });
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'hud') return;
             const s = state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '');
             if (s !== this.state) { this.state = s; this.log.info('hud: ' + s); }
         });
+        this.cr.on('status', (text) => this.ready.heard(text, this.now));
         this.cr.on('refused', (op, ref, reason) => this.log.warn('hud: refused ' + op + ': ' + reason));
         this.cr.connect();
     }
     _drop() { if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; }
-    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; }
+    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
+    /** What the page says: the renderer's word for the HUD, or why nothing is put there. */
+    says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.state; }
 
     /** Each frame: mode, where it sits, and the frame f to draw (hud-draw.js). Sends only what changed, at most FPS. */
     show(mode, place, f, now) {
         if (mode !== 'on' && mode !== 'test') { if (this.cr) this.close(); this.mode = mode; return; }
+        this.now = now;
         this._connect();
         const r = rectOf(place, this.scene), rk = r.x + ',' + r.y + ',' + r.w + ',' + r.h;
         if (mode !== this.mode || (this.rect && this.rect !== rk && mode === 'test')) this._drop();
         this.mode = mode;
-        if (!this.cr || !this.cr.ready) return;
+        if (!this.cr || !this.cr.ready) { this.may = ''; return; }
+        if (this.ready.due(now)) this.cr.status();
+        const may = this.ready.state(now);
+        if (may !== this.may) {
+            this.may = may;
+            if (may === 'blocked') this.log.warn('hud: the renderer turned the HUD off after ' + this.ready.last.strikes + ' display drops');
+            else this.log.info('hud: ' + (may === 'ok' ? 'the display is ready' : 'waiting for the car\'s display'));
+        }
+        if (may !== 'ok') { if (this.layer) this._drop(); return; }
         if (mode === 'test') {
             if (this.layer) return;
             this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: this.scene.w, h: this.scene.h, fps: 1 });

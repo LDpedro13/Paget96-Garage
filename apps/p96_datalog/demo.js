@@ -10,6 +10,9 @@
  * a 1.45 bar target), a lift, a stop, idle again. Each run is a little different. The charge air climbs run after
  * run (the intercooler soaks heat) and cools while the car stands; the oil, gearbox and tyres warm up from cold.
  *
+ * With demo.skids a slide on a closed place follows each dyno pull: nose left, over to the right, straight again.
+ * demo.lights ('wait', 'go'): the driver stands until the start lights turn green.
+ *
  *   const demo = new Demo(seed);
  *   demo.sample(tMs) -> the same fields as the car's values (see main.js now())
  *   seedRuns(RunLog, length, now) -> fills a demo RunLog with a session today and two earlier ones
@@ -38,6 +41,14 @@ function rng(seed) {
     let s = (seed >>> 0) || 1;
     return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
+
+/** The demo's slide at second s of it: -1 (nose right) to 1 (nose left). */
+const SKID_S = 7.6;
+function skidAt(s) {
+    const e = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    return e(s / 1.2) - 2 * e((s - 3) / 1.6) + e((s - 6.4) / 1.2);
+}
+const RAD = Math.PI / 180;
 
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -97,7 +108,9 @@ class Demo {
         let throttle = 0, a = 0;
         const runEnd = M.LENGTHS[this.runLen] + 40;
         if (this.phase === 'idle') {
-            if (this.phaseT >= CYCLE_IDLE) { this.phase = 'arm'; this.phaseT = 0; this._newRun(); }
+            const go = this.lights === 'wait' ? false : this.lights === 'go' ? (this.greenT = (this.greenT || 0) + dt) > 0.2 : this.phaseT >= CYCLE_IDLE;
+            if (this.lights !== 'go') this.greenT = 0;
+            if (go) { this.phase = 'arm'; this.phaseT = 0; this._newRun(); }
         } else if (this.phase === 'arm') {
             throttle = 1;                                       // the throttle is open, the car not moving yet
             if (this.phaseT >= this.react) { this.phase = 'run'; this.phaseT = 0; this.d = 0; }
@@ -127,6 +140,15 @@ class Demo {
             if (this.phaseT > 1) { this.phase = 'brake2'; this.phaseT = 0; }
         } else if (this.phase === 'brake2') {
             a = this.v > 0 ? -6 : 0;
+            if (this.v <= 0) { this.phase = this.skids ? 'toskid' : 'idle'; this.phaseT = 0; }
+        } else if (this.phase === 'toskid') {
+            a = this.v < 14 ? 3 : 0;
+            if (this.phaseT > 7) { this.phase = 'skid'; this.phaseT = 0; }
+        } else if (this.phase === 'skid') {
+            throttle = 0.6;
+            if (this.phaseT > SKID_S + 0.8) { this.phase = 'stop'; this.phaseT = 0; }
+        } else if (this.phase === 'stop') {
+            a = this.v > 0 ? -4 : 0;
             if (this.v <= 0) { this.phase = 'idle'; this.phaseT = 0; }
         }
         // the acceleration sensor feels gravity's share along the road too (the slope), the speed does not
@@ -172,6 +194,22 @@ class Demo {
             this.tyreP[k] = (k === 'RL' ? 2.07 : 2.18) + (this.tyreT[k] - 19) * 0.0115;
         });
         const r = (x, k) => Math.round(x * k) / k;
+        // the steering, how fast the car turns and the sideways g; in the slide the car points away from where it goes
+        let steer = kmh > 2 ? 18 * Math.sin(t / 2300) * Math.min(1, 3600 / (kmh * kmh)) : 0, yaw, gLat, spin = 1;
+        if (this.phase === 'skid') {
+            const q = skidAt(this.phaseT), dq = (skidAt(this.phaseT + 0.01) - skidAt(this.phaseT - 0.01)) / 0.02, beta = 33 * q;
+            yaw = 24 * q + 33 * dq;
+            const tb = Math.tan(beta * RAD), side = -this.v * (1 + tb * tb) * 33 * dq * RAD;
+            gLat = (side + yaw * RAD * this.v) / 9.80665;
+            steer = (Math.atan(-tb + 1.42 * yaw * RAD / Math.max(1, this.v)) / RAD + 2.5 * q) * 15.5;
+            spin = 1 + 0.35 * Math.abs(q);
+        } else {
+            const st = steer / 15.5 * RAD;
+            yaw = this.v * st / (2.85 + 0.0022 * this.v * this.v) / RAD;
+            gLat = yaw * RAD * this.v / 9.80665;
+        }
+        const raw = kmh / 0.0625, launch = this.phase === 'run' && this.phaseT < 1.2 ? 1.12 : 1;
+        const wheelsRaw = { FL: raw, FR: raw * (1 + 0.002 * Math.sign(steer)), RL: raw * spin * launch, RR: raw * spin * launch };
         if (this.ev) {
             return {
                 demo: true, speed: kmh, gear: gear ? 1 : 0, pedal: throttle ? 100 : 0, coolant: 31 + Math.min(6, this.runNo),
@@ -185,7 +223,7 @@ class Demo {
         }
         const twin = this.twin ? { boost2: M.boost(manifold, ambientBar) - 0.03 + 0.02 * Math.sin(t / 700), wastegate2: clampN(this.wg + 4 * Math.sin(t / 900), 0, 100) } : {};
         const out = Object.assign(twin, {
-            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, gLong: this.gLong, pedal: throttle ? 100 : 0, steer: Math.round(kmh > 2 ? 18 * Math.sin(t / 2300) : 0),
+            demo: true, speed: kmh, rpm: rpm, torque: torque, gear: gear, gLong: this.gLong, gLat: gLat, yaw: yaw, wheelsRaw: wheelsRaw, pedal: Math.round(throttle * 100), steer: r(steer, 10),
             oil: this.oil, coolant: this.coolant, gearbox: this.gearbox, outside: this.air.intake - 2.5 + 0.3 * Math.sin(t / 90000),
             intake: this.intake, charge: this.charge, manifold: manifold, ambient: ambientBar, kPa: ambientBar * 100,
             boost: M.boost(manifold, ambientBar), boostTarget: throttle ? this.boostTo + 0.03 : null, egt: this.egtNow(throttle, dt),
