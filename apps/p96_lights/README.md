@@ -56,7 +56,7 @@ ReadDataByIdentifier only (their SVK, F101, and every record from 3000 to 3FFF t
 changes. Every read is kept in the app's folder (`coding/<time>.json`) and never overwritten or deleted: it is the
 backup a change to the coding starts from, and an undo goes back to it. What was found once is
 remembered (`coding-map.json`): the next read asks only that and goes on where the search stopped, also after Stop, after the
-ignition went off or the car was locked. **Full search** goes over everything from the beginning. **Show as QR codes** puts the newest read on
+ignition went off or the car was locked. It waits for the ignition and goes on by itself; a unit that did not answer because the car was off is never shown as read. **Full search** goes over everything from the beginning. **Show as QR codes** puts the newest read on
 the screen as codes to photograph; `python tools/coding_decode.py <photos> --out read.txt` joins them again.
 
 <!-- howto -->

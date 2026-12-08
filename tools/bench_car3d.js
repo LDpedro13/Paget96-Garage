@@ -23,7 +23,7 @@ const car3d = require(path.join(ROOT, 'lib', 'car3d'));
 const g = require('./bench_gpu').gpu(ROOT, KIT);
 UI.look.live = true;
 const cv = new REC.Recorder(1600, 520), outside = { x: 40, y: 60, w: 900, h: 420 };
-const turn = car3d.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88, rest: 15000 });
+const turn = car3d.Turner({ yaw: 35, pitch: 72 }, { minPitch: 72, maxPitch: 72, rest: 15000 });
 let fx = 600, fy = 300;
 const drag = (dx, dy) => (i) => { if (i === 0) turn.down(fx, fy, Date.now()); fx += dx; fy += dy; turn.move(fx, fy, Date.now()); };
 const rows = [];

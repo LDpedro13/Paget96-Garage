@@ -45,13 +45,13 @@ mgu.run({
         const armed = () => !usingDemo();
 
         /* ---------- the car: speed, locked and left ---------- */
-        let speed = null, left = false, shown = false;
+        let speed = null, left = false, ignition = null, shown = false;      // ignition: null until the car says it
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
             statusCarSpeed2: (v) => { const k = v && v.speedVehicleCentreOfGravity; if (typeof k === 'number' && k !== 65535) speed = k * 0.015625; },
         }, log, { pollMs: 2000 }).catch(() => {});
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
-            VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) left = n <= 3; },
-            vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) left = n <= 3; },
+            VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; } },
+            vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; } },
         }, log).catch(() => {});
         const moving = () => (speed === null ? null : speed > 3);
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)
@@ -281,27 +281,30 @@ mgu.run({
         setInterval(() => { readLive().catch(() => {}); }, 1500);
         // a read asked for while driving starts as soon as the car stands still (codingRead)
         setInterval(() => {
-            if (CV.waiting && !moving() && !(CV.read && CV.read.state.running)) codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); });
+            if (CV.waiting && !codingHold() && !(CV.read && CV.read.state.running)) codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); });
         }, 1000);
 
         /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
-        const CODING = require('./coding'), WAIT_STILL = 'Waiting for the car to stand still: the read goes on by itself';
+        const CODING = require('./coding'), WAIT_STILL = 'Waiting for the car to stand still: the read goes on by itself', WAIT_ON = 'Waiting for the ignition: the read goes on by itself when it is on';
+        // what the read waits for now: only a standing car with the ignition on answers for every unit (owner, 2026-12-09 00:50)
+        const codingHold = () => (moving() ? WAIT_STILL : ignition === false || left ? WAIT_ON : false);
         const CV = { read: null, codes: null, page: 0, saved: null, list: CODING.listDumps(ctx.dataDir) };
         async function codingRead(full) {
             CV.full = !!full; CV.ask = false;
             if (usingDemo()) { CV.note = 'Demo values are on: turn Demo off in Settings to read the car'; return; }
             // pressed while driving (owner 2026-12-05 04:09: "kliknem na dugme, sada vozim auto i nista nije ucitalo"): the
             // read waits and starts by itself once the car stands still, instead of a note that is easy to miss
-            if (moving()) { CV.waiting = true; CV.note = WAIT_STILL; return; }
+            if (codingHold()) { CV.waiting = true; CV.note = codingHold(); return; }
             CV.waiting = false; CV.note = null;
             let d;
             try { d = await reader(); } catch (e) { CV.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
             CV.note = null; CV.codes = null; CV.page = 0;
             // what was found before is asked again, the search goes on where it stopped (owner, 2026-12-09 00:03)
-            CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: () => left || (moving() ? WAIT_STILL : false), full: CV.full });
+            CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: codingHold, full: CV.full });
             const dump = await CV.read.run();
-            // the car drove off: never read on the move, but nobody has to press it again at the next stop (owner, 2026-12-09 00:16)
-            if (CV.read.state.note === WAIT_STILL) { CV.waiting = true; CV.full = false; CV.read.state.note = null; CV.note = WAIT_STILL; CV.dump = dump; return; }
+            // the car drove off, or was switched off: never read on the move, but nobody has to press it again at the next stop (owner, 2026-12-09 00:16)
+            const why = CV.read.state.note;
+            if (why === WAIT_STILL || why === WAIT_ON) { CV.waiting = true; CV.full = false; CV.read.state.note = null; CV.note = why; CV.dump = dump; return; }
             CV.saved = CODING.saveDump(ctx.dataDir, dump);
             if (!CV.saved) CV.note = 'Read, but the copy could not be saved in the app\'s folder';
             CV.list = CODING.listDumps(ctx.dataDir);
@@ -499,7 +502,8 @@ mgu.run({
             SPIN.goal = null;
         }
         // the car on Outside turns with a finger too (OS X: every model turns), carries on and settles back
-        const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 20, maxPitch: 88, rest: 15000, tour: 18000 });
+        // (only round: from straight above it is another picture, the car jumped there, owner 2026-12-09 00:51)
+        const OUT = C3.Turner({ yaw: 35, pitch: 72 }, { minPitch: 72, maxPitch: 72, rest: 15000, tour: 18000 });
         let outDrag = false;
         if (ctx.onTouch) ctx.onTouch((phase, x, y) => {
             UI.frameWake();      // a finger on the screen: draw at once (D36)

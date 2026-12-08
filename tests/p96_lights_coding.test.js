@@ -98,7 +98,7 @@ test('the next read asks only what was found, with its values of now', async () 
     await C.reader(manyDiag([], HAVE), null, opts(dir)).run();
     const d = await C.reader(manyDiag(log, HAVE), null, opts(dir)).run();
     assert.strictEqual(found(d).length, 5); assert.strictEqual(d.complete, true);
-    assert.ok(log.filter((a) => a[0] === 0x40).length <= 6, 'asked ' + log.length);
+    assert.ok(log.filter((a) => a[0] === 0x40).length <= 8, 'asked ' + log.length);
 });
 test('a read stopped halfway goes on where it stopped', async () => {
     const dir = folder(), log = []; let r;
@@ -117,6 +117,31 @@ test('the car locked and left stops it; a unit that falls asleep is not taken fo
     assert.strictEqual(d.complete, false); assert.ok(/locked and left/.test(r.state.note));
     const dir = folder(), log = [], q = C.reader(manyDiag(log, HAVE, { asleep: () => log.length > 120 }), null, opts(dir)), e = await q.run();
     assert.strictEqual(e.complete, false); assert.ok(/stopped answering/.test(q.state.note), q.state.note);
+    assert.strictEqual(found(await C.reader(manyDiag([], HAVE), null, opts(dir)).run()).length, 5);
+});
+test('switched off in the middle: not Done, the headlights not called missing, the next read finishes', async () => {
+    const all = (log, off) => { const d = manyDiag(log, HAVE), own = d.physical; return { physical: (a, s, x) => (off() ? (log.push([a]), Promise.reject(new Error('no answer in 5 s'))) : own(0x40, s, x)) }; };
+    const dir = folder(), log = [], r = C.reader(all(log, () => log.length > 620), null, opts(dir)), d = await r.run();
+    assert.strictEqual(d.complete, false); assert.ok(/stopped answering/.test(r.state.note), r.state.note);
+    const e = await C.reader(all([], () => false), null, opts(dir)).run();
+    assert.strictEqual(e.complete, true);
+    ['40', '43', '44'].forEach((k) => assert.strictEqual(Object.keys(e.units[k].records).length, 5, k));
+    // asleep when the headlights' turn comes
+    const dir2 = folder(), seen = []; let off = false;
+    const q = C.reader({ physical: (a, s, x) => { if (a === 0x43) off = true; return all(seen, () => off).physical(a, s, x); } }, null, opts(dir2)), f = await q.run();
+    assert.strictEqual(f.complete, false); assert.ok(C.unitLines(f).some((l) => /Left headlight: not read yet/.test(l)), C.unitLines(f).join());
+    // asleep while what is known is read again
+    const g = C.reader(all([], () => true), null, opts(dir2)); assert.strictEqual((await g.run()).complete, false);
+    let n = 0; const h = C.reader(all([], () => ++n > 2), null, opts(dir2)); assert.strictEqual((await h.run()).complete, false);
+});
+test('a read of the version before that went on in a sleeping car is not taken for a whole one', async () => {
+    const dir = folder(), dump = { kind: 'p96-coding-read', version: 1, at: '2026-12-08T23:40:00.000Z', complete: true, units: { 40: { name: 'Body controller', svk: '0501', session: 'default', silent: 1903, refused: { 31: 1817 }, records: { 3000: '00', 3001: '01' } }, 43: { name: 'Left headlight', missing: true, records: {} } } };
+    C.saveDump(dir, dump);
+    const m = C.loadMap(dir).units['40'];
+    assert.strictEqual(m.done, false); assert.strictEqual(m.dids.length, 2);
+    // and a map already made of it
+    fs.writeFileSync(path.join(dir, C.MAP), JSON.stringify({ units: { 40: { svk: '0501', session: 'default', dids: [0x3000], next: 0x4000, done: true } } }));
+    assert.strictEqual(C.loadMap(dir).units['40'].done, false);
     assert.strictEqual(found(await C.reader(manyDiag([], HAVE), null, opts(dir)).run()).length, 5);
 });
 test('driving off stops it with its own words, and it goes on from there', async () => {

@@ -37,8 +37,10 @@ const hexBytes = (a) => Array.prototype.map.call(a, (b) => hex(b)).join('');
  * What was found once is kept (owner, 2026-12-09 00:03): the map, coding-map.json in the app's folder. For each unit the
  * identifiers that answered, how far the search came (next) and whether it reached the end (done). The next read asks the
  * identifiers known, and searches on only where it stopped. A unit with other software or coding (another SVK) is searched anew.
+ * A read that went on after the car was switched off says nothing about what did not answer (owner, 2026-12-09 00:50: 1903
+ * silent and both headlights, shown as Done): silence never counts as searched.
  */
-const MAP = 'coding-map.json';
+const MAP = 'coding-map.json', MAP_V = 2;
 const MANY = 8;                 // identifiers in one request, where the unit answers with those it has
 const GAP = 2048, EMPTY = 1024; // a search ends this long after the last record, or with nothing at all in the first ones
 const SILENT = 12;              // so many without any answer in a row: is the unit still there?
@@ -46,15 +48,19 @@ const SILENT = 12;              // so many without any answer in a row: is the u
 function loadMap(dir) {
     let m = null;
     try { m = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); } catch (e) { /* none yet */ }
-    if (m && m.units && typeof m.units === 'object') return m;
+    if (m && m.units && typeof m.units === 'object') {
+        // a map from before v 2 may call a unit searched that had fallen asleep: what it found stays, the search is done again
+        if (m.v !== MAP_V) { Object.keys(m.units).forEach((k) => { m.units[k].done = false; m.units[k].next = FIRST; }); m.v = MAP_V; }
+        return m;
+    }
     // no map yet, but a read that came to its end: what it found is the map
-    m = { units: {} };
+    m = { v: MAP_V, units: {} };
     const last = listDumps(dir).filter((d) => d.found > 0)[0];
     try {
         const j = last && JSON.parse(fs.readFileSync(last.file, 'utf8'));
         if (j && j.complete) Object.keys(j.units).forEach((k) => {
             const u = j.units[k], dids = Object.keys(u.records || {}).map((x) => parseInt(x, 16));
-            if (u.svk && dids.length) m.units[k] = { svk: u.svk, session: u.session || 'default', dids: dids, next: LAST + 1, done: true };
+            if (u.svk && dids.length) m.units[k] = { svk: u.svk, session: u.session || 'default', dids: dids, next: u.silent >= SILENT ? FIRST : LAST + 1, done: !(u.silent >= SILENT) };
         });
     } catch (e) { /* searched anew */ }
     return m;
@@ -71,7 +77,7 @@ function saveMap(dir, map) {
  */
 function reader(diag, log, o) {
     o = o || {};
-    const SPAN = LAST - FIRST + 1, map = o.map || { units: {} }, keep = o.keep || (() => {});
+    const SPAN = LAST - FIRST + 1, map = o.map || { v: MAP_V, units: {} }, keep = o.keep || (() => {});
     const st = { running: false, unit: null, done: 0, total: 1, found: 0, errors: 0, note: null, dump: null, units: [], full: !!o.full };
     let stop = false, why = null;
     // everything from the beginning, to the very end of the range; what is known stays, so stopping it loses nothing
@@ -125,11 +131,18 @@ function reader(diag, log, o) {
         }
         return false;
     }
+    const asleep = (name) => { stop = true; why = why || name + ' stopped answering. Switch the ignition on, Read now goes on from here'; };
     async function readUnit(u) {
         const k = hex(u[0]), unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
         let s = await svkOf(u[0]);
         if (!s && !halted()) s = await svkOf(u[0]);   // once more: a unit may wake slowly
         // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
+        if (!s) {
+            // ... unless the whole car is: every car has a body controller, and it answered when the read began
+            const car = u[0] !== UNITS[0][0] && !halted() ? await svkOf(UNITS[0][0]) : null;
+            if (!halted() && !car) asleep('The car');
+            if (stop) unit.unread = true;
+        }
         if (!s) { unit.missing = true; unit.error = lastErr; st.done += share(k); return unit; }
         if (s.data) unit.svk = s.data;
         const was = map.units[k], plan = share(k), end = st.done + plan;
@@ -150,7 +163,14 @@ function reader(diag, log, o) {
         unit.session = m.session;
         if (m.session === 'extended') await extended(u[0]);
         // what is known already, read again: its value may have changed
-        for (const did of m.dids.slice()) { if (halted()) break; note(await ask(u[0], [did]), did); st.done++; await beat(); }
+        let off = 0;
+        for (const did of m.dids.slice()) {
+            if (halted()) break;
+            const a = await ask(u[0], [did]);
+            off = a === null ? off + 1 : 0;
+            if (off >= 3 && !(await svkOf(u[0]))) { asleep(u[1]); break; }
+            note(a, did); st.done++; await beat();
+        }
         let many = null, quiet = 0, from = 0, saved = Date.now();
         async function search() {
             while (m.next <= LAST && !halted()) {
@@ -164,15 +184,14 @@ function reader(diag, log, o) {
                     // the ignition off, the unit asleep: its silence says nothing about its records
                     if (!quiet++) from = m.next;
                     if ((dids.length > 1 || quiet >= SILENT) && !(await svkOf(u[0]))) {
-                        m.next = from; stop = true;
-                        why = u[1] + ' stopped answering. Switch the ignition on, Read now goes on from here';
-                        return;
+                        asleep(u[1]);
+                        break;
                     }
                 } else quiet = 0;
                 if (dids.length > 1 && !(a && a.nrc === 0x31)) {
                     // some of them are there (or the unit said something else): one by one
                     for (const d of dids) {
-                        if (halted()) return;                 // asked again next time, from the first of them
+                        if (halted()) break;                  // asked again next time, from the first of them
                         a = await ask(u[0], [d]); await beat();
                         note(a, d);
                         m.next = d + 1; st.done++;
@@ -185,9 +204,10 @@ function reader(diag, log, o) {
                 }
                 if (Date.now() - saved > 10000) { saved = Date.now(); keep(map); }
             }
-            if (!stop) m.done = true;
+            // (what was silent just before the stop is asked again)
+            if (stop) { if (quiet) m.next = from; } else m.done = true;
         }
-        if (!m.done) {
+        if (!m.done && !stop) {
             await search();
             // nothing given in the default session: once more in the extended one (2026-12-04, the owner's G20 read 0)
             if (!stop && !m.dids.length && m.session === 'default' && await extended(u[0])) {
@@ -231,6 +251,7 @@ function reader(diag, log, o) {
 function unitLines(dump) {
     return Object.keys((dump && dump.units) || {}).map((k) => {
         const u = dump.units[k], n = Object.keys(u.records || {}).length;
+        if (u.unread) return u.name + ': not read yet, the car was off';
         if (u.missing) return u.name + ': no answer' + (u.error ? ' (' + u.error + ')' : '');
         const ref = Object.keys(u.refused || {}).sort((a, b) => u.refused[b] - u.refused[a]).slice(0, 2).map((c) => c + ' x ' + u.refused[c]).join(', ');
         return u.name + ': ' + n + ' records' + (u.session === 'extended' ? ' (extended session)' : '') + (ref ? ', refused ' + ref : '') + (u.silent ? ', ' + u.silent + ' silent' : '');
