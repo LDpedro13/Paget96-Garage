@@ -28,6 +28,10 @@ the car's own screens). The look lives in `lib/ui.js`, so every app gets it; the
   sit on the page, and a thin line (`C.line`) in the gap parts a card from the one left of it or above it
   (`edges()`). `setFlat(false)` gives the faint tile back for a page that needs it. `glass()` is a tile a little
   lighter than the page with small corners and no frame.
+- **Icons in two colours.** `drawIcon()` draws the shape in the text colour (white on the dark page) and the part that says
+  what it is about in `C.icon`: blue by default, turned with the page when it follows the ambient light or a chosen colour.
+  Where the colour is a verdict, pass it twice. Never three dots for a missing icon: a new page gets its own drawing and its
+  name in `ICON_OF` (`tests/icons.test.js` fails without it; `node tools/icon_sheet.js` draws them all).
 - **The side menu.** Every entry has an icon and a name (`drawIcon()`, the name picks the icon for apps that pass
   only names); the chosen one is light blue (`C.accent`, `#6fb3ff`) on a faint band that fades to the right
   (`listBand()`), with a thin line between the menu and the page.

@@ -56,7 +56,7 @@ THEMES.forEach((th, ti) => {
             const y = HEAD + r * CELL + CELL / 2;
             rec.text(nm, cx0 + 8, y + 5, 14, th.dim, { literal: true });
             let x = cx0 + LABEL;
-            SIZES.forEach((sz) => sets.forEach((st) => { st[1](rec, nm, x + CELL / 2, y, sz, th.ink); x += CELL; }));
+            SIZES.forEach((sz) => sets.forEach((st) => { st[1](rec, nm, x + CELL / 2, y, sz, th.ink, UI.THEMES[th.name].icon); x += CELL; }));
         });
     }
 });

@@ -741,7 +741,7 @@ function setupPage(cv, S, V, A, t) {
     UI.infoTarget(cv, X0, TOP, lw - 20, 40, info('setup'));
     M.SETUP.slice(first, first + per).forEach((p, k) => {
         const cy = TOP + k * rh + rh / 2;
-        UI.drawIcon(cv, SETUP_ICON[p.key] || 'more', X0 + 14, cy, 22, C.soft);
+        UI.drawIcon(cv, SETUP_ICON[p.key] || 'pipe', X0 + 14, cy, 22, C.soft);
         UI.fitText(cv, p.name, X0 + 40, cy + 7, 19, C.text, { literal: true }, lw - 60);
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
         const opts = p.choices.map((c) => [c[0], SETUP_SHORT[c[0]] || c[1]]);
