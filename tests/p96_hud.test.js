@@ -108,6 +108,40 @@ console.log('ok   p96_hud glass');
     assert.deepStrictEqual(R.read('guard: panel main 0x2 1: disabled, 2 strikes'), { blocked: false, strikes: 0, up: undefined }, 'another target is not the HUD');
     console.log('ok   p96_hud waits for the display and says when the renderer turned the HUD off');
 }
+// T140: the picture comes back. iDrive 7: it keeps its place before turn cards while our next turn is on. iDrive 8: offered again
+{
+    const EventEmitter = require('events'), f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    const make = (backend, targets) => {
+        const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter(), sets = [], made = [];
+        Object.assign(cr, { backend, ready: false, targets, connect() {}, close() {}, status() { cr.emit('status', 'targets: 2'); }, pixels: () => true,
+            image(o) { made.push(o); return made.length; }, drop() {}, set(ref, o) { sets.push(o); } });
+        g._client = () => cr;
+        g.show('on', { keep: true }, f, 0); cr.ready = true; cr.emit('ready');
+        const run = (from, to) => { for (let t = from; t <= to; t += 100) g.show('on', { keep: g.want !== false }, f, t); };
+        run(100, 1000);
+        return { g, cr, sets, made, run };
+    };
+    const a = make('id7', 'panel:1920x720,hud:800x480');
+    assert.strictEqual(a.made[0].contend, true); assert.strictEqual(a.made[0].yield, undefined, 'calls and lists still win');
+    a.cr.emit('target', 'hud', 'parked', 'stock', ''); a.run(1100, 60000);
+    assert.strictEqual(a.sets.length, 0, 'iDrive 7: the renderer asks by itself');
+    a.g.want = false; a.run(60100, 60200);
+    assert.deepStrictEqual(a.sets, [{ contend: false }], 'next turn off: the turn card has the HUD');
+    const b = make('id8', 'map:874x749,hud:353x203');
+    assert.deepStrictEqual([b.made[0].x, b.made[0].w], [0, 353], 'iDrive 8: the whole width of its part');
+    b.cr.emit('target', 'hud', 'shown', '', ''); b.run(1100, 40000);
+    assert.strictEqual(b.sets.length, 0);
+    b.cr.emit('target', 'hud', 'parked', '', ''); b.run(40100, 47000);
+    assert.strictEqual(b.sets.length, 0, 'the car has a moment to bring it back by itself');
+    b.run(47100, 48100); assert.deepStrictEqual(b.sets, [{ visible: false }]);
+    b.cr.emit('target', 'hud', 'idle', '', ''); b.run(48200, 49200); assert.deepStrictEqual(b.sets[1], { visible: true });
+    b.cr.emit('target', 'hud', 'parked', '', ''); b.run(49300, 63000); assert.strictEqual(b.sets.length, 2, 'the second time later');
+    b.run(63100, 66000); assert.strictEqual(b.sets.length, 4);
+    b.cr.emit('target', 'hud', 'shown', '', ''); b.run(66100, 200000); assert.strictEqual(b.sets.length, 4, 'shown: left alone');
+    b.cr.emit('target', 'hud', 'parked', '', ''); b.run(200100, 208300); assert.strictEqual(b.sets.length, 5, 'after a while shown it starts over');
+    assert.deepStrictEqual(G.roomOf({ size: 100 }, { w: 353, h: 203 }), { x: 0, y: 26 });
+    console.log('ok   p96_hud comes back after the car or a phone had the HUD');
+}
 // only what changed goes to the HUD: two frames a few hundred rpm apart differ in small boxes
 {
     const D2 = require('../apps/p96_hud/demo');

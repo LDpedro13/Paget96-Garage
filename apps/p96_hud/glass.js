@@ -5,7 +5,8 @@
  * The HUD itself: the picture (hud-draw.js) as an image layer on cluster-render's 'hud' target, the scene of the
  * head-up display. cluster-render says how big it is when the app connects ("hud:800x480"): 800 x 480 on most cars (on a
  * G21 about x 120..680, y 120..360 of it is seen, Redline's test pattern), 480 x 240 on the smaller HUD (F40, F44, Z4),
- * 353 x 203 was reported on a G87; on those the picture is made as big as fits, in the middle. cluster_render_client.js is cluster-render's own client (MPL-2.0, Robert Nisipeanu), copied as its
+ * 353 x 203 on iDrive 8 (all of it is seen: the part the car keeps for such pictures, over the right end of its own speed
+ * bar; where that part lies is the car's choice); on those the picture is made as big as fits, in the middle. cluster_render_client.js is cluster-render's own client (MPL-2.0, Robert Nisipeanu), copied as its
  * header asks.
  *
  * Frames: 30 a second at most, only when the frame changed, only the boxes of pixels that changed.
@@ -14,10 +15,15 @@
  * (the media source list, playlists, recent calls) and for calls and other pop-ups (hud_yield_slots), and brings it
  * back a moment after. The layer keeps yield on (the default) for that (owner 2026-12-02 01:01).
  *
+ * Coming back (T140): on iDrive 7 a phone's or BMW's turn card waits behind our picture in the same place, and the renderer
+ * would keep the HUD for it as long as the route runs. With our own next turn on, the layer asks to keep its place (contend);
+ * pop-ups still win. On iDrive 8 the car itself picks what it shows there and may not show our picture again after something
+ * else was there: while it does not, the picture is taken back for a second and offered again, after AGAIN ms.
+ *
  * Before the first picture: the car's display has to be up for a while, and the renderer must not have turned the HUD off
  * (ready.js, T81).
  *
- *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test'; place { size, x, y }
+ *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test'; place { size, x, y, keep: before turn cards }
  *   g.close()
  */
 const { ClusterRender } = require('./cluster_render_client.js');
@@ -28,6 +34,8 @@ const { Ready } = require('./ready');
 const SCENE = { w: 800, h: 480 };
 const WIN = { x: 120, y: 120, w: H.IW, h: H.IH };     // what a G21 shows of the scene
 const FILL = 0.92;                                    // of a smaller HUD: room to move it and for the edge
+const ID8 = { w: 353, h: 203 };                       // iDrive 8's, seen to its edges
+const AGAIN = [8000, 15000, 30000, 60000], BACK_MS = 1000, SETTLED_MS = 30000;
 
 /** The HUD's size in cluster-render's list of targets ("panel:1920x720 hud:480x240"), or the usual 800 x 480. */
 function sceneOf(targets) {
@@ -37,7 +45,7 @@ function sceneOf(targets) {
 /** The picture's window at 100 % on a scene: the measured one, else the biggest that fits, in the middle. */
 function winOf(sc) {
     if (sc.w === SCENE.w && sc.h === SCENE.h) return WIN;
-    const k = Math.min(1, sc.w * FILL / H.IW, sc.h * FILL / H.IH), w = Math.round(H.IW * k), h = Math.round(H.IH * k);
+    const fill = sc.w === ID8.w && sc.h === ID8.h ? 1 : FILL, k = Math.min(1, sc.w * fill / H.IW, sc.h * fill / H.IH), w = Math.round(H.IW * k), h = Math.round(H.IH * k);
     return { x: Math.round((sc.w - w) / 2), y: Math.round((sc.h - h) / 2), w: w, h: h };
 }
 // 30 a second, as Redline's top rate: only the part that changed goes over, so a frame is a few kB, not the whole
@@ -84,6 +92,12 @@ function rectOf(place, scene) {
     return { x: Math.max(0, Math.min(sc.w - w, x)), y: Math.max(0, Math.min(sc.h - h, y)), w: w, h: h };
 }
 
+/** How far the picture can go either way from the middle at this size: { x, y } px. */
+function roomOf(place, scene) {
+    const r = rectOf({ size: place && place.size }, scene), sc = scene || SCENE;
+    return { x: Math.min(r.x, sc.w - r.w - r.x), y: Math.min(r.y, sc.h - r.h - r.y) };
+}
+
 /** The test pattern: the whole scene with frames every 40 px and the picture's rectangle, so it can be placed. */
 function testPattern(r, scene) {
     const sc = scene || SCENE, cv = new Canvas(sc.w, sc.h);
@@ -104,6 +118,7 @@ class Glass {
         this.scene = SCENE;            // cluster-render says it at every connect
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
         this.ready = new Ready(); this.may = ''; this.now = 0;
+        this.parkedAt = null; this.shownAt = null; this.backAt = null; this.tries = 0;
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
     _client() { return new ClusterRender('p96_hud'); }
@@ -116,6 +131,7 @@ class Glass {
         this.cr.on('disconnected', () => { this.log.warn('hud: cluster-render went away, reconnecting'); });
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'hud') return;
+            this._seen(String(state));
             const s = state + (holder ? ' behind ' + holder : '') + (reason ? ' (' + reason + ')' : '');
             if (s !== this.state) { this.state = s; this.log.info('hud: ' + s); }
         });
@@ -123,7 +139,26 @@ class Glass {
         this.cr.on('refused', (op, ref, reason) => this.log.warn('hud: refused ' + op + ': ' + reason));
         this.cr.connect();
     }
-    _drop() { if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; }
+    _drop() { if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; }
+    _seen(state) {
+        if (state === 'shown') { if (this.shownAt === null) this.shownAt = this.now; } else {
+            // it stayed for a while: the next time it goes is a new story
+            if (this.shownAt !== null && this.now - this.shownAt >= SETTLED_MS) this.tries = 0;
+            this.shownAt = null;
+        }
+        if (state !== 'parked') this.parkedAt = null; else if (this.parkedAt === null) this.parkedAt = this.now;
+    }
+    /** iDrive 8: offered and not shown for a while: taken back for a second, then offered again. */
+    _again(now) {
+        if (!this.layer || this.cr.backend !== 'id8') return;
+        if (this.backAt !== null) {
+            if (now - this.backAt >= BACK_MS) { this.backAt = null; this.parkedAt = null; this.cr.set(this.layer, { visible: true }); }
+        } else if (this.parkedAt !== null && now - this.parkedAt >= AGAIN[Math.min(this.tries, AGAIN.length - 1)]) {
+            this.tries++; this.backAt = now;
+            this.log.info('hud: not shown by the car, offered again (' + this.tries + ')');
+            this.cr.set(this.layer, { visible: false });
+        }
+    }
     close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
     /** What the page says: the renderer's word for the HUD, or why nothing is put there. */
     says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.state; }
@@ -145,6 +180,8 @@ class Glass {
             else this.log.info('hud: ' + (may === 'ok' ? 'the display is ready' : 'waiting for the car\'s display'));
         }
         if (may !== 'ok') { if (this.layer) this._drop(); return; }
+        this._again(now);
+        const keep = !!(place && place.keep);
         if (mode === 'test') {
             if (this.layer) return;
             this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: 0, y: 0, w: this.scene.w, h: this.scene.h, fps: 1 });
@@ -153,9 +190,10 @@ class Glass {
             return;
         }
         if (!this.layer) {
-            this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: r.x, y: r.y, w: r.w, h: r.h, iw: H.IW, ih: H.IH, fps: FPS, sampling: 'bilinear' });
-            this.rect = rk;
+            this.layer = this.cr.image({ target: 'hud', klass: 'overlay', x: r.x, y: r.y, w: r.w, h: r.h, iw: H.IW, ih: H.IH, fps: FPS, sampling: 'bilinear', contend: keep });
+            this.rect = rk; this.keep = keep;
         } else if (this.rect !== rk) { this.cr.set(this.layer, r); this.rect = rk; }
+        if (this.layer && this.keep !== keep) { this.cr.set(this.layer, { contend: keep }); this.keep = keep; }
         if (!this.layer || now - this.lastAt < 1000 / FPS - 2) return;
         const key = JSON.stringify(f);
         if (key === this.sentKey) return;
@@ -170,4 +208,4 @@ class Glass {
     }
 }
 
-module.exports = { Glass, rectOf, sceneOf, winOf, testPattern, changedBoxes, packRects, WIN, SCENE };
+module.exports = { Glass, rectOf, roomOf, sceneOf, winOf, testPattern, changedBoxes, packRects, WIN, SCENE };

@@ -19,7 +19,7 @@ const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const P = require('./pages');
 const D = require('./demo');
-const { Glass } = require('./glass');
+const { Glass, roomOf } = require('./glass');
 const Nav = require('./nav');
 const Limiter = require('./limiter');
 const Cold = require('./cold');
@@ -106,7 +106,7 @@ mgu.run({
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
             const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv ? 'turn' : val('hudLayout') });
-            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY') }, f, t); } catch (e) { log.warn('hud: ' + e); }
+            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f, t); } catch (e) { log.warn('hud: ' + e); }
         }, 33);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
@@ -116,7 +116,12 @@ mgu.run({
         const act = {
             tab: (i) => go(i), help: () => { st.page = 'help'; }, settings: () => { st.page = 'settings'; }, back: () => { st.page = 'main'; },
             topic: (i) => { st.topic = i; }, set: (k, v) => settings.set(k, v, 'user'),
-            nudge: (k, d) => { const l = LIM[k], v = (Number(val(k)) || 0) + d; settings.set(k, Math.max(l[0], Math.min(l[1], v)), 'user'); },
+            nudge: (k, d) => {
+                // no further than this car's HUD goes: a press always moves the picture
+                const q = k === 'hudSize' ? 0 : roomOf({ size: val('hudSize') }, glass.scene)[k === 'hudX' ? 'x' : 'y'], l = k === 'hudSize' ? LIM[k] : [Math.max(LIM[k][0], -q), Math.min(LIM[k][1], q)];
+                const v = Math.max(l[0], Math.min(l[1], Number(val(k)) || 0)) + d;
+                settings.set(k, Math.max(l[0], Math.min(l[1], v)), 'user');
+            },
             recentre: () => { settings.set('hudX', 0, 'user'); settings.set('hudY', 0, 'user'); settings.set('hudSize', 100, 'user'); },
             demoOff: () => settings.set('demo', 'off', 'user'),
         };
@@ -136,12 +141,12 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says();
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says(); st.scene = glass.scene;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.scene, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

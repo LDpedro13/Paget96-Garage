@@ -50,7 +50,7 @@ const INFO = {
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently. Move the picture and change its size until all of it is in view and it does not cover BMW\'s own speed and limit sign.' },
 };
 const TOPICS = [
-    { title: 'Put it on the glass', draw: ART.showArt, note: 'New and not tried on a car yet: start with Test.',
+    { title: 'Put it on the glass', draw: ART.showArt, note: 'New, seen on one car so far: start with Test.',
         text: 'On the HUD page, Show on the HUD: Off shows the picture in the app only. Test puts a frame on the glass, so you can set its place. On puts your picture there.\n\nEverything is light: black is clear glass, and the picture fades out towards the edge of the HUD\'s window.' },
     { title: 'Drive', draw: ART.driveArt,
         text: 'The gear big in the middle, up to four values beside it and the revs as a bar: a yellow mark at your shift point, the red zone always shown.\n\nWhile the oil is cold the red zone starts lower and climbs as it warms.\n\nThe gear is the car\'s own. A manual that does not send it gets it from the revs and the speed, in mint.' },
@@ -60,9 +60,9 @@ const TOPICS = [
         text: 'While a route runs (BMW\'s navigation, Android Auto or CarPlay): the next turn, its distance and its street.\n\nThe switch The next turn while a route runs, on the HUD page, turns it on and off.' },
     { title: 'Minimal', draw: ART.minimalArt, text: 'The gear and the speed, with the revs as a fine scale under them. For when less is more.' },
     { title: 'Calls come first', draw: ART.glassArt,
-        text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) always win: our picture steps aside while they show and comes back a moment after.' },
+        text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
-        text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.' },
+        text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.\n\niDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.' },
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     UI.DEMO_TOPIC,
@@ -106,7 +106,7 @@ function pageHud(cv, f, st, act) {
         : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
         : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
-        : /yield/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
+        : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
         : ['HUD: ' + g, C.amber];
     cv.text(on[0], L + 20, T + hh - 20, 14, on[1], lit);
@@ -139,7 +139,8 @@ function pagePosition(cv, f, st, act) {
         cv.text(r[1], x + 20, ry + 6, 16, C.dim, lit);
         UI.stepper(cv, x + w - 20, ry, Number(s[r[0]]) || 0, { unit: r[2], decimals: 0, key: 'hud' + r[0], onMinus: () => act.nudge(r[0], -r[3]), onPlus: () => act.nudge(r[0], r[3]) });
     });
-    UI.fitText(cv, 'Set Show on the HUD to Test to see the frame on the glass while you move it.', x + 20, T + 92 + 3 * 64 + 6, 14, C.sub || C.dim, lit, w - 40);
+    const small = st.scene && st.scene.w < 480;
+    UI.fitText(cv, small ? 'iDrive 8 gives apps one part of the HUD, over its speed: the picture moves inside it.' : 'Set Show on the HUD to Test to see the frame on the glass while you move it.', x + 20, T + 92 + 3 * 64 + 6, 14, C.sub || C.dim, lit, w - 40);
     UI.button(cv, x + 20, T + hh - 64, 'Back to the middle', act.recentre, { key: 'hudcentre' });
 }
 
