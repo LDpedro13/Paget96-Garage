@@ -57,6 +57,16 @@ def specs():
     return out
 
 
+def hmi(app):
+    """The head units an app is for, as its app.json says (mgu-repo.json reads the same field for a branch source).
+    The catalog used to say ID7 for every app, so on an iDrive 8 the Store hid them all on Releases and showed only the
+    renderer (Instagram report, G20 on iDrive 8, 2026-12-08); a branch source showed them, from app.json."""
+    v = app.get('mguHmi') or ['ID7']
+    if not isinstance(v, list) or not v or any(x not in ('ID7', 'ID8') for x in v):
+        sys.exit('%s: mguHmi must list "ID7" and/or "ID8"' % app['id'])
+    return v
+
+
 def apps():
     return [s for s in specs() if not s.get('draft')]   # an app still being built never reaches the Store as a download
 
@@ -75,7 +85,7 @@ def offers(out):
             continue
         icon_src = os.path.join(ROOT, 'apps', app['id'], 'icon.png')
         o = {'id': app['id'], 'kind': 'app', 'title': app['title'], 'description': app.get('description', ''),
-             'author': app.get('author', 'Danijel Markov (Paget96)'), 'mguHmi': ['ID7'], 'status': OFFER_STATUS}
+             'author': app.get('author', 'Danijel Markov (Paget96)'), 'mguHmi': hmi(app), 'status': OFFER_STATUS}
         if os.path.isfile(icon_src) and os.path.getsize(icon_src) <= 128 * 1024:
             icon = '%s.png' % app['id']
             shutil.copy(icon_src, os.path.join(out, icon))
@@ -164,7 +174,7 @@ def build(mgu_store, out):
         e = {'id': app['id'], 'kind': 'app', 'version': app['version'], 'title': app['title'],
              'description': app.get('description', ''), 'author': app.get('author', 'Danijel Markov (Paget96)'),
              'icon': icon, 'iconSha256': sha256(os.path.join(out, icon)), 'uninstallable': True,
-             'mguHmi': ['ID7'], 'requires': app.get('requires', {})}
+             'mguHmi': hmi(app), 'requires': app.get('requires', {})}
         components.append(dict(entry(path, {}), **e))
     for c in components:  # artifact last, so the catalog reads id, kind, version first
         c['artifact'] = c.pop('artifact')
