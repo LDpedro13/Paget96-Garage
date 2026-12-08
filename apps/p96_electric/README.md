@@ -13,9 +13,24 @@ the Store until it has been seen and tried in a car.
 | Charges | Every charge with its kWh, range and cost, this month and all time, the last 14 days, the last charge's power curve |
 | 48 V | A mild hybrid's 48 V battery and its converter (identifiers not yet confirmed on a car) |
 
-Read only. Nothing is asked while the car is locked and left, or parked for 3 minutes with the app unused for 10,
+Electric only reads, with one exception below. Nothing is asked while the car is locked and left, or parked for 3 minutes with the app unused for 10,
 so the car can sleep; a charge done meanwhile shows at the next start. Other apps (Standby) get the charge, the
 range and charging from Electric through a small file, so they never ask the car for them.
+
+**The driving mode, switched for you (Settings, plug-in hybrid only).** Both are off until you turn them on, and while they
+are off nothing is ever sent.
+
+- **Battery Control at every start:** the car always starts in Hybrid. Three seconds after it is ready to drive, and only in
+  the first minute, Battery Control is asked for, with the charge target set in the car's own menu. The car opens its own
+  Battery Control screen then, as with the button.
+- **Sport at a low charge:** when the charge is down to the level you set (20 % unless changed) and the car is in Hybrid or
+  Electric, the Sport mode you chose (Sport, Individual, Sport+) is asked for. Never out of Battery Control or Sport.
+
+The write: the car's own switch for the driving mode, interface `de.bmw.infotainment.drivingexcitement.FES`, field
+`fesVehicleDynamicSwitchHMI`, the same as pressing the button. No control unit is written to and nothing is coded. Each acts
+once per drive, only while the car says it is ready to drive, and only on a car that has itself reported a plug-in hybrid's
+mode. The mode is read back; a request the car did not follow is sent once more, then not again on that drive. A mode the
+driver picks is left alone. Another owner's X5 45e takes this switch; Paget96 Garage has not tried it on a car yet.
 
 Units (Metric, Metric with psi, Mph with °C, Imperial) are one setting shared with the other Garage apps (`lib/units.js`): the
 ranges, distances, speed bands and temperatures follow it. kWh per 100 km, litres and the Range setting stay metric.

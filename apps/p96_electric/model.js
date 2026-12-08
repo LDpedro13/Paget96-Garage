@@ -452,10 +452,10 @@ const dcMode = (m) => (isNum(m) ? DC_MODES[m] || 'mode ' + m : null);
  */
 const MODE_NAMES = { 1: 'Sport', 2: 'Sport+', 3: 'Sport Individual', 4: 'Comfort', 5: 'Comfort+', 6: 'Comfort Individual', 7: 'Eco Pro',
     8: 'Eco Pro+', 9: 'Eco Pro Individual', 10: 'Adaptive', 15: 'Sport', 16: 'Sport Individual', 17: 'Hybrid', 18: 'Hybrid Eco',
-    19: 'Hybrid Comfort', 20: 'Electric', 21: 'Electric Individual', 23: 'Sport+', 28: 'Sport Boost',
+    19: 'Hybrid Comfort', 20: 'Electric', 21: 'Electric Individual', 22: 'Battery Control', 23: 'Sport+', 28: 'Sport Boost',
     PHEV_SPORT_STANDARD: 'Sport', PHEV_SPORT_INDIVIDUAL: 'Sport Individual', PHEV_SPORT_PLUS: 'Sport+', PHEV_HYBRID_STANDARD: 'Hybrid',
     PHEV_HYBRID_ECO: 'Hybrid Eco', PHEV_HYBRID_COMFORT: 'Hybrid Comfort', PHEV_ELECTRIC_STANDARD: 'Electric',
-    PHEV_ELECTRIC_INDIVIDUAL: 'Electric Individual', BOOST: 'Sport Boost', SPORT_DYNAMIC: 'Sport', SPORT_EXPERT: 'Sport+',
+    PHEV_ELECTRIC_INDIVIDUAL: 'Electric Individual', PHEV_BATTERYCONTROL: 'Battery Control', BOOST: 'Sport Boost', SPORT_DYNAMIC: 'Sport', SPORT_EXPERT: 'Sport+',
     ECO_PRO_EFFICIENT: 'Eco Pro', COMFORT: 'Comfort', ADAPTIVE: 'Adaptive' };
 function driveModeOf(raw) {
     if (raw === undefined || raw === null || raw === '') return null;

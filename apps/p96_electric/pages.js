@@ -80,6 +80,11 @@ const APP_ROWS = [
         steps: [30, 35, 40, 45, 50, 55, 60, 65, 70, 80, 90, 100], unit: 'km' },
     { key: 'reserve', label: 'Engine starts at', hint: 'Auto: learned from the engine starts', type: 'choice', default: 'auto',
         options: [['auto', 'Auto'], ['0', '0 %'], ['5', '5 %'], ['8', '8 %'], ['10', '10 %'], ['12', '12 %'], ['15', '15 %']] },
+    // a plug-in hybrid's only (rowsFor); they change the car's driving mode (modes.js)
+    { key: 'bcStart', label: 'Battery Control at every start', hint: 'Keeps the charge at the target set in the car\'s menu', type: 'bool', default: false, only: 'phev' },
+    { key: 'lowMode', label: 'Sport at a low charge', hint: 'Once per drive, from Hybrid or Electric', type: 'choice', default: 'off', only: 'phev',
+        options: [['off', 'Off'], ['sport', 'Sport'], ['sportInd', 'Individual'], ['sportPlus', 'Sport+']] },
+    { key: 'lowAt', label: 'Low charge is', hint: 'Sport comes on at this charge', type: 'number', default: 20, steps: [10, 15, 20, 25, 30, 40, 50], unit: '%', only: 'phev' },
     { key: 'evReserve', label: 'Electric range counts to', hint: 'An electric car\'s range ends at this charge', type: 'choice', default: '0',
         options: [['0', '0 %'], ['5', '5 %'], ['10', '10 %'], ['15', '15 %'], ['20', '20 %']] },
     { key: 'target', label: 'Charge target', hint: 'Time to this charge while charging', type: 'choice', default: '80',
@@ -90,6 +95,8 @@ const APP_ROWS = [
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
 ];
+/** The rows this car can use. */
+const rowsFor = (S) => APP_ROWS.filter((r) => !r.only || r.only === S.kind);
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 DEFAULTS.demoCar = 'phev';
@@ -135,7 +142,7 @@ const INFO = {
         text: 'The power that went into the battery during the last charge, a point a minute, with its peak, its average and the battery\'s temperature. A charger slows down near full and when the battery is cold or hot.' },
     days: { label: 'Last 14 days', title: 'kWh charged per day', draw: A.plugArt, text: 'The energy charged each day of the last two weeks, today at the right.' },
     mode: { label: 'Driving mode', title: 'The mode the car reports', draw: A.modeArt,
-        text: 'The driving mode as the car reports it: Electric (the engine starts only when it has to), Hybrid, or Sport (the engine runs, the motor helps). It is set with the car\'s own buttons; Electric only shows it.' },
+        text: 'The driving mode as the car reports it: Electric (the engine starts only when it has to), Hybrid, or Sport (the engine runs, the motor helps). It is set with the car\'s own buttons.\n\nTwo choices in Settings change it for you, both off until you turn them on: Battery Control at every start, and Sport once the charge is low. Each acts once per drive, as if you pressed the button. Pick another mode and Electric leaves it alone for the rest of the drive.' },
     b48: { label: '48 V battery', title: 'The mild hybrid\'s 48 V battery', draw: A.b48Art,
         text: 'A 48 V mild hybrid has a small 48 V battery and a starter generator: it helps the engine pull away, stops it when coasting and takes back braking energy. A converter keeps the 12 V battery charged from it. Read from the 48 V battery and the converter (unsure: their identifiers are not yet confirmed on a car).' },
     none: { label: 'This car', title: 'No high-voltage battery', draw: A.packArt,
@@ -219,6 +226,8 @@ function chargeCard(cv, S, x, y, w, h) {
     if (S.has('mode')) {
         const m = v.mode, tw = Math.ceil(cv.textWidth(m.name, 15, { font: 'bold' })) + 28;
         UI.pill(cv, x + (w - tw) / 2, y + h - 40, m.name, m.electric ? 'ok' : m.sport ? 'warm' : 'info');
+        // set by Electric, not by the driver: said next to it
+        if (v.modeBy === 'control' && m.name === 'Battery Control' || v.modeBy === 'sport' && m.sport) cv.text('by Electric', x + (w + tw) / 2 + 10, y + h - 20, 13, C.dim, lit);
         if (cv.target) UI.infoTarget(cv, x + (w - tw) / 2, y + h - 40, tw, 30, INFO.mode);
     }
 }
@@ -527,7 +536,9 @@ const TOPICS = [
     { title: 'Cells and health', draw: A.cellsArt,
         text: 'Every cell\'s voltage and the spread between the lowest and highest, the cells\' temperatures, and the health month by month.' },
     { title: 'Read only, and the car sleeps', draw: A.flowArt,
-        text: 'Electric only reads, never writes. When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.' },
+        text: 'Electric only reads, with one exception you turn on yourself: a plug-in hybrid\'s driving mode (next page). When the car is locked and left, or parked for 3 minutes with the app unused for 10, it asks nothing, so the car can sleep. A charge done meanwhile shows at the next start.' },
+    { title: 'The mode, switched for you', draw: A.modeArt,
+        text: 'For a plug-in hybrid, in Settings, both off until you turn them on.\n\nBattery Control at every start: the car always starts in Hybrid; a few seconds after it is ready to drive, Battery Control comes on with the charge target from the car\'s own menu.\n\nSport at a low charge: when the charge is down to your level, the Sport mode you chose comes on, so the engine does the work and the rest stays for later.\n\nEach acts once per drive. A mode you pick yourself is left alone.' },
     { title: 'Thanks', draw: A.packArt,
         text: 'The range model and many of the battery unit\'s identifiers come from eDrive in idrive7-apps by cauliflowermossgrape (MIT), the electric car identifiers from the OBDb captures (CC BY-SA 4.0).' },
     UI.DEMO_TOPIC,
@@ -542,7 +553,7 @@ function draw(cv, S, V, t, A) {
     } else if (V.page === 'settings' && S.report && S.report.active()) {
         UI.reportPage(cv, S.report, t, { title: TITLE, onHelp: () => { S.report.close(); A.help(); } });
     } else if (V.page === 'settings') {
-        UI.settingsPage(cv, (S.demo ? [DEMO_ROW] : []).concat(APP_ROWS), S.settings, A.set, { title: TITLE, appLabel: 'Electric', onBack: A.back, onHelp: A.help,
+        UI.settingsPage(cv, (S.demo ? [DEMO_ROW] : []).concat(rowsFor(S)), S.settings, A.set, { title: TITLE, appLabel: 'Electric', onBack: A.back, onHelp: A.help,
             onReport: S.report ? () => S.report.open() : null, onLog: S.report ? () => S.report.openLog() : null });
     } else {
         head(cv, S, V, A);
@@ -600,4 +611,4 @@ function demoDrives(now, bev) {
         mk(30, 19, 0.74, 2, 2.9, 0.6), mk(9, 6.5, 1, 0, 1.1, 0.2), mk(2.5, 17.3, 0.68, 2, 2.6, 0.5)]);
 }
 
-module.exports = { draw, tabsFor, sample, NOOP, DEFAULTS, APP_ROWS, DEMO_ROW, DEMO_KIND, INFO, TOPICS, TITLE, PAGES };
+module.exports = { draw, rowsFor, tabsFor, sample, NOOP, DEFAULTS, APP_ROWS, DEMO_ROW, DEMO_KIND, INFO, TOPICS, TITLE, PAGES };

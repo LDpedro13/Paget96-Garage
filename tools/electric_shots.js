@@ -49,6 +49,10 @@ const charging = S('phev');
 charging.charging = true; charging.v.kw = -7.2; charging.v.speed = 0;
 charging.charge = { from: 22, to: charging.v.soc, fromT: T0 - 3600000, toT: T0, kwh: 4, open: true };
 shot('phev-charging', charging, main(0));
+// Battery Control, switched on by Electric at the start
+const control = S('phev', true, { bcStart: true });
+control.v.mode = require('../apps/p96_electric/model').driveModeOf(22); control.v.modeBy = 'control';
+shot('phev-battery-control', control, main(0));
 const ev = S('bev', true, { demoCar: 'ev' });
 ['range', 'drives', 'efficiency', 'energy', 'battery', 'charges'].forEach((n, i) => shot('ev-' + n, ev, main(i)));
 shot('mhev-48v', S('mhev', true, { demoCar: 'mhev' }), main(0));

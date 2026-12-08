@@ -59,8 +59,9 @@
       "statusBatteryTemperature": "rs"
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "the driving mode (Electric, Hybrid, Sport)",
-      "statusFESVehicleDynamicSwitchHMI": "rs"
+      "_optional": "the driving mode (Electric, Hybrid, Sport), and the car's own switch for it, used only for the two choices in Settings (modes.js)",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "fesVehicleDynamicSwitchHMI": "w"
     },
     "de.bmw.infotainment.KombiIF": {
       "_optional": "the fuel in the tank (refuels, fuel per drive) and the trip computer's average, for a hybrid, and the time the cluster shows (Time zone, Auto)",
@@ -297,6 +298,9 @@
         ]
       ]
     },
+    {"key": "bcStart", "label": "Battery Control at every start", "type": "bool", "default": false},
+    {"key": "lowMode", "label": "Sport at a low charge", "type": "choice", "default": "off", "options": [["off", "Off"], ["sport", "Sport"], ["sportInd", "Individual"], ["sportPlus", "Sport+"]]},
+    {"key": "lowAt", "label": "Low charge is", "type": "number", "unit": "%", "default": 20, "steps": [10, 15, 20, 25, 30, 40, 50]},
     {
       "key": "evReserve",
       "label": "Electric range counts to",

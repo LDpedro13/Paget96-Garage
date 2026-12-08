@@ -40,7 +40,7 @@ fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) =
 fs.mkdirSync(path.join(dir, 'data'));
 
 /* ---------- the pretend car ---------- */
-const sent = [], watchers = {}, tasu = [];
+const writes = [], sent = [], watchers = {}, tasu = [];
 let soc = 40, amps = -40;
 const hx = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 const u16 = (v) => { const r = Math.round(v) & 0xFFFF; return [r >> 8, r & 0xFF]; };
@@ -61,8 +61,9 @@ const signals = {
     watch(iface, inst, handlers) {
         const w = watchers[iface] = watchers[iface] || {};
         Object.keys(handlers).forEach((f) => { (w[f] = w[f] || []).push(handlers[f]); });
-        return Promise.resolve({ iface: iface, available: true });
+        return Promise.resolve({ iface: iface, available: true, proxy: { of: iface } });
     },
+    set(p, field, value) { writes.push([p.of.split('.').pop() + '.' + field, value.operationTargetModeDrivingExperience]); return Promise.resolve(); },
     proxy() { return Promise.resolve({ fake: true }); },
     on(p, name, fn) { tasu.push(fn); return Promise.resolve(); },
     onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
@@ -122,6 +123,16 @@ async function tap(key) {
     // only reads, only to the battery unit
     // (and the car's paint code, once, by lib/ui.js for every app: the vehicle order, read only)
     sent.forEach((s) => assert.ok(/^07 22 /.test(s) || /^(40|10|60) 22 3F 1[CD]$/.test(s), 'unexpected request ' + s));
+    // the driving mode: nothing sent while the two choices are off, then once at a start (T76)
+    const state = (n) => send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: n });
+    const mode = (m) => send('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: m });
+    state(5); mode('PHEV_HYBRID_STANDARD'); state(10); await sleep(900);
+    assert.strictEqual(writes.length, 0, 'off: nothing is written');
+    settings.set('bcStart', true);
+    state(5); state(10); await sleep(500);
+    assert.deepStrictEqual(writes, [['FES.fesVehicleDynamicSwitchHMI', 'PHEV_BATTERYCONTROL']]);
+    mode('PHEV_BATTERYCONTROL'); await sleep(900);
+    assert.strictEqual(writes.length, 1, 'once');
     // the car locked and left: nothing more is asked
     send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: 2 });
     await sleep(300);

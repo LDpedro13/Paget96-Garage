@@ -5,7 +5,8 @@
 'use strict';
 /**
  * Electric: the car's wiring. Broadcast signals and read-only UDS replies go into live values, model.js learns
- * from them, pages.js draws them. Electric writes nothing to the car, ever.
+ * from them, pages.js draws them. Electric only reads, but for the driving mode of a plug-in hybrid, and that only when
+ * the driver turned it on in Settings (modes.js: Battery Control at every start, Sport at a low charge).
  *
  * Signals (each optional): speed (Vehicle2), engine speed (CDS: a hybrid's engine on or off), outside
  * (EnvironmentalInformation), climate on / A/C / blower (ClimateMaster, Climate2), seat and wheel heating (Climate,
@@ -22,6 +23,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const mgu = require('./kit/mgu');
 const { ReadOnlyDiag } = require('./kit/readonly-diag');
@@ -30,6 +32,7 @@ const UI = require('./garage_ui');
 const E = require('./garage_engine');
 const Report = require('./garage_report');
 const M = require('./model');
+const Modes = require('./modes');
 const P = require('./pages');
 
 const KW_HIST = 120;
@@ -65,6 +68,14 @@ mgu.run({
             } catch (e) { log.warn('save: ' + e); }
         }
         const kind = () => M.kindOf(val('drive'), detect.facts, null);
+
+        /* ---------- the driving mode switched for the driver (modes.js), off until turned on in Settings ---------- */
+        const FES = 'de.bmw.infotainment.drivingexcitement.FES';
+        const modes = new Modes.ModeSwitch({ log: log, justBooted: () => os.uptime() < 300, write: (v) => {
+            const s = subs.filter((q) => q.iface === FES && q.proxy)[0];
+            return s ? ctx.signals.set(s.proxy, 'fesVehicleDynamicSwitchHMI', v, 4000) : Promise.reject(new Error('the car\'s mode switch is not there'));
+        } });
+        const carState = (v) => { const n = Sleep.stateOf(v); if (n !== null) { live.left = n <= 3; modes.car(n, now()); } };
 
         /* ---------- live values from the signals ---------- */
         const live = { soc: null, socT: 0, outside: null, speed: null, speedT: 0, rpm: null, rpmT: 0, climate: null, ac: null, blower: null,
@@ -135,7 +146,7 @@ mgu.run({
                 if (e) live.batt = { avg: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorage), min: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorageMinimum),
                     max: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorageMaximum) };
             } }],
-            ['de.bmw.infotainment.drivingexcitement.FES', { statusFESVehicleDynamicSwitchHMI: (v) => { const m = M.driveModeOf(v && v.actualValueModeDrivingExperience); if (m) live.mode = m; } }],
+            [FES, { statusFESVehicleDynamicSwitchHMI: (v) => { modes.mode(v && v.actualValueModeDrivingExperience, now()); const m = M.driveModeOf(v && v.actualValueModeDrivingExperience); if (m) live.mode = m; } }],
             ['de.bmw.infotainment.KombiIF', { statusRangeTankStatus: (v) => {
                 if (!v || typeof v.fluidLevelFuelTank !== 'number' || !(v.fluidLevelFuelTank > 0 && v.fluidLevelFuelTank < 255) || kind() === 'bev') return;
                 live.fuelL = v.fluidLevelFuelTank;
@@ -147,8 +158,7 @@ mgu.run({
             }, statusShowTimeDate: (v) => UI.T.cluster(v) }],   // the cluster's clock: Time zone Auto (lib/cartime.js)
             ['de.bmw.infrastructure.VehicleCondition', {
                 // 1 to 3: parked, nobody in the car; a car may send only one of the two fields (kit/sleep.js)
-                VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
-                vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) live.left = n <= 3; },
+                VehicleCondition: carState, vehicleConditionNoCrc: carState,
             }],
         ];
         const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000, Efficiencytainment2: 30000 };
@@ -228,7 +238,7 @@ mgu.run({
             seg.km = 0; seg.engine = engine; seg.engineAll = engine; seg.climate = climateNow(); seg.mixed = false; seg.comfort = comfortNow();
             if (charges.reading(soc, t, { moving: M.isNum(live.speed) && live.speed > 3, engine: engine, kwhPerPct: kppNow(), kw: M.isNum(live.kw) && t - live.kwT < 10000 ? live.kw : null,
                 battT: live.batt ? live.batt.avg : null })) dirty = true;
-            live.soc = soc; live.socT = t;
+            live.soc = soc; live.socT = t; modes.charge(soc, t);
             if (dirty && t - savedAt > 120000) save();
         }
         async function poll() {
@@ -296,6 +306,7 @@ mgu.run({
             const t = now();
             if (!usingDemo()) {
                 const kwOk = M.isNum(live.kw) && t - live.kwT < 10000;
+                if (kind() === 'phev') modes.tick(t, { start: val('bcStart') === true, low: val('lowMode'), at: val('lowAt') });
                 energy.feed(t, kwOk ? live.kw : null, M.isNum(live.speed) && live.speed > 3, live.climate === false ? 0 : null);
             }
             if (t - histAt >= 1000) {
@@ -328,6 +339,7 @@ mgu.run({
             const k = kind(), v = Object.assign({}, live), bev = k === 'bev', newKwh = bev ? val('newKwhEv') : val('newKwh');
             if (!(t - live.kwT < 10000)) v.kw = null;
             v.climate = live.ac ? 'ac' : live.climate;
+            v.modeBy = modes.did;
             const soh = M.sohOf(k, st.soh, live.usable, val('newKwhEv')), kpp = M.kwhPerPct(k, newKwh, soh, live.usable);
             const reserve = M.reserveOf(k, val('reserve'), val('evReserve'), st.starts);
             const pace = live.lastMove && t - live.lastMove < 15 * 60000 ? live.pace : null;
