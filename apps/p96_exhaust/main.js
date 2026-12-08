@@ -222,7 +222,7 @@ mgu.run({
                     if (!r) return;                                          // no answer (ignition off) or the screen left
                     const x = M.decode(e, r);
                     if (x !== null) { pick[q.k] = e; found(q.k, true); out[q.k] = x; return; }
-                    if (r[0] === 0x7F) q.refused++;
+                    if (Reads.none(r)) q.refused++;                          // busy or "not now" is no proof (F111)
                     if (++q.i < q.tries.length) next.push(q);
                     else if (q.refused === q.tries.length && !pick[q.k]) found(q.k, false);
                 });
@@ -262,7 +262,7 @@ mgu.run({
             if (detector.facts.fuel === 'diesel' && caps().adblue !== false) {
                 const r = await el.physical(0x12, 0x01, [0x85], 1500, (x) => (x[0] === 0x41 && x[1] === 0x85) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                 const lv = E.parseAdBlue(r);
-                if (lv != null) { refusedNow('adblue', false); put('adblue', lv); found('adblue', true); } else if (r && refusedNow('adblue', r[0] === 0x7F)) found('adblue', false);
+                if (lv != null) { refusedNow('adblue', false); put('adblue', lv); found('adblue', true); } else if (r && refusedNow('adblue', Reads.none(r))) found('adblue', false);
             }
             // the standard OBD values T33 adds: the pressure across the particulate filter per bank (01 7A, 7B) and the
             // catalysts' own temperatures (01 3C bank 1, 3D bank 2); each asked until the car says it has none
@@ -270,7 +270,7 @@ mgu.run({
                 if (caps()[key] === false) return;
                 const r = await el.physical(0x12, 0x01, [pid], 1500, (x) => (x[0] === 0x41 && x[1] === pid) || (x[0] === 0x7F && x[1] === 0x01)).catch(() => null);
                 const x = parse(r, pid);
-                if (x != null) { refusedNow(key, false); put(key, x); found(key, true); } else if (r && refusedNow(key, r[0] === 0x7F || r[0] === 0x41)) found(key, false);
+                if (x != null) { refusedNow(key, false); put(key, x); found(key, true); } else if (r && refusedNow(key, Reads.none(r) || r[0] === 0x41)) found(key, false);
             };
             if (detector.facts.engine !== false) {
                 await obd('dp1', 0x7A, E.parseFilterDp); await obd('dp2', 0x7B, E.parseFilterDp);
@@ -329,7 +329,16 @@ mgu.run({
         }
         const rules = new R.Rules(P.rules);
         const demoRules = new R.Rules(R.defaults());
-        let probed = false;
+        let probed = false, probeTimer = null;
+        /** The engine unit was asleep at the probe: again every 10 s, only with the screen shown or the engine running. */
+        const probeLater = () => {
+            if (probeTimer) return;
+            probeTimer = setTimeout(() => {
+                probeTimer = null;
+                if (probed) return;
+                if (link.available && (shown || fresh('rpm') > 0)) { link.wake(0x12); probe(); } else probeLater();
+            }, 10000);
+        };
         async function probe() {
             if (probed) return;
             await getLink();
@@ -337,6 +346,7 @@ mgu.run({
             probed = true;
             try {
                 const units = await link.probe();
+                if (!units.length && !link.answered) { probed = false; probeLater(); return; }       // no answer is no proof (F111)
                 found('flap', units.length > 0);
                 found('flap2', units.length > 1);
                 P.setupFound = Object.assign(P.setupFound || {}, { flaps: units.length });
@@ -344,7 +354,7 @@ mgu.run({
                 if (units.length && !(P.setupUser || {}).flaps) P.setup.flaps = String(Math.min(2, units.length));
                 control.setUnits(units, Number(settings.get('leftIs')) || 1);
                 save(); changed();
-            } catch (e) { probed = false; log.warn('flap probe: ' + e); }
+            } catch (e) { probed = false; probeLater(); log.warn('flap probe: ' + e); }
         }
         link.onAvailable((on) => { if (on) { control.linkUp(); if (armed() || shown) probe(); } changed(); });
         const guard = {}, decided = {};

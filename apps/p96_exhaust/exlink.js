@@ -115,10 +115,13 @@ class ExLink {
 
     /**
      * Which engine units have a flap (22 62 FD or 64 FD answers: the electric flap; 63 1E: the controlled flap), the
-     * second unit of a V8 included. Resolves [{ addr, el, ger }]; an empty list: no flap this app can drive.
+     * second unit of a V8 included. Resolves [{ addr, el, ger }]; an empty list: no flap this app can drive, or, when
+     * answered is false, an engine unit that was asleep: no proof, probe again (F111).
      */
     async probe() {
-        const pos = (r, did) => !!(r && r[0] === 0x62 && ((r[1] << 8) | r[2]) === did);
+        this.answered = false;
+        const pos = (r, did) => { if (r) this.answered = true; return isDid(r, did); };
+        const isDid = (r, did) => !!(r && r[0] === 0x62 && ((r[1] << 8) | r[2]) === did);
         const one = async (addr) => {
             const el = pos(await this._flapRead(addr, DID.ASW), DID.ASW) || pos(await this._flapRead(addr, DID.ASG), DID.ASG);
             const ger = pos(await this._flapRead(addr, DID.GER_ASW), DID.GER_ASW);
@@ -128,10 +131,11 @@ class ExLink {
         const first = await one(DME);
         if (first) units.push(first);
         const sg = await this._flapRead(DME, DID.SGBD);
+        if (sg) this.answered = true;
         const idx = sg && sg[0] === 0x62 && sg.length >= 6 ? sg.slice(3, 6).map(hex2).join('') : '';
         if (TWIN.indexOf(idx) >= 0) { const second = await one(DME2); if (second) units.push(second); }
         this.units = units;
-        this.log.info('flap probe: ' + (units.length ? units.map((u) => hex2(u.addr) + (u.el ? ' el' : '') + (u.ger ? ' ger' : '')).join(', ') : 'no flap') + (idx ? ' (index ' + idx + ')' : ''));
+        this.log.info('flap probe: ' + (units.length ? units.map((u) => hex2(u.addr) + (u.el ? ' el' : '') + (u.ger ? ' ger' : '')).join(', ') : this.answered ? 'no flap' : 'no answer') + (idx ? ' (index ' + idx + ')' : ''));
         return units;
     }
 

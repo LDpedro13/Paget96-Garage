@@ -191,8 +191,59 @@ test('a quiet unit (lib/live.js) is asked with one probe at a time; the app hear
     assert.strictEqual(r.units.quiet(0x12, t), true);
     link.sent.length = 0;
     await r.read(0x12, list);
-    assert.strictEqual(link.sent.length, 1, 'the probe');
+    assert.deepStrictEqual(link.sent.map((s) => s.ids.length), [1, 1], 'the probe is one identifier, the rest after its answer');
     r.stop();
+});
+
+test('a unit that ignores shared requests still gives every value, then is read one at a time (F111)', async () => {
+    const list = ids(5), link = car({ 0x12: { ids: data(list) } });
+    link.readMany = (unit, x) => { link.sent.push({ unit: unit, ids: x }); return later(null); };
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    for (let i = 0; i < 3; i++) {
+        const got = await r.read(0x12, list);
+        list.forEach((id) => assert.ok(got[id] && got[id][0] === 0x62, 'round ' + i + ' has ' + id.toString(16)));
+    }
+    link.sent.length = 0;
+    await r.read(0x12, list);
+    assert.deepStrictEqual(link.sent.map((s) => s.ids.length), [1, 1, 1, 1, 1], 'no more shared requests');
+    r.stop();
+});
+
+test('one missed shared request does not end the shared ones', async () => {
+    const list = ids(4), link = car({ 0x12: { ids: data(list) } }), many = link.readMany;
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    await r.read(0x12, list);
+    await r.read(0x12, list);
+    link.readMany = () => later(null);
+    const got = await r.read(0x12, list);
+    assert.ok(list.every((id) => got[id]), 'the missed ones came one by one');
+    link.readMany = many; link.sent.length = 0;
+    await r.read(0x12, list);
+    assert.deepStrictEqual(link.sent.map((s) => s.ids.length), [4]);
+    r.stop();
+});
+
+test('a need whose every id was refused is asked again after refuseMs', async () => {
+    const link = car({ 0x12: { ids: {} } }), n = Reads.REFUSE_CONFIRM;
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 5, refuseMs: 30 });
+    r.want('page', 0x12, [0x5800]);
+    await until(() => link.sent.length > n, 300);
+    assert.ok(link.sent.length > n);
+    r.stop();
+});
+
+test('none: only the unit saying it has no such value, never busy or "not now"', async () => {
+    assert.strictEqual(Reads.none([0x7F, 0x22, 0x31]), true);
+    [null, undefined, [], [0x7F, 0x22, 0x21], [0x7F, 0x22, 0x22], [0x7F, 0x22, 0x78], [0x62, 0x58, 0, 1]].forEach((x) => assert.strictEqual(Reads.none(x), false));
+    for (const nrc of [0x31, 0x22]) {
+        const link = car({ 0x12: { ids: {} } });
+        link.read = () => later([0x7F, 0x22, nrc]);
+        const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+        await r.read(0x12, [0x5800]);
+        assert.strictEqual(r.refused(0x12, 0x5800), true);
+        assert.strictEqual(r.none(0x12, 0x5800), nrc === 0x31);
+        r.stop();
+    }
 });
 
 test('get: old, then gone', async () => {

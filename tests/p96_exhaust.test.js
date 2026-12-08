@@ -204,6 +204,19 @@ test('the link refuses to send when not armed', async () => {
     try { await l.send({ addr: 0x12, el: true }, 'open', false); } catch (e) { threw = !!e.blocked; }
     assert.ok(threw);
 });
+test('the flap probe: a sleeping engine unit is no proof, a refusal is (F111)', async () => {
+    const { ExLink } = require(path.join(APP, 'exlink'));
+    const probe = async (reply) => {
+        const l = Object.create(ExLink.prototype);
+        l.log = { info() {} };
+        l._flapRead = (addr, did) => Promise.resolve(reply(did));
+        return { units: await l.probe(), answered: l.answered };
+    };
+    assert.deepStrictEqual(await probe(() => null), { units: [], answered: false });
+    assert.deepStrictEqual(await probe(() => [0x7F, 0x22, 0x31]), { units: [], answered: true });
+    const ok = await probe((did) => (did === 0x62FD ? [0x62, 0x62, 0xFD, 0, 0] : null));
+    assert.deepStrictEqual(ok, { units: [{ addr: 0x12, el: true, ger: false }], answered: true });
+});
 test('the rules\' engine unit values: only load and exhaust temperature, only from switched-on rules (F34)', () => {
     const r = new R.Rules(R.defaults());                   // Full throttle (load) is on by default, no exhaust rule
     assert.deepStrictEqual(r.diagKeys(), ['engLoad']);
