@@ -181,8 +181,20 @@ def _electric(d, c, s, w, col, acc):
                (bx - s * 0.14, y1 - s * 0.16), (bx + s * 0.3, c - s * 0.06), (bx + s * 0.02, c - s * 0.06)], fill=acc)
 
 
+def _roadconditions(d, c, s, w, col, acc):
+    # Road Conditions: a road running to the horizon with its middle line, an ice crystal over it
+    for k in (-1, 1):
+        poly(d, [(c + k * s * 0.95, c + s * 0.95), (c + k * s * 0.3, c + s * 0.1)], w, col)
+    for y0, y1 in ((0.2, 0.38), (0.62, 0.92)):
+        poly(d, [(c, c + s * y0), (c, c + s * y1)], int(w * 0.85), col)
+    cy, r, aw = c - s * 0.55, s * 0.48, int(w * 0.75)
+    for a in (90, 210, 330):
+        t = math.radians(a)
+        poly(d, [(c - r * math.cos(t), cy - r * math.sin(t)), (c + r * math.cos(t), cy + r * math.sin(t))], aw, acc)
+
+
 # name -> draw(d, centre, radius, stroke, ink, detail); add new apps' glyphs here
-GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric}
+GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric, 'roadconditions': _roadconditions}
 
 
 def _draw(fn, s):

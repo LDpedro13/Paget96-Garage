@@ -45,11 +45,12 @@
 | **Exhaust after the catalyst, particulate filter load and soot**, the flap's state and your own flap rules | Exhaust |
 | **Every control unit's faults** with freeze frames, misfires per cylinder, lambda, VANOS, battery, service, tyres | Health |
 | A calm **clock** with outside temperature, battery and range for waiting and night drives | Standby |
+| **Ice risk** from the outside temperature and its trend, and an estimate of the **side wind** from your steering | Road Conditions |
 | **Ambient light** by region, and **light shows** over the outside lamps, ready made or your own | Lights |
 
 > **Status, December 2026:** Health, Datalog, Exhaust and Standby are built and run on the developer's own car
 > (BMW G20, B48 engine, iDrive 7): touch, the side menu and live values are checked there. They are offered for iDrive 8
-> too, laid out for its 2880 x 960 screen and drawn at that size here, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Still a preview: report what you see with
+> too, laid out for its 2880 x 960 screen and drawn at that size here, not yet tried on one. Lights is new: it works at once, and has not been tried on a car yet. Road Conditions is new too and not tried on a car yet. Still a preview: report what you see with
 > **Send a report** in each app's Settings, and see what an app did on its **Log** page there. The apps are in active development: issues and pull requests are
 > resolved within a few hours, 24 hours at most, in the order they were opened ([Contributing](#contributing)).
 
@@ -127,6 +128,7 @@ describes.
 | <img src="apps/p96_health/icon.png" width="48"> | [Health](#p96_health) | One look at the whole car: faults with their history, 12 V battery, service, tyres, fluids, a score and a report to share |
 | <img src="apps/p96_datalog/icon.png" width="48"> | [Datalog](#p96_datalog) | 402 m runs with splits and weather corrected times, a dyno sheet, the bottleneck under load (what to upgrade first), boost, the air, tyres, temperatures, a log and two runs compared |
 | <img src="apps/p96_standby/icon.png" width="48"> | [Standby](#p96_standby) | A calm clock for waiting and night drives, the car at a glance, this drive and today |
+| <img src="apps/p96_roadconditions/icon.png" width="48"> | [Road Conditions](#p96_roadconditions) | Ice risk from the outside temperature and its last 30 minutes, and the side wind estimated from your steering on straight roads (new, not yet tried on a car) |
 | <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
 | <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, not yet tried on a car) |
@@ -416,7 +418,7 @@ a warm dark colour. Standby only reads.
 
 - **Clock:** every digit in a slot as wide as the widest digit, so nothing shifts when a minute
   passes. Under it the date, outside (blue when ice is possible), the 12 V battery and the range.
-- **Glance:** outside with the ice warning (possible below 3 °C, likely below 0 °C), the 12 V battery,
+- **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V battery,
   range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per seat) and
   the steering wheel (a small wheel, orange while its heating is on), the climate.
 - **Last drive:** this drive or the last one (distance, time, average, fuel, outside) and every drive
@@ -449,6 +451,63 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 The Display block (the same in every Paget96 Garage app), then Clock (24 h or 12 h), Night dimming
 (Auto, On, Off; Auto follows the car's day and night, else 20:00 to 07:00) and Hide the menu after
 (5, 10 or 30 seconds, or Never).
+
+<a id="p96_roadconditions"></a>
+### Road Conditions
+
+Two things the car can tell about the road ahead: the ice risk from the outside temperature, with its last
+30 minutes, and how gusty the side wind is, estimated from your steering on straight roads. One word says what
+matters most. It never says the road is safe: the car measures the air and your steering, not the road. Road
+Conditions only reads. It is new and has not been tried on a car yet.
+
+![Road Conditions working](docs/media/p96_roadconditions/roadconditions.gif)
+
+| Page | Screenshot |
+|---|---|
+| Now | ![](docs/media/p96_roadconditions/now.png) |
+| Ice risk | ![](docs/media/p96_roadconditions/ice.png) |
+| Side wind | ![](docs/media/p96_roadconditions/wind.png) |
+| Card info | ![](docs/media/p96_roadconditions/popup.png) |
+| How to use | ![](docs/media/p96_roadconditions/help.png) |
+| Settings | ![](docs/media/p96_roadconditions/settings.png) |
+
+#### Pages
+
+- **Now:** one word, the most important first: ICE RISK, GUSTY, GETTING COLD or NO WARNING, and WAITING until the car
+  has sent the outside temperature. Beside it the ice and the side wind cards.
+- **Ice risk:** the outside temperature against the ice band, and its last 30 minutes. ICE RISK shows at the ice line
+  and below (3 °C unless you change it), in red at 0 °C and below. GETTING COLD shows up to 3 °C above the line when
+  the temperature has fallen 1 °C or more; it needs 10 minutes of readings.
+- **Side wind:** how much the steering moves around its average on straight stretches above 80 km/h: steady, breezy or
+  gusty, the largest of the last 2 minutes, and the last 30 minutes. Curves, town and slower driving are gaps.
+
+#### What it reads from the car
+
+Broadcast signals only: the outside temperature, the speed, the steering angle, the sideways acceleration, day or
+night, the cluster's clock and the ambient light's colour. It asks no control unit anything. It starts with the car
+and keeps the last 30 minutes in memory, so the charts are there when you open it; they are not saved and begin again
+after a restart.
+
+#### Limits
+
+- The outside temperature is the air's, not the road's: black ice can form without a warning here.
+- The car has no wind sensor. The side wind is an estimate, and its limits (breezy from 1.5 degrees, gusty from 3) are
+  not confirmed on a car yet. A rutted road also shows as corrections.
+- A car that sends no steering angle gets the estimate from its sideways movement.
+- It reads no rain, wiper or humidity signal, so it says nothing about a wet road.
+- The info texts say °C and km/h with every Units choice.
+
+#### Works with
+
+Made for BMWs with the MGU Store on an iDrive 7 or 8 head unit, petrol, diesel, hybrid or electric. Which of these
+signals your car sends is seen only in the car; without one, its page says so.
+
+#### Settings
+
+The Display block (the same in every Paget96 Garage app), then Ice risk at and below (2 to 6 °C, 3 °C by default) and
+Units (Metric, Metric with psi or Imperial, shared with the other Garage apps).
+
+Details: [apps/p96_roadconditions/README.md](apps/p96_roadconditions/README.md).
 
 <a id="p96_exhaust"></a>
 ### Exhaust

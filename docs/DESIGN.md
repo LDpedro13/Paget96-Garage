@@ -254,7 +254,7 @@ that no page shows.
 Units are one setting for every app (`lib/units.js`, T52): Metric, Metric with psi, or Imperial. Values are kept in
 metric and converted only on the screen. A change made in one app is written as a small note in that app's own data
 folder and in /tmp; every app reads the others' notes on start and every 30 s and takes the newest change, so no app
-ever writes another app's files. Every app has the Units row (Datalog, Health, Exhaust, Standby, Electric, HUD, Lights).
+ever writes another app's files. Every app has the Units row (Datalog, Health, Exhaust, Standby, Electric, HUD, Lights, Road Conditions).
 
 | Key | Setting | Choices | Default |
 |---|---|---|---|

@@ -25,7 +25,7 @@ reads.
   minute passes. The date, and the outside temperature (blue when ice is possible), the 12 V battery
   and the range under it. The menu (name, tabs, buttons) fades out after the set delay; tap anywhere
   to bring it back. At night the clock dims to a warm dark colour.
-- **Glance:** outside with the ice warning (possible below 3 °C, likely below 0 °C), the 12 V
+- **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V
   battery, range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per
   seat) and the steering wheel (a small wheel, orange while its heating is on, shown only when the car has
   wheel heating), and the climate (on or off, A/C, fan). On a plug-in hybrid or an electric car with

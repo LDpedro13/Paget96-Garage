@@ -92,11 +92,11 @@ test('night: the colour glides from white to the warm dark colour', () => {
 });
 
 /* ---------- the ice warning ---------- */
-test('ice: below 3 °C possible, below 0 likely, else none', () => {
-    assert.strictEqual(M.iceRisk(3).level, 'none');
-    assert.strictEqual(M.iceRisk(2.9).level, 'possible');
-    assert.strictEqual(M.iceRisk(0).level, 'possible');
-    assert.strictEqual(M.iceRisk(-0.5).level, 'likely');
+test('ice: from 3 °C down possible, from 0 down likely, else none', () => {
+    assert.strictEqual(M.iceRisk(3.5).level, 'none');
+    assert.strictEqual(M.iceRisk(3).level, 'possible');
+    assert.strictEqual(M.iceRisk(0.5).level, 'possible');
+    assert.strictEqual(M.iceRisk(0).level, 'likely');
     assert.strictEqual(M.iceRisk(20).level, 'none');
     assert.strictEqual(M.iceRisk(null), null);
     assert.strictEqual(M.iceRisk(NaN), null);
@@ -206,7 +206,7 @@ test('pages: Units (T52): Imperial shows °F, miles and mph; the ice colour stil
     const c = P.glanceCards(v);
     const o = c.find((x) => x.g.label === 'Outside'), rg = c.find((x) => x.g.label === 'Range');
     assert.strictEqual(o.g.unit, '°F'); assert.ok(Math.abs(o.g.value - 33.8) < 1e-9); assert.strictEqual(o.g.color, 'info');
-    assert.ok(/below 37 °F/.test(o.g.sub)); assert.ok(Math.abs(o.g.history[0] - 41) < 1e-9);
+    assert.ok(/from 37 °F down/.test(o.g.sub)); assert.ok(Math.abs(o.g.history[0] - 41) < 1e-9);
     assert.strictEqual(rg.g.unit, 'mi'); assert.ok(Math.abs(rg.g.value - 100) < 1e-9);
     drawAll(v, baseSt); const met = texts();
     Recorder.prototype.text = text0;

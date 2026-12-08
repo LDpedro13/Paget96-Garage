@@ -9,7 +9,7 @@
  *   night     isNight() from the setting, the car's day / night signal or the hour; NIGHT_TEXT the warm
  *             dark colour; mixColour() for the glide between day and night
  *   menu      menuAlpha(): the header and tabs stay for the set delay after a tap, then fade out
- *   outside   iceRisk(): below 3 °C the road can freeze
+ *   outside   iceRisk(): the shared ice rule (lib/ice.js), from 3 °C down the road can freeze
  *   body      doorsOf(), windowsOf(), lockOf(): the car's door panel struct in words
  *   drives    Drives: this drive and today's, from the speed signal, kept across restarts
  *   Seen      which values this car reports (owner rule 2026-11-26: show only what the car supports)
@@ -20,6 +20,7 @@
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
+const Ice = (function () { try { return require('./garage_ice'); } catch (e) { return require('../../lib/ice'); } })();
 const CT = (function () { try { return require('./garage_time'); } catch (e) { return require('../../lib/cartime'); } })();   // the car's time (the head unit keeps UTC)
 
 /* ---------- the clock ---------- */
@@ -119,16 +120,16 @@ function menuAlpha(lastTap, now, delayS) {
 
 /* ---------- outside ---------- */
 
-const ICE_BELOW = 3;
+const ICE_AT = Ice.LINE;
 /**
- * The ice warning from the outside temperature: below 3 °C the road can freeze in shaded places and on bridges
- * even when the air is above zero. { level: 'none' | 'possible' | 'likely', text } or null without a value.
+ * The ice warning from the outside temperature, by the rule every Garage app uses (lib/ice.js): from 3 °C down the road
+ * can freeze in shaded places and on bridges even when the air is above zero, from 0 °C down ice is likely.
+ * { level: 'none' | 'possible' | 'likely', text } or null without a value.
  */
 function iceRisk(t) {
-    if (!isNum(t)) return null;
-    if (t < 0) return { level: 'likely', text: 'below freezing, ice likely' };
-    if (t < ICE_BELOW) return { level: 'possible', text: 'ice possible below 3 °C' };
-    return { level: 'none', text: t >= 25 ? 'warm' : 'no ice risk' };
+    const level = Ice.risk(t);
+    if (!level) return null;
+    return { level: level, text: level === 'likely' ? 'freezing, ice likely' : level === 'possible' ? 'ice possible from 3 °C down' : t >= 25 ? 'warm' : 'no ice risk' };
 }
 
 /* ---------- doors, windows, lock ---------- */
@@ -321,7 +322,7 @@ const Demo = {
 module.exports = {
     isNum, timeText, dateText, shortTime, digitSlots,
     NIGHT_TEXT, NIGHT_DIM, isNight, nightOf, mixColour,
-    MENU_FADE_MS, menuAlpha, ICE_BELOW, iceRisk,
+    MENU_FADE_MS, menuAlpha, ICE_AT, iceRisk,
     doorsOf, windowsOf, lockOf, hoodOf, trunkOf, seatLevel, one,
     Drives, Seen, Demo, dayKey,
 };

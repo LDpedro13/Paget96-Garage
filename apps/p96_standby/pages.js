@@ -56,7 +56,7 @@ const INFO = {
             'After a few seconds the menu fades out and only the clock stays. Tap anywhere to bring it back.' },
     outside: { label: 'Outside', title: 'Outside temperature and ice', draw: A.iceArt,
         text: 'The temperature the car measures in the mirror or the front bumper, the one on the dash. In the sun and in slow traffic it reads a few degrees high.\n\n' +
-            'Below 3 °C the road can freeze in shade and on bridges even while the air is above zero, so Standby warns from 3 °C; below 0 °C ice is likely.',
+            'From 3 °C down the road can freeze in shade and on bridges even while the air is above zero, so Standby warns from 3 °C; from 0 °C down ice is likely.',
         note: 'The car warns with its own snowflake too; this is the same rule, always in view.' },
     battery: { label: '12 V battery', title: 'The battery that starts the car', draw: A.batteryArt,
         text: 'The voltage of the 12 V battery, from the engine unit\'s battery sensor, read only while this page is shown. Standing with the engine off, 12.4 V and more is healthy; under 12.2 V it needs a charge or a drive. While the engine runs the alternator charges it to about 14 V.\n\n' +
@@ -90,7 +90,7 @@ function hm(min) {
 const deg = (c, d) => f(U.temp(c), d) + ' ' + U.tempU;
 const dist = (km, d) => f(U.dist(km), d) + ' ' + U.distU;
 /** The ice warning's words: the rule is 3 °C, said in the chosen units. */
-function iceText(r) { return r && r.level === 'possible' ? 'ice possible below ' + deg(M.ICE_BELOW) : r ? r.text : ''; }
+function iceText(r) { return r && r.level === 'possible' ? 'ice possible from ' + deg(M.ICE_AT) + ' down' : r ? r.text : ''; }
 function iceColour(t) { const r = M.iceRisk(t); return !r ? 'dim' : r.level === 'none' ? 'ok' : 'info'; }
 /** The 12 V battery's colour by lib/engine.js batteryLevel, the same levels as Health (F69). */
 function voltColour(v) { return E.batteryLevel(v) || 'dim'; }
@@ -348,7 +348,7 @@ const TOPICS = [
     { title: 'Night', draw: A.nightArt,
         text: 'At night the clock turns a dimmer shade of the app\'s colour that does not dazzle. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
     { title: 'Glance', draw: A.iceArt,
-        text: 'The car at a glance: outside with the ice warning (below 3 °C), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.' },
+        text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.' },
     { title: 'Last drive', draw: A.dayArt,
         text: 'This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.' },
     { title: 'Read only', draw: A.doorsArt,
