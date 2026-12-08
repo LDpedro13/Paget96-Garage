@@ -9,7 +9,7 @@
  *          note }, presets, preset, beat (the beat the preview shows), flash: { pattern, rate } }
  *     st:  { page: 'main' | 'help' | 'settings', tab, topic, settings, status, statusColor, demo, now }
  *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), colour(rgb), effect(kind), bright(d), carOwn(),
- *            pick(i), play(), stop(), flashPattern(p), flashRate(r), flash(), demoOff() }
+ *            pick(i), play(), stop(), demoOff() }
  *
  * Everything that switches a light goes through the gate in main.js: armed in Settings, the car standing still for
  * the sequences and the flashes. Until it is armed the pages show what would happen on the drawing only.
@@ -77,9 +77,9 @@ const INFO = {
         text: 'The ambient lights hang on two light buses of the body controller. Lights writes a colour to every light of a bus at once, then single lights that differ: about five writes a second.\n\nThe car\'s own colour gives every light back to the car, as do Stop all and leaving the app.',
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
-        text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. Flash or Smooth sets whether a beat flashes or fades into the next; on the car only the ambient really fades, the outside lamps switch on and off.\n\nA run stops by itself after 30 s, when the car moves, when you leave the app, or with Stop all.' },
+        text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
-        text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next instead of flashing it: the cabin\'s ambient fades on the car too, the outside lamps there only switch on and off (the body controller gives them no brightness), so on the car they still step.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
+        text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next in the picture; on the car the lamps only switch on and off and the cabin takes one colour a beat, so there it steps.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
         text: 'The car\'s own high beam, each flash under 150 ms and switched off by the car itself. For a show on private ground, never on a public road. Stops after 30 s, when the car moves, or with Stop all.' },
     live: { label: 'Lamps now', title: 'Which output is lit, and how bright', draw: null,
@@ -140,7 +140,7 @@ function gateLine(v, what) {
         if (a.state === 'none') return ['The car\'s ambient lights did not answer. Lights asks again every 2 minutes.', C.amber];
     }
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
-    if (v.lamps && v.lamps.note) return [v.lamps.note, C.dim];
+    if (v.lamps && v.lamps.note) return [v.lamps.note, v.lamps.noteType === 'warn' ? C.amber : C.dim];
     return null;
 }
 
@@ -546,7 +546,7 @@ const TOPICS = [
         if (C3.hasSet && C3.hasSet('cabin')) C3.drawCar(cv, helpBox(x, y, w, h), C3.hasSet('cab45') ? { yaw: 35 + t * 12, elev: 45 } : { yaw: 0, pitch: 0 }, { cabin: true, lit, floor: false, fit: true, spin: C3.hasSet('cab45') ? null : t * 12 });
         cv.text('every region in one colour, or each its own', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
+        text: 'Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car\'s own colour gives the lights back to the car.\n\nTurn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.' },
     { title: 'Light shows', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), p = PF.READY[0], now = PF.at(p, (t * 4) % PF.BEATS, false), on = {};
         Object.keys(now.lamps).forEach((fn) => { on[fn] = (LAMP_COL[fn] || [255, 255, 240]).concat([now.lamps[fn]]); });

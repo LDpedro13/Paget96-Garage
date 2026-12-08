@@ -9,7 +9,7 @@ still, for a show on private ground.
 
 The app works at once: it switches the car's lights through the body
 controller the way a workshop tester does, and the car takes them back by itself when the app
-stops.
+stops. The ambient colour you choose stays on when you leave the app, until The car's own colour or Stop all.
 
 The ambient light, the sequences and the flashes come from idrive7-apps' Ambient config (MIT; the
 sequences from Paget96's Exterior Lights, PR #254). Not tried on a car as Lights yet.
@@ -65,7 +65,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <table>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/ambient-light.gif" width="400" alt="Ambient light"></td>
-<td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.</td>
+<td><b>1. Ambient light</b><br><br>Ambient: pick a colour, an effect and how bright, for every light at once (All) or one region (Dash, Front doors, ...). It stays on when you leave the app and comes back at the next start. The car's own colour gives the lights back to the car.<br><br>Turn the cabin with a finger to see each region. The colour goes out over the body controller, about five writes a second, so a moving effect is gentle rather than fast.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/light-shows.gif" width="400" alt="Light shows"></td>

@@ -18,6 +18,7 @@
  *                 held dark, so Stealth says so there. The body controller's light functions only switch lamps on.
  *
  *   const l = new Lamps({ diag, log, allowed });   await l.find(); await l.findHeads();
+ *   (Garage: o.cabin(beat), awaited before a beat's lamps: the cabin's colour of that beat, on the same link)
  *   l.play(seq, { beatMs, loops })   seq = [[fn, ...], ...] one entry a beat (fn: a key of strobe.js F)
  *   l.stealth({ ms })   l.stop()   l.running -> 'sequence' | 'stealth' | (strobe.js's own) ...   l.headKind -> 'flm' | 'fle' | 'flm2' | null
  *   stealthWhy(l) -> null (possible) | why not;   playWhy(l) -> null | why not
@@ -76,6 +77,9 @@ class Lamps extends Strobe {
                 if (stopWhy) { end = ['Sequence stopped: ' + stopWhy, 'warn']; break; }
                 if (this.now() - t0 > PLAY_MS) { end = ['Sequence done (' + PLAY_MS / 1000 + ' s at most)', 'dim']; break; }
                 const at = this.now();
+                this.beat = k % seq.length;
+                this.emit('beat', this.beat);
+                if (o.cabin) await o.cabin(this.beat);
                 for (const name of seq[k % seq.length] || []) {
                     if (F[name] === undefined) continue;
                     const res = await this._fn(name, ticks);
@@ -84,8 +88,6 @@ class Lamps extends Strobe {
                 }
                 if (end) break;
                 beats++;
-                this.beat = k % seq.length;
-                this.emit('beat', this.beat);
                 const left = beatMs - (this.now() - at);
                 if (left > 0) await this.sleep(left);
             }
@@ -154,7 +156,7 @@ function stealthWhy(l) {
 /** Why a sequence cannot play on this car (null: it can). */
 function playWhy(l) {
     if (!l || !l.kind) return 'no lamp control found yet';
-    if (l.kind !== 'fn') return 'a sequence needs the body controller\'s light functions; this car has ' + l.kindName + ' (the Strobe tab\'s light show works there)';
+    if (l.kind !== 'fn') return 'a sequence needs the body controller\'s light functions; this car has ' + l.kindName;
     return null;
 }
 

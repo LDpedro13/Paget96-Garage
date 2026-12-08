@@ -287,17 +287,71 @@ class Lights extends EventEmitter {
         }, (ms || 600) + 20);
     }
 
-    /** A colour over the lights test(light) picks: at(ms since it began) -> { rgb, bright }; test null: taken off. */
-    overlay(key, test, at) {
+    /**
+     * A colour over the lights test(light) picks: at(ms since it began) -> { rgb, bright }; test null: taken off.
+     * still (Garage): the colour does not move (a region's own), so it is held and renewed as a still scene is. Taken as
+     * moving it was written every 3 s, the most wanted colour to every light first: the regions flashed each other's colour.
+     */
+    overlay(key, test, at, still) {
         if (!this._overs) this._overs = new Map();
         if (!test) {
+            const gone = this._overs.get(key);
             if (!this._overs.delete(key)) return;
             // with no colour of ours on, those lights go back to the car's
             if (!this.scene && !this._overs.size) this._giveBack();
+            else if (!this.scene) this._letGo((l) => gone.test(l));
         } else {
             this._overs.delete(key);
-            this._overs.set(key, { test, at, t0: this.now() });
+            this._overs.set(key, { test, at, t0: this.now(), still: !!still });
+            if (still) { this._checks = 1; this._checkAt = 0; this._checkOff = false; }
         }
+        this._frame = null;
+        this._kick();
+    }
+    /** Garage: the lights of ours that test picks and nothing of ours colours any more, given back one by one. */
+    _letGo(test) {
+        this.lights.forEach((l) => {
+            if (this._last.has(l) && test(l) && !this.at(l) && !this._release.some((r) => r.light === l)) this._release.push({ light: l });
+        });
+    }
+    /** Garage: whether what is on moves (an effect, a flash, a blinking door), a still overlay does not. */
+    _moving(flashPad) {
+        if (S.moves(this.scene) || (this._flash && this.now() < this._flash.until + (flashPad || 0))) return true;
+        return !!this._overs && Array.from(this._overs.values()).some((o) => !o.still);
+    }
+
+    /**
+     * Garage: the cabin's colour in a show, one step, while hold() keeps the other writes back (the show's lamps and the
+     * cabin share one link). at(light) -> { rgb, bright }. One colour for all: one write a bus, only when it changed. A
+     * colour a light (a wave): the `most` lights that changed most, so the lamps of the beat still come.
+     */
+    async step(at, most) {
+        const jobs = [];
+        for (let bus = 0; bus < BUSES.length; bus++) {
+            const all = this.lights.filter((l) => l.bus === bus);      // the footwells too: with a door open the show has them
+            if (!all.length) continue;
+            const want = all.map((l) => at(l));
+            if (want.every((w) => same(w, want[0]))) {
+                if (all.some((l) => !same(want[0], this._last.get(l)))) jobs.push({ lights: all, nad: ALL, want: want[0], d: 1e6 });
+            } else all.forEach((l, i) => {
+                const had = this._last.get(l), w = want[i];
+                if (had ? !same(w, had) : w.bright > 0) jobs.push({ lights: [l], nad: l.nad, want: w, d: Math.abs(w.bright - (had ? had.bright : 0)) });
+            });
+        }
+        jobs.sort((a, b) => b.d - a.d);
+        let left = most || 2;
+        for (const j of jobs) {
+            if (this._stopped || left-- <= 0) return;
+            const f = writeFrame(j.lights[0].bus, j.nad, j.want.rgb, j.want.bright, MOVE_HOLD_S);
+            let r = null;
+            try { r = await this.diag.physical(this.bdc, 0x2e, f, 1500, echo(0x2e, f), { retryBaseMs: 20, maxRetries: 10 }); } catch (e) { r = null; }
+            if (r && r[0] === 0x6e) j.lights.forEach((l) => this._last.set(l, { rgb: j.want.rgb, bright: j.want.bright, at: this.now(), hold: MOVE_HOLD_S }));
+        }
+    }
+    /** Garage: the show is over: every light back to the colour it had, ours or the car's. */
+    stepsDone() {
+        if (!this.scene && !(this._overs && this._overs.size)) this._giveBack();
+        else this._letGo(() => true);
         this._frame = null;
         this._kick();
     }
@@ -353,7 +407,7 @@ class Lights extends EventEmitter {
         }
         const now = this.now(), flashing = !!(this._flash && now < this._flash.until + 50), over = !!(this._overs && this._overs.size);
         if (!this.scene && !flashing && !over) return null;
-        const moving = S.moves(this.scene) || flashing || over, renew = moving ? MOVE_RENEW_MS : RENEW_MS, hold = moving ? MOVE_HOLD_S : HOLD_S;
+        const moving = this._moving(50), renew = moving ? MOVE_RENEW_MS : RENEW_MS, hold = moving ? MOVE_HOLD_S : HOLD_S;
         for (let tries = 0; tries < 2; tries++) {
             if (!this._frame || !this._frame.todo.length) {
                 if (this._frame && this._frame.wrote) this._frames.push(now);
@@ -378,7 +432,7 @@ class Lights extends EventEmitter {
      * a write for each light that wants another. [{ lights (written), need (the lights it is for), want, nad }]
      */
     _plan(t) {
-        const items = [], moving = S.moves(this.scene) || !!(this._flash && this.now() < this._flash.until + 50) || !!(this._overs && this._overs.size);
+        const items = [], moving = this._moving(50);
         for (let bus = 0; bus < BUSES.length; bus++) {
             // (no scene: only the lights an overlay or a flash colours; the others keep the car's own colour)
             const all = this.lights.filter((l) => l.bus === bus).sort((a, b) => a.y - b.y);
@@ -459,9 +513,9 @@ class Lights extends EventEmitter {
                     // nothing due: a moving scene looks again soon, a still one when its next renewal is due
                     // (Garage: an overlay too. With no scene the writing ended after its first frame: an open door glowed once, a
                     // region's own colour ran out after 5 s)
-                    const moving = S.moves(this.scene) || !!(this._flash && this.now() < this._flash.until) || !!(this._overs && this._overs.size);
+                    const moving = this._moving(0), over = !!(this._overs && this._overs.size);
                     const next = moving ? 40 : this._checkAt ? Math.max(20, this._checkAt - this.now()) : 1000;
-                    if (this.scene || moving || this._checkAt) this._timer = setTimeout(() => this._kick(), next);
+                    if (this.scene || moving || over || this._checkAt) this._timer = setTimeout(() => this._kick(), next);
                     return;
                 }
                 let reply = null;

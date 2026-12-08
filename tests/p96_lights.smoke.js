@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+process.env.GARAGE_MENU = 'off';
+/**
+ * Lights run whole, on a pretend G20: main.js started with the kit's own modules and a fake head unit whose diagnostic
+ * link takes one request at a time (a second one is turned away, as the real one does). Every control is pressed and what
+ * reaches the car is checked:
+ *
+ *   - nothing is refused because two parts of the app ask at once
+ *   - Ambient: a colour for all and one for a region; a region's colour is not written over by the other one's; both stay
+ *     when the app is left; The car's own colour gives every light back
+ *   - Shows: the lamps and the cabin's colour go out, the show goes on past its first round, Stop ends it and the cabin is
+ *     back in the colour it had; a flash show flashes the high beam; a moving car starts nothing
+ *   - Lamps now reads the headlights while an app next door reads the same unit
+ *   - a diagnostic link that is not there at the start is opened later
+ *
+ *   node tests/p96_lights.smoke.js        (Node 8 or newer; takes about 40 s)
+ */
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const RT = path.join(ROOT, 'kit', 'runtime');
+const { Recorder } = require(path.join(RT, 'record'));
+// the words drawn on the last picture
+let drawn = [];
+{ const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96li-'));
+const APP = path.join(ROOT, 'apps', 'p96_lights');
+fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
+fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => /\.js$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, 'garage_' + (f === 'cartime.js' ? 'time.js' : f)), fs.readFileSync(path.join(ROOT, 'lib', f))));
+fs.mkdirSync(path.join(dir, 'kit'));
+fs.readdirSync(RT).forEach((f) => { if (f !== 'mgu.js') fs.symlinkSync(path.join(RT, f), path.join(dir, 'kit', f)); });
+fs.writeFileSync(path.join(dir, 'kit', 'mgu.js'), 'module.exports = { run: (a) => { global.__p96app = a; } };');
+fs.mkdirSync(path.join(dir, 'data'));
+
+/* ---------- the pretend car ---------- */
+const REQ_MS = 20;                        // a request's time on the link (the real one takes about 200)
+const sent = [], refused = [], watchers = {}, frames = [];
+let busy = false, proxyOk = false, session = 1;
+const hx = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
+const cabin = {};                         // 'bus/nad' -> { rgb, bright } | null (the car's own)
+const LAMPS = [0x0f, 0x0e, 0x0c, 0x12, 0x10, 0x04];      // bus 1's light places, the second bus has its own
+const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write: 'E3D1', locs: [0x15, 0x17, 0x13, 0x01] }];
+BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
+const fnSeen = [], cabinSeen = [];
+function reply(target, sid, d) {
+    const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
+    if (sid === 0x10) { session = d[0]; return [0x50, d[0]]; }
+    if (sid === 0x3E) return [0x7E, 0];
+    if (target === 0x40 && sid === 0x22) {
+        for (const b of BUS) if (did === b.read) {
+            const out = [];
+            for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i], 10, 20, 30, 50, 0, 0, 0, 0, 0] : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            return echo.concat(out);
+        }
+        if (did === 'F150') return echo.concat([0x0F, 0x26, 0x80]);
+        if (did === 'D542') return echo.concat([0, 0, 0, 0]);
+        if (did === 'E3B9') return echo.concat([0, 1, 0, 1]);
+        return [0x7F, 0x22, 0x31];
+    }
+    if (target === 0x40 && sid === 0x2E) {
+        if (did === 'D542') { if (session !== 3) return [0x7F, 0x2E, 0x7F]; fnSeen.push({ fn: d[3], ticks: d[5], at: Date.now() }); return echo; }
+        const bus = BUS.findIndex((b) => b.write === did);
+        if (bus < 0) return [0x7F, 0x2E, 0x31];
+        const keys = d[2] === 0 ? BUS[bus].locs.map((x, n) => bus + '/' + (n + 1)) : [bus + '/' + d[2]];
+        keys.forEach((k) => { cabin[k] = d[3] ? { rgb: d.slice(5, 8), bright: d[4], secs: d[8] } : null; });
+        cabinSeen.push({ bus: bus, nad: d[2], on: d[3], rgb: d.slice(5, 8).join(), bright: d[4], at: Date.now() });
+        return echo;
+    }
+    if ((target === 0x43 || target === 0x44) && sid === 0x22 && did === 'D6DB') {
+        const out = [];
+        for (let c = 0; c < 15; c++) out.push(c === 2 ? 80 : 0, 0, 0, 0, 0);
+        return echo.concat(out);
+    }
+    return [0x7F, sid, 0x31];
+}
+const answer = (ecu, r) => frames.forEach((h) => h({ udsResponse: Buffer.from([0, 0, 0, 0, 0, 0, ecu, 0, 0].concat(r)) }));
+const signals = {
+    watch(iface, inst, handlers) { watchers[iface] = Object.assign(watchers[iface] || {}, handlers); return Promise.resolve({ iface: iface, available: true }); },
+    proxy() { return proxyOk ? Promise.resolve({ fake: true }) : Promise.reject(new Error('the service is not there yet')); },
+    on(p, name, fn) { frames.push(fn); return Promise.resolve(); },
+    onAvailable(p, fn) { fn(true); return Promise.resolve(); },
+    call(p, method, req) {
+        const d = Array.prototype.slice.call(req.udsData), what = hx(req.targetAddress) + ' ' + hx(req.serviceID) + ' ' + d.map(hx).join(' ');
+        if (busy) { refused.push(what); return Promise.resolve('APP_REQUEST_TEMPORARILY_NOT_ACCEPTED'); }
+        busy = true; sent.push(what);
+        // an app next door reads the same unit: its answer comes first, and is not ours
+        setTimeout(() => answer(req.targetAddress, [0x62, 0x12, 0x34, 1, 2, 3]), REQ_MS / 2);
+        setTimeout(() => { busy = false; answer(req.targetAddress, reply(req.targetAddress, req.serviceID, d)); }, REQ_MS);
+        return Promise.resolve('NO_ERROR');
+    },
+};
+const store = {};
+const settings = { get: (k) => store[k], set: (k, v) => { store[k] = v; }, onChange() {} };
+let lastCv = null, visible = null, renderFn = null;
+const ctx = {
+    log: { info() {}, warn() {}, error() {} }, settings: settings, signals: signals, dataDir: path.join(dir, 'data'),
+    spec: JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')),
+    ui: { image: (n, cv) => { lastCv = cv; return Promise.resolve(); }, onClick() {}, onVisible: (f) => { visible = f; }, isVisible: () => true },
+    canvas: (w, h) => { drawn = []; return new Recorder(w, h); }, loop: (name, fps, fn) => { renderFn = fn; return { kick() {} }; }, onTab() {}, hideButton() {},
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const speed = (kmh) => watchers['de.bmw.infotainment.vehicle.Vehicle2'].statusCarSpeed2({ speedVehicleCentreOfGravity: kmh / 0.015625 });
+async function frame() { lastCv = null; for (const end = Date.now() + 5000; !lastCv && Date.now() < end;) { await sleep(20); await renderFn(); } return lastCv; }
+async function tap(key) {
+    let cv, t; const end = Date.now() + 5000;
+    do { cv = await frame(); t = cv.targets.filter((q) => (key instanceof RegExp ? key.test(q.key) : q.key === key))[0]; } while (!t && Date.now() < end);
+    assert.ok(t, 'no target ' + key + ' (' + cv.targets.map((q) => q.key).join(',') + ')');
+    t.run();
+}
+async function until(what, fn, ms) { for (const end = Date.now() + (ms || 8000); Date.now() < end;) { if (fn()) return; await sleep(20); await renderFn(); } assert.fail('never: ' + what); }
+const vals = () => Object.keys(cabin).map((k) => cabin[k]);
+const is = (c, rgb) => !!c && c.rgb.every((v, i) => Math.abs(v - Math.min(254, rgb[i])) < 2);
+const ok = (s) => console.log('ok   ' + s);
+
+(async function () {
+    require(path.join(dir, 'main.js'));
+    const P = require(path.join(dir, 'pages.js'));
+    await global.__p96app.start(ctx);
+    visible('MAIN', true);
+    await sleep(300);
+    assert.strictEqual(sent.length, 0, 'no link yet');
+    proxyOk = true;
+    await until('the link opened later and the lights found', () => store.lightsKnown && store.lightsKnown.length === 10, 20000);
+    ok('a link missing at the start is opened later');
+
+    // Ambient
+    const A = P.COLOURS[0][1], B = P.COLOURS[2][1];
+    await tap('lcol|0');
+    await until('every light in the colour', () => vals().every((c) => is(c, A)));
+    const region = P.regionsOf(store.lightsKnown)[1][0], inReg = store.lightsKnown.filter((l) => P.regionOf(l) === region).map((l) => l.bus + '/' + l.nad);
+    assert.ok(inReg.length && inReg.length < 10, 'a region with some of the lights');
+    await tap('lreg|' + region); await tap('lcol|2');
+    await until('the region in its own colour', () => inReg.every((k) => is(cabin[k], B)));
+    await sleep(1500);
+    const n0 = cabinSeen.length;
+    await sleep(7000);
+    assert.strictEqual(cabinSeen.length, n0, 'two still colours: nothing is written over and over (it flashed the regions)');
+    Object.keys(cabin).forEach((k) => assert.ok(is(cabin[k], inReg.indexOf(k) >= 0 ? B : A) && cabin[k].secs >= 60, k));
+    ok('a region keeps its colour, held, not written over');
+    visible('MAIN', false); await sleep(1500);
+    assert.ok(vals().every(Boolean), 'the colours stay when the app is left');
+    assert.ok(store.ambientKept && store.ambientKept.regions[region], 'and are kept for the next start');
+    visible('MAIN', true);
+    ok('the colours stay when the app is left');
+
+    // Shows
+    await tap('p96tab1');
+    const PF = require(path.join(dir, 'profiles.js')), party = PF.inGroup('Party', { mine: [] }), di = party.findIndex((p) => p.id === 'disco');
+    speed(40); await tap('lpre|disco'); fnSeen.length = 0; await tap('p96button|lplay'); await sleep(500);
+    assert.strictEqual(fnSeen.length, 0, 'the car moves: nothing starts');
+    speed(0); await sleep(100);
+    cabinSeen.length = 0; await tap('p96button|lplay');
+    await until('lamps and the cabin on the beats', () => fnSeen.length > 8 && new Set(cabinSeen.filter((c) => c.on).map((c) => c.rgb)).size >= 4);
+    assert.ok(fnSeen.every((f) => f.ticks <= 15), 'never lit more than 150 ms');
+    await until('a second round', () => fnSeen.filter((f) => f.ticks).length > party[di].beats.reduce((n, b) => n + b.length, 0) + 4, 15000);
+    await tap('p96button|lstop');
+    await until('the lamps off', () => session === 1);
+    await until('the cabin as it was before the show', () => Object.keys(cabin).every((k) => is(cabin[k], inReg.indexOf(k) >= 0 ? B : A)));
+    ok('a show: lamps and the cabin on the beats, round again, Stop, the cabin as it was');
+    await tap('p96button|lplay'); await sleep(300);
+    await frame();
+    const words = drawn.join(' | ');
+    assert.ok(/rest \d+ s more/.test(words), 'it says the lights rest: ' + words);
+    await sleep(10500);
+    await tap('p96seg|lgroup|0'); await tap('lpre|flBoth'); fnSeen.length = 0;
+    for (const end = Date.now() + 15000; !fnSeen.length && Date.now() < end;) { await tap('p96button|lplay').catch(() => {}); await sleep(600); }
+    assert.ok(fnSeen.length && fnSeen[0].fn === 0x05, 'the high beam flashes');
+    visible('MAIN', false);
+    await until('leaving stops the flashes', () => session === 1);
+    visible('MAIN', true);
+    ok('a flash show flashes the high beam, leaving the app stops it');
+
+    // Outside, Lamps now
+    await tap('p96tab2'); await tap('p96ttab|louttab|1');
+    for (const end = Date.now() + 8000; ;) {
+        await frame();
+        const w = drawn.join(' | ');
+        if (/Left headlight, channel 3/.test(w) && /Right headlight, channel 3/.test(w) && /Body controller outputs on/.test(w)) break;
+        assert.ok(Date.now() < end, 'Lamps now: ' + w);
+    }
+    ok('Lamps now reads both headlights and the body controller');
+
+    await tap('p96tab0'); await tap('p96button|lown');
+    await until('every light the car\'s own', () => vals().every((c) => c === null));
+    assert.strictEqual(store.ambientKept, null);
+    ok('The car\'s own colour gives every light back');
+    assert.deepStrictEqual(refused, [], 'no two requests of ours at once');
+    ok('no request turned away (' + sent.length + ' sent)');
+    process.exit(0);
+})().catch((e) => { console.log('FAIL ' + (e.stack || e)); process.exit(1); });
