@@ -579,19 +579,22 @@ def build_start_widget(spec, app_id, icon_src, out, pkg_out=None, language='en')
     shutil.copy(icon_src, os.path.join(out, 'resources', icon))
     if pkg_out:
         shutil.rmtree(pkg_out, ignore_errors=True)
-        os.makedirs(os.path.join(pkg_out, 'uiDescriptions', 'ID7'))
         os.makedirs(os.path.join(pkg_out, 'variantGroups', 'Common', 'texts'))
         os.makedirs(os.path.join(pkg_out, 'variantGroups', 'Common', 'images'))
         a = app_json['application']
         pj = {'schemaVersion': app_json['schemaVersion'], 'application': {k: a[k] for k in (
             'uuid', 'type', 'name', 'vendor', 'version', 'defaultLanguage', 'stringBundleUuid', 'resourceBundleUuid', 'entryPoints')}}
-        pj['application']['uiDescriptions'] = [{'applicationFilePath': './uiDescriptions/ID7/application.xml',
-                                                'uiDescriptionFilePath': './uiDescriptions/ID7/uiDescription.json', 'hmi': ['ID7']}]
+        # both HMIs, as rhmiData has (Paget96 Garage): an iDrive 8's MainApp found no description for its HMI in here
+        pj['application']['uiDescriptions'] = [{'applicationFilePath': f'./uiDescriptions/{h}/application.xml',
+                                                'uiDescriptionFilePath': f'./uiDescriptions/{h}/uiDescription.json', 'hmi': [h]}
+                                               for h in ('ID7', 'ID8')]
         pj['application']['variantGroups'] = [{'stringsPath': './variantGroups/Common/texts',
-                                               'resourcesPath': './variantGroups/Common/images', 'hmi': ['ID7'], 'brands': ['BMW']}]
+                                               'resourcesPath': './variantGroups/Common/images', 'hmi': ['ID7', 'ID8'], 'brands': ['BMW']}]
         json.dump(pj, open(os.path.join(pkg_out, 'application.json'), 'w', encoding='utf-8', newline='\n'), indent=2)
-        open(os.path.join(pkg_out, 'uiDescriptions', 'ID7', 'application.xml'), 'w', encoding='utf-8', newline='\n').write(xml)
-        json.dump(ui, open(os.path.join(pkg_out, 'uiDescriptions', 'ID7', 'uiDescription.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
+        for h in ('ID7', 'ID8'):
+            os.makedirs(os.path.join(pkg_out, 'uiDescriptions', h))
+            open(os.path.join(pkg_out, 'uiDescriptions', h, 'application.xml'), 'w', encoding='utf-8', newline='\n').write(xml)
+            json.dump(ui, open(os.path.join(pkg_out, 'uiDescriptions', h, 'uiDescription.json'), 'w', encoding='utf-8', newline='\n'), indent=1)
         for lang in LANGS:
             json.dump(widget_strings, open(os.path.join(pkg_out, 'variantGroups', 'Common', 'texts', lang + '.json'), 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
         shutil.copy(icon_src, os.path.join(pkg_out, 'variantGroups', 'Common', 'images', icon))

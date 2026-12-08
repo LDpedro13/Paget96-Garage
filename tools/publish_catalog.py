@@ -10,8 +10,8 @@ The MGU Store reads a GitHub source on Releases from the release named `catalog`
 packages and icons. A car then needs no build and no GitHub API, and checks every
 download against the size and sha256 listed here.
 
-- Apps: built with tools/build.py, then repacked without node_modules/oap-sdk. BMW's SDK
-  is not redistributable; the head unit generates that module from its own donor app.
+- Apps: built with tools/build.py, then repacked as source packages without BMW's oap-sdk, which is not
+  redistributable; the head unit links its own into the app at install, on iDrive 7 and iDrive 8 (build_app).
   When oap-sdk/ is empty a stand-in index.js and package.json are put there for the build
   only (build.py copies them into node_modules/oap-sdk, which is then dropped) and removed.
 - The renderer: the tool kit of renderer/prebuilt, packed by mgu-store's `deploy/hu artifact`
@@ -26,7 +26,6 @@ download against the size and sha256 listed here.
   2026-12-08 and still said iDrive 7 only).
 """
 import argparse
-import gzip
 import hashlib
 import io
 import json
@@ -35,6 +34,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 REPO = 'Paget96/Paget96-Garage'
@@ -98,8 +98,34 @@ def offers(out):
     return res
 
 
-def build_app(app, out):
-    """dist/<id>@<version>.tgz from tools/build.py, rewritten into out/ without node_modules/oap-sdk."""
+# The one module the head unit links against its own oap-sdk (mgu-app.json "modules"). Everything else of the app stays
+# plain files beside it: this module hands the two SDK parts the kit uses to node_modules/oap-sdk (SDK_SHIM) and starts
+# the app's own entry file. The name is in a variable on purpose: the linker resolves only literal requires, and this
+# one is Node's, beside javascript/app.js.
+LINK_ENTRY = """'use strict';
+/* Paget96 Garage: the head unit links this file with its own oap-sdk into javascript/app.js, then the app starts. */
+var pick = function (m, name) { return m && m[name] ? m[name] : m; };
+global.p96OapSdk = {
+    OnlineApp: pick(require('oap-sdk/src/core/OnlineApp.js'), 'OnlineApp'),
+    logging: pick(require('oap-sdk/src/logging/logging'), 'logging')
+};
+var entry = './garage_app.js';
+require(entry);
+"""
+SDK_NAMES = ['oap-sdk/src/core/OnlineApp.js', 'oap-sdk/src/logging/logging']
+SDK_SHIM = """'use strict';
+/* Paget96 Garage, no BMW code: the SDK the head unit linked into javascript/app.js (link_entry.js). */
+module.exports = global.p96OapSdk;
+"""
+
+
+def build_app(app, out, mgu_store):
+    """dist/<id>@<version>.tgz from tools/build.py, rewritten into out/ as a source package (mgu-app.json, "build": "unit").
+
+    BMW's oap-sdk never ships; the head unit adds its own. For a ready package the Store's deploy tool does that on
+    iDrive 7 only: on iDrive 8 it installed the app without it, so the app died at its first line and the car showed
+    "Loading app" for ever (G20 on iDrive 8, 2026-12-08). A source package is linked with the SDK on both, the way the
+    Store itself is installed."""
     stand_in = not os.path.isfile(os.path.join(SDK, 'index.js'))
     if stand_in:
         os.makedirs(SDK, exist_ok=True)
@@ -112,25 +138,54 @@ def build_app(app, out):
             for n in ('index.js', 'package.json'):
                 os.remove(os.path.join(SDK, n))
     name = '%s@%s.tgz' % (app['id'], app['version'])
-    src = os.path.join(ROOT, 'dist', name)
     dst = os.path.join(out, name)
-    dropped = 0
-    with tarfile.open(src, 'r:gz') as tin, gzip.GzipFile(dst, 'wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w') as tout:
-        for m in tin.getmembers():
-            if m.name == 'package/node_modules' or m.name.startswith('package/node_modules/'):
-                dropped += 1
-                continue
-            tout.addfile(m, tin.extractfile(m) if m.isfile() else None)
-    if not dropped:
-        sys.exit('%s: no node_modules/oap-sdk in the build; refusing to guess what the package holds' % name)
-    with tarfile.open(dst, 'r:gz') as t:
-        names = t.getnames()
-        if any('oap-sdk' in n for n in names):
-            sys.exit('%s: still holds oap-sdk' % name)
-        js = [t.extractfile(n).read().decode('utf-8', 'replace') for n in names if n.endswith('.js')]
-        if not any("require('oap-sdk')" in s or 'require("oap-sdk")' in s for s in js):
-            sys.exit('%s: no javascript requires oap-sdk, so the head unit would not generate it' % name)
+    work = tempfile.mkdtemp(prefix='garage-src-')
+    try:
+        source_package(app, os.path.join(ROOT, 'dist', name), work)
+        subprocess.run(['node', '-e', 'require(process.argv[1]).packSource(process.argv[2], process.argv[3])',
+                        os.path.join(mgu_store, 'tools', 'oap_link.js'), work, dst], check=True)
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
     return dst
+
+
+def source_package(app, built, work):
+    """The built package as the source folder the head unit links: mgu-app.json, link_entry.js and package/."""
+    tree = os.path.join(work, 'package')
+    with tarfile.open(built, 'r:gz') as t:
+        for m in t.getmembers():
+            if not m.isfile() or m.name.startswith('package/node_modules/'):
+                continue
+            rel = m.name.split('/')
+            if rel[0] != 'package' or '..' in rel:
+                sys.exit('%s: unexpected path %s' % (app['id'], m.name))
+            p = os.path.join(work, *rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, 'wb') as fh:
+                fh.write(t.extractfile(m).read())
+    js = os.path.join(tree, 'javascript')
+    if os.path.exists(os.path.join(js, 'garage_app.js')):
+        sys.exit('%s: has a garage_app.js of its own' % app['id'])
+    os.rename(os.path.join(js, 'app.js'), os.path.join(js, 'garage_app.js'))   # javascript/app.js is what the unit links
+    shim = os.path.join(tree, 'node_modules', 'oap-sdk')
+    os.makedirs(shim)
+    write(os.path.join(shim, 'index.js'), SDK_SHIM)
+    write(os.path.join(shim, 'package.json'), json.dumps({'name': 'oap-sdk', 'version': '0.0.0', 'main': 'index.js'}, indent=2) + '\n')
+    f = os.path.join(tree, 'package.json')
+    pkg = json.load(open(f, encoding='utf-8'))
+    pkg['mguLocalOnly'] = True
+    pkg['mguHmi'] = hmi(app)
+    pkg['files'] = sorted(os.listdir(tree))
+    write(f, json.dumps(pkg, indent=2, ensure_ascii=False) + '\n')
+    write(os.path.join(work, 'link_entry.js'), LINK_ENTRY)
+    write(os.path.join(work, 'mgu-app.json'), json.dumps({
+        'schema': 1, 'id': app['id'], 'version': app['version'], 'tree': 'package', 'modules': ['link_entry.js'],
+        'sdk': SDK_NAMES, 'mguHmi': hmi(app)}, indent=2) + '\n')
+
+
+def write(path, text):
+    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(text)
 
 
 def build_renderer(mgu_store, out):
@@ -168,7 +223,7 @@ def build(mgu_store, out):
         r['mguProvides'] = comp['mguProvides']
     components.append(dict(entry(rpath, {}), **r))
     for app in apps():
-        path = build_app(app, out)
+        path = build_app(app, out, mgu_store)
         icon_src = os.path.join(ROOT, 'apps', app['id'], 'icon.png')
         icon = '%s.png' % app['id']
         shutil.copy(icon_src, os.path.join(out, icon))
@@ -176,9 +231,12 @@ def build(mgu_store, out):
             sys.exit('%s: icon over 128 KiB' % app['id'])
         e = {'id': app['id'], 'kind': 'app', 'version': app['version'], 'title': app['title'],
              'description': app.get('description', ''), 'author': app.get('author', 'Danijel Markov (Paget96)'),
-             'icon': icon, 'iconSha256': sha256(os.path.join(out, icon)), 'uninstallable': True,
+             'icon': icon, 'iconSha256': sha256(os.path.join(out, icon)), 'uninstallable': True, 'build': 'unit',
              'mguHmi': hmi(app), 'requires': app.get('requires', {})}
         components.append(dict(entry(path, {}), **e))
+    # every app linked and started the way the head unit does it, before anything is published
+    subprocess.run(['node', os.path.join(ROOT, 'tools', 'check_package.js'), mgu_store]
+                   + [os.path.join(out, '%s@%s.tgz' % (a['id'], a['version'])) for a in apps()], check=True)
     for c in components:  # artifact last, so the catalog reads id, kind, version first
         c['artifact'] = c.pop('artifact')
     catalog = {'schema': 2, 'components': components}
@@ -233,7 +291,7 @@ def publish(out):
 
 # What a car sees of a component; the packages themselves are rebuilt with new timestamps each time, so their sha256
 # never matches the live one and cannot tell whether anything changed.
-SEEN = ('kind', 'version', 'title', 'description', 'author', 'mguHmi', 'requires', 'uninstallable', 'mguProvides', 'status')
+SEEN = ('kind', 'version', 'title', 'description', 'author', 'mguHmi', 'requires', 'uninstallable', 'mguProvides', 'status', 'build')
 
 
 def summary(cat):
