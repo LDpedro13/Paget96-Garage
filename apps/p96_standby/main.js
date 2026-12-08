@@ -11,7 +11,7 @@
  *   KombiIF.statusRangeTankStatus                        range, fuel in the tank, the odometer (trips.js)
  *   KombiIF.statusBordcomputerAverage                    the trip computer's average consumption (trip 1)
  *   KombiIF.statusShowTimeDate                           the cluster's clock, for the car's time zone (lib/cartime.js)
- *   Vehicle2.statusCarSpeed2                             speed, for this drive and today
+ *   Vehicle2.statusCarSpeed2                             speed, for this drive, today and the night clock
  *   Vehicle.statusDayNightChangeOver                     the car's day / night, for the night colour
  *   DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus   doors (windows and lock when present)
  *   Climate.statusSeatHeatingDR / PS, SteeringWheelClimate.heatingState, ClimateMaster, Climate2   comfort states
@@ -128,8 +128,7 @@ mgu.run({
             }],
             ['de.bmw.infotainment.vehicle.Vehicle2', { statusCarSpeed2: (v) => {
                 const k = v && v.speedVehicleCentreOfGravity;
-                live.speed = typeof k !== 'number' || k * 0.015625 > 400 ? null : k * 0.015625;
-                if (live.speed !== null) lastCar = now();
+                put('speed', typeof k !== 'number' || k * 0.015625 > 400 ? null : k * 0.015625);
             } }],
             ['de.bmw.infotainment.vehicle.Vehicle', { statusDayNightChangeOver: (v) => { const n = M.nightOf(v); if (n !== null) live.carNight = n; } }],
             ['de.bmw.body.DoorsWindowsRoofMirrors', { CentralLockingSystemAndPanelStatus: (v) => {
@@ -280,7 +279,9 @@ mgu.run({
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
             st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(t)) ? 1 : 0, 1500);
             // draw only what changed (D36): the page's state; values that move show within REST_MS, then keep drawing
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo]);
+            // the seconds and the blinking colon: a frame on every new second, not up to REST_MS late
+            const tick = st.page === 'main' && st.tab === 0 && st.settings.secs !== 'none' ? Math.floor(t / 1000) : 0;
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));

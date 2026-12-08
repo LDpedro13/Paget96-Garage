@@ -40,6 +40,7 @@ function values(t) {
 const st = { page: 'main', tab: 0, topic: 0, settings: Object.assign({}, P.DEFAULTS, { demo: 'on' }), status: 'LIVE', statusColor: 'ok',
     demo: true, now: T0, menuA: 1, nightP: 0 };   // the shots are demo data: Demo data On, the DEMO pill and the DEMO mark on every card (D26)
 // Settings, Send a report: the flow as the app makes it (lib/report.js), on the app's own app.json
+const SET = st.settings;
 st.report = new (require('../lib/report').Flow)(() => ({ spec: require('../apps/p96_standby/app.json'), get: () => undefined }));
 const act = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, wake() {}, demoOff() {} };
 
@@ -55,7 +56,7 @@ function frame(t, popup) {
 const settle = () => { const e = Date.now() + 520; while (Date.now() < e) { /* the springs jump to their target after 500 ms */ } };
 function shot(name, set, t, popup) {
     settle();
-    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000 }, set);
+    Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 + 60000, settings: SET }, set);
     frame(t || 0, popup);     // one frame first: the page sets how far the side menu is in, the next frame draws it so
     const r = frame(t || 0, popup);
     fs.writeFileSync(path.join(out, name + '.png'), r.png);
@@ -68,6 +69,7 @@ const files = [
     shot('clock', {}),
     shot('clock-quiet', { menuA: 0 }),
     shot('night', { menuA: 0, nightP: 1 }),
+    shot('night-seconds', { menuA: 0, nightP: 1, settings: Object.assign({}, st.settings, { under: 'both', secs: 'secs', bright: 25 }) }),
     shot('glance', { tab: 1 }),
     shot('drive', { tab: 2 }),
     shot('trips', { tab: 3 }),
@@ -81,7 +83,7 @@ const files = [
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sbshots-'));
 let k = 0;
 const put = (t, popup) => fs.writeFileSync(path.join(tmp, ('000' + k++).slice(-4) + '.png'), frame(t, popup).png);
-Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0 });
+Object.assign(st, { page: 'main', tab: 0, menuA: 1, nightP: 0, now: T0, settings: SET });
 for (let i = 0; i < 12; i++) put(i / 8);                                        // the clock with its menu
 for (let i = 0; i <= 8; i++) { st.menuA = 1 - i / 8; put(1.5 + i / 8); }        // the menu fades out
 for (let i = 0; i < 10; i++) { st.now = T0 + i * 1500; put(2.6 + i / 8); }      // 21:46 becomes 21:47, nothing moves

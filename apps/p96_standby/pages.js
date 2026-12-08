@@ -43,6 +43,14 @@ const APP_ROWS = [
         options: [['24', '24 h'], ['12', '12 h']] },
     { key: 'night', label: 'Night dimming', hint: 'Auto: the car\'s day and night, else 20:00 to 07:00', type: 'choice', default: 'auto',
         options: [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']] },
+    { key: 'nightLook', label: 'Clock at night', hint: 'Quiet: only the time, large and dim on black', type: 'choice', default: 'quiet',
+        options: [['quiet', 'Quiet'], ['full', 'As by day']] },
+    { key: 'bright', label: 'Brightness at night', hint: 'Of the quiet clock; the screen\'s backlight stays the car\'s', type: 'choice', default: 40,
+        options: [[15, '15 %'], [25, '25 %'], [40, '40 %'], [60, '60 %'], [100, '100 %']] },
+    { key: 'under', label: 'Under the night clock', hint: 'When the car sends it', type: 'choice', default: 'outside',
+        options: [['outside', 'Outside'], ['speed', 'Speed'], ['both', 'Both'], ['none', 'Nothing']] },
+    { key: 'secs', label: 'Seconds', hint: 'Colon: it blinks, nothing shifts', type: 'choice', default: 'none',
+        options: [['none', 'None'], ['colon', 'Colon'], ['secs', 'Seconds']] },
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
@@ -110,6 +118,9 @@ const bgAt = (y) => M.mixColour(C.bgTop, C.bgBottom, Math.max(0, Math.min(1, y /
 function head(cv, st, act) {
     UI.background(cv);
     const a = st.tab === 0 && st.menuA != null ? st.menuA : 1, on = a > 0.5;
+    // the quiet night clock: the page is dark behind the menu, and as the menu goes the whole screen turns black
+    const nq = st.tab === 0 ? nightQ(st) : 0;
+    if (nq > 0) blackout(cv, nq * BEHIND);
     UI.tabs(cv, TABS, st.tab, { w: tabsWidth(cv), onSelect: on ? act.tab : null });
     UI.title(cv, TITLE, null, null, { clock: false });
     // the small clock under the name, on the app's own time; in the Standard layout the car's own clock shows instead
@@ -119,14 +130,16 @@ function head(cv, st, act) {
     // with the side menu (the car's full screen layout): it slides away with the same timing, the clock gets the screen
     const railMode = UI.railOn && UI.railOn(cv);
     if (railMode) UI.setRailShown(st.tab === 0 ? a : 1);
+    const dark = nq * (1 - a);
     if (a < 1 && !railMode) {
         // the menu fades: the page's own background laid over it, more and more (works on both render paths)
         const k = 1 - a;
         cv.fillRect(0, 0, UI.W, T - 6, [].concat(rgb(bgAt(50)), [Math.round(255 * k)]));
-        if (k > 0.7) cv.text('tap for menu', R, 44, 15, M.mixColour(bgAt(44), C.dim, (k - 0.7) / 0.3), { align: 'right', literal: true });
-        // the demo stays plain with the menu gone (D26): the DEMO badge in the pill's place, on top of the fade
-        if (st.demo) UI.demoBadge(cv, UI.pillX(cv), UI.HEAD_CY, true, act.demoOff);
     }
+    if (dark > 0) blackout(cv, dark);
+    if (a < 1 && !railMode && a < 0.3 && !quiet(st)) cv.text('tap for menu', R, 44, 15, M.mixColour(bgAt(44), C.dim, (0.3 - a) / 0.3), { align: 'right', literal: true });
+    // the demo stays plain with the menu gone (D26): the DEMO badge in the pill's place, on top of the fade
+    if (st.demo && (dark > 0 || (a < 1 && !railMode))) UI.demoBadge(cv, UI.pillX(cv), UI.HEAD_CY, true, act.demoOff);
     // a tap brings the menu back (and keeps it while it shows): the whole page when it is gone, the content when not
     if (st.tab === 0 && cv.target && act.wake) {
         const rx = railMode && !on ? -UI.railW() : 0, eh = railMode ? UI.bottom() + 20 : UI.H;
@@ -143,35 +156,67 @@ function tabsWidth(cv) {
 /* ---------- Clock ---------- */
 
 const CLOCK_SIZE = 190, CLOCK_BASE = 368, STEPS = 12;
+const QUIET_SIZE = 230, QUIET_BASE = 372;      // the night clock: larger, alone on the page
+const hex = (c) => (typeof c === 'string' ? c : '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''));
+const nightStep = (st) => Math.round((st.nightP || 0) * STEPS) / STEPS;
+/** The quiet night clock shows: from the middle of the glide, where the day's clock has gone dark. */
+const quiet = (st) => st.settings.nightLook !== 'full' && nightStep(st) > 0.5;
+const BEHIND = 0.85;                           // how dark the page is at night while the menu shows
+const nightQ = (st) => (st.settings.nightLook === 'full' ? 0 : nightStep(st));
+/** How black the page under the clock is (0..1): with the night, all of it once the menu is gone. */
+const nightDark = (st) => 1 - (1 - nightQ(st) * BEHIND) * (1 - nightQ(st) * (1 - (st.menuA != null ? st.menuA : 1)));
+/** Black over the whole screen, the side menu's room and the room below the page too. */
+function blackout(cv, k) {
+    const x = UI.railOn && UI.railOn(cv) ? -UI.railW() - 40 : 0;
+    cv.fillRect(x, 0, UI.W - x + 40, UI.bottom() + 80, [0, 0, 0, Math.round(255 * k)]);
+}
 let clockDy = 0;     // the clock block moved down to the middle of a taller page (the car's full screen)
 /** One glyph of the big clock as a cached layer: the glyph with a soft glow, centred in its slot. */
-function digit(cv, ch, x, w, col) {
+function digit(cv, ch, x, w, col, size, base) {
     if (ch === ' ') return;
-    const pad = 24, lh = CLOCK_SIZE + 2 * pad;
-    cv.blit(UI.layer('sbdigit|' + ch + '|' + w + '|' + col, w + 2 * pad, lh, (c) =>
-        UI.glowText(c, ch, pad + w / 2, pad + CLOCK_SIZE * 0.82, CLOCK_SIZE, col, { font: 'num', align: 'center' }, 8, 0.8), cv.textScale),
-    x - pad, CLOCK_BASE + clockDy - CLOCK_SIZE * 0.82 - pad);
+    const pad = 24, lh = size + 2 * pad;
+    cv.blit(UI.layer('sbdigit|' + ch + '|' + w + '|' + size + '|' + col, w + 2 * pad, lh, (c) =>
+        UI.glowText(c, ch, pad + w / 2, pad + size * 0.82, size, col, { font: 'num', align: 'center' }, 8, 0.8), cv.textScale),
+    x - pad, base + clockDy - size * 0.82 - pad);
+}
+/** The centre of what shows: with the side menu gone the clock moves to the middle of the whole screen. */
+const clockCx = (cv) => UI.W / 2 - (UI.railOn && UI.railOn(cv) ? (UI.railW() / 2) * (1 - UI.railShown()) : 0);
+/** The time, every digit in its slot, with AM or PM and the seconds beside it; returns the centre. off: the dark colon. */
+function bigTime(cv, st, now, size, base, col, small, off) {
+    const s = st.settings, tt = M.timeText(now, s.clock), cx = clockCx(cv);
+    const sl = M.digitSlots(tt.text, (ch) => cv.textWidth(ch, size, { font: 'num' }), size > 200 ? 6 : 4), x0 = Math.round(cx - sl.w / 2);
+    const blink = s.secs === 'colon' && now.getSeconds() % 2 === 1;
+    sl.slots.forEach((q) => digit(cv, q.ch, x0 + q.x, Math.round(q.w), q.ch === ':' && blink ? off : col, size, base));
+    const sx = x0 + sl.w + 20;
+    if (tt.ampm) cv.text(tt.ampm, sx, base + clockDy - (s.secs === 'secs' ? size * 0.52 : 8), 30, small, { font: 'bold', literal: true });
+    if (s.secs === 'secs') cv.text(('0' + now.getSeconds()).slice(-2), sx, base + clockDy, Math.round(size * 0.28), small, { font: 'num', literal: true });
+    return cx;
+}
+/** The quiet night clock: the time, and under it what Settings says, in the app's colour on black. */
+function pageNight(cv, v, st, now, p) {
+    const s = st.settings, ground = M.mixColour(bgAt(300), '#000000', nightDark(st)), k = Math.min(1, (p - 0.5) * 2);
+    const full = M.nightFigure(hex(C.accent), s.bright), col = M.mixColour(ground, full, k), sub = M.mixColour(ground, full, k * 0.75);
+    const cx = bigTime(cv, st, now, QUIET_SIZE, QUIET_BASE, col, sub, M.mixColour(ground, full, k * 0.18));
+    const items = M.nightLine(s.under, v.has).map((q) => (q === 'speed' ? f(U.speed(v.speed)) + ' ' + U.speedU : deg(v.outside)));
+    items.forEach((q, i) => cv.text(q, cx + (i - (items.length - 1) / 2) * 260, QUIET_BASE + 92 + clockDy, 40, sub, { align: 'center', literal: true }));
 }
 
 function pageClock(cv, v, st) {
-    const now = UI.T.carTime(st.now), p = Math.round((st.nightP || 0) * STEPS) / STEPS;
+    const now = UI.T.carTime(st.now), p = nightStep(st);
+    clockDy = UI.railOn && UI.railOn(cv) ? Math.round((UI.bottom() - 504) / 2) : 0;
+    if (quiet(st)) { pageNight(cv, v, st, now, p); return; }
     // at night the clock goes to the app's own colour, dimmer (owner 2026-12-02 00:15: the warm brown did not go with
     // the rest); it follows the accent, so the ambient light's colour too when the theme follows it
-    const hex = (c) => '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
     const nightBig = hex(UI.mix(C.accent, '#06162e', 0.38)), nightSmall = hex(UI.mix(C.accent, '#06162e', 0.5));
-    const big = M.mixColour(C.text, nightBig, p), small = M.mixColour(C.dim, nightSmall, p), val = M.mixColour(C.text, nightBig, p);
-    const tt = M.timeText(now, st.settings.clock);
-    const sl = M.digitSlots(tt.text, (ch) => cv.textWidth(ch, CLOCK_SIZE, { font: 'num' }), 4);
-    // the centre of what shows: with the side menu gone the clock moves to the middle of the whole screen
-    const cxs = UI.W / 2 - (UI.railOn && UI.railOn(cv) ? (UI.railW() / 2) * (1 - UI.railShown()) : 0);
-    const x0 = Math.round(cxs - sl.w / 2);
-    clockDy = UI.railOn && UI.railOn(cv) ? Math.round((UI.bottom() - 504) / 2) : 0;
-    sl.slots.forEach((s) => digit(cv, s.ch, x0 + s.x, Math.round(s.w), big));
-    if (tt.ampm) cv.text(tt.ampm, x0 + sl.w + 18, CLOCK_BASE + clockDy - 8, 30, small, { font: 'bold', literal: true });
+    // on the way to the quiet clock the day's goes dark first, then the quiet one comes up in its place
+    const ground = M.mixColour(bgAt(300), '#000000', nightDark(st)), out = st.settings.nightLook === 'full' ? 0 : Math.min(1, p * 2);
+    const tone = (day, night) => (st.settings.nightLook === 'full' ? M.mixColour(hex(day), night, p) : M.mixColour(hex(day), ground, out));
+    const big = tone(C.text, nightBig), small = tone(C.dim, nightSmall), val = big;
+    const cxs = bigTime(cv, st, now, CLOCK_SIZE, CLOCK_BASE, big, small, M.mixColour(ground, big, 0.18));
     cv.text(M.dateText(now), cxs, 438 + clockDy, 24, small, { align: 'center', literal: true });
     // the small values under the date, only those the car reports
     const items = [];
-    if (v.has('outside')) items.push([deg(v.outside), 'outside', M.iceRisk(v.outside) && M.iceRisk(v.outside).level !== 'none' && p < 0.5 ? C.blue : val]);
+    if (v.has('outside')) items.push([deg(v.outside), 'outside', M.iceRisk(v.outside) && M.iceRisk(v.outside).level !== 'none' && p < 0.5 ? tone(C.blue, nightBig) : val]);
     if (v.has('volts')) items.push([f(v.volts, 1) + ' V', 'battery', val]);
     else if (v.has('charge')) items.push([f(v.charge, 0) + ' %', 'battery', val]);
     if (v.has('range')) items.push([dist(v.range), 'range', val]);
@@ -361,7 +406,11 @@ const TOPICS = [
     { title: 'The menu fades', draw: A.menuArt,
         text: 'On the Clock page the menu on the left slides away after a few seconds (Settings: Hide the menu after). Tap anywhere and it is back.' },
     { title: 'Night', draw: A.nightArt,
-        text: 'At night the clock turns a dimmer shade of the app\'s colour that does not dazzle. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
+        text: 'At night the clock turns to the app\'s own colour, dim, so it does not dazzle; with Follow ambient lighting on, that is the colour of the light in your cabin. Auto follows the car\'s own day and night (when it turns its screens dark); a car that does not say uses 20:00 to 07:00. Night dimming can also be always on or off.' },
+    { title: 'The quiet night clock', draw: A.brightArt,
+        text: 'At night only the time stays, large on black, with the outside temperature, your speed, both or nothing under it. Its brightness goes down to 15 %, so the screen stops lighting up the cabin; the screen\'s own backlight stays as the car sets it.\n\nSettings, Clock at night, As by day: the date and the small values stay at night too.' },
+    { title: 'Seconds', draw: A.colonArt,
+        text: 'Small seconds beside the time, a colon that blinks, or neither. With the colon only its colour changes; the hours and the minutes keep their places.' },
     { title: 'Glance', draw: A.iceArt,
         text: 'The car at a glance: outside with the ice warning (from 3 °C down), the 12 V battery, range, doors and windows, seat and wheel heating, and the climate. A card shows only when your car reports its value.' },
     { title: 'Last drive', draw: A.dayArt,

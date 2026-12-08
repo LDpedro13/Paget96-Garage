@@ -82,13 +82,18 @@ test('night: the car\'s day / night value, names and numbers', () => {
     assert.strictEqual(M.nightOf({ dayNightChangeOver: 'KEINE_AENDERUNG' }), null);
     assert.strictEqual(M.nightOf({ dayNightChangeOver: 3 }), null);
 });
-test('night: the colour glides from white to the warm dark colour', () => {
-    assert.strictEqual(M.mixColour('#ecf0f5', M.NIGHT_TEXT, 0), '#ecf0f5');
-    assert.strictEqual(M.mixColour('#ecf0f5', M.NIGHT_TEXT, 1), M.NIGHT_TEXT);
+test('night: the quiet clock is the app\'s colour, dimmer with the brightness, and says only what the car sends', () => {
     assert.strictEqual(M.mixColour('#000000', '#ffffff', 0.5), '#808080');
-    const n = parseInt(M.NIGHT_TEXT.slice(1), 16);
-    assert.ok((n >> 16) > (n & 255) * 1.4, 'warm: more red than blue');
-    assert.ok((n >> 16) < 0xb0, 'dark');
+    const ch = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const blue = ch(M.nightFigure('#1c69d4', 40)), green = ch(M.nightFigure('#20c060', 40));
+    assert.ok(blue[2] > blue[0] && blue[2] > blue[1], 'a blue cabin: a blue clock');
+    assert.ok(green[1] > green[0] && green[1] > green[2], 'a green cabin: a green clock');
+    const sum = (b) => ch(M.nightFigure('#1c69d4', b)).reduce((a, x) => a + x, 0);
+    assert.ok(sum(15) < sum(25) && sum(25) < sum(40) && sum(40) < sum(60) && sum(60) < sum(100));
+    assert.strictEqual(M.nightFigure('#1c69d4', undefined), M.nightFigure('#1c69d4', 40));
+    const all = () => true, none = () => false;
+    assert.deepStrictEqual(['outside', 'speed', 'both', 'none'].map((u) => M.nightLine(u, all)), [['outside'], ['speed'], ['outside', 'speed'], []]);
+    assert.deepStrictEqual(M.nightLine('both', none), []);
 });
 
 /* ---------- the ice warning ---------- */
@@ -213,6 +218,22 @@ test('pages: Units (T52): Imperial shows °F, miles and mph; the ice colour stil
     assert.ok(/°C/.test(met) && !/°F/.test(met), 'Metric: back to °C');
     assert.strictEqual(P.glanceCards(v).find((x) => x.g.label === 'Range').g.unit, 'km');
 });
+test('pages: the quiet night clock shows the time and what Settings says, nothing else; As by day keeps the date', () => {
+    const texts = (set, more) => {
+        const v = M.Demo.values(baseSt.now); v.speed = 96; v.has = (k) => v[k] !== undefined && v[k] !== null; v.drives = new M.Drives();
+        const rec = new Recorder(1600, 520), text = rec.text.bind(rec), out = [];
+        rec.text = (s, x, y, z, c, o) => { out.push(String(s)); return text(s, x, y, z, c, o); };
+        P.draw(rec, v, Object.assign({}, baseSt, { tab: 0, menuA: 0, nightP: 1, settings: Object.assign({}, P.DEFAULTS, set) }, more), 1, ACT);
+        return out;
+    };
+    const q = texts({ under: 'both' });
+    assert.ok(q.indexOf('2 °C') >= 0 && q.indexOf('96 km/h') >= 0, q.join(' | '));
+    assert.ok(!q.some((s) => /November|range|battery/.test(s)), q.join(' | '));
+    assert.ok(!texts({ under: 'none' }).some((s) => /°C|km\/h/.test(s)));
+    assert.ok(texts({ nightLook: 'full' }).some((s) => /November/.test(s)));
+    assert.ok(texts({}, { nightP: 0 }).some((s) => /November/.test(s)), 'by day nothing changes');
+    assert.ok(texts({ secs: 'secs' }, { now: at(21, 47).getTime() + 8000 }).indexOf('08') >= 0);
+});
 test('pages: with the menu faded the tabs and buttons are no targets, a tap anywhere wakes it', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     const rec = new Recorder(1600, 520);
@@ -243,7 +264,7 @@ test('pages: the Seats and wheel card draws the wheel only when the car reports 
 test('pages: Settings and How to use draw', () => {
     const v = { has: () => false, drives: new M.Drives(), seats: {} };
     ['settings', 'help'].forEach((p) => { const rec = new Recorder(1600, 520); P.draw(rec, v, Object.assign({}, baseSt, { page: p }), 1, ACT); });
-    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'menuDelay', 'trips', 'units']);
+    assert.deepStrictEqual(P.APP_ROWS.map((r) => r.key), ['clock', 'night', 'nightLook', 'bright', 'under', 'secs', 'menuDelay', 'trips', 'units']);
 });
 
 let failed = 0;

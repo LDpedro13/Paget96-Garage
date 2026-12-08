@@ -6,8 +6,8 @@
  *
  *   clock     timeText(), dateText(), digitSlots(): every digit in a slot of one fixed width, so a new
  *             minute changes a glyph and never moves one
- *   night     isNight() from the setting, the car's day / night signal or the hour; NIGHT_TEXT the warm
- *             dark colour; mixColour() for the glide between day and night
+ *   night     isNight() from the setting, the car's day / night signal or the hour; nightFigure() the quiet night
+ *             clock's colour, nightLine() what stands under it; mixColour() for the glide between day and night
  *   menu      menuAlpha(): the header and tabs stay for the set delay after a tap, then fade out
  *   outside   iceRisk(): the shared ice rule (lib/ice.js), from 3 °C down the road can freeze
  *   body      doorsOf(), windowsOf(), lockOf(): the car's door panel struct in words
@@ -69,9 +69,6 @@ function digitSlots(text, widthOf, gap) {
 
 /* ---------- night ---------- */
 
-/** The warm dark colour of the clock at night, and its dim companion for the small text. */
-const NIGHT_TEXT = '#965a3c';
-const NIGHT_DIM = '#6a4434';
 const NIGHT_FROM = 20, NIGHT_TO = 7;     // the hours used when the car does not say day or night
 
 /**
@@ -102,6 +99,19 @@ function mixColour(a, b, p) {
         out += (x < 16 ? '0' : '') + x.toString(16);
     });
     return out;
+}
+
+/**
+ * The quiet night clock's colour: the app's own colour (with Follow ambient lighting the cabin light's) down to
+ * bright % of itself on black.
+ */
+function nightFigure(accent, bright) {
+    const b = Number(bright);
+    return mixColour('#000000', accent, (b >= 10 && b <= 100 ? b : 40) / 100);
+}
+/** What stands under the quiet night clock, of what the car sends: ['outside'], ['speed'], both or neither. */
+function nightLine(under, has) {
+    return ['outside', 'speed'].filter((k) => (under === k || under === 'both') && has(k));
 }
 
 /* ---------- the menu fades ---------- */
@@ -299,7 +309,7 @@ const Demo = {
         const v = {
             outside: 2.4 - s / 600 * 0.6, volts: 12.6 + 0.02 * Math.sin(t / 7000), charge: 82, range: 410, fuelL: 41,
             doors: [], hood: false, trunk: false, windows: { open: 0, of: 4 }, locked: true, lockedAt: null,
-            seats: { DR: 2, PS: 1 }, wheel: true, climate: true, ac: false, blower: 3, night: null,
+            speed: 0, seats: { DR: 2, PS: 1 }, wheel: true, climate: true, ac: false, blower: 3, night: null,
         };
         if (car && car.engine === false) { delete v.fuelL; v.range = 362; v.electric = { kind: 'bev', soc: 64, range: 362, charging: false }; }
         else if (car && car.hybrid) v.electric = { kind: 'phev', soc: 58, range: 22, charging: false };
@@ -344,7 +354,7 @@ const Demo = {
 
 module.exports = {
     isNum, timeText, dateText, shortTime, digitSlots,
-    NIGHT_TEXT, NIGHT_DIM, isNight, nightOf, mixColour,
+    isNight, nightOf, nightFigure, nightLine, mixColour,
     MENU_FADE_MS, menuAlpha, ICE_AT, iceRisk,
     doorsOf, windowsOf, lockOf, hoodOf, trunkOf, seatLevel, one,
     Drives, Seen, Demo, dayKey,

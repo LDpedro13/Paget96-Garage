@@ -2,8 +2,8 @@
 
 Standby is a calm screen for waiting in the car and for night drives. A big clock whose digits never
 move, the date, and under it the outside temperature, the 12 V battery and the range. After a few
-seconds the menu fades out and only the clock stays; a tap brings it back. At night the clock turns
-a warm dark colour. Glance shows the car at a glance, Last drive this drive and today. Standby only
+seconds the menu fades out and only the clock stays; a tap brings it back. At night only the time
+stays, large and dim on black, in the app's colour (the cabin light's, with Follow ambient lighting). Glance shows the car at a glance, Last drive this drive and today. Standby only
 reads.
 
 ![Standby working](../../docs/media/p96_standby/standby.gif)
@@ -13,6 +13,7 @@ reads.
 | Clock | ![](../../docs/media/p96_standby/clock.png) |
 | Clock, the menu faded out | ![](../../docs/media/p96_standby/clock-quiet.png) |
 | Clock at night | ![](../../docs/media/p96_standby/night.png) |
+| Clock at night with seconds, speed and 25 % brightness | ![](../../docs/media/p96_standby/night-seconds.png) |
 | Glance | ![](../../docs/media/p96_standby/glance.png) |
 | Last drive | ![](../../docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](../../docs/media/p96_standby/trips.png) |
@@ -25,7 +26,8 @@ reads.
 - **Clock:** the time, every digit in a slot as wide as the widest digit, so nothing shifts when a
   minute passes. The date, and the outside temperature (blue when ice is possible), the 12 V battery
   and the range under it. The menu (name, tabs, buttons) fades out after the set delay; tap anywhere
-  to bring it back. At night the clock dims to a warm dark colour.
+  to bring it back. At night it becomes the quiet night clock: the time alone, larger, on black, down to 15 % bright, with
+  the outside temperature, the speed, both or nothing under it. Small seconds or a blinking colon if you want them.
 - **Glance:** outside with the ice warning (possible from 3 °C down, likely from 0 °C down), the 12 V
   battery, range and fuel, doors (windows and the lock where the car sends them), seat heating (a level per
   seat) and the steering wheel (a small wheel, orange while its heating is on, shown only when the car has
@@ -82,6 +84,10 @@ broadcasts. On an electric car the range card has no fuel line. Settings, Demo c
 - **Send a report** (Settings, About): see [Send a report](../../README.md#send-a-report).
 - **Clock:** 24 h or 12 h (with AM and PM).
 - **Night dimming:** Auto (the car's own day and night, else 20:00 to 07:00), On or Off.
+- **Clock at night:** Quiet (only the time, on black) or As by day (the date and the small values stay, dimmer).
+- **Brightness at night:** 15, 25, 40, 60 or 100 % of the quiet clock's figures. The screen's own backlight stays the car's.
+- **Under the night clock:** Outside, Speed, Both or Nothing. The speed is the true one, not the dashboard's.
+- **Seconds:** None, Colon (it blinks) or Seconds, small beside the time, day and night.
 - **Hide the menu after:** 5, 10 or 30 seconds, or Never.
 - **Trip book:** on or off. Off, no new trip is written down; those already there stay.
 - **Units:** Metric, Metric with psi, Mph with °C or Imperial, one setting shared with the other Garage apps. The outside

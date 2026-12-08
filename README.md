@@ -433,8 +433,8 @@ spark plugs, air filter, gearbox oil, coolant), which you can also change by tap
 
 A calm screen for waiting in the car and for night drives: a big clock whose digits never move, the
 date, the outside temperature with an ice warning, the 12 V battery and the range. After a few
-seconds the menu fades out and only the clock stays; a tap brings it back. At night the clock dims to
-a warm dark colour. Standby only reads.
+seconds the menu fades out and only the clock stays; a tap brings it back. At night only the
+time stays, large and dim on black, in the colour of your ambient light. Standby only reads.
 
 ![Standby working](docs/media/p96_standby/standby.gif)
 
@@ -443,6 +443,7 @@ a warm dark colour. Standby only reads.
 | Clock | ![](docs/media/p96_standby/clock.png) |
 | Clock, the menu faded out | ![](docs/media/p96_standby/clock-quiet.png) |
 | Clock at night | ![](docs/media/p96_standby/night.png) |
+| Clock at night with seconds, speed and 25 % brightness | ![](docs/media/p96_standby/night-seconds.png) |
 | Glance | ![](docs/media/p96_standby/glance.png) |
 | Last drive | ![](docs/media/p96_standby/drive.png) |
 | Trips: every drive, the months, since refuelling | ![](docs/media/p96_standby/trips.png) |

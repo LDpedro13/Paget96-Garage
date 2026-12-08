@@ -17,6 +17,7 @@ const C = UI.C;
 const K = { get GREY() { return UI.tint('#9fb0c8'); }, get DARK() { return UI.tint('#2a3f63'); } };
 const lit = { align: 'center', literal: true };
 const ease = (p) => p * p * (3 - 2 * p);
+const hex = (c) => (typeof c === 'string' ? c : '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join(''));
 const tri = (t, period) => { const p = (t / period) % 1; return p < 0.5 ? p * 2 : 2 - p * 2; };
 
 /** The fixed slots: four digit boxes and the colon, the minute rolling over, the boxes never moving. */
@@ -40,17 +41,34 @@ function slotsArt(cv, x, y, w, h, t) {
     cv.text('every digit has a slot of the same width', cx, y + h - 26, 15, C.dim, lit);
 }
 
-/** Day to night: the sky turns, the sun sets and the moon rises, the clock fades to the warm dark colour. */
+/** Day to night: the sky turns, the sun sets and the moon rises, the clock fades to the app's own colour, dim. */
 function nightArt(cv, x, y, w, h, t) {
-    const p = ease(tri(t, 6)), cx = x + w / 2;
+    const p = ease(tri(t, 6)), cx = x + w / 2, night = M.nightFigure(hex(C.accent), 60);
     const sun = [x + 110, y + 70 + p * 120], moon = [x + w - 110, y + 190 - p * 120];
     cv.circle(sun[0], sun[1], 26, M.mixColour('#ffba46', UI.tint('#2a3f63'), p));
     cv.circle(moon[0], moon[1], 24, M.mixColour(UI.tint('#2a3f63'), UI.tint('#c3d0e3'), p));
     cv.circle(moon[0] + 12, moon[1] - 8, 20, UI.tint('#06102a'));
     cv.line(x + 40, y + 210, x + w - 40, y + 210, 3, K.DARK);
-    cv.text('21:47', cx, y + 170, 84, M.mixColour(C.text, M.NIGHT_TEXT, p), { font: 'num', align: 'center', literal: true });
-    cv.text(p > 0.5 ? 'night: warm and dark' : 'day: bright white', cx, y + 250, 17, p > 0.5 ? M.NIGHT_TEXT : C.dim, lit);
+    cv.text('21:47', cx, y + 170, 84, M.mixColour(C.text, night, p), { font: 'num', align: 'center', literal: true });
+    cv.text(p > 0.5 ? 'night: the app\'s colour, dim' : 'day: bright white', cx, y + 250, 17, C.dim, lit);
     cv.text('the car\'s own day / night, else 20:00 to 07:00', cx, y + h - 26, 15, C.dim, lit);
+}
+
+/** The quiet night clock: the figures step down from 100 % to 15 % on black. */
+function brightArt(cv, x, y, w, h, t) {
+    const steps = [100, 60, 40, 25, 15], k = Math.floor(t / 1.2) % steps.length, cx = x + w / 2;
+    cv.roundRect(x + 30, y + 30, w - 60, h - 100, 18, '#000000');
+    cv.text('22:47', cx, y + h / 2 + 14, 96, M.nightFigure(hex(C.accent), steps[k]), { font: 'num', align: 'center', literal: true });
+    steps.forEach((p, i) => cv.text(p + ' %', cx - 140 + i * 70, y + h - 26, 15, i === k ? C.text : C.dim, { align: 'center', literal: true, font: i === k ? 'bold' : undefined }));
+}
+
+/** The blinking colon: only its colour fades, every other second; the digits keep their places. */
+function colonArt(cv, x, y, w, h, t) {
+    const cx = x + w / 2, on = Math.floor(t) % 2 === 0, by = y + h / 2 + 30, o = (a) => ({ font: 'num', align: a, literal: true });
+    cv.text('22', cx - 18, by, 110, C.text, o('right'));
+    cv.text(':', cx, by - 6, 110, on ? C.text : K.DARK, o('center'));
+    cv.text('47', cx + 18, by, 110, C.text, o('left'));
+    cv.text('only the colon\'s colour changes', cx, y + h - 26, 15, C.dim, lit);
 }
 
 /** A finger taps, the menu comes back, waits and fades out again. */
@@ -227,4 +245,4 @@ function driveArt(cv, x, y, w, h, t) {
     cv.text('from the moment the car moves until it stood for 3 minutes', x + w / 2, y + h - 26, 15, C.dim, lit);
 }
 
-module.exports = { carState, slotsArt, nightArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, climateArt, dayArt, driveArt };
+module.exports = { carState, slotsArt, nightArt, brightArt, colonArt, menuArt, iceArt, batteryArt, rangeArt, doorsArt, heatArt, climateArt, dayArt, driveArt };
