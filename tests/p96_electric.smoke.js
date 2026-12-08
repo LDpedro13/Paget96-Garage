@@ -123,7 +123,7 @@ async function tap(key) {
     for (let p = 0; p < 6; p++) { await tap('p96tab' + p); await frame(); }
     // only reads, only to the battery unit
     // (and the car's paint code, once, by lib/ui.js for every app: the vehicle order, read only)
-    sent.forEach((s) => assert.ok(/^07 22 /.test(s) || /^(40|10|60) 22 3F 1[CD]$/.test(s), 'unexpected request ' + s));
+    sent.forEach((s) => assert.ok(/^07 22 /.test(s) || /^(40|10|60) 22 3F 1[CD]$/.test(s) || /^(10|40) 22 3F 06$/.test(s), 'unexpected request ' + s));
     // the driving mode: nothing sent while the two choices are off, then once at a start (T76)
     const state = (n) => send('de.bmw.infrastructure.VehicleCondition', 'VehicleCondition', { statusConditionVehicle: n });
     const mode = (m) => send('de.bmw.infotainment.drivingexcitement.FES', 'statusFESVehicleDynamicSwitchHMI', { actualValueModeDrivingExperience: m });

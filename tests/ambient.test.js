@@ -34,6 +34,9 @@ function page() {
 }
 const mean = (p) => [0, 1, 2].map((k) => p.reduce((s, q) => s + q[k], 0) / p.length);
 
+// the background's two lights drift: moments where they lie over each other (the brightest dark page, the darkest light one) and one
+// where they do not. Never the clock: the test then passed or failed by the time of day
+const MOMENTS = [1.79e12 + 88 * 9100, 1.79e12 + 89 * 9100, 1.79e12 + 187 * 9100, 1e12];
 test('the background takes the light\'s colour, on dark and light, and goes back', () => {
     set.theme = 'dark'; changed('theme');
     light(0); let m = mean(page()); assert(m[0] > m[1] * 2 && m[0] > m[2] * 1.5, 'red: ' + m);
@@ -47,8 +50,8 @@ test('titles and text hold 4.5 : 1 on the page in every colour, wherever its lig
     const clock = Date.now;
     ['dark', 'light'].forEach((th) => {
         set.theme = th; changed('theme');
-        for (let d = 0; d < 360 * 3; d += 30) {
-            Date.now = () => 1e12 + Math.floor(d / 360) * 41000;
+        for (let d = 0; d < 360 * MOMENTS.length; d += 30) {
+            Date.now = () => MOMENTS[Math.floor(d / 360)];
             light(d % 360);
             page().forEach((b) => ['accent', 'text', 'dim'].forEach((k) => { const r = ratio(hex(UI.C[k]), b); assert(r >= (k === 'dim' ? 3.5 : 4.5), th + ' ' + d + ' ' + k + ' ' + UI.C[k] + ' on ' + b + ': ' + r.toFixed(2)); }));
         }
@@ -56,6 +59,7 @@ test('titles and text hold 4.5 : 1 on the page in every colour, wherever its lig
     Date.now = clock;
 });
 test('a car without ambient light, or following off: the app in the colour picked, in every theme', () => {
+    const clock = Date.now;
     cb.statusAmbientLightInteriorColour(4095);            // none
     ['dark', 'light', 'auto'].forEach((th) => {
         set.theme = th; changed('theme');
@@ -66,7 +70,11 @@ test('a car without ambient light, or following off: the app in the colour picke
         set.followAmbient = true; changed('followAmbient'); cb.statusAmbientLightInteriorColour(4095);
         Object.keys(UI.APP_HUES).forEach((k) => {
             set.appColour = k; changed('appColour');
-            page().forEach((b) => { const r = ratio(hex(UI.C.accent), b); assert(r >= 4.5, th + ' ' + k + ' ' + UI.C.accent + ' on ' + b + ': ' + r.toFixed(2)); });
+            MOMENTS.forEach((at) => {
+                Date.now = () => at;
+                page().forEach((b) => { const r = ratio(hex(UI.C.accent), b); assert(r >= 4.5, th + ' ' + k + ' ' + UI.C.accent + ' on ' + b + ': ' + r.toFixed(2)); });
+            });
+            Date.now = clock;
         });
         set.appColour = 'blue'; changed('appColour');
     });

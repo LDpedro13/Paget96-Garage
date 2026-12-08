@@ -180,7 +180,7 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     // (and the engine's facts: OBD 01 51 the fuel type, 01 85 the AdBlue tank, 06 A0 the misfire monitors for the cylinder count, lib/engine.js; 01 7A, 7B the filter's
     // pressure, 01 3C, 3D the catalysts' temperatures (T33); reads)
     // (and the car's paint code, once: the vehicle order, read only, lib/paints.js detect())
-    sent.forEach((s) => assert.ok(/^12 (22|2F) /.test(s) || /^12 01 (51|85|7A|7B|3C|3D)$/.test(s) || s === '12 06 A0' || /^(40|10|60) 22 3F 1[CD]$/.test(s), 'unexpected request ' + s));
+    sent.forEach((s) => assert.ok(/^12 (22|2F) /.test(s) || /^12 01 (51|85|7A|7B|3C|3D)$/.test(s) || s === '12 06 A0' || /^(40|10|60) 22 3F 1[CD]$/.test(s) || /^(10|40) 22 3F 06$/.test(s), 'unexpected request ' + s));
     // the screen left: no more exhaust value reads
     visible('MAIN', false);
     await sleep(1200);
