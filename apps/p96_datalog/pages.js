@@ -26,6 +26,7 @@ const XD = require('./xdrive');
 const ART = require('./art');
 const FM = require('./fuelmix');
 const DR = require('./driftpage');
+const LP = require('./lapspage');
 function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
@@ -36,7 +37,7 @@ const Clip = need('./garage_clip', '../../lib/clip');
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
 // Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
-const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Drift', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Laps', 'Lap times', 'Drift', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
 /** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
 function hasWarmup(m) {
     const p = m.car ? m.car() : null;
@@ -61,6 +62,8 @@ function tabsFor(m) {
         Temps: () => ['oil', 'coolant', 'gearbox', 'intake', 'charge', 'egt'].some((k) => m.has(k)),
         Bottleneck: () => m.has('torque') || m.has('boost'),
         Cockpit: () => ['tyres', 'kPa', 'pedal', 'boost'].some((k) => m.has(k)),
+        // the lap timer (T96): the car's position
+        Laps: () => m.has('position'), 'Lap times': () => m.has('position'),
         // Drift (T75): the yaw rate, the sideways g and the steering wheel
         Drift: () => m.has('slip'),
         // Fuel mix (I49): a petrol engine; never a diesel, an electric car or one whose fuel is not known yet
@@ -670,6 +673,14 @@ function pageRuns(cv, m) {
     const foot = (hasCorr ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + 'Times start when the car moves.';
     const fl = UI.wrap(cv, foot, 15, w - 40);
     fl.forEach((ln, i) => ltext(cv, ln, x + 20, UI.bottom() - 20 - (fl.length - 1 - i) * 21, 15, C.dim));
+}
+
+/* ---------- Laps and Lap times (T96): lapspage.js ---------- */
+
+function pageLaps(cv, m) { LP.pageLaps(cv, m, { U: units(m), info: INFO }); }
+function pageLapTimes(cv, m, t) {
+    LP.pageTimes(cv, m, { U: units(m), info: INFO });
+    UI.dialogHold(cv, 'dllapnew', m.ui.lapnew ? LP.newSession(m) : null, t);
 }
 
 /* ---------- Drift (T75): driftpage.js ---------- */
@@ -1444,7 +1455,7 @@ function xdriveMessage(m) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {

@@ -1,8 +1,8 @@
 {
   "id": "p96_datalog",
   "title": "Datalog",
-  "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
-  "version": "1.3.77",
+  "description": "Paget96 Garage: 402 m runs with splits and weather corrected times, lap timer that learns any track, dyno sheet, boost and wastegate, air, tyres, temperatures, fuel mix and E85 blend, run log and compare",
+  "version": "1.3.78",
   "vendor": "Paget96",
   "author": "Danijel Markov (Paget96)",
   "loggingId": "P96D",
@@ -75,6 +75,11 @@
       "statusTyreTemperature": "rs",
       "statusTyrePressure": "rs",
       "statusTargetTyrePressure": "rs"
+    },
+    "de.bmw.infotainment.navigation.positioning.Positioning": {
+      "_optional": "where the car is, for the lap timer: used only while a session runs, kept in the car",
+      "_instances": "Main_Instance",
+      "currentLocation": "rs"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car parked and left: nothing is sent to it, so it can sleep",

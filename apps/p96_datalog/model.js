@@ -15,6 +15,8 @@
  *   m.clipRec                   the last minute, kept in memory while Clip recording is on and saved on a hard event (T58)
  *   m.clips()                   the saved clips shown (the demo's in memory only)
  *   m.lights                    the start lights of the Runs page (startlights.js)
+ *   m.laps(), m.lapNow()        the lap timer shown (laps.js; the demo's in memory only) and its clock now
+ *   m.lapSpeed(kmh), m.lapPosition(lat, lon)   the car's speed and position for it: the position is kept nowhere else
  *   m.slide()                   the slip angle and the slides shown (slide.js; the demo's in memory only)
  *   m.v.slip, m.v.wheels, m.v.power   degrees sideways (+ nose left), km/h per wheel, kW at the engine (null: unknown)
  *   m.ui                        page, view ('main' | 'help' | 'settings'), help topic, Log and Compare choices
@@ -28,6 +30,8 @@ const { PullLog } = require('./dyno');
 const { Bottleneck } = require('./bottleneck');
 const { StartLights } = require('./startlights');
 const { Slide } = require('./slide');
+const { Laps } = require('./laps');
+const { LapDemo } = require('./lapdemo');
 function need(local, repo) {
     try { return require(local); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; return require(repo); }
 }
@@ -49,7 +53,7 @@ function demoHas(p, k) {
     // the demo never shows an ethanol share: it shows the calculator, as a car without the sensor (I49)
     if (k === 'ethanol') return false;
     if (!p) return true;
-    if (p.engine === false) return ['speed', 'gear', 'outside', 'tyres', 'tyreTemp', 'coolant'].indexOf(k) >= 0;
+    if (p.engine === false) return ['speed', 'gear', 'outside', 'tyres', 'tyreTemp', 'coolant', 'position'].indexOf(k) >= 0;
     if (k === 'wastegate' || k === 'wgDuty') return p.ewg !== false;
     if (k === 'boost2' || k === 'wastegate2') return p.units === 2 && (k === 'boost2' || p.ewg !== false);
     return true;
@@ -108,6 +112,10 @@ class Model {
         this.realSlide = new Slide({ saved: kept0.slide, list: slides.filter((s) => s && typeof s.at === 'number' && typeof s.peak === 'number') });
         this.slideKept = JSON.stringify(this.realSlide.learned()); this.slideLast = this.realSlide.list[this.realSlide.list.length - 1];
         this.demoSlide = null;
+        // the lap timer (T96): its own clock, which never jumps when the head unit sets its time
+        this.mono = this.o.mono || Date.now;
+        this.realLaps = new Laps({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_laps.json') : null, log: this.o.log });
+        this.demoLaps = null; this.lapDemo = null;
         this.gTrail = [];
         this.ui = { page: 'Now', view: 'main', topic: 0, logSession: 0, logOff: 0, logRun: null, cmpA: null, cmpB: null };
     }
@@ -204,9 +212,17 @@ class Model {
             this.demo.last = null;
             this.demo.skids = true;          // the Drift page's demo story, not in the seeded runs
         }
+        if (!this.demoLaps) { this.demoLaps = new Laps({}); this.lapDemo = new LapDemo(this.demoLaps, t); }
         this.demo.runLen = this.setting('runLength');
     }
 
+    laps() { return this.isDemo() && this.demoLaps ? this.demoLaps : this.realLaps; }
+    lapNow() { return this.isDemo() && this.demoLaps ? this.lastT : this.mono(); }
+    lapSpeed(kmh) { this.realLaps.speed(this.mono(), kmh); }
+    lapPosition(lat, lon) {
+        if (!this.seen.position) { this.seen.position = true; this._saveCar(); }
+        this.realLaps.position(this.mono(), lat, lon);
+    }
     slide() { return this.isDemo() && this.demoSlide ? this.demoSlide : this.realSlide; }
     dyno() { return this.isDemo() && this.demoDyno ? this.demoDyno : this.realDyno; }
     limits() {
@@ -254,6 +270,7 @@ class Model {
         }
         if (demo) {
             this._demoOn(t);
+            this.lapDemo.tick(t);
             this.demo.lights = this.lights.phase === 'go' ? 'go' : this.lights.busy ? 'wait' : null;
             this.v = this.demo.sample(t);
             this._derive(t);

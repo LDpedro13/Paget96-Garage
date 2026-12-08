@@ -8,6 +8,7 @@
 const A = require('./art');
 const M = require('./maths');
 const D = require('./driftpage');
+const LP = require('./lapspage');
 const W = M.W;
 const FM = require('./fuelmix');
 
@@ -114,6 +115,43 @@ const INFO = {
             'different every time, then all turn green.\n\nThe response is the time from green until the car moves, split into you ' +
             '(green to the accelerator) and the car (accelerator to moving). Moving before green is too early.',
         note: 'It does not count into the run\'s time. Only on a closed road or a strip.',
+    },
+    lapTrack: {
+        label: 'Track', title: 'Any track, learned on your first lap', draw: LP.trackArt,
+        text: 'Start a session and drive: once you are back where you were, the lap is closed and the start line is there. ' +
+            'Start line here puts it where the car is instead.\n\nThe large dot is you, the small one your best lap at the same ' +
+            'moment. Green: you gained time there, amber: you lost it.',
+        note: 'The position stays in your car: never in a log or a report.',
+    },
+    lapNow: {
+        label: 'Lap', title: 'This lap against your best', draw: LP.trackArt,
+        text: 'The time since you crossed the line, and how far ahead (green) or behind (amber) you are at this very place of ' +
+            'your best lap.\n\nThe bar shows the same: to the right ahead, to the left behind, a second at each end.',
+        note: 'Closed track only. Look at it on the straight.',
+    },
+    lapBest: {
+        label: 'Laps', title: 'Best and last lap', draw: LP.trackArt,
+        text: 'The fastest whole lap of this session, and the last one with its gap to it.\n\nA lap counts from the line to the ' +
+            'line on the track. One through the pits, or with the position gone for 5 seconds, does not.',
+        note: 'Good to a few hundredths of a second: the car sends its position about three times a second.',
+    },
+    lapCould: {
+        label: 'Could be', title: 'Your best sectors in one lap', draw: LP.trackArt,
+        text: 'The track is cut into three sectors of the same length. Your fastest time in each, added together, is the lap you ' +
+            'have already driven, only not in one go.',
+        note: 'From two laps on.',
+    },
+    lapSpeed: {
+        label: 'Speed', title: 'Where your best lap was fast', draw: LP.trackArt,
+        text: 'Your best lap round the track: green where you were fast, red where you were slow, with the lowest and the highest ' +
+            'speed below.',
+        note: 'The speed is the car\'s own.',
+    },
+    lapList: {
+        label: 'Session', title: 'Every lap and its sectors', draw: LP.trackArt,
+        text: 'Each lap with its three sectors and its gap to the best. Green marks the best lap and the best time in each ' +
+            'sector.\n\nNew session clears the laps and keeps the track, or learns a new one.',
+        note: 'The last 60 laps are kept until you start a new session.',
     },
     slip: {
         label: 'Angle', title: 'How far the car is sideways', draw: D.slipArt,
@@ -327,6 +365,10 @@ const TOPICS = [
     { title: 'Start lights', draw: D.lightsArt, note: 'Only on closed roads or a strip. Never in traffic.',
         text: 'On Runs, with the car READY, tap Start lights: five red lights, a wait of unknown length, then green.\n\n' +
             'Datalog shows how long after green the car moved, and how much of it was you and how much the car.' },
+    { title: 'Lap timer', needs: 'position', draw: LP.trackArt, note: 'Only on a closed track, never on the road.',
+        text: 'On Laps tap Start a session and drive one lap. Datalog learns the track and times every lap from then on, with ' +
+            'how far ahead or behind your best you are.\n\nLap times lists the laps with their sectors and shows where your best ' +
+            'lap was fast. The track stays for your next session there.' },
     { title: 'Drift', needs: 'slip', draw: D.slipArt, note: 'Only on a closed course, never on the road.',
         text: 'Drift shows how far the car is sideways, how much you steer against it, how much the front and the rear tyres ' +
             'slip, and a list of your slides with their points.\n\nDrive a few normal corners first: Datalog learns which way ' +

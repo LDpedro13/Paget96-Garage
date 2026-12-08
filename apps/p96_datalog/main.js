@@ -7,7 +7,7 @@
  * to hot, fluid temperatures, a log of every run and two runs compared.
  *
  * Read only. The car's broadcast signals (speed, rpm, torque, gear, oil, coolant, gearbox, outside temperature,
- * tyres) are only listened to. The engine unit's values (intake and charge air, manifold and outside pressure, the
+ * tyres, the position for the lap timer) are only listened to. The engine unit's values (intake and charge air, manifold and outside pressure, the
  * boost target, torque, pedal) are read with UDS 22 through the kit's ReadOnlyDiag, and only while Datalog's screen
  * is shown: nothing goes on the bus while it is hidden, and nothing is ever written. One exception to "only while
  * shown": with Settings > xDrive switched on (Off by default) the body unit is read for the Cancel key every 250 ms
@@ -49,7 +49,8 @@ mgu.run({
         let detector = null, bank2 = null;
         // Demo data is On or Off, Off by default; it never turns on by itself (owner, 2026-11-26 20:20, D26). The kit's
         // car.js would start its demo drive when no car answers within 5 s ("auto"): it sees only 'on' or 'off'.
-        const m = new Model({ settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
+        const mono = () => { const h = process.hrtime(); return h[0] * 1000 + h[1] / 1e6; };       // the lap timer's clock
+        const m = new Model({ mono, settings, dataDir: ctx.dataDir, log, demo: () => UI.demoOn(settings.get('demo')),
             live: () => !!(car && car.carPresent()),
             facts: () => (detector ? detector.facts : engineStore.get() || {}) });
         // Settings, Send a report (lib/report.js), with the engine as found on this car
@@ -96,6 +97,7 @@ mgu.run({
         car.onSample((d, t) => {
             if (d.demo) return;
             L.speedT = Date.now();
+            m.lapSpeed(d.speed);
             L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.gearGuessed = !!d.gearGuessed; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
@@ -115,6 +117,12 @@ mgu.run({
             statusTyreTemperature: (v) => { ty.t = { FL: tyreT(v.actualValueTemperatureTyreFLH), FR: tyreT(v.actualValueTemperatureTyreFRH), RL: tyreT(v.actualValueTemperatureTyreRLH), RR: tyreT(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { ty.target = { FL: tyreP(v.targetPressureTyreFLH), FR: tyreP(v.targetPressureTyreFRH), RL: tyreP(v.targetPressureTyreRLH), RR: tyreP(v.targetPressureTyreRRH) }; },
         }, log, { pollMs: 10000 }).then((s) => log.info('signal TPMS ' + (s.error ? 'error: ' + s.error : 'subscribed')));
+
+        // where the car is, for the lap timer (laps.js): the navigation's own position, degrees, about three a second. It
+        // is only used while a session runs, never logged and never in a report
+        ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
+            currentLocation: (v) => { if (v && v.coordinatesValid !== false && typeof v.latitude === 'number' && typeof v.longitude === 'number' && (v.latitude || v.longitude)) m.lapPosition(v.latitude, v.longitude); },
+        }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
 
         /* ---------- the engine unit: read only, only while shown ---------- */
         let link = null, dme = null, shown = false, opening = null;
@@ -231,7 +239,7 @@ mgu.run({
             // the live values in the signature too: a new rpm, boost or g draws on the next frame instead of waiting for
             // the 200 ms rest redraw (owner 2026-12-05: the gauges were slow next to other apps)
             const v = m.v || {}, r1 = (x) => (typeof x === 'number' ? Math.round(x * 100) : x);
-            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque), r1(v.slip), m.lights.phase, m.lights.lit]);
+            const sig = UI.frameSig([m.ui, P.CK && P.CK.drag, P.CK && P.CK.over, r1(v.rpm), r1(v.boost), r1(v.speed), r1(v.pedal), r1(v.gLat), r1(v.gLong), r1(v.steer), r1(v.torque), r1(v.slip), m.lights.phase, m.lights.lit, m.ui.page === 'Laps' && m.laps().state === 'lap' ? Math.floor(m.lapNow() / 100) : 0]);
             if (!UI.frameDue(sig, now)) return null;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs in its header too and routes their taps to ctx.onTab

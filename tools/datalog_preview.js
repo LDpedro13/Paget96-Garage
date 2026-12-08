@@ -119,6 +119,11 @@ const page = (name) => P.TABS[pages.indexOf(name)];
 // file names without spaces ('Fuel mix' is fuel-mix.png)
 pages.forEach((name) => { m.ui.page = page(name); shot(name.replace(/ /g, '-')); });
 values.clipRec = 'off';
+// the lap timer with the car past the middle of a lap that is ahead of the best one
+m.ui.page = 'Laps';
+for (let i = 0, v = null; i < 12000 && !(v && v.running && v.s > 0.3 * m.laps().track.len && v.s < 0.65 * m.laps().track.len && v.delta < -0.05); i++) { run(50); v = m.laps().view(m.lapNow()); }
+shot('laps', 300);
+m.ui.page = 'Lap times'; shot('lap-times', 300);
 // Drift in the middle of a slide, the Cockpit with the tiles made of it, the start lights before and after the start
 m.ui.page = 'Drift';
 while (!(m.demo.phase === 'skid' && m.demo.phaseT > 1.7)) run(50);
@@ -157,9 +162,9 @@ m.ui.logCompare = true; shot('compare'); m.ui.logCompare = false;
     const settle = p[0] === 'wastegate' ? ((5.5 - ((VT - START) / 1000) % 9) + 18) % 9 * 1000 : p[3];
     m.ui.page = page(p[1]); UI.openInfo(INFO[p[0]]); shot(p[2], settle); UI.closeInfo(); run(400);
 });
-// How to use and Settings (topic 0 is Warm-up, 7 Boost)
+// How to use and Settings (topic 0 is Warm-up, 8 Boost)
 m.ui.view = 'help'; m.ui.topic = 0; shot('help', 2600);
-m.ui.topic = 7; shot('help-boost', 3000);
+m.ui.topic = 8; shot('help-boost', 3000);
 m.ui.view = 'settings'; shot('settings');
 m.ui.view = 'main'; m.ui.page = 'Now';
 // Warm-up after a cold start: the demo's fluids set cold, 40 s of warming for the pace, then put back as they were

@@ -31,6 +31,8 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Runs: the last run and every run today | ![](../../docs/media/p96_datalog/runs.png) |
 | Runs: the start lights, waiting for green | ![](../../docs/media/p96_datalog/start-lights.png) |
 | Runs: off the lights, you and the car apart | ![](../../docs/media/p96_datalog/start-lights-done.png) |
+| Laps: the track learned on your first lap, this lap against your best | ![](../../docs/media/p96_datalog/laps.png) |
+| Lap times: every lap with its three sectors, where the best one was fast | ![](../../docs/media/p96_datalog/lap-times.png) |
 | Drift: the car's angle, the counter-steer, the tyres' slip and the slides of the day | ![](../../docs/media/p96_datalog/drift.png) |
 | Dyno: power and torque over the rev range | ![](../../docs/media/p96_datalog/dyno.png) |
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
@@ -55,7 +57,9 @@ The screenshots and GIFs come from the upstream emulator (the car's own draw eng
 **What it reads from the car.** Only reads, never writes. From the car's own broadcasts: speed, engine speed, engine
 torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor),
 the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
-rate) and the speed of each wheel. From the engine unit, with read requests only (UDS 22, through the kit's
+rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a
+lap session runs. The track, its start line and the laps stay in a file on the head unit until you end the session or
+start one on a new track; a position is never in a log or a report. From the engine unit, with read requests only (UDS 22, through the kit's
 read only diagnostic link) and only while Datalog's screen is shown: the intake air after the filter, the charge air
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
@@ -88,6 +92,12 @@ it (D44).
 
 - Start lights: five red lights, then green after a wait that is different every time. Off the lights is shown in two
   parts: you (green to the throttle) and the car (the throttle to moving). Moving before green is a false start.
+- Lap timer (Laps, Lap times): start a session and drive. When the car drives where it already was, the same way, the
+  lap is closed, the start line is there and the track is known; Start line here puts the line where the car is instead.
+  A lap counts from the line to the line on the track: one through the pits, or with the position gone for 5 s, does not.
+  The moment at the line is worked out between two positions, so a lap time is good to a few hundredths of a second. The
+  three sectors are equally long. Ahead or behind is against the best lap at the same place of the track. Not tried on a
+  car yet, and only for a closed track.
 - Slip angle (Drift, Cockpit): the angle between where the car points and where it goes. No sensor in the car measures
   it, so it is an estimate from the yaw rate, the sideways g, the speed and the steering. It first needs a few ordinary
   corners to learn which way each of these counts, and it uses the wheelbase and steering ratio of a mid size BMW, so on
