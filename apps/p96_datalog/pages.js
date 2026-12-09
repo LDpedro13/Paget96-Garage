@@ -1458,7 +1458,7 @@ function xdriveWarning(m) {
         text: 'Holding the cruise control Cancel key for 4 seconds while the car stands still in P switches xDrive off, ' +
             'and the same hold switches it back on. With xDrive off the car is rear-wheel drive: it grips less, and DSC ' +
             'and traction control behave differently. Use it only on a closed road or a track.\n\n' + xdriveDsc(m) + ' ' +
-            'Only DSC_G30N (0F2850) is supported, the one DSC where the way back was measured by other drivers. ' +
+            'Supported: DSC_G30N (0F2850), and DSC_G20 (0F2510) with the engine off, until the next ignition. ' +
             'Paget96 Garage has not tested this on your car. Every command is read back from the DSC.',
         note: 'Stationary only. Never while driving.',
         buttons: [{ label: 'Cancel', run: close },

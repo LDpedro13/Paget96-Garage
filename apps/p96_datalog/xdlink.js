@@ -12,6 +12,7 @@
  * The one write, and nothing else, through check() below:
  *   2E DB E1 00   xDrive off for this ignition cycle
  *   2E DB E1 01   xDrive back to normal
+ *   10 03         the DSC's extended session, only after it refused the write as not in this session (I202)
  * to the DSC 0x29 only. No session change, no security access, no reset: a DSC that wants any of them answers with
  * a refusal, which xdrive.js shows as it is.
  */
@@ -31,8 +32,9 @@ const hex2 = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 /** Throws unless the request is 2E DB E1 00 or 01 to the DSC. Exported for the tests. */
 function check(target, sid, data) {
     if (!Array.isArray(data) || !data.every(byte) || !byte(sid) || !byte(target)) throw new Error('xdrive: bad request');
-    if (sid !== 0x2E) throw new Error('xdrive: service ' + hex2(sid) + ' is not allowed, only 2E DB E1');
     if (target !== DSC) throw new Error('xdrive: the write only goes to the DSC (29)');
+    if (sid === 0x10 && data.length === 1 && data[0] === 0x03) return true;     // the DSC's extended session, for a refused write (I202)
+    if (sid !== 0x2E) throw new Error('xdrive: service ' + hex2(sid) + ' is not allowed, only 2E DB E1');
     if (data.length !== 3 || data[0] !== LMV_DID[0] || data[1] !== LMV_DID[1] || (data[2] !== OFF && data[2] !== ON)) {
         throw new Error('xdrive: 2E ' + data.map(hex2).join(' ') + ' is not the xDrive request');
     }
@@ -67,6 +69,12 @@ class XdLink {
         this.log.info('xdrive -> DSC: 2E ' + data.map(hex2).join(' '));
         return PRIVATE.get(this).diag.physical(DSC, 0x2E, data, 3000,
             (u) => (u[0] === 0x6E && u[1] === LMV_DID[0] && u[2] === LMV_DID[1]) || (u[0] === 0x7F && u[1] === 0x2E));
+    }
+    /** The DSC's extended session (10 03), only to try a write it refused as not in this session. Resolves 50 03 .. / 7F 10 nn or null. */
+    session() {
+        check(DSC, 0x10, [0x03]);
+        this.log.info('xdrive -> DSC: 10 03');
+        return PRIVATE.get(this).diag.physical(DSC, 0x10, [0x03], 3000, (u) => (u[0] === 0x50 && u[1] === 0x03) || (u[0] === 0x7F && u[1] === 0x10));
     }
 }
 

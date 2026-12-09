@@ -95,11 +95,12 @@ test('Off (unset, false or an odd value): no link, no read, no write, even with 
     }
 });
 
-test('xdlink allows only 2E DB E1 00 / 01 to the DSC', () => {
+test('xdlink allows only 2E DB E1 00 / 01 and the extended session 10 03 to the DSC', () => {
     assert.ok(XL.check(0x29, 0x2E, [0xDB, 0xE1, 0x00]));
     assert.ok(XL.check(0x29, 0x2E, [0xDB, 0xE1, 0x01]));
+    assert.ok(XL.check(0x29, 0x10, [0x03]));
     const bad = [[0x29, 0x2E, [0xDB, 0xE1, 0x02]], [0x29, 0x2E, [0xDB, 0x2F, 0x00]], [0x39, 0x2E, [0xDB, 0xE1, 0x00]],
-        [0x19, 0x2E, [0xDB, 0xE1, 0x00]], [0x29, 0x10, [0x03]], [0x29, 0x11, [0x01]], [0x29, 0x2F, [0xDB, 0xE1, 0x00]],
+        [0x19, 0x2E, [0xDB, 0xE1, 0x00]], [0x29, 0x10, [0x02]], [0x29, 0x10, [0x01]], [0x19, 0x10, [0x03]], [0x29, 0x10, [0x03, 0x00]], [0x29, 0x11, [0x01]], [0x29, 0x2F, [0xDB, 0xE1, 0x00]],
         [0x29, 0x2E, [0xDB, 0xE1]], [0x29, 0x2E, [0xDB, 0xE1, 0x00, 0x00]]];
     bad.forEach((b) => assert.throws(() => XL.check(b[0], b[1], b[2]), undefined, JSON.stringify(b)));
 });
@@ -204,16 +205,53 @@ test('an unknown DSC variant writes nothing and says it is not supported yet', a
     }
 });
 
-test('a researched DSC whose way back is unknown (DSC_G20 and the rest) writes nothing', async () => {
-    Object.keys(XD.VARIANTS).filter((k) => !XD.VARIANTS[k].off).forEach((k) => assert.notStrictEqual(k, '0F2850'));
-    assert.deepStrictEqual(Object.keys(XD.VARIANTS).filter((k) => XD.VARIANTS[k].off), ['0F2850']);
-    for (const idx of ['0F2510', '0F2100', '0F1970', '0F2CE0']) {
+test('a researched DSC that is not confirmed (DSC_G11, DSC_I1, IB_G2X) writes nothing', async () => {
+    assert.deepStrictEqual(Object.keys(XD.VARIANTS).filter((k) => XD.VARIANTS[k].off), ['0F2850', '0F2510']);
+    assert.deepStrictEqual(Object.keys(XD.VARIANTS).filter((k) => XD.VARIANTS[k].back), ['0F2850']);
+    for (const idx of ['0F2100', '0F1970', '0F2CE0']) {
         const r = rig({ on: true, index: idx, rpm: 0 });
         await run(r, 500);
         await hold(r, 4500);
         assert.strictEqual(r.st.writes.length, 0, idx);
         assert.ok(/way back is not verified on this DSC/.test(r.st.fired[0].text), r.st.fired[0].text);
     }
+});
+
+test('DSC_G20 (0F2510): off until the next ignition, engine off in P; never a 01, back only by an ignition cycle', async () => {
+    const r = rig({ on: true, index: '0F2510', rpm: 700 });
+    await run(r, 500);
+    await hold(r, 4500);
+    assert.strictEqual(r.st.writes.length, 0, 'engine running: nothing');
+    assert.ok(/engine off/.test(r.st.fired[0].text), r.st.fired[0].text);
+    r.st.rpm = 0;
+    await hold(r, 4500);
+    assert.ok(r.st.fired[1].ask);
+    const res = await r.xd.confirmOff();
+    assert.deepStrictEqual(r.st.writes, [0]);
+    assert.ok(res.ok && /next|off and on/.test(res.text), res.text);
+    await hold(r, 4500);
+    assert.deepStrictEqual(r.st.writes, [0], 'no 01 on this DSC');
+    assert.ok(/next ignition/.test(r.st.fired[r.st.fired.length - 1].text));
+    // a restart with xDrive still off: told to cycle the ignition, nothing written
+    const b = rig({ on: true, index: '0F2510', rpm: 0, dbe1: 0, record: { off: true, index: '0F2510' } });
+    await run(b, 3000);
+    assert.strictEqual(b.st.writes.length, 0);
+    // after an ignition cycle it reads 01: the record clears
+    const c = rig({ on: true, index: '0F2510', rpm: 0, dbe1: 1, record: { off: true, index: '0F2510' } });
+    await run(c, 1000);
+    assert.ok(!c.st.record || c.st.record.off === false);
+});
+
+test('a write refused as not in this session: the extended session 10 03, then once more', async () => {
+    const r = rig({ on: true, index: '0F2510', rpm: 0, writeReply: [0x7F, 0x2E, 0x7F] });
+    let sessions = 0;
+    r.link.session = () => { sessions++; XL.check(0x29, 0x10, [0x03]); r.st.writeReply = [0x6E, 0xDB, 0xE1]; return Promise.resolve([0x50, 0x03, 0, 0x32, 0x01, 0xF4]); };
+    await run(r, 500);
+    await hold(r, 4500);
+    const res = await r.xd.confirmOff();
+    assert.strictEqual(sessions, 1);
+    assert.deepStrictEqual(r.st.writes, [0, 0]);
+    assert.ok(res.ok, res.text);
 });
 
 test('not in P, no selector value, rolling or stale values: nothing is written, also at the confirmation', async () => {

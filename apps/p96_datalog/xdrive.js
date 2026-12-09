@@ -44,6 +44,7 @@ const CANCEL_AT = 5;                // STAT_FGR_OFF, in the data after 62 E4 B4
 const DSC = 0x29;
 const DID_SGBD = 0xF150;
 const DID_LMV = 0xDBE1;             // LMV_FUNKTION
+const VTG = 0x19, DID_VTG = 0xDB32; // the transfer case: its own view of the front axle (logged only)
 const POLL_MS = 250;
 const HOLD_MS = 4000;
 const GAP_MS = 600;                 // two pressed reads further apart than this are not one continuous hold
@@ -59,8 +60,11 @@ const NEEDS_DSC_OFF = { engineOff: true, p: true, parkingBrake: true };
  * measured on this variant). needs: the conditions besides standing still.
  */
 const VARIANTS = {
-    '0F2850': { name: 'DSC_G30N', off: true, needs: { engineOff: false, p: true, parkingBrake: false } },
-    '0F2510': { name: 'DSC_G20', off: false, needs: NEEDS_DSC_OFF },
+    '0F2850': { name: 'DSC_G30N', off: true, back: true, needs: { engineOff: false, p: true, parkingBrake: false } },
+    // off until the next ignition (T332, I202): confirmed by other drivers on a G22 M440i and a 230i xDrive; the way back
+    // (01) is not verified here, so it is never sent: xDrive comes back when the car is switched off and on. Engine off and
+    // P are ours to check; a DSC that also wants the parking brake refuses (NRC 22), which is shown as it is
+    '0F2510': { name: 'DSC_G20', off: true, back: false, needs: { engineOff: true, p: true, parkingBrake: false } },
     '0F2100': { name: 'DSC_G11', off: false, needs: NEEDS_DSC_OFF },
     '0F1970': { name: 'DSC_I1', off: false, needs: NEEDS_DSC_OFF },
     '0F1C50': { name: 'DSC_I1', off: false, needs: NEEDS_DSC_OFF },
@@ -168,6 +172,7 @@ class XDriveHold {
         const v = this.variant();
         if (!v) return 'This car\'s DSC' + (this.index ? ' (' + this.index + ')' : '') + ' is not supported yet. Nothing was sent.';
         if (!v.off) return 'Not supported yet on ' + v.name + ' (' + this.index + '): the way back is not verified on this DSC. Nothing was sent.';
+        if (want === 'normal' && !v.back) return 'On ' + v.name + ' xDrive comes back at the next ignition: switch the car off and on. Nothing was sent.';
         if (want === 'off' && this.state !== 'normal') return 'xDrive is not normal now. Nothing was sent.';
         const bad = this.checks().filter((c) => c.ok !== true).map((c) => c.label.toLowerCase());
         return bad.length ? 'Needs: ' + bad.join(', ') + '. Nothing was sent.' : null;
@@ -217,7 +222,8 @@ class XDriveHold {
             this._set('normal');
         } else if (val === 0) {
             this.state = 'off';
-            if (!this.ours) this.note = 'xDrive reads off on this car. A 4 s hold switches it back on.';
+            if (!v.back) this.note = 'xDrive reads off. It comes back when you switch the car off and on.';
+            else if (!this.ours) this.note = 'xDrive reads off on this car. A 4 s hold switches it back on.';
             this.log.info('xdrive: reads off (00)' + (this.ours ? ', switched off by this app' : ''));
         }
         this.onChange();
@@ -295,16 +301,29 @@ class XDriveHold {
             if (!on) { this.ours = true; this.restoring = false; this._save(); }
             let reply = null, err = null;
             try { reply = await this.link.write(on); } catch (e) { err = e; }
+            // refused as "not in this session" (NRC 7E or 7F): the DSC's extended session (10 03), then once more (I202)
+            if (reply && reply[0] === 0x7F && (reply[2] === 0x7E || reply[2] === 0x7F) && this.link.session) {
+                let ses = null;
+                try { ses = await this.link.session(); } catch (e) { ses = null; }
+                this.log.info('xdrive: ' + nrcText(reply) + ', extended session ' + (ses && ses[0] === 0x50 ? 'taken' : nrcText(ses)) + ', again');
+                if (ses && ses[0] === 0x50) { try { reply = await this.link.write(on); err = null; } catch (e) { err = e; } }
+            }
             const took = !!(reply && reply[0] === 0x6E && reply[1] === 0xDB && reply[2] === 0xE1);
             let back = null;
             try { back = lmvValue(await this.link.read(DSC, DID_LMV)); } catch (e) { back = null; }
             this.log.info('xdrive: wrote ' + want + ', DSC ' + (took ? 'took it' : nrcText(reply)) + ', reads back ' + (back === null ? 'nothing' : back));
+            // the transfer case's own view (0x19, 22 DB 32), logged for reports: not used to decide anything (I202)
+            if (took && this.link.read) {
+                try { const vtg = await this.link.read(VTG, DID_VTG); if (vtg) this.log.info('xdrive: transfer case 22 DB 32: ' + Array.prototype.map.call(vtg, hex2).join(' ')); } catch (e) { /* not there */ }
+            }
             if (back === 1) this._set('normal');
             else if (back === 0) { this.state = 'off'; this.onChange(); }
             else if (!on && !took) { /* the state is not known: the record stays, the next start reads it */ }
             if (took && back === want) {
                 return { sent: true, ok: true, text: on ? 'xDrive is back to normal. The DSC reads it back as on.'
-                    : 'xDrive is off: the car is rear-wheel drive now. The DSC reads it back as off. Hold Cancel 4 s again to switch it back on.' };
+                    : 'xDrive is off: the car is rear-wheel drive now. The DSC reads it back as off. ' + (this.variant() && this.variant().back === false
+                        ? 'It comes back when you switch the car off and on. The DSC keeps a fault (480724) while it is off.'
+                        : 'Hold Cancel 4 s again to switch it back on.') };
             }
             if (took) {
                 this.stopped = true;
@@ -327,6 +346,7 @@ class XDriveHold {
         else if (this.downAt) text = 'Cancel held ' + Math.min(4, Math.floor((this.now() - this.downAt) / 1000)) + ' / 4 s';
         else if (this.index === null) text = 'Looking for the DSC.';
         else if (!this.available) text = this.variant() ? 'Not supported yet on ' + dsc + ': the way back is not verified.' : 'This car\'s DSC is not supported yet.';
+        else if (this.variant().back === false) text = 'DSC ' + dsc + '. Hold Cancel 4 s while stopped in P, engine off. Back at the next ignition. xDrive: ' + this.state + '.';
         else text = 'DSC ' + dsc + '. Hold Cancel 4 s while stopped in P. xDrive: ' + this.state + '.';
         return { on: this.on, state: this.state, off: this.state === 'off', ours: this.ours, available: this.available,
             supported: this.supported, dsc, stopped: this.stopped, note: this.note, text };

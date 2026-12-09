@@ -101,10 +101,15 @@ signal says 0 and the key stays pressed for a full 4 s; a release, a missed read
 
 The write: DSC LMV_FUNKTION, `2E DB E1 00` (xDrive off for this ignition cycle) and `2E DB E1 01` (back to normal),
 to the DSC (0x29) and nothing else, adapted from idrive7-apps' Engine Config research. It is offered only on
-**DSC_G30N (SGBD index 0F2850)**, the one DSC where other drivers measured that `01` brings xDrive straight back. The
-other researched DSCs (DSC_G20, DSC_G11, DSC_I1, IB_G2X) show "not supported yet, the way back is not verified on this
-DSC", any other DSC "not supported yet", and neither ever gets a write. A write needs the car standing still (speed
-exactly 0) and the selector in P, from the car's own fresh signals; a missing or old signal sends nothing. Switching
+**DSC_G30N (SGBD index 0F2850)**, where other drivers measured that `01` brings xDrive straight back, and on
+**DSC_G20 (0F2510)** until the next ignition: other drivers confirmed `00` there on a G22 M440i and a 230i xDrive, the
+transfer case then sends no torque to the front, and xDrive comes back when the car is switched off and on. On DSC_G20
+`01` is never sent, a 4 s hold while it is off says to cycle the ignition, the engine must be off, and the DSC keeps a
+fault (480724) while xDrive is off. A write the DSC refuses as not in this session (NRC 7E or 7F) is sent once more
+after its extended session (`10 03`); the transfer case's own view (0x19, `22 DB 32`) is read and logged, never used to
+decide. The other researched DSCs (DSC_G11, DSC_I1, IB_G2X) show "not supported yet, the way back is not verified on
+this DSC", any other DSC "not supported yet", and neither ever gets a write. A write needs the car standing still
+(speed exactly 0) and the selector in P, from the car's own fresh signals; a missing or old signal sends nothing. Switching
 off asks once more, naming the DSC found and saying that Paget96 Garage has not tested it on that car. Every write is
 read back; if the read back does not match, the screen says so and nothing more is sent until the next start.
 

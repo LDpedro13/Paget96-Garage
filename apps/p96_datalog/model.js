@@ -423,7 +423,7 @@ const APP_ROWS = [
     // xDrive off by holding Cancel 4 s (I50, T60, xdrive.js): Off by default, turning it on asks first (pages.js). Off:
     // nothing is read or sent. While on, the hint is the status line (pages.js).
     { key: 'xdriveHold', group: 'xDrive', label: 'xDrive off by Cancel hold', type: 'bool', default: false,
-        hint: 'Off: nothing is read or sent. Only on DSC_G30N (0F2850), stationary in P' },
+        hint: 'Off: nothing is read or sent. On DSC_G30N (0F2850) and DSC_G20 (0F2510), stationary in P' },
 ];
 const DEFAULTS = {};
 APP_ROWS.forEach((r) => { DEFAULTS[r.key] = r.default; });
