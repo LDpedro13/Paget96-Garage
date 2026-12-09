@@ -1,7 +1,8 @@
-# Electric (draft)
+# Electric
 
-The high-voltage battery of a plug-in hybrid or an electric car, and a mild hybrid's 48 V battery. A draft: not in
-the Store until it has been seen and tried in a car.
+The high-voltage battery of a plug-in hybrid or an electric car, and a mild hybrid's 48 V battery. Electric is new:
+it is in the Store for iDrive 7 and iDrive 8, and has not been tried on a car yet. Report what you see with Send a
+report in its Settings.
 
 | Page | What it shows |
 |---|---|

@@ -13,7 +13,7 @@
   <img alt="BMW iDrive 7 and 8" src="https://img.shields.io/badge/BMW-iDrive%207%20and%208-e4002b?style=for-the-badge">
   <img alt="Tested on a car" src="https://img.shields.io/badge/tested%20on-a%20real%20car-2ea44f?style=for-the-badge">
   <img alt="up to 60 fps" src="https://img.shields.io/badge/frame%20rate-up%20to%2060%20fps-ff7a1a?style=for-the-badge">
-  <img alt="6 apps" src="https://img.shields.io/badge/apps-6-1c6dd0?style=for-the-badge">
+  <img alt="8 apps" src="https://img.shields.io/badge/apps-8-1c6dd0?style=for-the-badge">
 </p>
 <p align="center">
   <img alt="MGU Store source" src="https://img.shields.io/badge/MGU%20Store-Paget96%2FPaget96--Garage-8957e5?style=flat-square">
@@ -139,6 +139,7 @@ describes.
 | <img src="apps/p96_lights/icon.png" width="48"> | [Lights](#p96_lights) | The ambient light in any colour, by region, on a cabin you turn with a finger, and light shows over the outside lamps: ready made, or your own beat by beat, flashing or fading |
 | <img src="apps/p96_exhaust/icon.png" width="48"> | [Exhaust](#p96_exhaust) | The exhaust live, the flap with your own rules, the particulate filter and its regenerations, and a better sound without changing anything |
 | <img src="apps/p96_hud/icon.png" width="48"> | [HUD](#p96_hud) | The head-up display in the OS X look: gear, your values, revs with the shift point from your engine, shift lights, the next turn; it gives way to calls and the car's own lists (new, seen on the glass of one iDrive 8 car so far) |
+| <img src="apps/p96_electric/icon.png" width="48"> | [Electric](#p96_electric) | The high-voltage battery of a plug-in hybrid or an electric car (a mild hybrid's 48 V battery): the real electric range learned from your driving, electric and engine km per drive, where the power goes, regen, cells, health, charging and every charge with its cost (new, not yet tried on a car) |
 
 ## Gallery
 
@@ -754,6 +755,31 @@ After the car starts, the picture comes about half a minute after the car's disp
 turns the HUD off when that display drops out twice just after something was put there. Once it has counted one drop, HUD
 waits two minutes. If the renderer has turned the HUD off, the line under the picture says so and nothing is sent: it
 stays off until Cluster renderer is updated in the Store. Not tried on a car yet.
+
+<a id="p96_electric"></a>
+### Electric
+
+The high-voltage battery of a plug-in hybrid or an electric car, and a mild hybrid's 48 V battery: the charge, the
+electric range learned from your driving per speed and outside temperature, each drive's electric and engine km, where
+the power goes and regen, every cell's voltage and temperature, the battery's health, charging with the time to your
+target, and every charge with its cost. Electric finds the car's system by itself. It only reads, except two driving
+mode helpers for plug-in hybrids that are off until you turn them on. Electric is new: not tried on a car yet.
+
+![Electric working](docs/media/p96_electric/electric.gif)
+
+**[How to use it, with an animation for every topic](apps/p96_electric/README.md#how-to-use)** (the same page is in the app, under How to use).
+
+| Page | Screenshot |
+|---|---|
+| Range, plug-in hybrid | ![](docs/media/p96_electric/phev-range.png) |
+| Range, electric car | ![](docs/media/p96_electric/ev-range.png) |
+| Drives | ![](docs/media/p96_electric/phev-drives.png) |
+| Energy | ![](docs/media/p96_electric/phev-energy.png) |
+| Battery | ![](docs/media/p96_electric/ev-battery.png) |
+| Charges | ![](docs/media/p96_electric/phev-charges.png) |
+| A mild hybrid's 48 V | ![](docs/media/p96_electric/mhev-48v.png) |
+
+Every page, the driving mode helpers and what is read from the car: [apps/p96_electric/README.md](apps/p96_electric/README.md).
 
 ## How every app works
 
