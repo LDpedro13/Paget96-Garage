@@ -29,6 +29,7 @@ const { listSheet } = require('./sheet');
 const { qrLogSheet } = require('./qrlog');
 const { SafeBoot, settingNamed } = require('./safeboot');
 const { Panic } = require('./panic');
+const { entryOpener } = require('./entry');
 const kitpages = require('./kitpages');
 
 const sdkLog = logging.getSDKLogger();
@@ -976,29 +977,21 @@ async function runInner(impl) {
             .then(() => { mapped[uuid] = true; log.info('mapped entry ' + uuid + ' -> ' + mainName + ' (' + upMs() + ' ms)'); })
             .catch((e) => { mapped[uuid] = false; log.error('map entry state', e); });
     });
-    let opening = null;
     // tries: right after a tap started the app the HMI can still refuse the state (INVALID_UUID /
-    // INVALID_COMPONENTID) - then it is asked again, 0.8 s apart, instead of needing a second tap
-    const openEntry = (uuid, tries) => {
-        if (opening) return opening;   // MainApp can send the same tap twice
-        let again = false;
-        const m = mapped[uuid];
-        const map = m === true ? Promise.resolve() : m && m.then ? m.then(() => (mapped[uuid] === true ? null : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; })))
-            : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; });
-        opening = map
-            .then(() => (mainState && mainState.updateResources ? mainState.updateResources().catch(() => {}) : null))
-            .then(() => ui.rhmi.openEntryState(uuid))
-            .then(() => ui._setVisible(mainName, true))
-            .catch((e) => {
-                if ((tries || 1) > 1 && /INVALID/.test(String(e && e.message ? e.message : e) + ' ' + JSON.stringify(e || {}))) again = true;
-                else log.error('open entry state', e);
-            })
-            .then(() => {
-                opening = null;
-                if (again) setTimeout(() => openEntry(uuid, tries - 1), 800);
-            });
-        return opening;
-    };
+    // INVALID_COMPONENTID) - then it is asked again, 0.8 s apart, instead of needing a second tap; refused on the
+    // last try (the start took longer than the HMI's 10 s), the main screen is opened directly (entry.js)
+    const openEntry = entryOpener({
+        map: (uuid) => {
+            const m = mapped[uuid];
+            return m === true ? null : m && m.then ? m.then(() => (mapped[uuid] === true ? null : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; })))
+                : ui.rhmi.mapEntryState(uuid, mainState).then(() => { mapped[uuid] = true; });
+        },
+        prepare: () => (mainState && mainState.updateResources ? mainState.updateResources().catch(() => {}) : null),
+        openEntry: (uuid) => ui.rhmi.openEntryState(uuid),
+        openMain: () => ui.rhmi.openState(mainName),
+        shown: () => ui._setVisible(mainName, true),
+        log: log,
+    });
     // a tap on the home-screen widget opens the app
     widget.onTap(() => { if (entryUuids[0]) openEntry(entryUuids[0]); });
     app.on('entryPointExecute', (uuid, reason, name) => {
