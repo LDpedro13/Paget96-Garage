@@ -116,7 +116,7 @@ function testPattern(r, scene) {
 class Glass {
     constructor(log) {
         this.log = log;
-        this.cr = null; this.layer = 0; this.mode = 'off'; this.rect = null; this.sentKey = ''; this.lastAt = 0;
+        this.cr = null; this.layer = 0; this.mode = 'off'; this.rect = null; this.sentKey = ''; this.lastAt = 0; this.capKb = null; this.sentLog = [];
         this.scene = SCENE;            // cluster-render says it at every connect
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
         this.ready = new Ready(); this.may = ''; this.now = 0;
@@ -139,6 +139,11 @@ class Glass {
         });
         this.cr.on('status', (text) => this.ready.heard(text, this.now));
         this.cr.on('refused', (op, ref, reason) => this.log.warn('hud: refused ' + op + ': ' + reason));
+        // the service's own cap on picture bytes a second (a busy cluster); pictures over it wait for the next frame
+        this.cr.on('budget', (capKb, maxKb, reason) => {
+            this.capKb = capKb > 0 ? capKb : null;
+            this.log.info('hud: picture budget ' + (this.capKb ? this.capKb + ' KB/s' : 'none') + (reason ? ' (' + reason + ')' : ''));
+        });
         this.cr.connect();
     }
     _drop() { if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; }
@@ -202,13 +207,21 @@ class Glass {
         const key = JSON.stringify(f);
         if (key === this.sentKey) return;
         H.draw(this.cv, f);
-        let ok;
-        if (this.whole) ok = this.cr.pixels(this.layer, null, asBuffer(this.cv.d));
-        else {
-            const rs = changedBoxes(this.prev.d, this.cv.d, H.IW, H.IH);
-            ok = !rs.length || this.cr.pixels(this.layer, rs, packRects(this.cv.d, H.IW, rs));
-        }
-        if (ok) { this.sentKey = key; this.lastAt = now; this.whole = false; this.prev.d.set(this.cv.d); }
+        let ok, bytes;
+        const rs = this.whole ? null : changedBoxes(this.prev.d, this.cv.d, H.IW, H.IH);
+        bytes = rs ? rs.reduce((n, q) => n + 8 + 4 * q.w * q.h, 0) : 4 * H.IW * H.IH;
+        // over the service's cap (budget): this picture waits, the next frame sends what changed since the last one sent
+        if (!this._fits(bytes, now)) return;
+        if (!rs) ok = this.cr.pixels(this.layer, null, asBuffer(this.cv.d));
+        else ok = !rs.length || this.cr.pixels(this.layer, rs, packRects(this.cv.d, H.IW, rs));
+        if (ok) { this.sentKey = key; this.lastAt = now; this.whole = false; this.prev.d.set(this.cv.d); if (rs === null || rs.length) this.sentLog.push([now, bytes]); }
+    }
+
+    /** Whether bytes more stay within the service's budget over the last second; nothing sent in a second always goes. */
+    _fits(bytes, now) {
+        this.sentLog = (this.sentLog || []).filter((e) => now - e[0] < 1000 && e[0] <= now);
+        if (!this.capKb || !this.sentLog.length) return true;
+        return this.sentLog.reduce((n, e) => n + e[1], 0) + bytes <= this.capKb * 1024;
     }
 }
 

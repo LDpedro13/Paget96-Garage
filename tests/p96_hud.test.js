@@ -161,6 +161,27 @@ console.log('ok   p96_hud glass');
     assert.ok(/glass\.show\(mode, \{[^}]*\}, f\)/.test(main), 'the app leaves the time to the glass');
     console.log('ok   p96_hud the clock set back does not stop the glass');
 }
+// the service's picture budget: over it a picture waits; nothing sent for a second always goes
+{
+    const EventEmitter = require('events'), g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter();
+    let sent = 0;
+    Object.assign(cr, { ready: false, targets: 'hud:800x480', connect() {}, close() {}, set() {}, drop() {}, image: () => 1,
+        status() { cr.emit('status', 'targets: 2'); }, pixels() { sent++; return true; } });
+    g._client = () => cr;
+    const pic = (rpm) => Object.assign({}, f, { layout: 'drive', rpm });
+    let t = 1e6;
+    g.show('on', {}, pic(2000), t); cr.ready = true; cr.emit('ready'); g.show('on', {}, pic(2000), t);
+    assert.strictEqual(sent, 1, 'the first whole picture');
+    cr.emit('budget', 1, 4096, 'test');
+    t += 100; g.show('on', {}, pic(5000), t);
+    assert.strictEqual(sent, 1, 'over 1 KB/s: waits');
+    t += 1000; g.show('on', {}, pic(5000), t);
+    assert.strictEqual(sent, 2, 'a second later it goes');
+    cr.emit('budget', 0, 4096, 'test');
+    t += 50; g.show('on', {}, pic(6000), t);
+    assert.strictEqual(sent, 3, 'no cap: as before');
+    console.log('ok   p96_hud the picture budget');
+}
 // the tiles are drawn once: the second picture of a layout is the same as the first on a fresh canvas, and does not draw them
 {
     const { ScaledCanvas } = require('../kit/runtime/canvas'), round = ScaledCanvas.prototype.roundRect;
