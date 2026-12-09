@@ -37,12 +37,14 @@ function draw(cv, v, st, o) {
         cv.text(off ? 'The trip book is off' : 'No trips yet', cx, cy - 10, 28, C.dim, { font: 'bold', align: 'center', literal: true });
         cv.text(off ? 'Settings: Trip book' : 'Every drive is written down by itself.', cx, cy + 24, 16, C.dim, { align: 'center', literal: true });
     } else {
-        const pitch = 46, y0 = o.y + 78, per = Math.max(1, Math.floor((o.h - 70 - 56) / pitch));
-        first = Math.max(0, Math.min(first, rows.length - per));
+        // the trips scroll with a finger, as the side menu (owner 2026-12-09 05:03)
+        const pitch = 46, top = o.y + 50, sc = UI.scroller(cv, 'sbtrips', o.x0 + 14, top, lw - 22, o.h - 62, rows.length * pitch + 12), y0 = top + 28 - sc.off;
+        sc.begin();
         const X = [o.x0 + 22, o.x0 + lw * 0.28, o.x0 + lw * 0.6, o.x0 + lw * 0.8, o.x0 + lw - 22];
         const today = o.carTime(now), same = (a, q) => a.getFullYear() === q.getFullYear() && a.getMonth() === q.getMonth() && a.getDate() === q.getDate();
-        rows.slice(first, first + per).forEach((r, i) => {
+        rows.forEach((r, i) => {
             const y = y0 + i * pitch, d = o.carTime(r.s), col = r.live ? C.accent : C.text;
+            if (!sc.shows(y - 28, pitch - 6)) return;
             if (i) cv.fillRect(o.x0 + 22, y - 30, lw - 44, 1, C.line);
             cv.text(same(d, today) ? 'Today' : DAY[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()], X[0], y, 18, r.live ? C.accent : C.dim, lit);
             cv.text(o.time(r.s) + (r.live ? ', driving' : ' to ' + o.time(r.e)), X[1], y, 18, col, lit);
@@ -51,12 +53,7 @@ function draw(cv, v, st, o) {
             // whole litres only, and only from 2 on: one litre up or down is the slope the car stands on
             cv.text(r.l !== null && r.l >= 2 ? 'about ' + Math.round(r.l) + ' l' : '', X[4], y, 18, C.dim, { align: 'right', literal: true });
         });
-        if (rows.length > per) {
-            const by = o.y + o.h - 52, go = (n) => () => { first = Math.max(0, Math.min(rows.length - per, first + n * per)); };
-            cv.text((first + 1) + ' to ' + Math.min(rows.length, first + per) + ' of ' + rows.length, o.x0 + lw - 136, by + 28, 15, C.dim, { align: 'right', literal: true });
-            UI.squareButton(cv, o.x0 + lw - 118, by, 42, 'up', first > 0 ? go(-1) : null, 'sbtripup');
-            UI.squareButton(cv, o.x0 + lw - 64, by, 42, 'down', first + per < rows.length ? go(1) : null, 'sbtripdown');
-        }
+        sc.end();
     }
     // the months; a car without a tank has no second card and gives them the whole height
     const tank = !!(b && b.tank), mh = tank ? Math.round((o.h - gap) * 0.58) : o.h;

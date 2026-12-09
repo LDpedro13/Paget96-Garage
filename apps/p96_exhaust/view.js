@@ -384,33 +384,26 @@ const RPAGE = { dir: {} };
 function rulesCard(cv, S, V, A, x, w, top, hgt) {
     const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
     const onHome = top != null, th = onHome ? 80 : 84, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
-    const rowsAll = Math.max(1, Math.floor((H + gy) / (th + gy)));
-    // on Home the pager sits in the heading row above the tiles (owner 2026-12-01 23:34: under them it ran into the tile)
-    const paged = list.length + 1 > rowsAll * cols, rowsN = paged && !onHome ? Math.max(1, Math.floor((H - 50 + gy) / (th + gy))) : rowsAll;
-    const per = Math.max(1, rowsN * cols - 1), first = Math.max(0, Math.min(V.ruleFirst || 0, Math.max(0, list.length - per)));
-    // a new page of rules slides in from the side it comes from and fades in (owner 2026-12-01 23:10: smooth)
-    const pk = 'p96rulepage|' + (onHome ? 'h' : 'p');
-    if (RPAGE[pk] !== first) { RPAGE.dir[pk] = RPAGE[pk] == null ? 0 : first > RPAGE[pk] ? 1 : -1; RPAGE[pk] = first; UI.animSet(pk, 0); }
-    const pe = UI.anim(pk, 1, 280), slide = (1 - pe) * 46 * (RPAGE.dir[pk] || 0);
-    const at = (k) => ({ x: x + (k % cols) * (cw + gx) + slide, y: TOP + Math.floor(k / cols) * (th + gy) });
-    if (cv.alpha) cv.alpha(pe);
-    list.slice(first, first + per).forEach((r, k) => {
+    // all the rules in a list a finger scrolls, as the side menu (owner 2026-12-09 05:03: no buttons to page a list)
+    // on All rules Add a rule is a button under the list, always in reach; on Home the list's last tile
+    const listH = onHome ? H : H - 64, rowsT = Math.ceil((list.length + (onHome ? 1 : 0)) / cols);
+    const sc = UI.scroller(cv, 'rules|' + (onHome ? 'h' : 'p'), x - 6, TOP, w + 12, listH, rowsT * (th + gy) - gy);
+    const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) - sc.off });
+    sc.begin();
+    list.forEach((r, k) => {
         const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
-        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (first + k + 1) + '  ' + r.name,
+        if (!sc.shows(p.y, th)) return;
+        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + r.name,
             sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
             on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
     });
-    const shown = Math.min(per, Math.max(0, list.length - first)), ap = at(shown);
-    UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
-    if (cv.alpha) cv.alpha(1);
-    if (paged) {
-        const by = onHome ? TOP - 44 : TOP + H - 44, bx = onHome ? x + w / 2 + 40 : x + w - 96;
-        cv.text((first + 1) + ' to ' + Math.min(list.length, first + per) + ' of ' + list.length, bx - 16, by + 27, 15, C.dim, { align: 'right', literal: true });
-        UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => A.ruleScroll(-1) : null, 'rup');
-        UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < list.length ? () => A.ruleScroll(1) : null, 'rdown');
-    }
+    const ap = at(list.length);
+    if (onHome && sc.shows(ap.y, th)) UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
+    sc.end();
     // the page's (i): what the rules are (on All rules; Home has no room under the tiles)
     if (onHome) return;
+    const aw = UI.dialogButton(cv, x + w, TOP + H - 52, '+  Add a rule', null);
+    if (cv.target) cv.target(x + w - aw, TOP + H - 52, aw, 48, () => A.ruleOpen(null), 'addrule', 12);
     UI.infoTarget(cv, x, TOP + H - 44, Math.min(320, w / 3), 44, info('rules'));
     cv.text('How rules work', x + 30, TOP + H - 16, 15, C.dim, { literal: true });
     UI.drawIcon(cv, 'help', x + 8, TOP + H - 21, 22, C.dim);
@@ -735,12 +728,14 @@ const SETUP_SHORT = { highflow: 'High flow', none: 'None', aftermarket: 'Afterma
  */
 function setupPage(cv, S, V, A, t) {
     const fd = S.setupFound || {}, s = Object.assign({}, M.SETUP_DEFAULT, S.setup || {}), H = UI.hh();
-    const rh = 56, foot = 34, fitN = Math.max(1, Math.floor((H - foot) / rh)), paged = M.SETUP.length > fitN;
-    const per = paged ? Math.max(1, Math.floor((H - foot - 10) / rh)) : M.SETUP.length;
-    const first = Math.max(0, Math.min(V.setupFirst || 0, M.SETUP.length - per)), lw = UI.pw(470);
+    const rh = 56, foot = 34, lw = UI.pw(470);
+    // the parts in a list a finger scrolls (owner 2026-12-09 05:03)
+    const sc = UI.scroller(cv, 'setup', X0 - 6, TOP + 40, X1 - X0 + 12, H - foot - 50, M.SETUP.length * rh);
+    sc.begin();
     UI.infoTarget(cv, X0, TOP, lw - 20, 40, info('setup'));
-    M.SETUP.slice(first, first + per).forEach((p, k) => {
-        const cy = TOP + k * rh + rh / 2;
+    M.SETUP.forEach((p, k) => {
+        const cy = TOP + 40 + k * rh + rh / 2 - sc.off;
+        if (!sc.shows(cy - rh / 2, rh)) return;
         UI.drawIcon(cv, SETUP_ICON[p.key] || 'pipe', X0 + 14, cy, 22, C.soft);
         UI.fitText(cv, p.name, X0 + 40, cy + 7, 19, C.text, { literal: true }, lw - 60);
         const auto = p.key === 'opf' ? fd.opf : p.key === 'cat' ? fd.cat : p.key === 'flaps' ? fd.flaps != null : false;
@@ -749,11 +744,7 @@ function setupPage(cv, S, V, A, t) {
         const tag = auto ? (p.key === 'flaps' ? 'engine unit: ' + fd.flaps + ' answer' + (fd.flaps === 1 ? 's' : '') : p.key === 'opf' ? 'engine unit reports soot' : 'engine unit reports it') : '';
         if (tag && r.x + r.w + 20 + cv.textWidth(tag, 15) <= X1) cv.text(tag, r.x + r.w + 20, cy + 6, 15, C.green, { literal: true });
     });
-    if (paged) {
-        const by = TOP + H - foot - 46, bx = X1 - 96;
-        UI.squareButton(cv, bx, by, 42, 'up', first > 0 ? () => { V.setupFirst = first - 1; } : null, 'sup');
-        UI.squareButton(cv, bx + 54, by, 42, 'down', first + per < M.SETUP.length ? () => { V.setupFirst = first + 1; } : null, 'sdown');
-    }
+    sc.end();
     UI.fitText(cv, 'The drawing, the Sound page and the tips follow what you set here. The app only records it; it never advises removing a part.', X0, TOP + H - 10, 14, C.dim, { literal: true }, X1 - X0);
 }
 

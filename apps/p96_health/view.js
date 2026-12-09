@@ -214,23 +214,16 @@ function faults(cv, S, V, A, t) {
     if (cv.target) cv.target(bx - saveW, by, saveW, 48, A.save, 'save', 24);
     let list = M.listOf(S.units, V.mem);
     if (V.unit != null) list = list.filter((d) => d.addr === V.unit);
-    const per = Math.max(1, Math.floor((by - 30 - (TOP + 80)) / 138)), first = Math.min(V.first || 0, Math.max(0, list.length - per));
-    const off = UI.glide('faultlist', first * 138, null, 14);
+    // the list scrolls with a finger, as the side menu (owner 2026-12-09 05:03)
+    const ly = TOP + 76, lh = by - 34 - ly, sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, list.length * 138 - 14);
+    sc.begin();
     list.forEach((d, i) => {
-        const yy = TOP + 80 + i * 138 - off;
-        if (yy < TOP + 70 || yy > TOP + 80 + 138 * (per - 1) + 2) return;
-        faultRow(cv, S, d, rx + 20, yy, rw - 40, 124, A);
+        const yy = ly + 4 + i * 138 - sc.off;
+        if (sc.shows(yy, 124)) faultRow(cv, S, d, rx + 20, yy, rw - 48, 124, A);
     });
+    sc.end();
     if (!list.length) cv.text(S.units ? (V.mem === 'fault' ? 'No faults stored' : V.mem === 'info' ? 'Nothing in the info memory' : 'No permanent emission faults')
         + (V.unit != null ? ' in ' + M.unitName(V.unit) : '') : 'Reading the fault memories...', rx + 20, TOP + 120, 19, C.dim, { literal: true });
-    if (list.length > per) {
-        // the pager at the bottom left, beside the buttons
-        const ax = rx + 40, ay = by + 24;
-        chev(cv, ax, ay - 12, 14, 'up', first > 0 ? C.accent : C.dead);
-        chev(cv, ax + 1, ay + 10, 14, 'down', first + per < list.length ? C.accent : C.dead);
-        cv.text((first + 1) + '-' + Math.min(list.length, first + per) + ' of ' + list.length, ax + 26, ay + 5, 14, C.dim, { literal: true });
-        if (cv.target) { cv.target(ax - 20, ay - 28, 40, 26, () => A.scroll(-1), 'up', 12); cv.target(ax - 20, ay - 2, 40, 26, () => A.scroll(1), 'down', 12); }
-    }
     // above the buttons, never under them (it stood at a fixed height and ran into Save report)
     UI.fitText(cv, S.faultMsg || 'Fault memory: real faults. Info memory: notes the units keep, not faults. Permanent: emission faults only the car can clear.',
         rx + 20, by - 14, 14, S.faultMsgColor ? col(S.faultMsgColor) : C.dim, { literal: true }, rw - 40);
