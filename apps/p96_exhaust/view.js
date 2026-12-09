@@ -381,13 +381,35 @@ const KIND_ICON = { rpm: 'gauge', speed: 'gauge', load: 'gauge', gear: 'engine',
  * tile. More rules than fit page with an up and a down button.
  */
 const RPAGE = { dir: {} };
+/** Home's rules: as many whole rows as fit, never a scroll; Add a rule last, or "N more rules" when they do not fit. */
+function homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw) {
+    const rows = Math.max(1, Math.floor((H + gy) / (th + gy))), slots = rows * cols;
+    const all = list.length + 1 <= slots, shown = all ? list.length : Math.max(0, slots - 1);
+    const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) });
+    list.slice(0, shown).forEach((r, k) => {
+        const p = at(k), lit = S.flap.mode === 'AUTO' && Object.keys(active).some((s2) => active[s2] === r.id);
+        UI.rowTile(cv, p.x, p.y, cw, th, { icon: KIND_ICON[r.when && r.when.kind] || 'flap', title: (k + 1) + '  ' + r.name,
+            sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
+            on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
+    });
+    const ap = at(shown);
+    if (all) UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
+    else {
+        const more = list.length - shown, on = list.slice(shown).filter((r) => r.on).length;
+        UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: 'flap', outline: true, title: more + ' more rule' + (more === 1 ? '' : 's'),
+            sub: (on ? on + ' on, ' : '') + 'every rule and Add a rule are on All rules', onPress: () => A.tab(1), key: 'morerules' });
+    }
+}
 function rulesCard(cv, S, V, A, x, w, top, hgt) {
     const TOP = top == null ? UI.CONTENT_TOP : top, H = hgt == null ? UI.hh() : hgt, list = S.rules || [], active = S.active || {};
     const onHome = top != null, th = onHome ? 80 : 84, gy = onHome ? 10 : 12, gx = 18, cols = onHome && w >= 1100 ? 3 : w >= 760 ? 2 : 1, cw = Math.floor((w - gx * (cols - 1)) / cols);
     // all the rules in a list a finger scrolls, as the side menu (owner 2026-12-09 05:03: no buttons to page a list)
     // on All rules Add a rule is a button under the list, always in reach; on Home the list's last tile
-    const listH = onHome ? H : H - 64, rowsT = Math.ceil((list.length + (onHome ? 1 : 0)) / cols);
-    const sc = UI.scroller(cv, 'rules|' + (onHome ? 'h' : 'p'), x - 6, TOP, w + 12, listH, rowsT * (th + gy) - gy);
+    // Home never scrolls (owner 2026-12-09 17:38, photo from the car: "U ovom delu ne sme biti skrola"): it shows the
+    // rows that fit whole; when the rules do not all fit, the last slot says how many more wait on All rules
+    if (onHome) return homeRules(cv, S, A, x, TOP, H, list, active, th, gy, gx, cols, cw);
+    const listH = H - 64, rowsT = Math.ceil(list.length / cols);
+    const sc = UI.scroller(cv, 'rules|p', x - 6, TOP, w + 12, listH, rowsT * (th + gy) - gy);
     const at = (k) => ({ x: x + (k % cols) * (cw + gx), y: TOP + Math.floor(k / cols) * (th + gy) - sc.off });
     sc.begin();
     list.forEach((r, k) => {
@@ -397,11 +419,8 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
             sub: (lit ? 'active now: ' : '') + R.describe(r), subColor: lit ? 'ok' : null, lit: lit,
             on: r.on, onToggle: () => A.ruleToggle(r.id), onAction: () => A.ruleOpen(r.id), onPress: () => A.ruleOpen(r.id), key: 'rule|' + r.id });
     });
-    const ap = at(list.length);
-    if (onHome && sc.shows(ap.y, th)) UI.rowTile(cv, ap.x, ap.y, cw, th, { icon: '+', outline: true, title: 'Add a rule', sub: list.length ? 'the top rule that matches wins' : 'no rules yet: the car decides', onPress: () => A.ruleOpen(null), key: 'addrule' });
     sc.end();
     // the page's (i): what the rules are (on All rules; Home has no room under the tiles)
-    if (onHome) return;
     const aw = UI.dialogButton(cv, x + w, TOP + H - 52, '+  Add a rule', null);
     if (cv.target) cv.target(x + w - aw, TOP + H - 52, aw, 48, () => A.ruleOpen(null), 'addrule', 12);
     UI.infoTarget(cv, x, TOP + H - 44, Math.min(320, w / 3), 44, info('rules'));
