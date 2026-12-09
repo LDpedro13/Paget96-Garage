@@ -334,6 +334,9 @@ class Model {
     _derive(t) {
         const v = this.v, s = this.slide();
         v.power = num(v.torque) !== null && num(v.rpm) !== null ? Math.max(0, v.torque * v.rpm / 9549.3) : null;
+        const bw = this.isDemo() ? 'bankDemo' : 'bankReal';
+        if (!this[bw]) this[bw] = new M.BankWatch();
+        v.banksApart = num(v.boost2) === null ? null : this[bw].feed(t, v.boost, v.boost2);
         s.feed(t, { speed: v.speed, yaw: v.yaw, gLat: v.gLat, steer: v.steer, wheels: v.wheelsRaw });
         v.slip = s.now ? s.now.angle : null;
         v.wheels = s.wheels(v.wheelsRaw);

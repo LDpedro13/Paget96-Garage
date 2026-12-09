@@ -18,6 +18,12 @@ const FAULTS = {
     '482FE1': ['Load management', 'Load management: wake-up by a unit'],
     '480A12': ['Start-stop', 'Start-stop: stop not allowed, battery'],
     'CF1402': ['Gear selector', 'Gear selector: message late'],
+    // on a car with the Store: the head unit notes that it is open, and its restarts
+    'B7F8E5': ['Head unit open', 'Head unit: debug mode is on (SSH open). Normal with the Store, harmless, comes back after a clear'],
+    'B7F8F9': ['Head unit restarted', 'Head unit: it restarted'],
+    'CDBA3B': ['Fuel level message', 'Bus message missing: fuel level and range'],
+    'D16DEC': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
+    'D16E01': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
 };
 /** The plain words of a fault, or its code and unit. */
 function faultText(code, unit) {

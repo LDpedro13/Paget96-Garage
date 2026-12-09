@@ -306,6 +306,24 @@ function tyreNote(p) {
     return { text: WHEEL_NAME[odd] + ' is ' + Math.abs(diff).toFixed(2) + ' bar ' + (diff < 0 ? 'below' : 'above') + ' the others.', odd: odd, diff: diff };
 }
 
+/**
+ * A V8 with two engine units: its banks should make the same boost. More than 0.2 bar apart for a second under boost (a leak, a
+ * sticking wastegate or a tired turbo on one side) is said, and stays said for 10 s: feed(t, bar, bar) -> the difference (bank 2
+ * less bank 1, as last seen) or null.
+ */
+class BankWatch {
+    constructor() { this.since = null; this.said = null; this.diff = null; }
+    feed(t, a, b) {
+        const ok = typeof a === 'number' && typeof b === 'number' && isFinite(a) && isFinite(b);
+        if (ok && Math.max(a, b) > 0.3 && Math.abs(b - a) > 0.2) {
+            if (this.since === null || t < this.since) this.since = t;
+            if (t - this.since >= 1000) { this.said = t; this.diff = Math.round((b - a) * 100) / 100; }
+        } else this.since = null;
+        if (this.said !== null && (t - this.said > 10000 || t < this.said)) { this.said = null; this.diff = null; }
+        return this.diff;
+    }
+}
+
 /* ---------- runs ---------- */
 
 /* ---------- the road's slope (T57) ---------- */
@@ -458,5 +476,5 @@ module.exports = {
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
-    SlopeMeter, flatTime, slopeWords, tooSteep, SpinMeter, Shifts,
+    SlopeMeter, flatTime, slopeWords, tooSteep, SpinMeter, Shifts, BankWatch,
 };

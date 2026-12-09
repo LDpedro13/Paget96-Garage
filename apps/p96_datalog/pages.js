@@ -856,7 +856,8 @@ function pageBoost(cv, m) {
     const target = m.boostTarget();
     const cards = [
         { label: m.has('boost2') ? 'Boost, bank 1' : 'Boost', value: U.press(v.boost), decimals: U.pressD, unit: U.pressU,
-            sub: m.has('boost2') ? 'bank 2 ' + (isNum(v.boost2) ? fix(U.press(v.boost2), U.pressD) + ' ' + U.pressU : '--') : m.car().turbos === 2 ? 'two turbos, one manifold' : 'manifold minus outside', color: 'accent', history: h.boost.map(U.press), minSpan: U.pressSpan, info: INFO.boost },
+            subColor: isNum(v.banksApart) ? 'warm' : null,
+            sub: isNum(v.banksApart) ? 'bank 2 is ' + fix(U.press(Math.abs(v.banksApart)), U.pressD) + ' ' + U.pressU + (v.banksApart < 0 ? ' lower' : ' higher') : m.has('boost2') ? 'bank 2 ' + (isNum(v.boost2) ? fix(U.press(v.boost2), U.pressD) + ' ' + U.pressU : '--') : m.car().turbos === 2 ? 'two turbos, one manifold' : 'manifold minus outside', color: 'accent', history: h.boost.map(U.press), minSpan: U.pressSpan, info: INFO.boost },
         { label: 'Manifold pressure', value: U.press(v.manifold), decimals: U.pressD, unit: U.pressU + ' abs', sub: 'what the engine gets', color: C.text, history: h.manifold.map(U.press), minSpan: U.pressSpan, info: INFO.manifold },
         { label: 'Outside pressure', value: U.press(v.ambient), decimals: U.pressD, unit: U.pressU + ' abs', sub: 'weather and altitude', color: 'info', history: h.ambient.map(U.press), minSpan: U.pressSpan, info: INFO.ambient },
     ];

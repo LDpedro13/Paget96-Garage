@@ -121,6 +121,7 @@ function pageHud(cv, f, st, act) {
     ry += 56;
     cv.text('The next turn while a route runs', x + 20, ry + 6, 16, C.dim, lit);
     UI.toggle(cv, x + w - 20, ry, s.navTurn !== false, (v) => act.set('navTurn', v), 'hudnav');
+    if (st.navMute) UI.wrap(cv, 'No arrow: the phone guides but does not give the car its turns. Others report that of Waze; Apple Maps gives them.', 14, w - 40).forEach((ln, i) => cv.text(ln, x + 20, ry + 44 + i * 19, 14, C.amber, lit));
 }
 
 function pagePosition(cv, f, st, act) {

@@ -510,13 +510,13 @@ function serviceOurs(cv, S, A, ox, w2) {
         cv.text(o.name, ox + 20, yy + 24, 19, C.text, { font: 'bold', literal: true });
         cv.text(o.everyText, ox + 20, yy + 44, 13, C.dim, { literal: true });
         cv.text(o.leftText, ox + w2 - 20, yy + 22, 17, o.color === 'bad' ? C.red : C.text, { align: 'right', literal: true });
-        UI.bar(cv, ox + 200, yy + 34, w2 - 220, 10, o.frac == null ? 0 : o.frac, o.color, 'ours|' + o.key);
+        UI.bar(cv, ox + 240, yy + 34, w2 - 260, 10, o.frac == null ? 0 : o.frac, o.color, 'ours|' + o.key);
         if (cv.target) cv.target(ox + 8, yy, w2 - 16, 54, () => A.askDone(o), 'ours|' + o.key, 14);
     });
     cv.text('Yours and the factory\'s: tap one to change them or mark it done.', ox + 20, TOP + 374, 14, C.dim, { literal: true });
 }
 function serviceParts(cv, S, A, px, w3) {
-    UI.card(cv, px, TOP, w3, UI.hh(), 'Next service: parts', { info: info('parts') });
+    UI.card(cv, px, TOP, w3, UI.hh(), 'Parts', { info: info('parts') });
     const parts = (S.parts || []).map((p) => [p, true]).concat((S.partsOff || []).map((p) => [p, false])).slice(0, 5);
     parts.forEach((p, i) => {
         const yy = TOP + 50 + i * 52;

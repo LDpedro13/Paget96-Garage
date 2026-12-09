@@ -782,6 +782,19 @@ test('T117: a downhill run is never the best, rollout, height, gear changes and 
     assert.strictEqual(no.spin, null);
 });
 
+test('T115: a V8 whose banks are more than 0.2 bar apart under boost is said, not for a moment or at idle', () => {
+    const w = new M.BankWatch();
+    assert.strictEqual(w.feed(0, 1.2, 0.9), null, 'not at once');
+    assert.strictEqual(w.feed(500, 1.2, 1.15), null);
+    assert.strictEqual(w.feed(1000, 1.2, 0.9), null, 'counts anew');
+    assert.strictEqual(w.feed(2000, 1.2, 0.9), -0.3);
+    assert.strictEqual(w.feed(5000, 0, 0), -0.3, 'stays to be read');
+    assert.strictEqual(w.feed(13000, 0, 0), null);
+    const i = new M.BankWatch();
+    [0, 1000, 2000].forEach((t) => assert.strictEqual(i.feed(t, -0.5, -0.1), null, 'no boost'));
+    assert.strictEqual(i.feed(3000, 1.2, undefined), null);
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }

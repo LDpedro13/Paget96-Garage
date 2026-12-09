@@ -337,6 +337,7 @@ function describe(m) {
  *     BMW's card is up only parks Redline behind it.
  */
 const GIVE_WAY_MS = 15000;
+const MUTE_MS = 20000;       // the phone guides this long without a turn: the HUD page says why there is no arrow
 const BACK_MS = 60000;
 /** A clock that never jumps (the head unit's time is set from GPS, backwards or forwards): ms. */
 function mono() { const t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; }
@@ -472,6 +473,11 @@ function Tracker() {
                 if (!m.lanes && (d === null || d >= NEAR_M)) return { show: null, giveWay: false };
             }
             return { show: m, giveWay: false };
+        },
+        /** The phone guides for certain, but no turn can be read from it (Waze on CarPlay sends none): there is no arrow to show. */
+        mute(now) {
+            const g = guide();
+            return routeSure(route) && (g === 'CAR_PLAY' || g === 'ANDROID_AUTO') && !self.current(now) && now - Math.max(route.sureSince || 0, lastTurnAt) >= MUTE_MS;
         },
         error: () => lastErr,
     };
@@ -609,6 +615,7 @@ class Nav {
     active() { try { return !!this.T.routing(); } catch (e) { return false; } }
     _view() { try { this.last = this.T.view(this.mode, mono()); } catch (e) { this.last = { show: null, giveWay: false }; } return this.last; }
     giveWay() { return !!this._view().giveWay; }
+    mute() { try { return this.T.mute(mono()); } catch (e) { return false; } }
     /** What the turn card shows, or null. */
     view() {
         const m = this._view().show;
@@ -619,4 +626,4 @@ class Nav {
 }
 
 module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn,
-    SKIP, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };
+    SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };

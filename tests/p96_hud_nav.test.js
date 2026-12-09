@@ -326,6 +326,15 @@ const drive = (T, from, to, mode) => { let v = null; for (let t = from; t <= to;
     U.field('carplay', 'projectedGuidanceActive', true, 0);
     U.events(replies[0].v, 1000, 900);
     ok(!drive(U, 0, 1000 + Nav.BACK_MS + 400).giveWay, 'unplugged mid-route after its turns were read, the flag left on: the tach stays, no giving way');
+    // a phone that guides without giving its turns (Waze): said after a while, not while its turns come
+    const W = Nav.Tracker(), none = { GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [] }] };
+    ok(!W.mute(90000), 'no route: nothing to say');
+    W.field('carplay', 'projectedGuidanceActive', true, 100000); W.events(none, 101000, 100900);
+    ok(!W.mute(100000 + Nav.MUTE_MS - 1) && W.mute(100000 + Nav.MUTE_MS), 'the phone guides, no turn read: said');
+    W.events(replies[0].v, 130000, 129900);
+    ok(!W.mute(130500), 'a turn came: no longer');
+    W.field('carplay', 'projectedGuidanceActive', false, 200000);
+    ok(!W.mute(300000), 'the route ended');
     // never read (a route whose turns the event list doesn't give): gives way, back after BACK_MS of silence
     const U2 = Nav.Tracker(), empty = { GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [] }] };
     U2.field('guidance', 'guidanceState', 'ACTIVE', 0);
