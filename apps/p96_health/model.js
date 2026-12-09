@@ -456,6 +456,25 @@ const ENGINE_DIDS = {
 };
 const ENGINE_CAPS = ['misfire', 'rough', 'ignition', 'knock', 'vanos', 'lambda', 'rail'];
 /**
+ * What the Drive check reads besides ENGINE_DIDS: load, the air, boost and its target, and the targets the camshafts,
+ * mixture and fuel pressure are compared with (F199: without them those rows could never be judged on a car). The
+ * targets are DME8FF_R's (452B / 452A camshaft spread targets, 5816 lambda target at the sensor, 5837 the rail
+ * pressure target in the same scale as 58EF), as upstream's Live Data lists them; not yet confirmed on a car. needs:
+ * the engine capability whose actual value the target belongs to, so an engine without it is not asked.
+ */
+const DRIVE_DIDS = {
+    load: { did: 0x5813, t: 'u8', k: 0.75, min: 0, max: 192 },
+    intakeAir: { did: 0x580F, t: 'u8', k: 0.75, min: -48, max: 150, off: -48 },
+    chargeAir: { did: 0x59D4, t: 'u16', k: 0.0234375, min: -40, max: 250, off: -273.15 },
+    manifold: { did: 0x4A2D, t: 'u16', k: 0.078125 / 1000, min: 0.2, max: 4 },
+    ambient: { did: 0x4201, t: 'u16', k: 0.0390625 / 1000, min: 0.5, max: 1.2 },
+    boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4 },
+    vanosInTarget: { did: 0x452B, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
+    vanosExTarget: { did: 0x452A, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
+    lambdaTarget: { did: 0x5816, t: 'u16', k: 0.000244140625, min: 0.5, max: 2.5, needs: 'lambda' },
+    railTarget: { did: 0x5837, t: 'u16', k: 0.005, min: 1, max: 3000, needs: 'rail' },
+};
+/**
  * The reads for the Engine page on this engine: [{ kind, cyl, addr, did }]. Never more cylinders than the car has; on
  * a V8 the second engine unit (0x13) reads its own bank's ignition angles (its cylinders perBank + 1 ..). A car
  * whose cylinder count is not known yet: the first four only, until the count comes (upstream lists all six).
@@ -478,7 +497,7 @@ function decodeNum(fmt, did, r) {
     let raw;
     if (fmt.t === 'u8' || fmt.t === 's8') { raw = r[3]; if (fmt.t === 's8' && raw & 0x80) raw -= 0x100; }
     else { if (r.length < 5) return null; raw = (r[3] << 8) | r[4]; if (fmt.t === 's16' && raw & 0x8000) raw -= 0x10000; }
-    const v = raw * fmt.k;
+    const v = raw * fmt.k + (fmt.off || 0);
     return v < fmt.min || v > fmt.max ? null : v;
 }
 /**
@@ -883,7 +902,7 @@ module.exports = {
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
-    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
+    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, DRIVE_DIDS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,
 };

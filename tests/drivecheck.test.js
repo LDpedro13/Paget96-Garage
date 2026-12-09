@@ -85,6 +85,61 @@ test('air: the intercooler; mechanics: a tyre that loses pressure', () => {
     const dc = drive(300, (i, s) => { s.tyres = [2.4, 2.4, 2.3 - i * 0.002, 2.3]; });
     assert.ok(dc.findings().some((f) => f.check === 'tyres' && /rear left/.test(f.words)));
 });
+// F199: the app read only the boost target, so on a car mixture, fuel pressure and camshafts could never be judged.
+// Here the engine unit answers every identifier Health reads, decoded the way main.js does it.
+test('every actual and its target come from the engine unit (F199)', () => {
+    const M = require('../apps/p96_health/model');
+    const { TRACK } = require('../apps/p96_health/drivecheck');
+    const reply = (d, v) => {
+        let raw = Math.round((v - (d.off || 0)) / d.k);
+        const one = d.t === 'u8' || d.t === 's8';
+        if (raw < 0) raw += one ? 0x100 : 0x10000;
+        return [0x62, d.did >> 8, d.did & 0xFF].concat(one ? [raw] : [raw >> 8, raw & 0xFF]);
+    };
+    const decode = (table, car) => {
+        const x = {};
+        Object.keys(table).forEach((k) => {
+            if (car[k] == null) return;
+            const v = M.decodeNum(table[k], table[k].did, reply(table[k], car[k]));
+            if (v != null) x[k] = v;
+        });
+        return x;
+    };
+    assert.ok(M.DRIVE_DIDS, 'model.js lists what the Drive check reads');
+    function run(n, exLag) {
+        const dc = new DriveCheck({ cylinders: 4 });
+        for (let i = 0; i < n; i++) {
+            const w = Math.sin(i / 3);
+            const car = { knock: 0.375, vanosIn: 20 + w, vanosInTarget: 20, vanosEx: -15 + (i > 40 ? exLag : 0), vanosExTarget: -15,
+                lambda: 1.0 + 0.005 * w, lambdaTarget: 1.0, rail: 200, railTarget: 200,
+                load: 45 + 5 * w, intakeAir: 15, chargeAir: 30, manifold: 1.6, ambient: 1.0, boostTargetAbs: 1.62 };
+            const x = Object.assign({ t: i * 3000, rpm: 2600 + 100 * w, coolant: 90, oil: 95, speed: 90, volts: 14.3 },
+                decode(M.ENGINE_DIDS, car), decode(M.DRIVE_DIDS, car));
+            if (x.manifold != null && x.ambient != null) x.boost = x.manifold - x.ambient;
+            if (x.boostTargetAbs != null && x.ambient != null && x.boostTargetAbs > x.ambient) x.boostTarget = x.boostTargetAbs - x.ambient;
+            dc.feed(x);
+        }
+        return dc;
+    }
+    const dc = run(200, 0);
+    const rows = {};
+    dc.checks().forEach((c) => { rows[c.key] = c.state; });
+    Object.keys(TRACK).forEach((k) => assert.strictEqual(rows[k], 'ok', k + ' is ' + rows[k]));
+    assert.deepStrictEqual(dc.findings(), []);
+    // a camshaft that stays 15 degrees off its target is found
+    assert.ok(run(200, 15).findings().some((f) => f.check === 'vanosEx'), 'the exhaust camshaft off its target');
+});
+test('the target identifiers decode as the engine unit sends them', () => {
+    const M = require('../apps/p96_health/model');
+    const D = M.DRIVE_DIDS;
+    const near = (v, want) => assert.ok(v != null && Math.abs(v - want) < 1e-9, v + ' is not ' + want);
+    near(M.decodeNum(D.vanosInTarget, 0x452B, [0x62, 0x45, 0x2B, 0x00, 0xC8]), 20);
+    near(M.decodeNum(D.vanosExTarget, 0x452A, [0x62, 0x45, 0x2A, 0xFF, 0x6A]), -15);
+    near(M.decodeNum(D.lambdaTarget, 0x5816, [0x62, 0x58, 0x16, 0x10, 0x00]), 1);
+    near(M.decodeNum(D.railTarget, 0x5837, [0x62, 0x58, 0x37, 0x9C, 0x40]), 200);
+    near(M.decodeNum(D.intakeAir, 0x580F, [0x62, 0x58, 0x0F, 84]), 15);
+    assert.strictEqual(M.decodeNum(D.lambdaTarget, 0x5816, [0x62, 0x58, 0x16, 0xFF, 0xFF]), null);   // no value
+});
 test('conditions: idle, bands', () => {
     assert.strictEqual(condition({ rpm: 750, load: 15 }), 'idle');
     assert.strictEqual(condition({ rpm: 3000, load: 70 }), 'mid|full');

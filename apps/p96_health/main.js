@@ -561,17 +561,7 @@ mgu.run({
          */
         const misfires = new ML.MisfireLog(P.misfires);
         let dc = new DC.DriveCheck({ cylinders: 0, learned: P.dcLearned }), dcStart = null, readingDrive = false;
-        const DRIVE_DIDS = {
-            load: { did: 0x5813, t: 'u8', k: 0.75, min: 0, max: 192 },
-            intakeAir: { did: 0x580F, t: 'u8', k: 0.75, min: -48, max: 150, off: -48 },
-            chargeAir: { did: 0x59D4, t: 'u16', k: 0.0234375, min: -40, max: 250, off: -273.15 },
-            manifold: { did: 0x4A2D, t: 'u16', k: 0.078125 / 1000, min: 0.2, max: 4 },
-            ambient: { did: 0x4201, t: 'u16', k: 0.0390625 / 1000, min: 0.5, max: 1.2 },
-            boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4 },
-        };
-        const dval = (d, r) => { if (!r || r[0] !== 0x62 || ((r[1] << 8) | r[2]) !== d.did || r.length < 4) return null;
-            const raw = d.t === 'u8' ? r[3] : r.length < 5 ? null : (r[3] << 8) | r[4]; if (raw == null) return null;
-            const v = raw * d.k + (d.off || 0); return v < d.min || v > d.max ? null : v; };
+        const DRIVE_DIDS = M.DRIVE_DIDS;       // with the targets of the camshafts, mixture and fuel pressure (F199)
         async function sampleDrive() {
             if (useDemo() || !shown || readingDrive || readingEngine || !(live.rpm > 400)) return;
             readingDrive = true;
@@ -586,7 +576,7 @@ mgu.run({
                 // the whole sample in one round (lib/reads.js): a few shared requests instead of one per value
                 const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
-                const dkeys = Object.keys(DRIVE_DIDS).filter((k) => dcap[k] !== false);
+                const dkeys = Object.keys(DRIVE_DIDS).filter((k) => dcap[k] !== false && !(DRIVE_DIDS[k].needs && c[DRIVE_DIDS[k].needs] === false));
                 const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did })),
                     dkeys.map((k) => ({ addr: 0x12, did: DRIVE_DIDS[k].did }))));
                 if (!shown) return;
@@ -603,7 +593,7 @@ mgu.run({
                     if (v != null) { x[k] = v; eng[k] = v; }
                 }
                 for (const k of dkeys) {
-                    const v = dval(DRIVE_DIDS[k], replyOf(got, 0x12, DRIVE_DIDS[k].did));
+                    const v = M.decodeNum(DRIVE_DIDS[k], DRIVE_DIDS[k].did, replyOf(got, 0x12, DRIVE_DIDS[k].did));
                     // "this car has none" only from the engine unit's own confirmed refusal (F111), never a missed read
                     if (v != null) { x[k] = v; dcap[k] = true; } else if (dcap[k] !== true && reader.none(0x12, DRIVE_DIDS[k].did)) dcap[k] = false;
                 }
