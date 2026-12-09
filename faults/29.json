@@ -1,0 +1,1990 @@
+{
+"000002": [
+"FlexRay controller",
+"Brakes (DSC): FlexRay controller fault (logged)"
+],
+"000003": [
+"FlexRay controller start",
+"Brakes (DSC): FlexRay controller start fault (logged)"
+],
+"000004": [
+"Service value replaced",
+"Brakes (DSC): a service data value was replaced by a default"
+],
+"020108": [
+"Airbag unit not coded",
+"Emissions check, airbag unit: not coded"
+],
+"02010B": [
+"Airbag coding wrong car",
+"Emissions check, airbag unit: coding does not fit this car"
+],
+"02010D": [
+"Airbag coding not qualified",
+"Emissions check, airbag unit: coding not qualified"
+],
+"022900": [
+"Energy saving mode",
+"Brakes (DSC): energy saving (transport) mode is on"
+],
+"022908": [
+"Not coded",
+"Brakes (DSC): the unit is not coded"
+],
+"022909": [
+"Coding failed",
+"Brakes (DSC): an error happened while writing the coding"
+],
+"02290A": [
+"Coding signature",
+"Brakes (DSC): the coding data signature is invalid"
+],
+"02290B": [
+"Coding wrong car",
+"Brakes (DSC): the coding data does not fit this car"
+],
+"02290C": [
+"Coding data implausible",
+"Brakes (DSC): implausible data while writing the coding"
+],
+"02290D": [
+"Coding not qualified",
+"Brakes (DSC): the coding data is not qualified"
+],
+"02FF29": [
+"Test entry",
+"Brakes (DSC): dummy entry used only for tests. Harmless"
+],
+"030541": [
+"Yaw sensor model",
+"Emissions check, motion sensor: yaw rate sensor disagrees with the model"
+],
+"030543": [
+"Yaw sensor quality",
+"Emissions check, motion sensor: yaw rate sensor signal quality"
+],
+"03054A": [
+"Steering angle model",
+"Emissions check, motion sensor: effective steering angle disagrees with the model"
+],
+"03054B": [
+"Steering angle range",
+"Emissions check, motion sensor: effective steering angle edge check"
+],
+"03055A": [
+"Forward accel model",
+"Emissions check, motion sensor: forward acceleration disagrees with the model"
+],
+"03055B": [
+"Forward accel quality",
+"Emissions check, motion sensor: forward acceleration signal quality"
+],
+"03056B": [
+"Sideways accel model",
+"Emissions check, motion sensor: sideways acceleration disagrees with the model"
+],
+"03056D": [
+"Sideways accel quality",
+"Emissions check, motion sensor: sideways acceleration signal quality"
+],
+"480686": [
+"Rear right wheel sensor: pull-away check",
+"Wheel speed sensor rear right: the check when pulling away failed"
+],
+"48068C": [
+"Transfer case paused",
+"xDrive transfer case clutch switched off for a while, maybe from overheating"
+],
+"480698": [
+"Motion data start",
+"Brakes (DSC): the motion sensor data was invalid while starting"
+],
+"48069B": [
+"Tyre sensors: interference",
+"Tyre pressure: the radio link to the wheel sensors is disturbed by something nearby"
+],
+"48069C": [
+"Roller mode",
+"Brakes (DSC): roller (test bench) mode is on"
+],
+"48069D": [
+"Steering angle deviation",
+"Stability control: the front wheel steering angle deviates too much (first stage)"
+],
+"48069E": [
+"Tyre sensors: no wheel learn",
+"Tyre pressure: learning which sensor sits on which wheel is not possible"
+],
+"4806A1": [
+"Tyre sensors: no positions",
+"Tyre pressure: the wheel sensors are only partly compatible, no positions shown"
+],
+"4806A6": [
+"Tyre sensors: mixed",
+"Tyre pressure: sensor of unknown position, mixed sensor types fitted"
+],
+"4806B2": [
+"Sideways acceleration deviation",
+"Stability control: sideways acceleration deviates too much (first stage)"
+],
+"4806B4": [
+"Unit: main driver",
+"Brakes (DSC) internal: main driver fault"
+],
+"4806B8": [
+"Front left tyre sensor: no signal",
+"Tyre pressure, front left wheel: the tyre pressure sensor sends nothing (battery flat, sensor missing or interference)"
+],
+"4806BA": [
+"Vacuum sensor implausible",
+"Brake vacuum sensor: disagrees with the master cylinder brake pressure"
+],
+"4806D9": [
+"Unit: EEPROM",
+"Brakes (DSC) internal: EEPROM fault"
+],
+"4806DA": [
+"Front right tyre sensor: no signal",
+"Tyre pressure, front right wheel: the tyre pressure sensor sends nothing (battery flat, sensor missing or interference)"
+],
+"4806F0": [
+"Rear left tyre sensor: no signal",
+"Tyre pressure, rear left wheel: the tyre pressure sensor sends nothing (battery flat, sensor missing or interference)"
+],
+"4806F1": [
+"Pressure sensor (front right circuit): contact",
+"Pressure sensor (front right circuit): spring contact or the sensor is faulty"
+],
+"4806F2": [
+"Pressure sensor (front right circuit): pressure difference",
+"Pressure sensor (front right circuit): implausible pressure difference"
+],
+"4806F3": [
+"Pressure sensor (front right circuit): temperature",
+"Pressure sensor (front right circuit): temperature fault"
+],
+"4806F4": [
+"Rear right tyre sensor: no signal",
+"Tyre pressure, rear right wheel: the tyre pressure sensor sends nothing (battery flat, sensor missing or interference)"
+],
+"4806F5": [
+"Pressure sensor (front right circuit): offset",
+"Pressure sensor (front right circuit): offset fault"
+],
+"4806FA": [
+"Front left tyre sensor: faulty",
+"Tyre pressure, front left wheel: the tyre pressure sensor is faulty"
+],
+"480702": [
+"Front right tyre sensor: faulty",
+"Tyre pressure, front right wheel: the tyre pressure sensor is faulty"
+],
+"480703": [
+"Unit: valves",
+"Brakes (DSC) internal: valve fault"
+],
+"480704": [
+"Unit: runtime",
+"Brakes (DSC) internal: runtime fault"
+],
+"480705": [
+"Unit: chip fault",
+"Brakes (DSC) internal: hardware fault in the system chip"
+],
+"480706": [
+"Unit: hardware",
+"Brakes (DSC) internal: hardware fault"
+],
+"480707": [
+"Unit: RAM",
+"Brakes (DSC) internal: RAM fault"
+],
+"480709": [
+"Unit: valve current",
+"Brakes (DSC) internal: implausible valve current"
+],
+"48070B": [
+"Unit: valve data",
+"Brakes (DSC) internal: EEPROM fault in the valve data"
+],
+"48070C": [
+"Unit: pump data",
+"Brakes (DSC) internal: EEPROM fault in the pump data"
+],
+"48070D": [
+"Unit: inlet valve data",
+"Brakes (DSC) internal: EEPROM fault in the inlet valve data"
+],
+"48070E": [
+"Brake light switch implausible",
+"Brake light switch: implausible signal"
+],
+"48070F": [
+"Rear left tyre sensor: faulty",
+"Tyre pressure, rear left wheel: the tyre pressure sensor is faulty"
+],
+"480710": [
+"Front left wheel sensor: direction",
+"Wheel speed sensor front left: the direction of turning is implausible"
+],
+"480711": [
+"Front left wheel sensor: implausible in abs",
+"Wheel speed sensor front left: implausible while ABS was working"
+],
+"480713": [
+"Front right wheel sensor: direction",
+"Wheel speed sensor front right: the direction of turning is implausible"
+],
+"480714": [
+"Front right wheel sensor: implausible in abs",
+"Wheel speed sensor front right: implausible while ABS was working"
+],
+"480716": [
+"Rear left wheel sensor: direction",
+"Wheel speed sensor rear left: the direction of turning is implausible"
+],
+"480717": [
+"Rear left wheel sensor: implausible in abs",
+"Wheel speed sensor rear left: implausible while ABS was working"
+],
+"480719": [
+"Rear right wheel sensor: direction",
+"Wheel speed sensor rear right: the direction of turning is implausible"
+],
+"48071A": [
+"Rear right wheel sensor: implausible in abs",
+"Wheel speed sensor rear right: implausible while ABS was working"
+],
+"48071C": [
+"Brake pump supply",
+"Electro-hydraulic brake pump: supply voltage fault"
+],
+"48071E": [
+"Unit: hardware",
+"Brakes (DSC) internal: hardware fault"
+],
+"48071F": [
+"Tyre sensor: unknown place",
+"Tyre pressure: a wheel sensor of unknown position"
+],
+"480728": [
+"Rear right tyre sensor: faulty",
+"Tyre pressure, rear right wheel: the tyre pressure sensor is faulty"
+],
+"480758": [
+"Parking brake button held",
+"Electric parking brake button pressed all the time"
+],
+"48075E": [
+"Parking brake misuse",
+"Electric parking brake: misuse by the driver seen"
+],
+"480760": [
+"Parking brake assembly mode",
+"Electric parking brake: assembly (workshop) mode is on. Brakes cannot be applied"
+],
+"480761": [
+"Car rolls: parking brake",
+"Electric parking brake: the car rolled although the brake was tightened again"
+],
+"480762": [
+"Left parking brake: short",
+"Electric parking brake, left: short circuit"
+],
+"480763": [
+"Right parking brake: short",
+"Electric parking brake, right: short circuit"
+],
+"480764": [
+"Left parking brake: open",
+"Electric parking brake motor, left: line open"
+],
+"480765": [
+"Right parking brake: open",
+"Electric parking brake motor, right: line open"
+],
+"480766": [
+"Left parking brake: short",
+"Electric parking brake motor, left: shorted to ground or to battery plus"
+],
+"480767": [
+"Right parking brake: short",
+"Electric parking brake motor, right: shorted to ground or to battery plus"
+],
+"480768": [
+"Parking brake driver",
+"Electric parking brake: motor driver (H bridge) faulty"
+],
+"48077C": [
+"Front left tyre sensor: battery low",
+"Tyre pressure, front left wheel: the tyre pressure sensor battery is low. The sensor needs replacing"
+],
+"48077D": [
+"Front right tyre sensor: battery low",
+"Tyre pressure, front right wheel: the tyre pressure sensor battery is low. The sensor needs replacing"
+],
+"48077E": [
+"Rear left tyre sensor: battery low",
+"Tyre pressure, rear left wheel: the tyre pressure sensor battery is low. The sensor needs replacing"
+],
+"48077F": [
+"Rear right tyre sensor: battery low",
+"Tyre pressure, rear right wheel: the tyre pressure sensor battery is low. The sensor needs replacing"
+],
+"480780": [
+"Tyre sensors: transport mode",
+"Tyre pressure: the wheel sensors are still in transport mode"
+],
+"480781": [
+"Unit: wrong hydraulic block",
+"Brakes (DSC) internal: the hydraulic block does not match the control unit fitted to it"
+],
+"48078A": [
+"xDrive clutch open",
+"xDrive: the all wheel drive clutch is open, only one axle drives"
+],
+"480797": [
+"Pedal sensor low",
+"Brake pedal travel sensor: implausible, too low against the master cylinder"
+],
+"480798": [
+"Pedal sensor high",
+"Brake pedal travel sensor: implausible, too high against the master cylinder"
+],
+"480799": [
+"Pedal sensor low",
+"Brake pedal travel sensor: implausible, too low against the master cylinder (free travel active)"
+],
+"48079B": [
+"Unit: bus chip low voltage",
+"Brakes (DSC) internal: bus transceiver undervoltage"
+],
+"48079C": [
+"Unit: bus chip warm",
+"Brakes (DSC) internal: bus transceiver temperature raised"
+],
+"4807BF": [
+"Parking brake not initialised",
+"Electric parking brake: initialisation not done"
+],
+"4807C0": [
+"Sideways acceleration deviation",
+"Stability control: sideways acceleration deviates too much (later stages)"
+],
+"4807C1": [
+"Steering angle deviation",
+"Stability control: front wheel steering angle deviates too much (later stages)"
+],
+"4807C2": [
+"Yaw rate deviation",
+"Stability control: yaw rate deviates too much (later stages)"
+],
+"4807CC": [
+"High voltage outside",
+"Brakes (DSC): supply overvoltage from outside"
+],
+"4807CD": [
+"High voltage inside",
+"Brakes (DSC): internal overvoltage"
+],
+"4807CE": [
+"Low voltage outside",
+"Brakes (DSC): supply undervoltage from outside. Check the battery"
+],
+"4807CF": [
+"Low voltage inside",
+"Brakes (DSC): internal undervoltage"
+],
+"4807D0": [
+"Local high voltage",
+"Brakes (DSC): local overvoltage"
+],
+"4807D1": [
+"Local low voltage",
+"Brakes (DSC): local undervoltage"
+],
+"480813": [
+"Left parking brake: mechanical",
+"Electric parking brake, left: mechanical fault"
+],
+"480814": [
+"Left parking brake: force",
+"Electric parking brake, left: clamping force not reached"
+],
+"480816": [
+"Left parking brake stiff",
+"Electric parking brake, left: runs stiff"
+],
+"480818": [
+"Right parking brake: mechanical",
+"Electric parking brake, right: mechanical fault"
+],
+"480819": [
+"Right parking brake: force",
+"Electric parking brake, right: clamping force not reached"
+],
+"48081B": [
+"Right parking brake stiff",
+"Electric parking brake, right: runs stiff"
+],
+"480821": [
+"Parking brake button: link",
+"Electric parking brake button: communication fault"
+],
+"480822": [
+"Parking brake button fault",
+"Electric parking brake button: button fault"
+],
+"480826": [
+"Parking brake state unknown",
+"Electric parking brake: state of the brakes unknown (master)"
+],
+"480827": [
+"Parking brake state unknown",
+"Electric parking brake: state of the brakes unknown (internal)"
+],
+"480829": [
+"Rear left wheel sensor: supply open",
+"Wheel speed sensor rear left: supply shorted to plus or line open"
+],
+"48082A": [
+"Rear right wheel sensor: supply open",
+"Wheel speed sensor rear right: supply shorted to plus or line open"
+],
+"48082B": [
+"Front left wheel sensor: supply open",
+"Wheel speed sensor front left: supply shorted to plus or line open"
+],
+"48082C": [
+"Front right wheel sensor: supply open",
+"Wheel speed sensor front right: supply shorted to plus or line open"
+],
+"48082F": [
+"Unit: flash",
+"Brakes (DSC) internal: ROM or flash fault"
+],
+"480830": [
+"Unit: valve data faulty",
+"Brakes (DSC) internal: valve data in the EEPROM is faulty"
+],
+"480831": [
+"Master cylinder pressure sensor: integrity",
+"Master cylinder pressure sensor: its function check is not good enough"
+],
+"480832": [
+"Pressure sensors supply",
+"Brakes (DSC): supply of the internal brake pressure sensors out of range"
+],
+"480834": [
+"Pedal sensor 1 high",
+"Brake pedal travel sensor, signal 1: above its valid range"
+],
+"480835": [
+"Pedal sensor 1 low",
+"Brake pedal travel sensor, signal 1: below its valid range"
+],
+"480836": [
+"Pedal sensor 2 high",
+"Brake pedal travel sensor, signal 2: above its valid range"
+],
+"480837": [
+"Pedal sensor 2 low",
+"Brake pedal travel sensor, signal 2: below its valid range"
+],
+"48083B": [
+"Steering angle signal",
+"Brakes (DSC): the front axle steering angle signal was invalid for a while"
+],
+"48083E": [
+"Parking brake high voltage",
+"Electric parking brake: overvoltage, the parking brake works only in part"
+],
+"48083F": [
+"Front left wheel sensor: signal implausible",
+"Wheel speed sensor front left: signal implausible"
+],
+"480840": [
+"Rear left wheel sensor: supply short",
+"Wheel speed sensor rear left: supply shorted to ground or line open"
+],
+"48084B": [
+"Pressure sensor (front right circuit): pulse test",
+"Pressure sensor (front right circuit): pulse test failed"
+],
+"48084C": [
+"Parking brake low voltage",
+"Electric parking brake: undervoltage, the parking brake works only in part"
+],
+"48084D": [
+"Rear right wheel sensor: signal implausible",
+"Wheel speed sensor rear right: signal implausible"
+],
+"48084F": [
+"Front left wheel sensor: supply short",
+"Wheel speed sensor front left: supply shorted to ground or line open"
+],
+"480850": [
+"Front right wheel sensor: signal implausible",
+"Wheel speed sensor front right: signal implausible"
+],
+"480864": [
+"Brake data implausible",
+"Brakes (DSC): a data version is implausible"
+],
+"480866": [
+"Parking brake button LED",
+"Electric parking brake button: LED fault"
+],
+"48086A": [
+"Pressure sensor (front right circuit): integrity",
+"Pressure sensor (front right circuit): its function check is not good enough"
+],
+"480874": [
+"Rear left wheel sensor: signal implausible",
+"Wheel speed sensor rear left: signal implausible"
+],
+"480875": [
+"Rear right wheel sensor: supply short",
+"Wheel speed sensor rear right: supply shorted to ground or line open"
+],
+"48087B": [
+"Front right wheel sensor: supply short",
+"Wheel speed sensor front right: supply shorted to ground or line open"
+],
+"48087D": [
+"Brake discs too hot",
+"Brake disc temperature over the allowed limit. Let the brakes cool down"
+],
+"48088F": [
+"Spare wheel seen",
+"xDrive reduced: a spare (emergency) wheel was detected"
+],
+"480894": [
+"Parking brake: EEPROM",
+"Electric parking brake: EEPROM fault"
+],
+"480895": [
+"Parking brake: parameters",
+"Electric parking brake: parameter fault"
+],
+"480896": [
+"Parking brake: host",
+"Electric parking brake: unexpected host behaviour"
+],
+"480897": [
+"Parking brake: no hydraulic help",
+"Electric parking brake: hydraulic pressure help not possible"
+],
+"48089D": [
+"Brake pressure sensor: signal 1 high",
+"Brake pressure sensor: signal 1 too high"
+],
+"48089E": [
+"Brake pressure sensor: signal 1 low",
+"Brake pressure sensor: signal 1 too low"
+],
+"48089F": [
+"Brake pressure sensor: signal 2 high",
+"Brake pressure sensor: signal 2 too high"
+],
+"4808A0": [
+"Brake pressure sensor: signal 2 low",
+"Brake pressure sensor: signal 2 too low"
+],
+"4808A1": [
+"Brake pressure sensor: t1 high",
+"Brake pressure sensor: temperature signal 1 too high"
+],
+"4808A2": [
+"Brake pressure sensor: t1 low",
+"Brake pressure sensor: temperature signal 1 too low"
+],
+"4808A3": [
+"Brake pressure sensor: t2 high",
+"Brake pressure sensor: temperature signal 2 too high"
+],
+"4808A4": [
+"Brake pressure sensor: t2 low",
+"Brake pressure sensor: temperature signal 2 too low"
+],
+"4808C4": [
+"Sensor supply: short",
+"Brakes (DSC) internal: sensor supply shorted to ground"
+],
+"4808C5": [
+"Sensor supply: short +",
+"Brakes (DSC) internal: sensor supply shorted to plus"
+],
+"4808CF": [
+"Unit: self test",
+"Brakes (DSC) internal: self test failed"
+],
+"4808E3": [
+"Parking brake: no dynamic stop",
+"Electric parking brake: braking while driving (pulling the button) is not available"
+],
+"4808E9": [
+"Unit: driver",
+"Brakes (DSC) internal: driver chip fault"
+],
+"4808EB": [
+"Vacuum sensor offset",
+"Brake vacuum sensor: offset check failed"
+],
+"4808EC": [
+"Left parking brake: electrical",
+"Electric parking brake, left: electrical fault"
+],
+"4808ED": [
+"Right parking brake: electrical",
+"Electric parking brake, right: electrical fault"
+],
+"4808F7": [
+"Unit: startup",
+"Brakes (DSC) internal: processor startup fault"
+],
+"4808FF": [
+"Rear left wheel sensor: interface",
+"Wheel speed sensor rear left: internal interface fault"
+],
+"480900": [
+"Rear right wheel sensor: interface",
+"Wheel speed sensor rear right: internal interface fault"
+],
+"480901": [
+"Front left wheel sensor: interface",
+"Wheel speed sensor front left: internal interface fault"
+],
+"480902": [
+"Front right wheel sensor: interface",
+"Wheel speed sensor front right: internal interface fault"
+],
+"480905": [
+"Hold: parking brake not set",
+"Standstill hold: the parking brake motor did not do its move"
+],
+"480908": [
+"Unit: converter",
+"Brakes (DSC) internal: analog converter faulty"
+],
+"48090A": [
+"Power reduced",
+"Power management asked the brakes to use less power"
+],
+"48090B": [
+"Parking brake overload",
+"Electric parking brake: power electronics overloaded"
+],
+"48090C": [
+"Parking brake driver voltage",
+"Electric parking brake: motor driver voltage fault"
+],
+"480928": [
+"Front left wheel sensor: missing tooth",
+"Wheel speed sensor front left: a tooth of the sensor ring is missing or damaged (or dirt on it)"
+],
+"480932": [
+"Brake fluid low",
+"Brake fluid level too low. Check the brake fluid and the pads"
+],
+"480975": [
+"Unit: bus chip",
+"Brakes (DSC) internal: bus transceiver supply fault"
+],
+"480976": [
+"Unit: bus chip hot",
+"Brakes (DSC) internal: bus transceiver overtemperature"
+],
+"4809AD": [
+"Unit: bus chip babbling",
+"Brakes (DSC) internal: bus transceiver sent without stopping"
+],
+"4809B0": [
+"Front left wheel sensor: pull-away check",
+"Wheel speed sensor front left: the check when pulling away failed"
+],
+"4809B7": [
+"Rear left wheel sensor: missing tooth",
+"Wheel speed sensor rear left: a tooth of the sensor ring is missing or damaged (or dirt on it)"
+],
+"4809B9": [
+"Rear left wheel sensor: pull-away check",
+"Wheel speed sensor rear left: the check when pulling away failed"
+],
+"4809C0": [
+"Unit reset: supply",
+"Brakes (DSC): the unit restarted after a supply drop"
+],
+"4809C2": [
+"Rear right wheel sensor: missing tooth",
+"Wheel speed sensor rear right: a tooth of the sensor ring is missing or damaged (or dirt on it)"
+],
+"4809CB": [
+"Front right wheel sensor: missing tooth",
+"Wheel speed sensor front right: a tooth of the sensor ring is missing or damaged (or dirt on it)"
+],
+"4809CD": [
+"Front right wheel sensor: pull-away check",
+"Wheel speed sensor front right: the check when pulling away failed"
+],
+"4809D8": [
+"Unit: memory access",
+"Brakes (DSC) internal: bus fault while accessing memory"
+],
+"4809DB": [
+"Unit: bus chip supply",
+"Brakes (DSC) internal: bus transceiver supply fault"
+],
+"4809DF": [
+"Yaw rate deviation",
+"Stability control: yaw rate deviates too much (first stage)"
+],
+"4809E3": [
+"Pressure sensor (front right circuit): signal 1 high",
+"Pressure sensor (front right circuit): signal 1 too high"
+],
+"4809E4": [
+"Pressure sensor (front right circuit): signal 1 low",
+"Pressure sensor (front right circuit): signal 1 too low"
+],
+"4809E5": [
+"Pressure sensor (front right circuit): signal 2 high",
+"Pressure sensor (front right circuit): signal 2 too high"
+],
+"4809E6": [
+"Pressure sensor (front right circuit): signal 2 low",
+"Pressure sensor (front right circuit): signal 2 too low"
+],
+"4809E7": [
+"Pressure sensor (front right circuit): t1 high",
+"Pressure sensor (front right circuit): temperature signal 1 too high"
+],
+"4809E8": [
+"Pressure sensor (front right circuit): t1 low",
+"Pressure sensor (front right circuit): temperature signal 1 too low"
+],
+"4809E9": [
+"Pressure sensor (front right circuit): t2 high",
+"Pressure sensor (front right circuit): temperature signal 2 too high"
+],
+"4809EA": [
+"Tyre sensor faulty",
+"Tyre pressure: a wheel sensor of unknown position is faulty"
+],
+"4809EB": [
+"Tyre sensor: no signal",
+"Tyre pressure: a wheel sensor of unknown position sends nothing"
+],
+"4809EC": [
+"Pressure sensor (front right circuit): t2 low",
+"Pressure sensor (front right circuit): temperature signal 2 too low"
+],
+"480A08": [
+"Master cylinder pressure sensor: line",
+"Master cylinder pressure sensor: line fault"
+],
+"480A11": [
+"Front pads worn",
+"Brake pad wear sensor, front axle: wear limit reached. Replace the pads (and the sensor)"
+],
+"480A12": [
+"Rear pads worn",
+"Brake pad wear sensor, rear axle: wear limit reached. Replace the pads (and the sensor)"
+],
+"480A22": [
+"Brake pressure sensor: not calibrated",
+"Brake pressure sensor: not calibrated"
+],
+"480A46": [
+"Tyre receiver",
+"Tyre pressure: receiver or antenna fault"
+],
+"480A47": [
+"Safety change active",
+"Brakes (DSC): a safety state change is active"
+],
+"480A5B": [
+"Brake pump not running",
+"Electro-hydraulic brake pump: speed too low while driven, the pump does not run"
+],
+"480A69": [
+"Master cylinder pressure sensor: pulse test",
+"Master cylinder pressure sensor: pulse test failed"
+],
+"480A85": [
+"Pedal sensor zero",
+"Brake pedal travel sensor: zero position not learned"
+],
+"480A86": [
+"Pedal sensor line 1",
+"Brake pedal travel sensor, line 1: open or shorted to ground"
+],
+"480A87": [
+"Pedal sensor line 2",
+"Brake pedal travel sensor, line 2: open or shorted to ground"
+],
+"480A88": [
+"Pedal sensor line 1: short +",
+"Brake pedal travel sensor, line 1: shorted to plus"
+],
+"480A8B": [
+"Brake pressure sensor: internal check",
+"Brake pressure sensor: internal check failed"
+],
+"480A8D": [
+"Brake pressure sensor: temperature check",
+"Brake pressure sensor: internal temperature check failed"
+],
+"480A91": [
+"Master cylinder pressure sensor: offset",
+"Master cylinder pressure sensor: offset fault"
+],
+"480A92": [
+"Wheel sensors low voltage",
+"Wheel speed sensors: undervoltage while the start assistant was active"
+],
+"480A9B": [
+"Stability control nonstop",
+"Stability control: kept working for too long without a break"
+],
+"480A9C": [
+"Front left wheel sensor: wrong type",
+"Wheel speed sensor front left: a wrong sensor type is fitted"
+],
+"480A9D": [
+"Front left wheel sensor: speed implausible",
+"Wheel speed sensor front left: its speed disagrees with the other wheels"
+],
+"480A9E": [
+"Front left wheel sensor: signal jump",
+"Wheel speed sensor front left: unexpected jump in its signal"
+],
+"480A9F": [
+"Front left wheel sensor: noise",
+"Wheel speed sensor front left: too much noise on its signal"
+],
+"480AA0": [
+"Unit: wrong part or software",
+"Brakes (DSC) internal: wrong hardware version or software not released"
+],
+"480AA2": [
+"Pedal sensor line 2: short +",
+"Brake pedal travel sensor, line 2: shorted to plus"
+],
+"480AA3": [
+"Front right wheel sensor: wrong type",
+"Wheel speed sensor front right: a wrong sensor type is fitted"
+],
+"480AA4": [
+"Front right wheel sensor: speed implausible",
+"Wheel speed sensor front right: its speed disagrees with the other wheels"
+],
+"480AA5": [
+"Front right wheel sensor: signal jump",
+"Wheel speed sensor front right: unexpected jump in its signal"
+],
+"480AA6": [
+"Front right wheel sensor: noise",
+"Wheel speed sensor front right: too much noise on its signal"
+],
+"480AA8": [
+"Pedal sensor lines disagree",
+"Brake pedal travel sensor: line 1 and line 2 disagree"
+],
+"480AA9": [
+"Pedal sensor zero offset",
+"Brake pedal travel sensor: zero point offset too large"
+],
+"480AAA": [
+"Rear left wheel sensor: wrong type",
+"Wheel speed sensor rear left: a wrong sensor type is fitted"
+],
+"480AAB": [
+"Rear left wheel sensor: speed implausible",
+"Wheel speed sensor rear left: its speed disagrees with the other wheels"
+],
+"480AAC": [
+"Rear left wheel sensor: signal jump",
+"Wheel speed sensor rear left: unexpected jump in its signal"
+],
+"480AAD": [
+"Rear left wheel sensor: noise",
+"Wheel speed sensor rear left: too much noise on its signal"
+],
+"480AB1": [
+"Rear right wheel sensor: wrong type",
+"Wheel speed sensor rear right: a wrong sensor type is fitted"
+],
+"480AB2": [
+"Rear right wheel sensor: speed implausible",
+"Wheel speed sensor rear right: its speed disagrees with the other wheels"
+],
+"480AB3": [
+"Rear right wheel sensor: signal jump",
+"Wheel speed sensor rear right: unexpected jump in its signal"
+],
+"480AB4": [
+"Rear right wheel sensor: noise",
+"Wheel speed sensor rear right: too much noise on its signal"
+],
+"480ABF": [
+"Pedal sensor zero checksum",
+"Brake pedal travel sensor: checksum of the learned zero point is wrong"
+],
+"480AC0": [
+"Coding: drive type",
+"Coding: wrong drive variant (xDrive)"
+],
+"480AC4": [
+"Pedal sensor supply: short",
+"Brake pedal travel sensor: supply line shorted to ground"
+],
+"480AC5": [
+"Pedal sensor supply: short +",
+"Brake pedal travel sensor: supply line shorted to plus"
+],
+"480AC8": [
+"Development fault",
+"Brakes (DSC): a general development stage fault"
+],
+"480ACA": [
+"Parking brake not initialised",
+"Electric parking brake: initialisation not done after assembly mode"
+],
+"480ACD": [
+"Tyre sensor other type",
+"Tyre pressure: a wheel sensor of another type"
+],
+"480ACE": [
+"Brake function coding",
+"Brakes (DSC): coding data of an extra brake function is inconsistent"
+],
+"480ACF": [
+"Tyre pressure off",
+"Tyre pressure monitoring failed"
+],
+"480AD0": [
+"Tyre pressure: fill up",
+"Tyre pressure: reminder to add air"
+],
+"480AD1": [
+"Tyre pressure warning",
+"Tyre pressure: pressure warning given"
+],
+"480AD2": [
+"Flat tyre warning",
+"Tyre pressure: flat tyre warning given"
+],
+"480AD3": [
+"Tyre warning ended",
+"Tyre pressure: a warning was taken back"
+],
+"480AD4": [
+"Tyre pressure reset",
+"Tyre pressure: reset (calibration) done"
+],
+"480AD6": [
+"Parking brake out of spec",
+"Electric parking brake: outside its specification"
+],
+"480AE2": [
+"Parking brake latch timeout",
+"Electric parking brake: power latch timed out"
+],
+"480AE3": [
+"Parking brake: safety",
+"Electric parking brake: safety conditions not met"
+],
+"480AE4": [
+"Steering angle implausible",
+"Brakes (DSC): the front axle steering angle signal is implausible"
+],
+"480AE5": [
+"Yaw rate implausible",
+"Brakes (DSC): the yaw rate signal is implausible"
+],
+"480AE6": [
+"Sideways accel implausible",
+"Brakes (DSC): the sideways acceleration signal is implausible"
+],
+"480AE7": [
+"Forward accel implausible",
+"Brakes (DSC): the forward acceleration signal is implausible"
+],
+"480AF4": [
+"Brake booster leak",
+"Brake booster: leak"
+],
+"480B01": [
+"Coding: trailer",
+"Coding: a trailer unit is fitted but trailer sway control is not coded"
+],
+"480B04": [
+"Transfer case too hot",
+"xDrive transfer case: thermal load too high"
+],
+"480B25": [
+"Unit: memory protection",
+"Brakes (DSC) internal: memory protection fault"
+],
+"480B2F": [
+"Unit: converter calibration",
+"Brakes (DSC) internal: analog converter not calibrated"
+],
+"480B30": [
+"Unit: converter self test",
+"Brakes (DSC) internal: analog converter self test failed"
+],
+"480B31": [
+"Booster vacuum lost",
+"Brake booster: vacuum fully lost. The pedal is hard"
+],
+"480B32": [
+"Booster vacuum low",
+"Brake booster: vacuum too low"
+],
+"480B33": [
+"Booster vacuum signal",
+"Brake booster: faulty vacuum signal"
+],
+"480B34": [
+"Booster vacuum jump",
+"Brake booster: the vacuum signal jumped"
+],
+"480B35": [
+"Booster vacuum implausible",
+"Brake booster: vacuum signal implausible"
+],
+"480B3B": [
+"Hold: no hand over to P",
+"Standstill hold: handing over to the gearbox park lock was not possible"
+],
+"480B3C": [
+"Hold time exceeded",
+"Standstill hold: the longest hold time was exceeded"
+],
+"480B3D": [
+"Car rolls while held",
+"Standstill hold: the car rolled although the brakes got the highest pressure"
+],
+"480B4D": [
+"Unit: 5 V supply",
+"Brakes (DSC) internal: 5 V supply out of range"
+],
+"480B51": [
+"Supply line broken",
+"Brakes (DSC): the terminal 30 supply is interrupted"
+],
+"480B52": [
+"Braking too strong",
+"Brakes (DSC): implausibly strong braking asked by cruise control or another assistant"
+],
+"480B53": [
+"Braking too weak",
+"Brakes (DSC): implausibly weak braking asked by cruise control or another assistant"
+],
+"480B54": [
+"ABS fallback",
+"Coding: the ABS fallback level is active"
+],
+"480B57": [
+"Release held back",
+"Electric parking brake: a release request was held back"
+],
+"480B5C": [
+"Unit: critical exception",
+"Brakes (DSC) internal: critical operating system exception"
+],
+"480B7F": [
+"Parking brake drag",
+"Electric parking brake: a remaining brake torque may be left"
+],
+"4822D9": [
+"Emissions: steering index jump",
+"Emissions check, steering: index sensor saw a belt jump, steering angle invalid"
+],
+"4822E7": [
+"Emissions: steering watchdog",
+"Emissions check, steering: internal watchdog event"
+],
+"4822E9": [
+"Emissions: steering software",
+"Emissions check, steering: internal software fault"
+],
+"4822F6": [
+"Emissions: steering memory",
+"Emissions check, steering: internal memory fault"
+],
+"4822F8": [
+"Emissions: steering hardware",
+"Emissions check, steering: internal hardware fault"
+],
+"4822F9": [
+"Emissions: steering rotor",
+"Emissions check, steering: rotor position (steering angle) software fault"
+],
+"4822FC": [
+"Emissions: steering assist off",
+"Emissions check, steering: rotor position sensor hardware fault, power steering switched off"
+],
+"482394": [
+"Emissions: steering turns lost",
+"Emissions check, steering: the steering turn count was lost"
+],
+"48239C": [
+"Emissions: steering index",
+"Emissions check, steering: index sensor faulty"
+],
+"483900": [
+"Emissions: motion sensor error",
+"Emissions check, motion sensor: internal error mode"
+],
+"483907": [
+"Emissions: motion flash",
+"Emissions check, motion sensor: internal ROM or flash fault"
+],
+"483908": [
+"Emissions: motion EEPROM",
+"Emissions check, motion sensor: internal EEPROM fault"
+],
+"483909": [
+"Emissions: motion link",
+"Emissions check, motion sensor: internal link fault"
+],
+"930C1E": [
+"Emissions: airbag sensors",
+"Emissions check, airbag unit: sensor cluster fault"
+],
+"930C28": [
+"Emissions: airbag sensor link",
+"Emissions check, airbag unit: sensor cluster communication fault"
+],
+"930C29": [
+"Emissions: airbag sensor supply",
+"Emissions check, airbag unit: sensor cluster supply fault"
+],
+"D3441F": [
+"FlexRay bus fault",
+"Brakes (DSC): FlexRay bus physical fault"
+],
+"D34420": [
+"FlexRay controller",
+"Brakes (DSC): FlexRay controller fault"
+],
+"D34487": [
+"FlexRay start failed",
+"Brakes (DSC): FlexRay startup failed"
+],
+"D34BFF": [
+"Test entry",
+"Brakes (DSC): dummy network entry used only for tests. Harmless"
+],
+"D35418": [
+"Message missing: secured door sensor status",
+"Brakes (DSC): the bus message with the secured door sensor status did not arrive. Often after a low battery or a unit restart"
+],
+"D35419": [
+"Message corrupt: secured door sensor status",
+"Brakes (DSC): the bus message with the secured door sensor status arrived with a wrong checksum"
+],
+"D3541A": [
+"Message stale: secured door sensor status",
+"Brakes (DSC): the bus message with the secured door sensor status was not refreshed in time"
+],
+"D35428": [
+"Message missing: outside temperature",
+"Brakes (DSC): the bus message with the outside temperature did not arrive. Often after a low battery or a unit restart"
+],
+"D3542C": [
+"Signal invalid: outside temperature",
+"Brakes (DSC): the bus signal with the outside temperature is marked invalid"
+],
+"D35445": [
+"Message corrupt: seat belt and seat occupancy status",
+"Brakes (DSC): the bus message with the seat belt and seat occupancy status arrived with a wrong checksum"
+],
+"D35476": [
+"Signal invalid: engine crankshaft torque",
+"Brakes (DSC): the bus signal with the engine crankshaft torque is marked invalid"
+],
+"D354A9": [
+"Message missing: on-board voltage fault status",
+"Brakes (DSC): the bus message with the on-board voltage fault status did not arrive. Often after a low battery or a unit restart"
+],
+"D354AA": [
+"Signal invalid: on-board voltage fault status",
+"Brakes (DSC): the bus signal with the on-board voltage fault status is marked invalid"
+],
+"D354AB": [
+"Signal undefined: on-board voltage fault status",
+"Brakes (DSC): the bus signal with the on-board voltage fault status has an undefined value"
+],
+"D354B6": [
+"Signal invalid: seat belt and seat occupancy status",
+"Brakes (DSC): the bus signal with the seat belt and seat occupancy status is marked invalid"
+],
+"D354B8": [
+"Message missing: road speed",
+"Brakes (DSC): the bus message with the road speed did not arrive. Often after a low battery or a unit restart"
+],
+"D354B9": [
+"Message corrupt: road speed",
+"Brakes (DSC): the bus message with the road speed arrived with a wrong checksum"
+],
+"D354BA": [
+"Message stale: road speed",
+"Brakes (DSC): the bus message with the road speed was not refreshed in time"
+],
+"D354BE": [
+"Signal invalid: road speed",
+"Brakes (DSC): the bus signal with the road speed is marked invalid"
+],
+"D354BF": [
+"Signal undefined: road speed",
+"Brakes (DSC): the bus signal with the road speed has an undefined value"
+],
+"D354C2": [
+"Message missing: yaw rate",
+"Brakes (DSC): the bus message with the yaw rate did not arrive. Often after a low battery or a unit restart"
+],
+"D354C3": [
+"Message corrupt: yaw rate",
+"Brakes (DSC): the bus message with the yaw rate arrived with a wrong checksum"
+],
+"D354C4": [
+"Message stale: yaw rate",
+"Brakes (DSC): the bus message with the yaw rate was not refreshed in time"
+],
+"D354C8": [
+"Signal invalid: yaw rate",
+"Brakes (DSC): the bus signal with the yaw rate is marked invalid"
+],
+"D354C9": [
+"Signal undefined: yaw rate",
+"Brakes (DSC): the bus signal with the yaw rate has an undefined value"
+],
+"D354E5": [
+"Message corrupt: engine crankshaft torque",
+"Brakes (DSC): the bus message with the engine crankshaft torque arrived with a wrong checksum"
+],
+"D354E8": [
+"Message missing: front axle steering angle",
+"Brakes (DSC): the bus message with the front axle steering angle did not arrive. Often after a low battery or a unit restart"
+],
+"D354E9": [
+"Message corrupt: front axle steering angle",
+"Brakes (DSC): the bus message with the front axle steering angle arrived with a wrong checksum"
+],
+"D354EA": [
+"Message stale: front axle steering angle",
+"Brakes (DSC): the bus message with the front axle steering angle was not refreshed in time"
+],
+"D354EE": [
+"Signal invalid: front axle steering angle",
+"Brakes (DSC): the bus signal with the front axle steering angle is marked invalid"
+],
+"D354EF": [
+"Signal undefined: front axle steering angle",
+"Brakes (DSC): the bus signal with the front axle steering angle has an undefined value"
+],
+"D354F2": [
+"Message missing: mileage and range",
+"Brakes (DSC): the bus message with the mileage and range did not arrive. Often after a low battery or a unit restart"
+],
+"D354F6": [
+"Signal invalid: mileage and range",
+"Brakes (DSC): the bus signal with the mileage and range is marked invalid"
+],
+"D354FF": [
+"Message corrupt: vehicle state",
+"Brakes (DSC): the bus message with the vehicle state arrived with a wrong checksum"
+],
+"D35513": [
+"Message stale: engine crankshaft torque",
+"Brakes (DSC): the bus message with the engine crankshaft torque was not refreshed in time"
+],
+"D3551C": [
+"Signal invalid: forward acceleration",
+"Brakes (DSC): the bus signal with the forward acceleration is marked invalid"
+],
+"D3551D": [
+"Signal undefined: forward acceleration",
+"Brakes (DSC): the bus signal with the forward acceleration has an undefined value"
+],
+"D35526": [
+"Signal invalid: effective front axle steering angle",
+"Brakes (DSC): the bus signal with the effective front axle steering angle is marked invalid"
+],
+"D35527": [
+"Signal undefined: effective front axle steering angle",
+"Brakes (DSC): the bus signal with the effective front axle steering angle has an undefined value"
+],
+"D35538": [
+"Message missing: road slope",
+"Brakes (DSC): the bus message with the road slope did not arrive. Often after a low battery or a unit restart"
+],
+"D35539": [
+"Message corrupt: road slope",
+"Brakes (DSC): the bus message with the road slope arrived with a wrong checksum"
+],
+"D3553A": [
+"Message stale: road slope",
+"Brakes (DSC): the bus message with the road slope was not refreshed in time"
+],
+"D3553E": [
+"Signal invalid: road slope",
+"Brakes (DSC): the bus signal with the road slope is marked invalid"
+],
+"D3553F": [
+"Signal undefined: road slope",
+"Brakes (DSC): the bus signal with the road slope has an undefined value"
+],
+"D35542": [
+"Message missing: sideways acceleration",
+"Brakes (DSC): the bus message with the sideways acceleration did not arrive. Often after a low battery or a unit restart"
+],
+"D35543": [
+"Message corrupt: sideways acceleration",
+"Brakes (DSC): the bus message with the sideways acceleration arrived with a wrong checksum"
+],
+"D35544": [
+"Message stale: sideways acceleration",
+"Brakes (DSC): the bus message with the sideways acceleration was not refreshed in time"
+],
+"D35548": [
+"Signal invalid: sideways acceleration",
+"Brakes (DSC): the bus signal with the sideways acceleration is marked invalid"
+],
+"D35549": [
+"Signal undefined: sideways acceleration",
+"Brakes (DSC): the bus signal with the sideways acceleration has an undefined value"
+],
+"D35565": [
+"Message stale: vehicle state",
+"Brakes (DSC): the bus message with the vehicle state was not refreshed in time"
+],
+"D35570": [
+"Message missing: drive wheel torque 4",
+"Brakes (DSC): the bus message with the drive wheel torque 4 did not arrive. Often after a low battery or a unit restart"
+],
+"D35571": [
+"Message corrupt: drive wheel torque 4",
+"Brakes (DSC): the bus message with the drive wheel torque 4 arrived with a wrong checksum"
+],
+"D35572": [
+"Message stale: drive wheel torque 4",
+"Brakes (DSC): the bus message with the drive wheel torque 4 was not refreshed in time"
+],
+"D3557A": [
+"Signal invalid: drive wheel torque 4",
+"Brakes (DSC): the bus signal with the drive wheel torque 4 is marked invalid"
+],
+"D3557B": [
+"Signal undefined: drive wheel torque 4",
+"Brakes (DSC): the bus signal with the drive wheel torque 4 has an undefined value"
+],
+"D35586": [
+"Message missing: rain sensor wiper speed",
+"Brakes (DSC): the bus message with the rain sensor wiper speed did not arrive. Often after a low battery or a unit restart"
+],
+"D3558A": [
+"Signal invalid: rain sensor wiper speed",
+"Brakes (DSC): the bus signal with the rain sensor wiper speed is marked invalid"
+],
+"D355A0": [
+"Message missing: trailer status",
+"Brakes (DSC): the bus message with the trailer status did not arrive. Often after a low battery or a unit restart"
+],
+"D355A4": [
+"Signal invalid: trailer status",
+"Brakes (DSC): the bus signal with the trailer status is marked invalid"
+],
+"D3560C": [
+"Message missing: vehicle state",
+"Brakes (DSC): the bus message with the vehicle state did not arrive. Often after a low battery or a unit restart"
+],
+"D35646": [
+"Message missing: accelerator pedal angle",
+"Brakes (DSC): the bus message with the accelerator pedal angle did not arrive. Often after a low battery or a unit restart"
+],
+"D35647": [
+"Message corrupt: accelerator pedal angle",
+"Brakes (DSC): the bus message with the accelerator pedal angle arrived with a wrong checksum"
+],
+"D35648": [
+"Message stale: accelerator pedal angle",
+"Brakes (DSC): the bus message with the accelerator pedal angle was not refreshed in time"
+],
+"D3564C": [
+"Signal invalid: accelerator pedal angle",
+"Brakes (DSC): the bus signal with the accelerator pedal angle is marked invalid"
+],
+"D3564D": [
+"Signal undefined: accelerator pedal angle",
+"Brakes (DSC): the bus signal with the accelerator pedal angle has an undefined value"
+],
+"D3565E": [
+"Signal invalid: vehicle state",
+"Brakes (DSC): the bus signal with the vehicle state is marked invalid"
+],
+"D3567D": [
+"Message missing: display units",
+"Brakes (DSC): the bus message with the display units did not arrive. Often after a low battery or a unit restart"
+],
+"D35694": [
+"Message missing: tyre pressure data",
+"Brakes (DSC): the bus message with the tyre pressure data did not arrive. Often after a low battery or a unit restart"
+],
+"D3569B": [
+"Message missing: engine OBD diagnosis",
+"Brakes (DSC): the bus message with the engine OBD diagnosis did not arrive. Often after a low battery or a unit restart"
+],
+"D356A0": [
+"Message corrupt: crash status",
+"Brakes (DSC): the bus message with the crash status arrived with a wrong checksum"
+],
+"D356E4": [
+"Message missing: front and rear torque split status",
+"Brakes (DSC): the bus message with the front and rear torque split status did not arrive. Often after a low battery or a unit restart"
+],
+"D356E5": [
+"Message corrupt: front and rear torque split status",
+"Brakes (DSC): the bus message with the front and rear torque split status arrived with a wrong checksum"
+],
+"D356E6": [
+"Message stale: front and rear torque split status",
+"Brakes (DSC): the bus message with the front and rear torque split status was not refreshed in time"
+],
+"D356F5": [
+"Message missing: seat belt and seat occupancy status",
+"Brakes (DSC): the bus message with the seat belt and seat occupancy status did not arrive. Often after a low battery or a unit restart"
+],
+"D356F6": [
+"Message stale: seat belt and seat occupancy status",
+"Brakes (DSC): the bus message with the seat belt and seat occupancy status was not refreshed in time"
+],
+"D35713": [
+"Signal invalid: display units",
+"Brakes (DSC): the bus signal with the display units is marked invalid"
+],
+"D35720": [
+"Message stale: tyre pressure data",
+"Brakes (DSC): the bus message with the tyre pressure data was not refreshed in time"
+],
+"D35744": [
+"Message missing: drivetrain data 2",
+"Brakes (DSC): the bus message with the drivetrain data 2 did not arrive. Often after a low battery or a unit restart"
+],
+"D35745": [
+"Message corrupt: drivetrain data 2",
+"Brakes (DSC): the bus message with the drivetrain data 2 arrived with a wrong checksum"
+],
+"D35746": [
+"Message stale: drivetrain data 2",
+"Brakes (DSC): the bus message with the drivetrain data 2 was not refreshed in time"
+],
+"D35777": [
+"Signal invalid: tyre pressure data",
+"Brakes (DSC): the bus signal with the tyre pressure data is marked invalid"
+],
+"D35780": [
+"Signal invalid: gearbox drive data",
+"Brakes (DSC): the bus signal with the gearbox drive data is marked invalid"
+],
+"D35799": [
+"Signal invalid: engine OBD diagnosis",
+"Brakes (DSC): the bus signal with the engine OBD diagnosis is marked invalid"
+],
+"D35858": [
+"Signal undefined: vehicle state",
+"Brakes (DSC): the bus signal with the vehicle state has an undefined value"
+],
+"D358BE": [
+"Message missing: crash status",
+"Brakes (DSC): the bus message with the crash status did not arrive. Often after a low battery or a unit restart"
+],
+"D358E1": [
+"Message missing: engine crankshaft torque",
+"Brakes (DSC): the bus message with the engine crankshaft torque did not arrive. Often after a low battery or a unit restart"
+],
+"D358F8": [
+"Signal invalid: front and rear torque split status",
+"Brakes (DSC): the bus signal with the front and rear torque split status is marked invalid"
+],
+"D358F9": [
+"Signal undefined: front and rear torque split status",
+"Brakes (DSC): the bus signal with the front and rear torque split status has an undefined value"
+],
+"D35902": [
+"Signal undefined: crash status",
+"Brakes (DSC): the bus signal with the crash status has an undefined value"
+],
+"D35938": [
+"Signal invalid: crash status",
+"Brakes (DSC): the bus signal with the crash status is marked invalid"
+],
+"D35966": [
+"Signal invalid: engine status",
+"Brakes (DSC): the bus signal with the engine status is marked invalid"
+],
+"D35973": [
+"Message stale: crash status",
+"Brakes (DSC): the bus message with the crash status was not refreshed in time"
+],
+"D359AB": [
+"Signal invalid: drivetrain data 2",
+"Brakes (DSC): the bus signal with the drivetrain data 2 is marked invalid"
+],
+"D359CC": [
+"Message missing: engine status",
+"Brakes (DSC): the bus message with the engine status did not arrive. Often after a low battery or a unit restart"
+],
+"D359DF": [
+"Message missing: relative time",
+"Brakes (DSC): the bus message with the relative time did not arrive. Often after a low battery or a unit restart"
+],
+"D35A38": [
+"Signal undefined: engine status",
+"Brakes (DSC): the bus signal with the engine status has an undefined value"
+],
+"D35AE9": [
+"Signal invalid: relative time",
+"Brakes (DSC): the bus signal with the relative time is marked invalid"
+],
+"D35B2C": [
+"Message missing: forward acceleration",
+"Brakes (DSC): the bus message with the forward acceleration did not arrive. Often after a low battery or a unit restart"
+],
+"D35B2E": [
+"Message corrupt: forward acceleration",
+"Brakes (DSC): the bus message with the forward acceleration arrived with a wrong checksum"
+],
+"D35B2F": [
+"Message stale: forward acceleration",
+"Brakes (DSC): the bus message with the forward acceleration was not refreshed in time"
+],
+"D35B36": [
+"Message missing: effective front axle steering angle",
+"Brakes (DSC): the bus message with the effective front axle steering angle did not arrive. Often after a low battery or a unit restart"
+],
+"D35B37": [
+"Message corrupt: effective front axle steering angle",
+"Brakes (DSC): the bus message with the effective front axle steering angle arrived with a wrong checksum"
+],
+"D35B38": [
+"Message stale: effective front axle steering angle",
+"Brakes (DSC): the bus message with the effective front axle steering angle was not refreshed in time"
+],
+"D35C61": [
+"Message missing: driver assistance wheel torque limit reques",
+"Brakes (DSC): the bus message with the driver assistance wheel torque limit request did not arrive. Often after a low battery or a unit restart"
+],
+"D35C62": [
+"Message missing: roll stabilisation share",
+"Brakes (DSC): the bus message with the roll stabilisation share did not arrive. Often after a low battery or a unit restart"
+],
+"D35C66": [
+"Message missing: drive information",
+"Brakes (DSC): the bus message with the drive information did not arrive. Often after a low battery or a unit restart"
+],
+"D35C68": [
+"Message missing: vehicle motion vector",
+"Brakes (DSC): the bus message with the vehicle motion vector did not arrive. Often after a low battery or a unit restart"
+],
+"D35C6B": [
+"Message missing: drivetrain torque potential",
+"Brakes (DSC): the bus message with the drivetrain torque potential did not arrive. Often after a low battery or a unit restart"
+],
+"D35C70": [
+"Message missing: actual drivetrain wheel torque",
+"Brakes (DSC): the bus message with the actual drivetrain wheel torque did not arrive. Often after a low battery or a unit restart"
+],
+"D35C71": [
+"Message missing: drive wheel torque 9",
+"Brakes (DSC): the bus message with the drive wheel torque 9 did not arrive. Often after a low battery or a unit restart"
+],
+"D35C7C": [
+"Message missing: parking brake button status",
+"Brakes (DSC): the bus message with the parking brake button status did not arrive. Often after a low battery or a unit restart"
+],
+"D35C7F": [
+"Message missing: vehicle roll torque",
+"Brakes (DSC): the bus message with the vehicle roll torque did not arrive. Often after a low battery or a unit restart"
+],
+"D35CCA": [
+"Message missing: parking brake button fault status",
+"Brakes (DSC): the bus message with the parking brake button fault status did not arrive. Often after a low battery or a unit restart"
+],
+"D35CE6": [
+"Message stale: drive wheel torque 9",
+"Brakes (DSC): the bus message with the drive wheel torque 9 was not refreshed in time"
+],
+"D35CE9": [
+"Message stale: actual drivetrain wheel torque",
+"Brakes (DSC): the bus message with the actual drivetrain wheel torque was not refreshed in time"
+],
+"D35CF0": [
+"Message stale: roll stabilisation share",
+"Brakes (DSC): the bus message with the roll stabilisation share was not refreshed in time"
+],
+"D35CF5": [
+"Message stale: parking brake button status",
+"Brakes (DSC): the bus message with the parking brake button status was not refreshed in time"
+],
+"D35CFB": [
+"Message stale: drivetrain torque potential",
+"Brakes (DSC): the bus message with the drivetrain torque potential was not refreshed in time"
+],
+"D35CFE": [
+"Message stale: vehicle motion vector",
+"Brakes (DSC): the bus message with the vehicle motion vector was not refreshed in time"
+],
+"D35D0C": [
+"Emissions check: airbag link",
+"Emissions check, airbag unit: diagnosis status message fault (logged)"
+],
+"D35D1B": [
+"Message stale: drive information",
+"Brakes (DSC): the bus message with the drive information was not refreshed in time"
+],
+"D35D1F": [
+"Emissions check: steering link",
+"Emissions check, steering: diagnosis status message fault (logged)"
+],
+"D35D25": [
+"Message stale: parking brake button fault status",
+"Brakes (DSC): the bus message with the parking brake button fault status was not refreshed in time"
+],
+"D35D4A": [
+"Message stale: trailer status",
+"Brakes (DSC): the bus message with the trailer status was not refreshed in time"
+],
+"D35D50": [
+"Emissions check: motion link",
+"Emissions check, motion sensor: diagnosis status message fault (logged)"
+],
+"D35D53": [
+"Signal undefined: parking brake button status",
+"Brakes (DSC): the bus signal with the parking brake button status has an undefined value"
+],
+"D35D57": [
+"Signal undefined: actual drivetrain wheel torque",
+"Brakes (DSC): the bus signal with the actual drivetrain wheel torque has an undefined value"
+],
+"D35D58": [
+"Signal undefined: drive wheel torque 9",
+"Brakes (DSC): the bus signal with the drive wheel torque 9 has an undefined value"
+],
+"D35D5D": [
+"Signal undefined: drivetrain torque potential",
+"Brakes (DSC): the bus signal with the drivetrain torque potential has an undefined value"
+],
+"D35D61": [
+"Signal undefined: driver assistance wheel torque limit reque",
+"Brakes (DSC): the bus signal with the driver assistance wheel torque limit request has an undefined value"
+],
+"D35D7B": [
+"Signal undefined: vehicle motion vector",
+"Brakes (DSC): the bus signal with the vehicle motion vector has an undefined value"
+],
+"D35D81": [
+"Signal undefined: drive information",
+"Brakes (DSC): the bus signal with the drive information has an undefined value"
+],
+"D35D8E": [
+"Signal undefined: parking brake button fault status",
+"Brakes (DSC): the bus signal with the parking brake button fault status has an undefined value"
+],
+"D35DA9": [
+"Signal invalid: drive wheel torque 9",
+"Brakes (DSC): the bus signal with the drive wheel torque 9 is marked invalid"
+],
+"D35DAB": [
+"Signal invalid: parking brake button status",
+"Brakes (DSC): the bus signal with the parking brake button status is marked invalid"
+],
+"D35DC3": [
+"Signal invalid: actual drivetrain wheel torque",
+"Brakes (DSC): the bus signal with the actual drivetrain wheel torque is marked invalid"
+],
+"D35DC4": [
+"Signal invalid: driver assistance wheel torque limit request",
+"Brakes (DSC): the bus signal with the driver assistance wheel torque limit request is marked invalid"
+],
+"D35DC7": [
+"Signal invalid: parking brake button fault status",
+"Brakes (DSC): the bus signal with the parking brake button fault status is marked invalid"
+],
+"D35DCE": [
+"Signal invalid: roll stabilisation share",
+"Brakes (DSC): the bus signal with the roll stabilisation share is marked invalid"
+],
+"D35DCF": [
+"Signal invalid: drivetrain torque potential",
+"Brakes (DSC): the bus signal with the drivetrain torque potential is marked invalid"
+],
+"D35DDF": [
+"Signal invalid: drive information",
+"Brakes (DSC): the bus signal with the drive information is marked invalid"
+],
+"D35DE7": [
+"Signal invalid: vehicle motion vector",
+"Brakes (DSC): the bus signal with the vehicle motion vector is marked invalid"
+],
+"D35E32": [
+"Message corrupt: drivetrain torque potential",
+"Brakes (DSC): the bus message with the drivetrain torque potential arrived with a wrong checksum"
+],
+"D35E36": [
+"Message corrupt: actual drivetrain wheel torque",
+"Brakes (DSC): the bus message with the actual drivetrain wheel torque arrived with a wrong checksum"
+],
+"D35E41": [
+"Message corrupt: vehicle motion vector",
+"Brakes (DSC): the bus message with the vehicle motion vector arrived with a wrong checksum"
+],
+"D35E43": [
+"Message corrupt: drive information",
+"Brakes (DSC): the bus message with the drive information arrived with a wrong checksum"
+],
+"D35E4C": [
+"Message corrupt: parking brake button status",
+"Brakes (DSC): the bus message with the parking brake button status arrived with a wrong checksum"
+],
+"D35E4D": [
+"Message corrupt: drive wheel torque 9",
+"Brakes (DSC): the bus message with the drive wheel torque 9 arrived with a wrong checksum"
+],
+"D35E56": [
+"Message corrupt: roll stabilisation share",
+"Brakes (DSC): the bus message with the roll stabilisation share arrived with a wrong checksum"
+],
+"D35E68": [
+"Message corrupt: parking brake button fault status",
+"Brakes (DSC): the bus message with the parking brake button fault status arrived with a wrong checksum"
+],
+"D35E6A": [
+"Message corrupt: trailer status",
+"Brakes (DSC): the bus message with the trailer status arrived with a wrong checksum"
+],
+"D35F3A": [
+"Emissions check: airbag link",
+"Emissions check, airbag unit: diagnosis status message fault"
+],
+"D35F3B": [
+"Emissions check: airbag time",
+"Emissions check, airbag unit: diagnosis status message timed out"
+],
+"D35F3C": [
+"Emissions check: airbag count",
+"Emissions check, airbag unit: wrong alive counter"
+],
+"D35F40": [
+"Emissions check: steering count",
+"Emissions check, steering: wrong alive counter"
+],
+"D35F41": [
+"Emissions check: steering link",
+"Emissions check, steering: diagnosis status message fault"
+],
+"D35F42": [
+"Emissions check: steering time",
+"Emissions check, steering: diagnosis status message timed out"
+],
+"D35F47": [
+"Emissions check: airbag ids",
+"Emissions check, airbag unit: calibration ids implausible"
+],
+"D35F4D": [
+"Emissions check: steering ids",
+"Emissions check, steering: calibration ids implausible"
+],
+"D35F61": [
+"Emissions check: motion ids",
+"Emissions check, motion sensor: calibration ids implausible"
+],
+"D35F62": [
+"Emissions check: motion link",
+"Emissions check, motion sensor: diagnosis status message fault"
+],
+"D35F63": [
+"Emissions check: motion time",
+"Emissions check, motion sensor: diagnosis status message timed out"
+],
+"D35F64": [
+"Emissions check: motion count",
+"Emissions check, motion sensor: wrong alive counter"
+],
+"D36425": [
+"Message missing: internal link between the motion sensor and",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 1 did not arrive. Often after a low battery or a unit restart"
+],
+"D36426": [
+"Message stale: internal link between the motion sensor and b",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 1 was not refreshed in time"
+],
+"D36427": [
+"Message corrupt: internal link between the motion sensor and",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 1 arrived with a wrong checksum"
+],
+"D36428": [
+"Signal invalid: internal link between the motion sensor and ",
+"Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 1 is marked invalid"
+],
+"D36429": [
+"Signal undefined: internal link between the motion sensor an",
+"Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 1 has an undefined value"
+],
+"D36439": [
+"Message missing: internal link between the motion sensor and",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 2 did not arrive. Often after a low battery or a unit restart"
+],
+"D3643A": [
+"Message stale: internal link between the motion sensor and b",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 2 was not refreshed in time"
+],
+"D3643B": [
+"Message corrupt: internal link between the motion sensor and",
+"Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 2 arrived with a wrong checksum"
+],
+"D3643C": [
+"Signal invalid: internal link between the motion sensor and ",
+"Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 2 is marked invalid"
+],
+"D3643D": [
+"Signal undefined: internal link between the motion sensor an",
+"Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 2 has an undefined value"
+],
+"D36442": [
+"Message missing: electric motor 1 data",
+"Brakes (DSC): the bus message with the electric motor 1 data did not arrive. Often after a low battery or a unit restart"
+],
+"D36445": [
+"Signal invalid: electric motor 1 data",
+"Brakes (DSC): the bus signal with the electric motor 1 data is marked invalid"
+],
+"D36C0D": [
+"Signal undefined: drivetrain data 2",
+"Brakes (DSC): the bus signal with the drivetrain data 2 has an undefined value"
+],
+"D36C19": [
+"Signal undefined: engine crankshaft torque",
+"Brakes (DSC): the bus signal with the engine crankshaft torque has an undefined value"
+],
+"D36C81": [
+"Signal invalid: secured door sensor status",
+"Brakes (DSC): the bus signal with the secured door sensor status is marked invalid"
+],
+"D5041F": [
+"Emissions: steering FlexRay",
+"Emissions check, steering: FlexRay bus physical fault"
+],
+"D50420": [
+"Emissions: steering FlexRay",
+"Emissions check, steering: FlexRay controller fault"
+],
+"D51414": [
+"Message missing: steering offset",
+"Emissions check (EPS): brakes (DSC): the bus message with the steering offset did not arrive. Often after a low battery or a unit restart"
+],
+"D51415": [
+"Message stale: steering offset",
+"Emissions check (EPS): brakes (DSC): the bus message with the steering offset was not refreshed in time"
+],
+"D51416": [
+"Message corrupt: steering offset",
+"Emissions check (EPS): brakes (DSC): the bus message with the steering offset arrived with a wrong checksum"
+],
+"D51418": [
+"Signal undefined: steering offset",
+"Emissions check (EPS): brakes (DSC): the bus signal with the steering offset has an undefined value"
+],
+"D7441F": [
+"Emissions: motion FlexRay",
+"Emissions check, motion sensor: FlexRay bus physical fault"
+],
+"D74420": [
+"Emissions: motion FlexRay",
+"Emissions check, motion sensor: FlexRay controller fault"
+],
+"D75452": [
+"Message missing: total brake torque",
+"Emissions check (VIP): brakes (DSC): the bus message with the total brake torque did not arrive. Often after a low battery or a unit restart"
+],
+"D7545E": [
+"Message missing: steering position",
+"Emissions check (VIP): brakes (DSC): the bus message with the steering position did not arrive. Often after a low battery or a unit restart"
+],
+"D7545F": [
+"Message stale: steering position",
+"Emissions check (VIP): brakes (DSC): the bus message with the steering position was not refreshed in time"
+],
+"D75460": [
+"Message corrupt: steering position",
+"Emissions check (VIP): brakes (DSC): the bus message with the steering position arrived with a wrong checksum"
+],
+"D754E6": [
+"Message missing: sensor cluster raw data",
+"Emissions check (VIP): brakes (DSC): the bus message with the sensor cluster raw data did not arrive. Often after a low battery or a unit restart"
+],
+"D754E7": [
+"Message stale: sensor cluster raw data",
+"Emissions check (VIP): brakes (DSC): the bus message with the sensor cluster raw data was not refreshed in time"
+],
+"D754E8": [
+"Message corrupt: sensor cluster raw data",
+"Emissions check (VIP): brakes (DSC): the bus message with the sensor cluster raw data arrived with a wrong checksum"
+],
+"D75542": [
+"Message missing: rear axle steering status",
+"Emissions check (VIP): brakes (DSC): the bus message with the rear axle steering status did not arrive. Often after a low battery or a unit restart"
+],
+"D75543": [
+"Message stale: rear axle steering status",
+"Emissions check (VIP): brakes (DSC): the bus message with the rear axle steering status was not refreshed in time"
+],
+"D75544": [
+"Message corrupt: rear axle steering status",
+"Emissions check (VIP): brakes (DSC): the bus message with the rear axle steering status arrived with a wrong checksum"
+],
+"D7558A": [
+"Message missing: actual drivetrain wheel torque",
+"Emissions check (VIP): brakes (DSC): the bus message with the actual drivetrain wheel torque did not arrive. Often after a low battery or a unit restart"
+],
+"D7558B": [
+"Message stale: actual drivetrain wheel torque",
+"Emissions check (VIP): brakes (DSC): the bus message with the actual drivetrain wheel torque was not refreshed in time"
+],
+"D7558C": [
+"Message corrupt: actual drivetrain wheel torque",
+"Emissions check (VIP): brakes (DSC): the bus message with the actual drivetrain wheel torque arrived with a wrong checksum"
+],
+"D755EE": [
+"Message missing: internal link between brake parts and the m",
+"Emissions check (VIP): brakes (DSC): the bus message with the internal link between brake parts and the motion sensor 2 did not arrive. Often after a low battery or a unit restart"
+],
+"D755EF": [
+"Message stale: internal link between brake parts and the mot",
+"Emissions check (VIP): brakes (DSC): the bus message with the internal link between brake parts and the motion sensor 2 was not refreshed in time"
+],
+"D755F0": [
+"Message corrupt: internal link between brake parts and the m",
+"Emissions check (VIP): brakes (DSC): the bus message with the internal link between brake parts and the motion sensor 2 arrived with a wrong checksum"
+],
+"D755F6": [
+"Message missing: wheel speeds",
+"Emissions check (VIP): brakes (DSC): the bus message with the wheel speeds did not arrive. Often after a low battery or a unit restart"
+],
+"D755F7": [
+"Message stale: wheel speeds",
+"Emissions check (VIP): brakes (DSC): the bus message with the wheel speeds was not refreshed in time"
+],
+"D755F8": [
+"Message corrupt: wheel speeds",
+"Emissions check (VIP): brakes (DSC): the bus message with the wheel speeds arrived with a wrong checksum"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Brakes (DSC): an unknown fault place"
+]
+}

@@ -1,0 +1,718 @@
+{
+"025600": [
+"Energy saving mode",
+"Roof (FZD): energy saving (transport) mode is on"
+],
+"025608": [
+"Not coded",
+"Roof (FZD): the unit is not coded"
+],
+"025609": [
+"Coding failed",
+"Roof (FZD): an error happened while writing the coding"
+],
+"02560A": [
+"Coding signature",
+"Roof (FZD): the coding data signature is invalid"
+],
+"02560B": [
+"Coding wrong car",
+"Roof (FZD): the coding data does not fit this car"
+],
+"02560C": [
+"Coding data implausible",
+"Roof (FZD): implausible data while writing the coding"
+],
+"02560D": [
+"Coding not qualified",
+"Roof (FZD): the coding data is not qualified"
+],
+"02FF56": [
+"Test entry",
+"Roof (FZD): dummy entry used only for tests. Harmless"
+],
+"030200": [
+"Sunroof: open relay",
+"Roof (FZD), sunroof: open relay gives no output voltage: relay stuck, fuse blown or shorted to ground"
+],
+"030201": [
+"Sunroof: close relay",
+"Roof (FZD), sunroof: close relay gives no output voltage: relay stuck, fuse blown or shorted to ground"
+],
+"030202": [
+"Sunroof: open relay short +",
+"Roof (FZD), sunroof: open relay shorted to battery plus or stuck"
+],
+"030203": [
+"Sunroof: close relay short +",
+"Roof (FZD), sunroof: close relay shorted to battery plus or stuck"
+],
+"030204": [
+"Sunroof: relay or memory",
+"Roof (FZD), sunroof: output voltage on the wrong relay, or position could not be stored"
+],
+"030205": [
+"Sunroof: Hall sensor A",
+"Roof (FZD), sunroof: motor Hall sensor A faulty or line open"
+],
+"030206": [
+"Sunroof: Hall sensor B",
+"Roof (FZD), sunroof: motor Hall sensor B faulty or line open"
+],
+"030207": [
+"Sunroof: motor unit",
+"Roof (FZD), sunroof: both Hall sensors silent: motor unit faulty or line open"
+],
+"030208": [
+"Sunroof: motor moved",
+"Roof (FZD), sunroof: motor line shorted to plus, relay stuck, or the roof was moved by hand"
+],
+"030209": [
+"Sunroof: motor lines short",
+"Roof (FZD), sunroof: short between the motor lines or motor unit faulty"
+],
+"03020A": [
+"Sunroof: Hall A short",
+"Roof (FZD), sunroof: Hall sensor A shorted to ground"
+],
+"03020B": [
+"Sunroof: Hall B short",
+"Roof (FZD), sunroof: Hall sensor B shorted to ground"
+],
+"03020C": [
+"Sunroof: Hall A short +",
+"Roof (FZD), sunroof: Hall sensor A shorted to battery plus"
+],
+"03020D": [
+"Sunroof: Hall B short +",
+"Roof (FZD), sunroof: Hall sensor B shorted to battery plus"
+],
+"03020E": [
+"Sunroof: Hall A open",
+"Roof (FZD), sunroof: Hall sensor A line open"
+],
+"03020F": [
+"Sunroof: Hall B open",
+"Roof (FZD), sunroof: Hall sensor B line open"
+],
+"030210": [
+"Sunroof: wrong direction",
+"Roof (FZD), sunroof: Hall sensors show the wrong direction: plug or wiring reversed"
+],
+"030212": [
+"Sunroof: drive timeout",
+"Roof (FZD), sunroof: drive timed out without reaching the stop"
+],
+"030214": [
+"Sunroof: zero passed",
+"Roof (FZD), sunroof: passed the zero position, the learned positions are lost. Initialise again"
+],
+"030215": [
+"Sunroof: not learned",
+"Roof (FZD), sunroof: invalid curve, not initialised"
+],
+"030216": [
+"Sunroof: motor warm",
+"Roof (FZD), sunroof: motor temperature over 90 percent of its limit"
+],
+"030217": [
+"Sunroof: motor too hot",
+"Roof (FZD), sunroof: motor stopped because it got too hot"
+],
+"030218": [
+"Sunroof: no start: voltage",
+"Roof (FZD), sunroof: motor did not start because of over or under voltage"
+],
+"030219": [
+"Sunroof: coding checksum",
+"Roof (FZD), sunroof: coding checksum wrong"
+],
+"03021A": [
+"Sunroof: pinch in panic mode",
+"Roof (FZD), sunroof: something was caught while closing in panic mode"
+],
+"03021B": [
+"Sunroof: reversed",
+"Roof (FZD), sunroof: reversed in emergency mode"
+],
+"03021C": [
+"Sunroof: no init",
+"Roof (FZD), sunroof: not initialised, conditions not met"
+],
+"03021D": [
+"Sunroof: Hall supply off",
+"Roof (FZD), sunroof: Hall sensor supply switched off for overvoltage"
+],
+"03021E": [
+"Sunroof: no relay voltage",
+"Roof (FZD), sunroof: motor cannot run: no voltage at the relay input"
+],
+"03021F": [
+"Sunroof: pinch guard stopped",
+"Roof (FZD), sunroof: motor stopped: no processor time for the pinch protection"
+],
+"030220": [
+"Sunroof: not initialised",
+"Roof (FZD), sunroof: system not initialised. Initialise (hold the button closed)"
+],
+"030221": [
+"Sunroof: initialising",
+"Roof (FZD), sunroof: initialisation run"
+],
+"03027E": [
+"Sunroof: too fast",
+"Roof (FZD), sunroof: limited because the car is too fast"
+],
+"03027F": [
+"Sunroof: no movement",
+"Roof (FZD), sunroof: no movement"
+],
+"030280": [
+"Roof blind: open relay",
+"Roof (FZD), roof blind: open relay gives no output voltage: relay stuck, fuse blown or shorted to ground"
+],
+"030281": [
+"Roof blind: close relay",
+"Roof (FZD), roof blind: close relay gives no output voltage: relay stuck, fuse blown or shorted to ground"
+],
+"030282": [
+"Roof blind: open relay short +",
+"Roof (FZD), roof blind: open relay shorted to battery plus or stuck"
+],
+"030283": [
+"Roof blind: close relay short +",
+"Roof (FZD), roof blind: close relay shorted to battery plus or stuck"
+],
+"030284": [
+"Roof blind: relay or memory",
+"Roof (FZD), roof blind: output voltage on the wrong relay, or position could not be stored"
+],
+"030285": [
+"Roof blind: Hall sensor A",
+"Roof (FZD), roof blind: motor Hall sensor A faulty or line open"
+],
+"030286": [
+"Roof blind: Hall sensor B",
+"Roof (FZD), roof blind: motor Hall sensor B faulty or line open"
+],
+"030287": [
+"Roof blind: motor unit",
+"Roof (FZD), roof blind: both Hall sensors silent: motor unit faulty or line open"
+],
+"030288": [
+"Roof blind: motor moved",
+"Roof (FZD), roof blind: motor line shorted to plus, relay stuck, or the roof was moved by hand"
+],
+"030289": [
+"Roof blind: motor lines short",
+"Roof (FZD), roof blind: short between the motor lines or motor unit faulty"
+],
+"03028A": [
+"Roof blind: Hall A short",
+"Roof (FZD), roof blind: Hall sensor A shorted to ground"
+],
+"03028B": [
+"Roof blind: Hall B short",
+"Roof (FZD), roof blind: Hall sensor B shorted to ground"
+],
+"03028C": [
+"Roof blind: Hall A short +",
+"Roof (FZD), roof blind: Hall sensor A shorted to battery plus"
+],
+"03028D": [
+"Roof blind: Hall B short +",
+"Roof (FZD), roof blind: Hall sensor B shorted to battery plus"
+],
+"03028E": [
+"Roof blind: Hall A open",
+"Roof (FZD), roof blind: Hall sensor A line open"
+],
+"03028F": [
+"Roof blind: Hall B open",
+"Roof (FZD), roof blind: Hall sensor B line open"
+],
+"030290": [
+"Roof blind: wrong direction",
+"Roof (FZD), roof blind: Hall sensors show the wrong direction: plug or wiring reversed"
+],
+"030292": [
+"Roof blind: drive timeout",
+"Roof (FZD), roof blind: drive timed out without reaching the stop"
+],
+"030294": [
+"Roof blind: zero passed",
+"Roof (FZD), roof blind: passed the zero position, the learned positions are lost. Initialise again"
+],
+"030295": [
+"Roof blind: not learned",
+"Roof (FZD), roof blind: invalid curve, not initialised"
+],
+"030296": [
+"Roof blind: motor warm",
+"Roof (FZD), roof blind: motor temperature over 90 percent of its limit"
+],
+"030297": [
+"Roof blind: motor too hot",
+"Roof (FZD), roof blind: motor stopped because it got too hot"
+],
+"030298": [
+"Roof blind: no start: voltage",
+"Roof (FZD), roof blind: motor did not start because of over or under voltage"
+],
+"030299": [
+"Roof blind: coding checksum",
+"Roof (FZD), roof blind: coding checksum wrong"
+],
+"03029A": [
+"Roof blind: pinch in panic mode",
+"Roof (FZD), roof blind: something was caught while closing in panic mode"
+],
+"03029B": [
+"Roof blind: reversed",
+"Roof (FZD), roof blind: reversed in emergency mode"
+],
+"03029C": [
+"Roof blind: no init",
+"Roof (FZD), roof blind: not initialised, conditions not met"
+],
+"03029D": [
+"Roof blind: Hall supply off",
+"Roof (FZD), roof blind: Hall sensor supply switched off for overvoltage"
+],
+"03029E": [
+"Roof blind: no relay voltage",
+"Roof (FZD), roof blind: motor cannot run: no voltage at the relay input"
+],
+"03029F": [
+"Roof blind: pinch guard stopped",
+"Roof (FZD), roof blind: motor stopped: no processor time for the pinch protection"
+],
+"0302A0": [
+"Roof blind: not initialised",
+"Roof (FZD), roof blind: system not initialised. Initialise (hold the button closed)"
+],
+"0302A1": [
+"Roof blind: initialising",
+"Roof (FZD), roof blind: initialisation run"
+],
+"0302FF": [
+"Roof blind: no movement",
+"Roof (FZD), roof blind: no movement"
+],
+"038200": [
+"Roof drive: faulty",
+"Roof (FZD), extra roof drive: faulty"
+],
+"038201": [
+"Roof drive: drive timeout",
+"Roof (FZD), extra roof drive: drive timed out without reaching the stop"
+],
+"038202": [
+"Roof drive: zero passed",
+"Roof (FZD), extra roof drive: passed the zero position, learned positions lost"
+],
+"038203": [
+"Roof drive: bad curve",
+"Roof (FZD), extra roof drive: invalid curve"
+],
+"038204": [
+"Roof drive: motor warm",
+"Roof (FZD), extra roof drive: motor temperature over 90 percent of its limit"
+],
+"038205": [
+"Roof drive: motor too hot",
+"Roof (FZD), extra roof drive: motor stopped because it got too hot"
+],
+"038206": [
+"Roof drive: no start: voltage",
+"Roof (FZD), extra roof drive: motor did not start because of over or under voltage"
+],
+"038207": [
+"Roof drive: no init",
+"Roof (FZD), extra roof drive: not initialised, conditions not met"
+],
+"038208": [
+"Roof drive: not initialised",
+"Roof (FZD), extra roof drive: system not initialised"
+],
+"038209": [
+"Roof drive: coding write",
+"Roof (FZD), extra roof drive: coding data write error"
+],
+"03820A": [
+"Roof drive: coding read",
+"Roof (FZD), extra roof drive: coding data read error"
+],
+"03820B": [
+"Roof drive: wrong version",
+"Roof (FZD), extra roof drive: incompatible hardware or software version"
+],
+"03820C": [
+"Roof drive: EEPROM read",
+"Roof (FZD), extra roof drive: EEPROM read error"
+],
+"038300": [
+"Gesture camera: camera software",
+"Gesture control camera: camera software fault (logged)"
+],
+"038301": [
+"Gesture camera: no IR light",
+"Gesture control camera: no infrared light, short circuit (logged)"
+],
+"038302": [
+"Gesture camera: image sensor hot",
+"Gesture control camera: image sensor too hot (logged)"
+],
+"038303": [
+"Gesture camera: reset",
+"Gesture control camera: software reset (logged)"
+],
+"038304": [
+"Gesture camera: internal link",
+"Gesture control camera: internal communication fault (logged)"
+],
+"038305": [
+"Gesture camera: board link",
+"Gesture control camera: communication fault to the main board (logged)"
+],
+"038306": [
+"Gesture camera: image quality",
+"Gesture control camera: image quality problem (logged)"
+],
+"038307": [
+"Gesture camera: image dark",
+"Gesture control camera: image too dark (sensor or infrared light) (logged)"
+],
+"038308": [
+"Gesture camera: calibration",
+"Gesture control camera: invalid calibration data (logged)"
+],
+"038309": [
+"Gesture camera",
+"Gesture control camera: internal fault"
+],
+"03830A": [
+"Gesture camera: image distance",
+"Gesture control camera: wrong image distance (logged)"
+],
+"038310": [
+"Gesture camera: camera software",
+"Gesture control camera: camera software fault"
+],
+"038311": [
+"Gesture camera: no IR light",
+"Gesture control camera: no infrared light, short circuit"
+],
+"038312": [
+"Gesture camera: image sensor hot",
+"Gesture control camera: image sensor too hot"
+],
+"038313": [
+"Gesture camera: reset",
+"Gesture control camera: software reset"
+],
+"038314": [
+"Gesture camera: internal link",
+"Gesture control camera: internal communication fault"
+],
+"038315": [
+"Gesture camera: board link",
+"Gesture control camera: communication fault to the main board"
+],
+"038316": [
+"Gesture camera: image quality",
+"Gesture control camera: image quality problem"
+],
+"038317": [
+"Gesture camera: image dark",
+"Gesture control camera: image too dark (sensor or infrared light)"
+],
+"038318": [
+"Gesture camera: calibration",
+"Gesture control camera: invalid calibration data"
+],
+"03831A": [
+"Gesture camera: image distance",
+"Gesture control camera: wrong image distance"
+],
+"801A00": [
+"Alarm ultrasonic",
+"Alarm interior ultrasonic sensor: one or two channels faulty"
+],
+"801A01": [
+"Alarm LED: short +",
+"Alarm LED or its line shorted to plus"
+],
+"801A02": [
+"Roof console light",
+"Roof console courtesy light: internal fault or lamp faulty"
+],
+"801A03": [
+"Sunroof switch combo",
+"Sunroof switch: an impossible combination of inputs"
+],
+"801A04": [
+"Left courtesy light",
+"Left external courtesy light: internal fault, line open or lamp faulty"
+],
+"801A05": [
+"Right courtesy light",
+"Right external courtesy light: internal fault, line open or lamp faulty"
+],
+"801A07": [
+"Left reading light: short",
+"Left reading light: shorted to ground"
+],
+"801A08": [
+"Left reading light: open",
+"Left reading light: line open"
+],
+"801A09": [
+"Right reading light: short",
+"Right reading light: shorted to ground"
+],
+"801A0A": [
+"Right reading light: open",
+"Right reading light: line open"
+],
+"801A0D": [
+"Roof courtesy light",
+"Roof unit courtesy light: internal fault or lamp faulty"
+],
+"801A11": [
+"Roof console silent",
+"Roof console does not answer on the internal LIN line"
+],
+"801A32": [
+"Sunroof switch stuck",
+"Sunroof switch is stuck"
+],
+"801A37": [
+"Unit: internal",
+"Roof unit: internal fault"
+],
+"801A38": [
+"Low voltage",
+"Roof unit: undervoltage seen"
+],
+"801A39": [
+"High voltage",
+"Roof unit: overvoltage seen"
+],
+"801A4A": [
+"Alarm sensors off",
+"Alarm: tilt sensor and interior protection switched off"
+],
+"801A4B": [
+"Siren: low supply",
+"Alarm siren: external supply undervoltage"
+],
+"801A4C": [
+"Siren: low battery",
+"Alarm siren: internal supply (its battery) undervoltage"
+],
+"801A4D": [
+"Siren: EEPROM",
+"Alarm siren: EEPROM faulty"
+],
+"801A4E": [
+"Siren: protection",
+"Alarm siren: active protection faulty"
+],
+"801A4F": [
+"Siren: wake time",
+"Alarm siren: wake-up time faulty"
+],
+"801A50": [
+"Siren circuit",
+"Alarm siren: sounder circuit faulty"
+],
+"801A51": [
+"Tilt sensor",
+"Alarm siren: tilt sensor faulty"
+],
+"801A52": [
+"Siren: coding",
+"Alarm siren: coding data write error"
+],
+"801A53": [
+"Siren: self test",
+"Alarm siren: self test timed out"
+],
+"801A54": [
+"Alarm LED: short",
+"Alarm LED shorted to ground"
+],
+"801A55": [
+"Alarm triggered",
+"Alarm went off. Details are in the alarm memory"
+],
+"801A56": [
+"Panic alarm",
+"Panic alarm went off. Details are in the panic memory"
+],
+"801A58": [
+"LIN short",
+"Roof unit: LIN line shorted to ground"
+],
+"801A59": [
+"Starry sky: internal",
+"Starry sky headliner: internal fault"
+],
+"801A5A": [
+"Starry sky LED module 0",
+"Starry sky headliner LED module 0: function fault"
+],
+"801A5B": [
+"Starry sky LED module 1",
+"Starry sky headliner LED module 1: function fault"
+],
+"801A5C": [
+"Starry sky LED module 2",
+"Starry sky headliner LED module 2: function fault"
+],
+"801A5D": [
+"Starry sky LED module 3",
+"Starry sky headliner LED module 3: function fault"
+],
+"801A5E": [
+"Starry sky LED module 4",
+"Starry sky headliner LED module 4: function fault"
+],
+"801A5F": [
+"Starry sky LED module 5",
+"Starry sky headliner LED module 5: function fault"
+],
+"801A60": [
+"Starry sky LED module 6",
+"Starry sky headliner LED module 6: function fault"
+],
+"801A61": [
+"Starry sky LED module 7",
+"Starry sky headliner LED module 7: function fault"
+],
+"801A62": [
+"Starry sky LED module 8",
+"Starry sky headliner LED module 8: function fault"
+],
+"801A63": [
+"Starry sky LED module 9",
+"Starry sky headliner LED module 9: function fault"
+],
+"801A64": [
+"Starry sky LED module 10",
+"Starry sky headliner LED module 10: function fault"
+],
+"801A65": [
+"Starry sky LED module 11",
+"Starry sky headliner LED module 11: function fault"
+],
+"801A66": [
+"Starry sky LED module 12",
+"Starry sky headliner LED module 12: function fault"
+],
+"801A67": [
+"Starry sky LED module 13",
+"Starry sky headliner LED module 13: function fault"
+],
+"801A68": [
+"Starry sky LED module 14",
+"Starry sky headliner LED module 14: function fault"
+],
+"801A69": [
+"Starry sky LED module 15",
+"Starry sky headliner LED module 15: function fault"
+],
+"801A6A": [
+"Partition: short",
+"Cabin partition: short circuit or overload"
+],
+"801A6B": [
+"Partition: open",
+"Cabin partition: line open"
+],
+"801A6E": [
+"Intercom mute line",
+"Intercom mute line fault"
+],
+"801A70": [
+"Intercom speaker",
+"Intercom front speaker: short or overload"
+],
+"801A71": [
+"Intercom rear LED: short",
+"Intercom rear LED: short circuit"
+],
+"801A72": [
+"Intercom rear LED: open",
+"Intercom rear LED: line open"
+],
+"801A73": [
+"Intercom front LED: short",
+"Intercom front LED: short circuit"
+],
+"801A74": [
+"Intercom front LED: open",
+"Intercom front LED: line open"
+],
+"801A75": [
+"Rear left mic: short",
+"Intercom rear left microphone: short circuit"
+],
+"801A76": [
+"Rear left mic: open",
+"Intercom rear left microphone: line open"
+],
+"801A77": [
+"Rear right mic: short",
+"Intercom rear right microphone: short circuit"
+],
+"801A78": [
+"Rear right mic: open",
+"Intercom rear right microphone: line open"
+],
+"801A79": [
+"Front mic: short",
+"Intercom front microphone: short circuit"
+],
+"801A7A": [
+"Front mic: open",
+"Intercom front microphone: line open"
+],
+"DE8468": [
+"Bus off",
+"Roof unit: it went off the body CAN bus (too many errors)"
+],
+"DE8BFF": [
+"Test entry",
+"Roof unit: dummy network entry for tests. Harmless"
+],
+"DE8C00": [
+"Roof drive silent",
+"Extra roof drive does not answer on its LIN line"
+],
+"DE8C02": [
+"Starry sky link",
+"Starry sky headliner: LIN link error"
+],
+"DE8C03": [
+"Partition link",
+"Cabin partition: implausible LIN communication"
+],
+"DE8C04": [
+"Intercom link",
+"Intercom: implausible LIN communication"
+],
+"DE8C05": [
+"Power unit silent",
+"Roof power control unit does not answer on its LIN line"
+],
+"DE8C5E": [
+"Siren silent",
+"Alarm siren does not answer on its LIN line"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Roof unit: an unknown fault place"
+]
+}

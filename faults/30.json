@@ -1,0 +1,914 @@
+{
+"023000": [
+"Energy saving mode",
+"Steering (EPS): energy saving (transport) mode is on"
+],
+"023008": [
+"Not coded",
+"Steering (EPS): the unit is not coded"
+],
+"023009": [
+"Coding failed",
+"Steering (EPS): an error happened while writing the coding"
+],
+"02300A": [
+"Coding signature",
+"Steering (EPS): the coding data signature is invalid"
+],
+"02300B": [
+"Coding wrong car",
+"Steering (EPS): the coding data does not fit this car"
+],
+"02300C": [
+"Coding data implausible",
+"Steering (EPS): implausible data while writing the coding"
+],
+"02FF30": [
+"Test entry",
+"Steering (EPS): dummy entry used only for tests. Harmless"
+],
+"200001": [
+"Torque sensor sensor 0",
+"Steering (EPS): steering torque sensor faulty (sensor 0)"
+],
+"200002": [
+"Torque sensor sensor 0 driver",
+"Steering (EPS): steering torque sensor faulty (sensor 0 driver)"
+],
+"200003": [
+"Torque sensor sensor 1",
+"Steering (EPS): steering torque sensor faulty (sensor 1)"
+],
+"200004": [
+"Torque sensor sensor 1 driver",
+"Steering (EPS): steering torque sensor faulty (sensor 1 driver)"
+],
+"200005": [
+"Torque sensor sensor",
+"Steering (EPS): steering torque sensor faulty (sensor)"
+],
+"200006": [
+"Torque sensor sensor driver",
+"Steering (EPS): steering torque sensor faulty (sensor driver)"
+],
+"200007": [
+"Torque sensor",
+"Steering (EPS): steering torque sensor faulty"
+],
+"200008": [
+"Memory read",
+"Steering (EPS): internal data flash read fault"
+],
+"200009": [
+"Memory write",
+"Steering (EPS): internal data flash write fault"
+],
+"20000A": [
+"Memory verify",
+"Steering (EPS): internal data flash verify fault"
+],
+"20000B": [
+"Memory layout",
+"Steering (EPS): stored data has a wrong layout"
+],
+"20000C": [
+"Memory access",
+"Steering (EPS): stored data access failed"
+],
+"20000D": [
+"Unit: link",
+"Steering (EPS): internal hardware link fault"
+],
+"20000E": [
+"Unit: watchdog check",
+"Steering (EPS): internal watchdog check fault"
+],
+"20000F": [
+"Unit: chip",
+"Steering (EPS): internal chip fault"
+],
+"200010": [
+"Angle sensor chip",
+"Steering (EPS): steering angle sensor chip fault"
+],
+"200011": [
+"Index sensor",
+"Steering (EPS): steering angle index sensor faulty"
+],
+"200012": [
+"Unit: driver stage",
+"Steering (EPS): internal output stage driver fault"
+],
+"200013": [
+"Unit: shut down",
+"Steering (EPS): internal shut down fault"
+],
+"200014": [
+"Unit: converter frozen",
+"Steering (EPS): internal analog converter frozen"
+],
+"200015": [
+"Unit: current",
+"Steering (EPS): internal current fault"
+],
+"200016": [
+"Unit: current offset",
+"Steering (EPS): internal current offset fault"
+],
+"200017": [
+"Unit: output stage",
+"Steering (EPS): internal output stage fault"
+],
+"200018": [
+"Unit: power",
+"Steering (EPS): internal power fault"
+],
+"200019": [
+"Unit: ROM",
+"Steering (EPS): internal ROM fault"
+],
+"20001A": [
+"Unit: RAM",
+"Steering (EPS): internal RAM fault"
+],
+"20001B": [
+"Rack position check",
+"Steering (EPS): steering rack position check failed"
+],
+"20001C": [
+"Reset",
+"Steering (EPS): the unit restarted"
+],
+"20001D": [
+"Unit: OS monitor",
+"Steering (EPS): internal operating system monitor fault"
+],
+"20001E": [
+"Unit: OS memory",
+"Steering (EPS): internal operating system memory fault"
+],
+"20001F": [
+"Assist limited for good",
+"Steering (EPS): a fault lock keeps the assist reduced"
+],
+"200020": [
+"Rack position check",
+"Steering (EPS): steering rack position check failed (software)"
+],
+"200021": [
+"Assist reduced: bus low",
+"Steering (EPS): assist reduced, bus voltage low"
+],
+"200022": [
+"Assist reduced: bus",
+"Steering (EPS): assist reduced, bus voltage"
+],
+"200023": [
+"Unit: timing",
+"Steering (EPS): internal timing fault"
+],
+"200024": [
+"Unit: compare 1",
+"Steering (EPS): internal compare check 1 fault"
+],
+"200025": [
+"Unit: compare 2",
+"Steering (EPS): internal compare check 2 fault"
+],
+"200026": [
+"Assist reduced: hot",
+"Steering (EPS): overtemperature, assist reduced"
+],
+"200027": [
+"Assist reduced: low voltage",
+"Steering (EPS): local undervoltage, assist reduced"
+],
+"200028": [
+"Assist reduced: high voltage",
+"Steering (EPS): overvoltage, assist reduced"
+],
+"200029": [
+"Rack rattle",
+"Steering (EPS): steering rack rattle detected, assist reduced"
+],
+"20002A": [
+"Power limited",
+"Steering (EPS): power density limit reached, assist reduced"
+],
+"20002B": [
+"Assist reduced",
+"Steering (EPS): assist reduced (undervoltage or temperature)"
+],
+"20002C": [
+"Rack friction high",
+"Steering (EPS): steering rack friction too high"
+],
+"20002D": [
+"High voltage",
+"Steering (EPS): global overvoltage"
+],
+"20002E": [
+"Low voltage",
+"Steering (EPS): global undervoltage"
+],
+"20002F": [
+"Assist off: high voltage",
+"Steering (EPS): local overvoltage, assist switched off"
+],
+"200030": [
+"Assist off: low voltage",
+"Steering (EPS): local undervoltage, assist switched off"
+],
+"200031": [
+"Voltage implausible",
+"Steering (EPS): supply voltage value implausible"
+],
+"200032": [
+"Unit: temperature range",
+"Steering (EPS): internal temperature out of range"
+],
+"200033": [
+"Unit: software",
+"Steering (EPS): internal software fault"
+],
+"200034": [
+"Unit: self test",
+"Steering (EPS): internal built-in self test fault"
+],
+"200035": [
+"Unit: error pin",
+"Steering (EPS): internal error pin set"
+],
+"200036": [
+"Unit: bus",
+"Steering (EPS): internal bus fault"
+],
+"200037": [
+"Unit: amplifier",
+"Steering (EPS): internal amplifier fault"
+],
+"200038": [
+"Unit: error handler",
+"Steering (EPS): internal error handler fault"
+],
+"200039": [
+"Angle sensor radius",
+"Steering (EPS): rotor position sensor hardware fault (radius)"
+],
+"20003A": [
+"Angle sensor difference",
+"Steering (EPS): rotor position sensor hardware fault (difference)"
+],
+"20003B": [
+"Unit: data",
+"Steering (EPS): internal data provider fault"
+],
+"20003C": [
+"Torque sensor check",
+"Steering (EPS): steering torque check failed"
+],
+"20003D": [
+"Flashing",
+"Steering (EPS): calibration flashing event"
+],
+"20003E": [
+"Power pack faulty",
+"Steering (EPS): motor power pack faulty (motor monitor)"
+],
+"20003F": [
+"Power cut-off element",
+"Steering (EPS): state of the power cut-off element"
+],
+"200040": [
+"Software switch",
+"Steering (EPS): software switch event"
+],
+"200041": [
+"Steering blocked",
+"Steering (EPS): steering blocked"
+],
+"200042": [
+"Rack not calibrated",
+"Steering (EPS): steering rack position not calibrated"
+],
+"200043": [
+"Rack not initialised",
+"Steering (EPS): steering rack position not initialised"
+],
+"200044": [
+"Rack pre-calibrated",
+"Steering (EPS): steering rack position only pre-calibrated"
+],
+"200045": [
+"Rack position",
+"Steering (EPS): steering rack position fault"
+],
+"200046": [
+"Debug",
+"Steering (EPS): debug event"
+],
+"200047": [
+"Off: low voltage",
+"Steering (EPS): switched off for low voltage"
+],
+"200048": [
+"Off: high voltage",
+"Steering (EPS): switched off for high voltage"
+],
+"200049": [
+"No start: voltage",
+"Steering (EPS): did not start because of the voltage"
+],
+"20004A": [
+"Unit: floating point",
+"Steering (EPS): internal floating point fault"
+],
+"20004B": [
+"Unit: check",
+"Steering (EPS): internal hardware and software check fault"
+],
+"20004C": [
+"Motor control check",
+"Steering (EPS): motor control check fault"
+],
+"20004D": [
+"Current sensor",
+"Steering (EPS): motor current sensor faulty"
+],
+"20004E": [
+"Motor phase short",
+"Steering (EPS): motor output stage: phase shorted"
+],
+"20004F": [
+"Motor phase open",
+"Steering (EPS): motor output stage: phase open"
+],
+"200050": [
+"Rotor sensor 1 data",
+"Steering (EPS): rotor position sensor 1 data error"
+],
+"200051": [
+"Rotor sensor 1",
+"Steering (EPS): rotor position sensor 1 faulty"
+],
+"200052": [
+"Rotor sensor 2",
+"Steering (EPS): rotor position sensor 2 faulty"
+],
+"200053": [
+"Event check",
+"Steering (EPS): event plausibility fault"
+],
+"200054": [
+"Temperature difference",
+"Steering (EPS): temperature difference too large"
+],
+"200055": [
+"Thermal limit",
+"Steering (EPS): thermal load limit reached"
+],
+"200056": [
+"Assist reduced: motor",
+"Steering (EPS): motor power reduced"
+],
+"200057": [
+"Rack resync",
+"Steering (EPS): steering rack position synchronised again"
+],
+"200058": [
+"Rack resync limit",
+"Steering (EPS): steering rack position resynchronised too often"
+],
+"200059": [
+"Rack position jump",
+"Steering (EPS): steering rack position changed too fast"
+],
+"20005A": [
+"Reset",
+"Steering (EPS): hardware reset logged"
+],
+"20005B": [
+"Belt slipping",
+"Steering (EPS): the steering rack belt is slipping"
+],
+"200094": [
+"Software info",
+"Steering (EPS): internal software info"
+],
+"2000A1": [
+"FlexRay start",
+"Steering (EPS): FlexRay cluster startup event"
+],
+"2000A2": [
+"Port write",
+"Steering (EPS): internal port write failure"
+],
+"2000A4": [
+"Message lost",
+"Steering (EPS): a message was lost while routing"
+],
+"2000A6": [
+"Unit: write",
+"Steering (EPS): internal write failure"
+],
+"2000A7": [
+"Unit: low voltage",
+"Steering (EPS): internal low voltage seen"
+],
+"2000A8": [
+"Unit: clock",
+"Steering (EPS): internal clock failure"
+],
+"2000AA": [
+"FlexRay access",
+"Steering (EPS): FlexRay access fault"
+],
+"2000AC": [
+"FlexRay sync",
+"Steering (EPS): FlexRay sync event"
+],
+"2000AD": [
+"Flash write",
+"Steering (EPS): flash write failed"
+],
+"2000AE": [
+"Flash id",
+"Steering (EPS): unexpected flash id"
+],
+"2000AF": [
+"Flash clock",
+"Steering (EPS): flash frequency setting failed"
+],
+"2000B0": [
+"Flash read",
+"Steering (EPS): flash read failed"
+],
+"2000B1": [
+"Flash erase",
+"Steering (EPS): flash erase failed"
+],
+"2000B2": [
+"Flash compare",
+"Steering (EPS): flash compare failed"
+],
+"2000B3": [
+"Data write",
+"Steering (EPS): stored data write failed"
+],
+"2000B4": [
+"Data start",
+"Steering (EPS): stored data startup failed"
+],
+"2000B5": [
+"Data read",
+"Steering (EPS): stored data read failed"
+],
+"2000B6": [
+"Data format",
+"Steering (EPS): stored data format failed"
+],
+"2000B7": [
+"FlexRay test",
+"Steering (EPS): FlexRay test result event"
+],
+"2000B8": [
+"Routine active",
+"Steering (EPS): a diagnostic routine was active"
+],
+"2000B9": [
+"Unit: OS monitor",
+"Steering (EPS): internal operating system monitor fault"
+],
+"2000BA": [
+"Rack position",
+"Steering (EPS): steering rack position event"
+],
+"482280": [
+"Steering rack frozen",
+"Steering (EPS): the steering rack seemed frozen (ice)"
+],
+"482281": [
+"Power limited",
+"Steering (EPS): power density limit reached, assist reduced for a while"
+],
+"4822A6": [
+"Low voltage outside",
+"Steering (EPS): supply undervoltage from outside. Check the battery"
+],
+"4822A8": [
+"High voltage outside",
+"Steering (EPS): supply overvoltage from outside"
+],
+"4822DF": [
+"Unit: ROM",
+"Steering (EPS): internal ROM fault"
+],
+"4822E0": [
+"Unit: NVRAM",
+"Steering (EPS): internal NVRAM fault"
+],
+"4822E1": [
+"Steering rack blocked",
+"Steering (EPS): the steering rack was seen blocked"
+],
+"4822E2": [
+"Power cut-off element",
+"Steering (EPS): state of the power cut-off element"
+],
+"4822E3": [
+"Unit: RAM",
+"Steering (EPS): internal RAM fault"
+],
+"4822E5": [
+"Rack centre not found",
+"Steering (EPS): steering angle (rotor position): the rack centre was not found"
+],
+"4822E7": [
+"Unit: watchdog",
+"Steering (EPS): internal watchdog event"
+],
+"4822E8": [
+"Unit: temperature sensor",
+"Steering (EPS): internal processor temperature sensor out of range"
+],
+"4822E9": [
+"Unit: software",
+"Steering (EPS): internal software fault (emissions relevant)"
+],
+"4822EA": [
+"Unit: hardware",
+"Steering (EPS): internal hardware fault (emissions relevant)"
+],
+"4822EB": [
+"Assist limited for good",
+"Steering (EPS): a fault lock keeps the power steering assist reduced"
+],
+"4822EC": [
+"Assist reduced: power",
+"Steering (EPS): power management reduced the steering assist"
+],
+"4822EE": [
+"Unit: program flow",
+"Steering (EPS): internal software program flow fault"
+],
+"4822EF": [
+"Factory software",
+"Steering (EPS): flashing: the software is still the delivery state"
+],
+"4822F0": [
+"Angle sensor out of range",
+"Steering (EPS): steering angle (rotor position) sensor hardware out of range"
+],
+"4822F5": [
+"Assist reduced: speed",
+"Steering (EPS): assist reduced because of the speed"
+],
+"4822FA": [
+"Angle resynchronised",
+"Steering (EPS): steering angle (rotor position) was synchronised again"
+],
+"4822FB": [
+"Torque interface off",
+"Steering (EPS): the torque interface (lane assist steering) was switched off because the assist is reduced"
+],
+"482305": [
+"Oscillation",
+"Steering (EPS): oscillation in the steering detected"
+],
+"482306": [
+"Belt jump",
+"Steering (EPS): the steering rack belt jumped a tooth"
+],
+"48238D": [
+"Standby current check",
+"Steering (EPS): the local ignition signal disagrees with the bus"
+],
+"48238F": [
+"Assist reduced: high voltage",
+"Steering (EPS): local overvoltage, assist reduced"
+],
+"482394": [
+"Steering turns lost",
+"Steering (EPS): the steering turn count was lost"
+],
+"482395": [
+"Rack friction high",
+"Steering (EPS): the steering rack friction is too high"
+],
+"482399": [
+"Assist off: high voltage",
+"Steering (EPS): local overvoltage, assist switched off"
+],
+"48239C": [
+"Index sensor",
+"Steering (EPS): steering angle index sensor faulty"
+],
+"4823C2": [
+"Straight ahead not learned",
+"Steering (EPS): steering angle: straight ahead position not learned"
+],
+"4823D2": [
+"Angle sensor hardware",
+"Steering (EPS): steering angle (rotor position) sensor hardware fault"
+],
+"4823D5": [
+"Unit reset: supply",
+"Steering (EPS): the unit restarted after a supply drop"
+],
+"4823E1": [
+"Unit: hardware",
+"Steering (EPS): internal hardware fault"
+],
+"4823E2": [
+"Unit: software",
+"Steering (EPS): internal software fault"
+],
+"4823E6": [
+"Power pack faulty",
+"Steering (EPS): internal motor power pack faulty"
+],
+"4823EC": [
+"Torque sensor",
+"Steering (EPS): steering torque sensor faulty"
+],
+"4823F9": [
+"Assist reduced: hot",
+"Steering (EPS): overtemperature, assist reduced"
+],
+"4823FC": [
+"Assist reduced: low voltage",
+"Steering (EPS): local undervoltage, assist reduced"
+],
+"4823FD": [
+"Assist off: low voltage",
+"Steering (EPS): local undervoltage, assist switched off"
+],
+"D5041F": [
+"FlexRay bus fault",
+"Steering (EPS): FlexRay bus physical fault"
+],
+"D50420": [
+"FlexRay controller",
+"Steering (EPS): FlexRay controller fault"
+],
+"D50BFF": [
+"Test entry",
+"Steering (EPS): dummy network entry used only for tests. Harmless"
+],
+"D51458": [
+"Message missing: steering offset",
+"Steering (EPS): the bus message with the steering offset did not arrive. Often after a low battery or a unit restart"
+],
+"D51459": [
+"Message corrupt: steering offset",
+"Steering (EPS): the bus message with the steering offset arrived with a wrong checksum"
+],
+"D5145A": [
+"Message counter: steering offset",
+"Steering (EPS): the bus message with the steering offset arrived with a wrong alive counter"
+],
+"D5145B": [
+"Signal invalid: steering offset",
+"Steering (EPS): the bus signal with the steering offset is marked invalid"
+],
+"D5145C": [
+"Signal undefined: steering offset",
+"Steering (EPS): the bus signal with the steering offset has an undefined value"
+],
+"D514B8": [
+"Message missing: road speed",
+"Steering (EPS): the bus message with the road speed did not arrive. Often after a low battery or a unit restart"
+],
+"D514B9": [
+"Message corrupt: road speed",
+"Steering (EPS): the bus message with the road speed arrived with a wrong checksum"
+],
+"D514BA": [
+"Message counter: road speed",
+"Steering (EPS): the bus message with the road speed arrived with a wrong alive counter"
+],
+"D514BE": [
+"Signal invalid: road speed",
+"Steering (EPS): the bus signal with the road speed is marked invalid"
+],
+"D514BF": [
+"Signal undefined: road speed",
+"Steering (EPS): the bus signal with the road speed has an undefined value"
+],
+"D514C2": [
+"Message missing: yaw rate",
+"Steering (EPS): the bus message with the yaw rate did not arrive. Often after a low battery or a unit restart"
+],
+"D514C3": [
+"Message corrupt: yaw rate",
+"Steering (EPS): the bus message with the yaw rate arrived with a wrong checksum"
+],
+"D514C4": [
+"Message counter: yaw rate",
+"Steering (EPS): the bus message with the yaw rate arrived with a wrong alive counter"
+],
+"D514C8": [
+"Signal invalid: yaw rate",
+"Steering (EPS): the bus signal with the yaw rate is marked invalid"
+],
+"D514FF": [
+"Message corrupt: vehicle state",
+"Steering (EPS): the bus message with the vehicle state arrived with a wrong checksum"
+],
+"D51565": [
+"Message counter: vehicle state",
+"Steering (EPS): the bus message with the vehicle state arrived with a wrong alive counter"
+],
+"D51587": [
+"Signal quality: virtual steering end stop request",
+"Steering (EPS): the bus signal with the virtual steering end stop request has a bad quality flag"
+],
+"D51600": [
+"Message missing: driving dynamics energy reduction",
+"Steering (EPS): the bus message with the driving dynamics energy reduction did not arrive. Often after a low battery or a unit restart"
+],
+"D5160C": [
+"Message missing: vehicle state",
+"Steering (EPS): the bus message with the vehicle state did not arrive. Often after a low battery or a unit restart"
+],
+"D51634": [
+"Message missing: drive mode setting",
+"Steering (EPS): the bus message with the drive mode setting did not arrive. Often after a low battery or a unit restart"
+],
+"D51645": [
+"Signal invalid: driving dynamics energy reduction",
+"Steering (EPS): the bus signal with the driving dynamics energy reduction is marked invalid"
+],
+"D5165E": [
+"Signal invalid: vehicle state",
+"Steering (EPS): the bus signal with the vehicle state is marked invalid"
+],
+"D51678": [
+"Message corrupt: virtual steering end stop request",
+"Steering (EPS): the bus message with the virtual steering end stop request arrived with a wrong checksum"
+],
+"D5169B": [
+"Message missing: engine OBD diagnosis",
+"Steering (EPS): the bus message with the engine OBD diagnosis did not arrive. Often after a low battery or a unit restart"
+],
+"D51793": [
+"Signal invalid: driving dynamics OBD control",
+"Steering (EPS): the bus signal with the driving dynamics OBD control is marked invalid"
+],
+"D51799": [
+"Signal invalid: engine OBD diagnosis",
+"Steering (EPS): the bus signal with the engine OBD diagnosis is marked invalid"
+],
+"D517C1": [
+"Message missing: wheel speeds",
+"Steering (EPS): the bus message with the wheel speeds did not arrive. Often after a low battery or a unit restart"
+],
+"D517C2": [
+"Message corrupt: wheel speeds",
+"Steering (EPS): the bus message with the wheel speeds arrived with a wrong checksum"
+],
+"D517C3": [
+"Message counter: wheel speeds",
+"Steering (EPS): the bus message with the wheel speeds arrived with a wrong alive counter"
+],
+"D517C5": [
+"Signal invalid: wheel speeds",
+"Steering (EPS): the bus signal with the wheel speeds is marked invalid"
+],
+"D517C6": [
+"Signal undefined: wheel speeds",
+"Steering (EPS): the bus signal with the wheel speeds has an undefined value"
+],
+"D5183A": [
+"Signal undefined: driving dynamics OBD control",
+"Steering (EPS): the bus signal with the driving dynamics OBD control has an undefined value"
+],
+"D51845": [
+"Signal undefined: engine OBD diagnosis",
+"Steering (EPS): the bus signal with the engine OBD diagnosis has an undefined value"
+],
+"D51853": [
+"Signal undefined: driving dynamics energy reduction",
+"Steering (EPS): the bus signal with the driving dynamics energy reduction has an undefined value"
+],
+"D51858": [
+"Signal undefined: vehicle state",
+"Steering (EPS): the bus signal with the vehicle state has an undefined value"
+],
+"D5186E": [
+"Message missing: virtual steering end stop request",
+"Steering (EPS): the bus message with the virtual steering end stop request did not arrive. Often after a low battery or a unit restart"
+],
+"D5187D": [
+"Signal invalid: drive mode setting",
+"Steering (EPS): the bus signal with the drive mode setting is marked invalid"
+],
+"D51896": [
+"Signal undefined: drive mode setting",
+"Steering (EPS): the bus signal with the drive mode setting has an undefined value"
+],
+"D518FF": [
+"Signal undefined: virtual steering end stop request",
+"Steering (EPS): the bus signal with the virtual steering end stop request has an undefined value"
+],
+"D51934": [
+"Signal invalid: virtual steering end stop request",
+"Steering (EPS): the bus signal with the virtual steering end stop request is marked invalid"
+],
+"D51966": [
+"Signal invalid: engine status",
+"Steering (EPS): the bus signal with the engine status is marked invalid"
+],
+"D51971": [
+"Message counter: virtual steering end stop request",
+"Steering (EPS): the bus message with the virtual steering end stop request arrived with a wrong alive counter"
+],
+"D519CC": [
+"Message missing: engine status",
+"Steering (EPS): the bus message with the engine status did not arrive. Often after a low battery or a unit restart"
+],
+"D51A38": [
+"Signal undefined: engine status",
+"Steering (EPS): the bus signal with the engine status has an undefined value"
+],
+"D51A3E": [
+"Signal quality: road speed",
+"Steering (EPS): the bus signal with the road speed has a bad quality flag"
+],
+"D51A3F": [
+"Signal quality: yaw rate",
+"Steering (EPS): the bus signal with the yaw rate has a bad quality flag"
+],
+"D51A4B": [
+"Message counter: engine status",
+"Steering (EPS): the bus message with the engine status arrived with a wrong alive counter"
+],
+"D51A58": [
+"Message counter: road speed 2",
+"Steering (EPS): the bus message with the road speed 2 arrived with a wrong alive counter"
+],
+"D51A8C": [
+"Message corrupt: road speed 2",
+"Steering (EPS): the bus message with the road speed 2 arrived with a wrong checksum"
+],
+"D51AD3": [
+"Signal undefined: road speed 2",
+"Steering (EPS): the bus signal with the road speed 2 has an undefined value"
+],
+"D51C12": [
+"Message missing: driver steering torque share request",
+"Steering (EPS): the bus message with the driver steering torque share request did not arrive. Often after a low battery or a unit restart"
+],
+"D51C13": [
+"Message corrupt: driver steering torque share request",
+"Steering (EPS): the bus message with the driver steering torque share request arrived with a wrong checksum"
+],
+"D51C14": [
+"Message counter: driver steering torque share request",
+"Steering (EPS): the bus message with the driver steering torque share request arrived with a wrong alive counter"
+],
+"D51C20": [
+"Message missing: driver steering torque request",
+"Steering (EPS): the bus message with the driver steering torque request did not arrive. Often after a low battery or a unit restart"
+],
+"D51C21": [
+"Message corrupt: driver steering torque request",
+"Steering (EPS): the bus message with the driver steering torque request arrived with a wrong checksum"
+],
+"D51C22": [
+"Message counter: driver steering torque request",
+"Steering (EPS): the bus message with the driver steering torque request arrived with a wrong alive counter"
+],
+"D52C3D": [
+"Signal invalid: driver steering torque share request",
+"Steering (EPS): the bus signal with the driver steering torque share request is marked invalid"
+],
+"D52C3E": [
+"Signal undefined: driver steering torque share request",
+"Steering (EPS): the bus signal with the driver steering torque share request has an undefined value"
+],
+"D52C3F": [
+"Signal invalid: driver steering torque request",
+"Steering (EPS): the bus signal with the driver steering torque request is marked invalid"
+],
+"D52C40": [
+"Signal undefined: driver steering torque request",
+"Steering (EPS): the bus signal with the driver steering torque request has an undefined value"
+],
+"D52C78": [
+"Signal quality: driver steering torque share request",
+"Steering (EPS): the bus signal with the driver steering torque share request has a bad quality flag"
+],
+"D52C83": [
+"Signal quality: driver steering torque request",
+"Steering (EPS): the bus signal with the driver steering torque request has a bad quality flag"
+],
+"D52D05": [
+"Signal quality: wheel speeds",
+"Steering (EPS): the bus signal with the wheel speeds has a bad quality flag"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Steering (EPS): an unknown fault place"
+]
+}
