@@ -5,7 +5,9 @@ rainbow or a colour wave, and how bright, on a see-through cabin you turn with a
 shows over the outside lamps (high beam, cornering, fog, indicators, parking lights, brake, reverse,
 rear fog) and the cabin's colour, on a turning 3D car: ready made ones in Flash, Party, Rear and
 Strobe, and your own, edited beat by beat, each at the speed you set. Only while the car stands
-still, for a show on private ground.
+still, for a show on private ground. On a G05 or G06, Flash also has Fogs side to side: the front
+fogs three flashes on the left, then three on the right, only with the ignition on and the engine off
+(not yet tried on a car).
 
 The app works at once: it switches the car's lights through the body
 controller the way a workshop tester does, and the car takes them back by itself when the app

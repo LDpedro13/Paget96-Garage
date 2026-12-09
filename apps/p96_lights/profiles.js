@@ -50,6 +50,8 @@ const READY = [
     // the high beam flashes (strobe.js start(): with headlight units both beams or one side at a time, police bursts)
     { id: 'flBoth', name: 'High beams', group: 'Flash', kind: 'flash', pattern: 'both', beatMs: 300, beats: mk((i) => (i % 2 ? [] : ['high'])), amb: mk(() => null) },
     { id: 'flAlt', name: 'Left and right', group: 'Flash', kind: 'flash', pattern: 'alternate', beatMs: 300, beats: mk((i) => (i % 2 ? ['cornR', 'high'] : ['cornL', 'high'])), amb: mk(() => null) },
+    // the front fogs one side at a time (strobe.js fogStrobe(): BDC_G05, a G05 or G06 only, the ignition on and the engine off)
+    { id: 'flFogSides', name: 'Fogs side to side', group: 'Flash', kind: 'flash', pattern: 'fogSides', beatMs: 300, beats: mk((i) => (i % 2 ? [] : ['fog'])), amb: mk(() => null) },
     { id: 'flPolice', name: 'Police', group: 'Flash', kind: 'flash', pattern: 'police', beatMs: 180, beats: mk((i) => (i % 6 < 4 && i % 2 === 0 ? ['high'] : [])), amb: mk(() => null) },
 ].map((p) => Object.assign(p, { ready: true }));
 

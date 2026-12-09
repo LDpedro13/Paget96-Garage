@@ -48,13 +48,13 @@ mgu.run({
         const armed = () => !usingDemo();
 
         /* ---------- the car: speed, locked and left ---------- */
-        let speed = null, left = false, ignition = null, shown = false;      // ignition: null until the car says it
+        let speed = null, left = false, ignition = null, shown = false, vstate = null;      // ignition: null until the car says it
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
             statusCarSpeed2: (v) => { const k = v && v.speedVehicleCentreOfGravity; if (typeof k === 'number' && k !== 65535) speed = k * 0.015625; },
         }, log, { pollMs: 2000 }).catch(() => {});
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
-            VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; } },
-            vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; } },
+            VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; vstate = n; } },
+            vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; vstate = n; } },
         }, log).catch(() => {});
         const moving = () => (speed === null ? null : speed > 3);
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)
@@ -73,13 +73,21 @@ mgu.run({
         let tellColour = () => {}, asked = false, diag = null, lights = null, lamps = null, linking = null, search = null, comfort = false, linkWhy = null, finding = null;
         // which way to the lamps this car has; asked again at a Play when the first search (the head unit just on) found none
         const findLamps = () => {
-            if (!finding) finding = lamps.find().catch((e) => log.warn('lamps: ' + e)).then(() => { finding = null; });
+            if (!finding) {
+                finding = lamps.find().then(() => lamps.findFog()).catch((e) => log.warn('lamps: ' + e)).then(() => {
+                    finding = null;
+                    // the fog strobe shows in Flash only once the car is known to be a G05 or G06
+                    if (V.group === 'Flash' && V.playAt == null) presets = listOf('Flash');
+                });
+            }
             return finding;
         };
         const allowed = (what) => {
             if (!armed()) return 'simulated';
             if (left) return 'the car is locked and left';
             if (what !== 'ambient' && moving() !== false) return moving() ? 'the car is moving' : 'no speed from the car yet';
+            // the front fogs one side at a time answered only with the ignition on and the engine off (state 7, PRUEFEN_ANALYSE_DIAGNOSE)
+            if (what === 'fogs' && vstate !== 7) return vstate >= 8 ? 'the engine is running (it works only with the engine off)' : 'the ignition is off (switch it on without starting the engine)';
             return null;
         };
         async function link() {
@@ -96,7 +104,7 @@ mgu.run({
                     lights = new Lights({ diag, log, known: settings.get('lightsKnown') });
                     footwells();
                     lights.on('found', () => { if (!lights.blind && settings.get('frontHung') && asked) settings.set('frontHung', false, 'app'); asked = false; if (UI.look.ambient && !V.ours && !comfort) UI.look.ambient.read(lights.lights, now() - 30000); try { settings.set('lightsKnown', lights.lights, 'app'); } catch (e) { /* not saved */ } });
-                    lamps = new Lamps({ diag, log, allowed: () => (V.run ? allowed('lamps') : 'you stopped it'), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
+                    lamps = new Lamps({ diag, log, allowed: (w) => (V.run ? allowed(w === 'fogs' ? 'fogs' : 'lamps') : 'you stopped it'), hold: (on) => lights.hold('strobe', on), units: () => val('units') });
                     if (comfort) lights.hold('comfort', true);
                     // looked for only with someone in the car; a car that never says so: only while the app is on screen
                     const guard = Sleep.of(ctx.signals, log);
@@ -175,7 +183,7 @@ mgu.run({
         st.report = Report.forApp(ctx);
         // the light shows: the ready made ones and the user's own (profiles.js), shown a group at a time
         const PFILE = path.join(ctx.dataDir, 'profiles.json'), store = PF.load(PFILE);
-        const listOf = (g) => PF.inGroup(g, store);
+        const listOf = (g) => PF.inGroup(g, store).filter((p) => p.pattern !== 'fogSides' || (lamps && lamps.fogSides === true));
         let presets = listOf('Party');
         const V = { view: { yaw: 0, pitch: 30, roll: 0 }, region: 'all', customOpen: false, custom: settings.get('customColour') || null, regionColours: {}, paused: null, outsideWant: settings.get('outsideWant') || {}, live: { on: true, rows: [], note: null }, preset: 0, scene: { kind: 'solid', upper: { rgb: P.COLOURS[4][1], bright: 70 }, lower: { rgb: P.COLOURS[4][1], bright: 70 }, speed: 2 },
             flash: { pattern: 'both', rate: 'normal' }, playAt: null };
@@ -488,6 +496,7 @@ mgu.run({
                 if (!mine()) return;
                 if (why) { say('Not started: ' + why); return; }
                 V.note = null;
+                if (p.pattern === 'fogSides') { await lamps.fogStrobe({ per: 3, rate: PF.rateOf(run.ms) }); return; }
                 if (p.kind === 'flash') { await lamps.start({ lights: 'high', pattern: p.pattern, rate: PF.rateOf(run.ms) }); return; }
                 const beats = p.beats.slice(from).concat(p.beats.slice(0, from));
                 if (!comfort && lights.lights.length && (p.kind === 'flow' || (p.amb && p.amb.some(Boolean)))) {

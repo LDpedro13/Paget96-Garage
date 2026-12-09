@@ -35,6 +35,12 @@
  *   Outputs 07 FL_L, 08 FL_R, the status in that order (AL_L AL_R TFL_L TFL_R SML_L SML_R FL_L FL_R ...).
  *   The first flash is checked against the status: outputs that do not follow (or a refusal) stop it all.
  *
+ * Front fogs one side at a time (BDC_G05, a G05 or G06 only; fogStrobe()): the same lamp outputs 2F E3B5 03 <element> 01 / 00
+ *   with the front fogs at 0B (left) and 0C (right), a few flashes on one side, then on the other; given back with 00 <el> 00
+ *   and 10 01. Seen to work only with the ignition on and the engine off (an open project for the G05,
+ *   github.com/asloocod/bmw-mgu-apps-public); the app's gate asks for exactly that. The controller drops a held output by
+ *   itself after about 10 s, and a flash renews it far sooner. Checked on the first flash against 22 E3B9.
+ *
  * Light show: BDC_G11 / BDC_G05 run their own (_LICHT_DISCO_PWM 2E 4530 <pwm 1 %> <pwm 2 %> <cycle> <mode> <ms hi>
  * <ms lo> 00 00, every discrete lamp output); on the headlight units every lit channel at full against all dark,
  * the two sides in turn.
@@ -96,6 +102,8 @@ const FN_PATTERNS = {
 };
 const SHOW_ORDER = ['high', 'cornL', 'cornR', 'fog', 'indL', 'indR', 'parkL', 'parkR', 'brake', 'reverse', 'rearFog', 'ess'];
 const FL_L = 0x07, FL_R = 0x08;
+const NSW_L = 0x0B, NSW_R = 0x0C;     // BDC_G05's front fog outputs (fogStrobe)
+const FOG_PER = [2, 3];               // flashes a side before the other side
 const STA = 0x03, RCTECU = 0x00;
 const DISCO = [0x45, 0x30];
 // at least this long for half a flash (on, or off), by rate; the writes take what they take (~200 ms each)
@@ -394,18 +402,74 @@ class Strobe extends EventEmitter {
 
     async _status() { const r = await this._ask(BDC, 0x22, KINDS[this.kind].status, 1500); return r && r[0] === 0x62 ? r : null; }
 
-    async _set(el, on) {
-        const r = await this._ask(BDC, 0x2F, KINDS[this.kind].control.concat([STA, el, on ? 1 : 0]));
+    async _set(el, on, kind) {
+        const r = await this._ask(BDC, 0x2F, KINDS[kind || this.kind].control.concat([STA, el, on ? 1 : 0]));
         return r && r[0] === 0x6F ? true : r ? 'NRC ' + hex([r[2]]) : 'no answer';
     }
 
     /** Every output back to the car, whatever happened before. */
-    async _giveBack(els) {
+    async _giveBack(els, kind) {
         for (const el of els) {
-            await this._set(el, false);
-            await this._ask(BDC, 0x2F, KINDS[this.kind].control.concat([RCTECU, el, 0x00]));
+            await this._set(el, false, kind);
+            await this._ask(BDC, 0x2F, KINDS[kind || this.kind].control.concat([RCTECU, el, 0x00]));
         }
         await this._ask(BDC, 0x10, [0x01]);
+    }
+
+    // --- front fogs one side at a time (BDC_G05) ---
+
+    /** Whether the body controller is a BDC_G05 (its lamp outputs read with 22 E3B9): reads only. Sets this.fogSides. */
+    async findFog() {
+        const r = await this._probe(BDC, 0x22, KINDS.g05.status, 3000);
+        this.fogSides = !!(r && r[0] === 0x62 && r.length >= 3 + KINDS.g05.first + NSW_R);
+        this.log.info('strobe: front fogs one side at a time ' + (this.fogSides ? 'possible (BDC_G05)' : 'not on this car'));
+        this.emit('change');
+        return this.fogSides;
+    }
+
+    /** The front fogs flashing one side at a time until stop(), MAX_MS, a refusal or allowed('fogs') saying no. o: { per: 2 | 3, rate } */
+    fogStrobe(o) { return this._held(() => this._fogStrobe(o)); }
+    async _fogStrobe(o) {
+        if (this.running) return;
+        if (this.fogSides !== true) { this._say('Fog strobe not started: it is only for a G05 or G06 (BDC_G05)', 'warn'); return; }
+        const why = this._resting() || this.allowed('fogs');
+        if (why) { this._say('Fog strobe not started: ' + why, 'warn'); return; }
+        const per = FOG_PER.indexOf(o && o.per) >= 0 ? o.per : 3;
+        const half = Math.max(150, o && HALF_MS[o.rate] !== undefined ? HALF_MS[o.rate] : HALF_MS.normal);
+        this.running = 'strobe'; this._stop = false; this._say('Fog strobe starting...');
+        const t0 = this.now(), sides = [NSW_L, NSW_R];
+        let step = 0, end = null;
+        try {
+            const r = await this._ask(BDC, 0x10, [0x03]);
+            if (!r || r[0] !== 0x50) { end = ['Fog strobe: the body controller refused the diagnostic session', 'warn']; return; }
+            while (!this._stop) {
+                const stopWhy = this.allowed('fogs');
+                if (stopWhy) { end = ['Fog strobe stopped: ' + stopWhy, 'warn']; break; }
+                if (this.now() - t0 > MAX_MS) { end = ['Fog strobe done (' + MAX_MS / 1000 + ' s)', 'dim']; break; }
+                // per flashes on one side, then per on the other: each flash an on and an off
+                const el = sides[Math.floor(step / (2 * per)) % 2], on = step % 2 === 0, at = this.now();
+                const w = await this._set(el, on, 'g05');
+                if (w !== true) { end = ['Fog strobe stopped: refused (' + w + ')', 'warn']; break; }
+                if (step === 0) {
+                    const st = await this._ask(BDC, 0x22, KINDS.g05.status, 1500);
+                    const v = st && st[0] === 0x62 ? st[3 + statusIndex('g05', el)] : null;
+                    if (v !== 1) { end = ['Fog strobe stopped: the left fog did not follow (status ' + v + ')', 'warn']; break; }
+                    this._say('Fog strobe on · ' + per + ' flashes a side');
+                }
+                step++;
+                const left = half - (this.now() - at);
+                if (left > 0) await this.sleep(left);
+                // a short pause where the sides change
+                if (step % (2 * per) === 0) await this.sleep(half);
+            }
+            if (!end) end = ['Fog strobe stopped', 'dim'];
+        } finally {
+            await this._giveBack(sides, 'g05');
+            this.running = null;
+            if (step > 0) this._rest(t0);
+            this.log.info('strobe: ' + (end ? end[0] : 'ended') + ' after ' + step + ' steps (front fogs)');
+            this._say(end ? end[0] : 'Fog strobe stopped', end ? end[1] : 'dim');
+        }
     }
 
     /** One light function on for ticks x 10 ms (0: off). */
@@ -795,6 +859,9 @@ function gateChecks(o) {
         ['Someone in the car', !o.away],
         ['The car standing still (light show)', !o.moving, null, 'show'],
         ['The car standing still (sequence)', !o.moving, null, 'sequence'],
+        // the front fogs one side at a time (BDC_G05): seen to work only with the ignition on and the engine off
+        ['The car standing still (fog strobe)', !o.moving, null, 'fogs'],
+        ['The ignition on and the engine off (fog strobe)', o.engineOff === true, null, 'fogs'],
         // Stealth (lamps.js): its own setting, and the car known to stand still (no speed yet is no)
         ['Stealth switched on in the settings', o.stealth === true, null, 'stealth'],
         ['The car standing still (Stealth)', o.moving === false, null, 'stealth'],
@@ -802,4 +869,4 @@ function gateChecks(o) {
 }
 const gateWhy = (checks, what) => { const c = checks.find((x) => !x[1] && (!x[3] || x[3] === what)); return c ? c[0].toLowerCase() + ': no' : null; };
 
-module.exports = { gateChecks, gateWhy, Strobe, KINDS, HEAD, F, FN_PATTERNS, FLASH, POLICE_ORDERS, flashTicks, SIDES, FL_L, FL_R, HALF_MS, MAX_MS, SHOW_MS, statusIndex };
+module.exports = { gateChecks, gateWhy, Strobe, KINDS, HEAD, F, FN_PATTERNS, FLASH, POLICE_ORDERS, flashTicks, SIDES, FL_L, FL_R, NSW_L, NSW_R, HALF_MS, MAX_MS, SHOW_MS, statusIndex };
