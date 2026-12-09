@@ -47,14 +47,16 @@ const LAMPS = [0x0f, 0x0e, 0x0c, 0x12, 0x10, 0x04];      // bus 1's light places
 const BUS = [{ read: 'DA5F', write: 'DA5E', locs: LAMPS }, { read: 'E3D1', write: 'E3D1', locs: [0x15, 0x17, 0x13, 0x01] }];
 BUS.forEach((b, i) => b.locs.forEach((x, n) => { cabin[i + '/' + (n + 1)] = null; }));
 const fnSeen = [], cabinSeen = [];
+let carRgb = [30, 20, 10], frontDead = false;
 function reply(target, sid, d) {
     const did = hx(d[0] || 0) + hx(d[1] || 0), echo = [sid + 0x40].concat(d.slice(0, 2));
     if (sid === 0x10) { session = d[0]; return [0x50, d[0]]; }
     if (sid === 0x3E) return [0x7E, 0];
     if (target === 0x40 && sid === 0x22) {
         for (const b of BUS) if (did === b.read) {
+            if (frontDead) return null;
             const out = [];
-            for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i], 10, 20, 30, 50, 0, 0, 0, 0, 0] : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            for (let i = 0; i < 26; i++) out.push.apply(out, i < b.locs.length ? [b.locs[i], carRgb[2], carRgb[1], carRgb[0], 50, 0, 0, 0, 0, 0] : [0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
             return echo.concat(out);
         }
         if (did === 'F150') return echo.concat([0x0F, 0x26, 0x80]);
@@ -90,7 +92,7 @@ const signals = {
         busy = true; sent.push(what);
         // an app next door reads the same unit: its answer comes first, and is not ours
         setTimeout(() => answer(req.targetAddress, [0x62, 0x12, 0x34, 1, 2, 3]), REQ_MS / 2);
-        setTimeout(() => { busy = false; answer(req.targetAddress, reply(req.targetAddress, req.serviceID, d)); }, REQ_MS);
+        setTimeout(() => { busy = false; const r = reply(req.targetAddress, req.serviceID, d); if (r) answer(req.targetAddress, r); }, REQ_MS);
         return Promise.resolve('NO_ERROR');
     },
 };
@@ -185,9 +187,49 @@ const ok = (s) => console.log('ok   ' + s);
     }
     ok('Lamps now reads both headlights and the body controller');
 
-    await tap('p96tab0'); await tap('p96button|lown');
+    // By drive mode, with a region in its own colour still on
+    await tap('p96tab0');
+    const drive = (m) => watchers['de.bmw.infotainment.drivingexcitement.FES'].statusFESVehicleDynamicSwitchHMI({ actualValueModeDrivingExperience: m });
+    const says = () => { try { return JSON.parse(fs.readFileSync(path.join('/tmp', 'p96-ambient-p96_lights.json'), 'utf8')).ours; } catch (e) { return null; } };
+    await tap('p96button|lmodes'); await frame();
+    assert.ok(/has not said its drive mode/.test(drawn.join(' | ')), 'it says that no mode came');
+    drive('COMFORT'); await tap(/lmodeson/);
+    const M = P.MODE_COLOURS;
+    await until('Comfort: the whole cabin in its colour, the region too', () => vals().every((c) => is(c, M.comfort)));
+    drive('SPORT_DYNAMIC');
+    await until('Sport: the whole cabin in its colour', () => vals().every((c) => is(c, M.sport)));
+    if (fs.existsSync('/tmp')) await until('the other apps are told', () => { const o = says(); return !!o && o.rgb.join() === M.sport.join(); });
+    drive('ECO_PRO_EFFICIENT');
+    await until('Eco Pro', () => vals().every((c) => is(c, M.eco)));
+    await tap('p96button|lmodesdone');
+    ok('a change of drive mode colours the whole cabin, a region with its own colour too');
+
+    // a colour by hand is for now: the next mode has its own, and the colours set for the modes stay as they were
+    await tap('lreg|all'); await tap('lcol|2'); await until('by hand', () => vals().every((c) => is(c, B)));
+    drive('COMFORT'); await until('the colour of the next mode', () => vals().every((c) => is(c, M.comfort)));
+    assert.ok(!store.modeColours || store.modeColours.eco === undefined || store.modeColours.eco.join() === M.eco.join(), 'Eco Pro keeps its colour');
+    ok('a colour picked by hand stays until the next change of mode');
+
+    await tap('p96button|lown');
     await until('every light the car\'s own', () => vals().every((c) => c === null));
     assert.strictEqual(store.ambientKept, null);
+    if (fs.existsSync('/tmp')) await until('the other apps are told it is given back', () => says() === null);
+    // the car's own colour is read from the front light, again at a change of the car's menu; the modes are still on
+    const UIL = require(path.join(dir, 'garage_ui.js')), reads = () => sent.filter((q) => /^40 22 E3 D1/.test(q)).length;
+    const n1 = reads(); carRgb = [40, 220, 90];
+    await until('the green the car shows', () => Math.abs(UIL.look.ambient.hue() / 4095 * 360 - 137) < 3, 8000);
+    assert.ok(reads() > n1, 'it was read');
+    carRgb = [150, 40, 255];
+    watchers['de.bmw.infotainment.misc.ComfortFunctionIuK'].statusAmbientLightInteriorColour({ statusMenuAmbientePanoramicRoofInteriorLighting: 'FARBAUSWAHL_3' });
+    drive('SPORT_DYNAMIC'); await until('Sport again', () => vals().every((c) => is(c, M.sport)));
+    ok('the own colour of the car is read from the light, and the next mode has its colour again');
+    await tap('p96button|lown'); await until('given back', () => vals().every((c) => c === null));
+    frontDead = true; const n2 = reads();
+    await until('a read without an answer', () => store.frontHung === true, 25000);
+    const n3 = reads(); await sleep(3000); drive('COMFORT'); await until('Comfort', () => vals().every((c) => is(c, M.comfort)));
+    await tap('p96button|lown'); await sleep(5000);
+    assert.ok(n3 > n2 && reads() === n3, 'not read again after that');
+    ok('a light that did not answer is not read again');
     ok('The car\'s own colour gives every light back');
     assert.deepStrictEqual(refused, [], 'no two requests of ours at once');
     ok('no request turned away (' + sent.length + ' sent)');

@@ -56,6 +56,33 @@ test('nothing happens without a session: no position is kept', () => {
     assert.strictEqual(l.origin, null); assert.strictEqual(l.last, null); assert.strictEqual(l.laps.length, 0);
 });
 
+test('a car that stands and sends no position keeps the road it drove; a jump while nothing came does not', () => {
+    const l = new Laps({}), d = new Drive(l);
+    l.begin(false);
+    d.go(S0 + 150, 15);
+    const n = l.path.length;
+    assert(n > 100);
+    d.t += 40000; l.speed(d.t, 0);                        // a red light
+    assert(l.view(d.t).fresh, 'the position is still known');
+    d.go(60, 15);
+    assert(l.path.length > n, 'the road was forgotten at the light: ' + l.path.length + ' of ' + n);
+    d.t += 40000; d.s += 400; d.go(20, 15);
+    assert(l.path.length < 20, 'a jump is not a road');
+});
+
+test('a turn is seen on the road: the view is a few hundred metres, whatever was driven before', () => {
+    const l = new Laps({}), m = { laps: () => l, lapNow: () => t, ui: {} };
+    let t = 1000, x = 0, y = 0;
+    l.begin(false);
+    const put = () => { t += 330; l.speed(t, 50); l.position(t, LAT + y / KY, LON + x / KX); };
+    for (; y < 5000; y += 5) put();                        // five kilometres straight on, then 150 m to the right
+    for (; x < 150; x += 5) put();
+    const rec = UI.shotRec(Recorder), raw = rec.__raw || rec, st = raw.stroke, wide = [];
+    raw.stroke = function (p) { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); wide.push([Math.max.apply(null, xs) - Math.min.apply(null, xs), Math.max.apply(null, ys) - Math.min.apply(null, ys)]); return st.apply(raw, arguments); };
+    LP.pageLaps(rec, m, { U: { speed: (v) => v }, info: {} });
+    assert(wide.some((q) => q[0] > 80 && q[1] > 80), 'the turn cannot be seen: ' + JSON.stringify(wide));
+});
+
 test('the track is learned on the first lap and every lap is timed', () => {
     const l = new Laps({}), d = new Drive(l);
     l.begin(false);

@@ -31,6 +31,64 @@ function fit(pts, x, y, w, h) {
     const mx = (a + c) / 2, my = (b + d) / 2, cx = x + w / 2, cy = y + h / 2;
     return turn ? (p) => [cx + (p[1] - my) * k, cy + (p[0] - mx) * k] : (p) => [cx + (p[0] - mx) * k, cy - (p[1] - my) * k];
 }
+/* ---------- the road while the track is learned: the last few hundred metres round the car, the way it goes up ---------- */
+
+const VIEW_M = 420;               // metres of road from the top of the box to its bottom
+const cam = { x: 0, y: 0, a: 0, t: 0, of: null };
+/** The part of a to b inside the box [x0, y0, x1, y1], or null. */
+function inside(a, b, q) {
+    let u = 0, v = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const e of [[-dx, a[0] - q[0]], [dx, q[2] - a[0]], [-dy, a[1] - q[1]], [dy, q[3] - a[1]]]) {
+        if (e[0] === 0) { if (e[1] < 0) return null; continue; }
+        const r = e[1] / e[0];
+        if (e[0] < 0) u = Math.max(u, r); else v = Math.min(v, r);
+        if (u > v) return null;
+    }
+    return [[a[0] + dx * u, a[1] + dy * u], [a[0] + dx * v, a[1] + dy * v], v < 1];
+}
+/** The pieces of a line of screen points that lie in the box. */
+function pieces(line, q) {
+    const out = [];
+    let run = null;
+    for (let i = 1; i < line.length; i++) {
+        const s = inside(line[i - 1], line[i], q);
+        if (!s) { run = null; continue; }
+        if (!run) { run = [s[0]]; out.push(run); }
+        run.push(s[1]);
+        if (s[2]) run = null;
+    }
+    return out;
+}
+/** Which way the car goes: over the last 12 m or more, so a position that is a little off does not turn the road. */
+function heading(pts) {
+    const e = pts[pts.length - 1];
+    for (let i = pts.length - 2; i >= 0; i--) {
+        const dx = e[0] - pts[i][0], dy = e[1] - pts[i][1];
+        if (dx * dx + dy * dy >= 144 || i === 0) return Math.atan2(dx, dy);
+    }
+    return 0;
+}
+function drawRoad(cv, l, car, x, y, w, h) {
+    const pts = l.path.map((q) => [q.x, q.y]), now = Date.now(), at = car || pts[pts.length - 1], dir = heading(car ? pts.concat([car]) : pts);
+    // between two positions the road glides on
+    const f = cam.of === l && now - cam.t < 1000 ? 1 - Math.exp(-(now - cam.t) / 250) : 1, turn = Math.atan2(Math.sin(dir - cam.a), Math.cos(dir - cam.a));
+    cam.x += (at[0] - cam.x) * f; cam.y += (at[1] - cam.y) * f; cam.a += turn * f; cam.t = now; cam.of = l;
+    const k = h / VIEW_M, cx = x + w / 2, cy = y + h * 0.3, c = Math.cos(cam.a), s = Math.sin(cam.a);
+    const to = (p) => { const u = p[0] - cam.x, v = p[1] - cam.y; return [cx + (u * c - v * s) * k, cy - (u * s + v * c) * k]; };
+    const line = pieces(pts.concat(car ? [car] : []).map(to), [x, y, x + w, y + h]);
+    line.forEach((r) => UI.curve(cv, r, 17, '#0b2a5c'));
+    line.forEach((r) => UI.curve(cv, r, 6, C.accent));
+    if (car) carDot(cv, to(car));
+    if (Math.abs(at[0] - cam.x) + Math.abs(at[1] - cam.y) > 0.5 || Math.abs(turn) > 0.01) UI.motion();
+    // the whole way so far, small
+    if (l.run - (l.path[0].run || 0) > VIEW_M) {
+        const mw = Math.min(170, w * 0.28), mh = mw * 0.75, mx = x + w - mw, small = fit(pts, mx + 12, y + 12, mw - 24, mh - 24), n = Math.max(1, Math.ceil(pts.length / 120));
+        cv.roundRect(mx, y, mw, mh, 10, UI.withAlpha(C.text, 0.07));
+        UI.curve(cv, pts.filter((q, i) => i % n === 0 || i === pts.length - 1).map(small), 3, C.soft);
+        const e = small(at); cv.circle(e[0], e[1], 6, C.accent);
+    }
+}
 /** The track from u to v (0 to 1 of the lap) as points on the screen. */
 function piece(tr, to, u, v) {
     const out = [], i0 = Math.ceil(u * N - 1e-6), i1 = Math.floor(v * N + 1e-6), q = (f) => { const i = Math.min(N - 1, Math.floor(f)), g = f - i, a = tr.pts[i], b = tr.pts[i + 1]; return to([a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g]); };
@@ -63,23 +121,19 @@ function pageLaps(cv, m, o) {
         lines(cv, 'Start a session, then drive one lap: Datalog learns the track from it and times every lap after that.', L + 22, T + 84, lw - 44);
         UI.button(cv, L + 22, by, 'Start a session', () => l.begin(false), { key: 'dllapstart', filled: true });
     } else if (l.state === 'learn') {
-        const p = l.path, pts = p.map((q) => [q.x, q.y]);
-        if (pts.length > 2) {
-            const to = fit(pts, box[0], box[1], box[2], box[3] - 30), k = Math.max(1, Math.ceil(pts.length / 200)), line = pts.filter((q, i) => i % k === 0 || i === pts.length - 1).map(to);
-            UI.curve(cv, line, 15, '#0b2a5c');
-            UI.curve(cv, line, 5, C.accent);
-            if (v.car) carDot(cv, to(v.car));
-        } else lines(cv, v.fresh ? 'Drive on. The track shows here as you drive it.' : 'Waiting for the car\'s position.', L + 22, T + 84, lw - 44);
+        const p = l.path;
+        if (p.length > 2) drawRoad(cv, l, v.car, box[0], box[1], box[2], box[3] - 20);
+        else lines(cv, v.fresh ? 'Drive on. The track shows here as you drive it.' : 'Waiting for the car\'s position.', L + 22, T + 84, lw - 44);
         const bw = UI.button(cv, L + 22, by, 'Start line here', () => l.lineHere(), { key: 'dllapline', disabled: !v.fresh || !l.back });
         UI.button(cv, L + 36 + bw, by, 'Stop', () => l.stop(), { key: 'dllapstop' });
         const run = p.length > 1 ? l.run - (p[0].run || 0) : 0;
-        cv.text('learning, ' + length(U, run), L + lw - 22, T + h - 32, 16, C.dim, { align: 'right', literal: true });
+        cv.text('learning, ' + length(U, run), L + lw - 22, T + h - 32, 22, C.soft, { align: 'right', literal: true });
     } else {
         const to = fit(l.track.pts, box[0], box[1], box[2], box[3]), plain = '#7fa3cf';
         drawTrack(cv, l.track, to, v.parts.map((p) => [p[0], p[1], p[2] === null ? C.accent : p[2] <= 0 ? C.green : C.amber]), plain);
         if (v.ghost !== null) { const b = place(l.track, to, v.ghost); cv.circle(b[0], b[1], 8, UI.withAlpha(C.dim, 0.9)); }
         if (v.running) carDot(cv, place(l.track, to, v.s / l.track.len)); else if (v.car && !v.lost) carDot(cv, to(v.car));
-        cv.text(length(U, l.track.len) + ', learned on your first lap', L + 22, T + h - 18, 16, C.dim, lit);
+        cv.text(length(U, l.track.len) + ', learned on your first lap', L + 22, T + h - 18, 22, C.soft, lit);
     }
     // the lap going on
     const h1 = Math.min(258, Math.round(h * 0.55)), k = h1 / 216;
@@ -170,4 +224,4 @@ function trackArt(cv, x, y, w, h, t) {
     cv.text(lapTime(u * 96, 1, true), x + w / 2, y + h - 22, 34, C.text, { font: 'num', align: 'center', literal: true });
 }
 
-module.exports = { pageLaps, pageTimes, newSession, trackArt, lapTime, fit };
+module.exports = { pageLaps, pageTimes, newSession, trackArt, lapTime, fit, pieces, heading };

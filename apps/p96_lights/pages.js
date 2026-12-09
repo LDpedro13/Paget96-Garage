@@ -80,7 +80,7 @@ const INFO = {
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
     modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
-        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nA region with its own colour keeps it. A colour you tap for All while this is on becomes the colour of the mode you drive in. The car\'s own colour turns it off.' },
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nThe own colour of a region goes with the next change of mode, and so does Rainbow. A colour you tap on the Ambient page, or The car\'s own colour, is for now: it stays until the next change of mode and changes nothing here. Stop all turns this off.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
         text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next in the picture; on the car the lamps only switch on and off and the cabin takes one colour a beat, so there it steps.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
@@ -140,6 +140,8 @@ function gateLine(v, what) {
         const a = v.ambient || {};
         if (a.comfort) return ['The Comfort tool colours the cabin. Turn its ambient light off to use this.', C.red];
         if (a.looking && !a.n) return ['Looking for the car\'s ambient lights...', C.dim];
+        if (a.error) return ['The car did not take the colour: ' + String(a.error).slice(0, 60), C.amber];
+        if (a.hung && a.state !== 'none') return ['The car did not answer when the colour of its light was read. Look again tries once more.', C.amber];
         if (a.state === 'none') return ['The car\'s ambient lights did not answer. Lights asks again every 2 minutes.', C.amber];
     }
     if (what !== 'ambient' && v.moving !== false) return [v.moving ? 'Only while the car stands still.' : 'Waiting for the car\'s speed: stand still with the engine on.', C.amber];
@@ -200,7 +202,7 @@ function pageAmbient(cv, v, st, t, act) {
     const carSet = v.carAmbient != null ? 'In the car now: ' + v.carAmbient : null, found = v.ambient && v.ambient.n ? v.ambient.n + ' lights found' : null;
     if (carSet || found) cv.text([carSet, found].filter(Boolean).join('   .   '), L + 20, T + 58, 15, C.dim, lit);
     const am = v.ambient || {};
-    if (v.armed && am.state === 'none' && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
+    if (v.armed && (am.state === 'none' || am.hung) && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;
     if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
@@ -252,6 +254,8 @@ function pageModes(cv, v, x, w, act) {
     UI.card(cv, x, T, w, UI.hh(), 'Colour by drive mode', { info: INFO.modes });
     cv.text('Change the colour with the drive mode', x + 20, y0 + 22, 18, C.text, lit);
     UI.toggle(cv, x + w - 20, y0 + 16, !!m.on, act.modes, 'lmodeson');
+    // what the car says, so a car that names its modes otherwise can be told from one that says nothing
+    if (!v.mode) cv.text(v.modeRaw == null ? 'The car has not said its drive mode yet' : 'A drive mode Lights does not know: ' + String(v.modeRaw).slice(0, 30), x + 20, y0 + 46, 15, C.amber, lit);
     MODE_ROWS.forEach((r, i) => {
         const y = y0 + 60 + i * ph, cw = (w - 40) / COLOURS.length, rr = Math.min(22, ph / 2 - 20, cw / 2 - 6), now = v.mode === r[0];
         cv.text(r[1], x + 20, y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });

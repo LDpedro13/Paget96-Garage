@@ -231,6 +231,33 @@ class Lights extends EventEmitter {
         return this.lights;
     }
 
+    /** Garage: whether the car took a colour of ours on the front lights (else on any) and still holds it. */
+    lit(t) {
+        const front = this.lights.filter((l) => /^Dash|front door line/.test(l.name)), of = front.length ? front : this.lights;
+        return of.some((l) => { const h = this._last.get(l); return !!h && (h.at === -Infinity || t - h.at < h.hold * 1000); });      // (-Infinity: due to be sent once more)
+    }
+
+    /**
+     * Garage: the colours as the car has them now, read from the one bus the front light is on (places: the front ones, the
+     * wanted first). -> { lights } | { hung: true } (no answer at all) | null (busy, refused, no such light).
+     */
+    async readFront(places) {
+        if (this.blind || this._stopped) return null;
+        const f = places.map((p) => this.lights.find((l) => l.loc === p)).filter(Boolean)[0];
+        if (!f) return null;
+        const did = BUSES[f.bus].read;
+        for (let tries = 0; tries < 3; tries++) {
+            let r = null;
+            try { r = await this.diag.physical(this.bdc, 0x22, did, 15000, echo(0x22, did), { pendingTimeoutMs: 15000 }); } catch (e) { r = null; }
+            if (!r || (r[0] === 0x7f && r[2] === 0x78)) return { hung: true };
+            const got = parseStatus(f.bus, r, this.kind);
+            if (got) return { lights: got };
+            if (r[2] !== 0x21) return null;
+            await this.sleep(BUSY_MS * (tries + 1));
+        }
+        return null;
+    }
+
     /** What a light shows now. */
     at(light, scene, t) {
         const now = this.now();

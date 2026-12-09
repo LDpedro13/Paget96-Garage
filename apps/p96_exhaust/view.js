@@ -527,7 +527,7 @@ function opf(cv, S, V, A, t) {
     cv.text(bits.join('   .   '), cx, TOP + 328, 15, C.dim, { align: 'center', literal: true });
     // the pressure across the filter (OBD 01 7A, 7B: T33), per bank on a car with two
     if (has(S, 'dp1') && v.dp1 != null) cv.text('pressure across it ' + Math.round(v.dp1) + ' mbar' + (has(S, 'dp2') && v.dp2 != null ? ', bank 2 ' + Math.round(v.dp2) + ' mbar' : ''), cx, TOP + 300, 15, C.text, { align: 'center', literal: true });
-    if (has(S, 'load')) cv.text('the mark: the car regenerates near ' + (S.mark || 80) + ' % (an estimate)', cx, TOP + 356, 14, C.amber, { align: 'center', literal: true });
+    if (has(S, 'load')) UI.fitText(cv, 'the mark: it regenerates near ' + (S.mark || 80) + ' % (estimate)', cx, TOP + 356, 14, C.amber, { align: 'center', literal: true }, w1 - 24);
     // the regeneration
     const mx = X0 + w1 + 14;
     UI.card(cv, mx, TOP, w2, UI.hh(), 'Regeneration', { info: info('regen') });
@@ -599,7 +599,7 @@ function care(cv, S, V, A, t) {
         cv.text(dv.labels[i], x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
     });
     cv.fillRect(bx, base, bw, 1, C.hair);
-    cv.text('Tip: one steady drive of 15 to 20 minutes lets it regenerate. The car does it by itself.', bx, TOP + UI.hh() - 16, 15, C.green, { literal: true });
+    UI.fitText(cv, 'Tip: one steady drive of 15 to 20 minutes lets it regenerate.', bx, TOP + UI.hh() - 16, 15, C.green, { literal: true }, bw);
     if (!withAsh) return;
     // ash over km, the line to "about full" (an estimate)
     const rx = X0 + lw + 14, rw = X1 - rx, af = M.ashFuture(S.ash, M.ASH_FULL);

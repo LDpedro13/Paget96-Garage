@@ -83,16 +83,10 @@ function press(key) {
     q.run();
 }
 
-/* ---------- every info text fits its popup (lib/ui.js popupPanel: text from y 138, the note ends at 346) ---------- */
+/* ---------- every info text fits its popup (lib/ui.js popupSize, which makes room for a long one) ---------- */
 
 {
-    const rec = UI.zoom(new Recorder(UI.RW, UI.RH)), tw = 1300 - 690 - 40, long = [];
-    Object.keys(INFO).forEach((k) => {
-        const inf = INFO[k], head = UI.wrap(rec, inf.title || '', 26, tw - 50, 'bold').length;
-        const body = UI.wrap(rec, inf.text || '', 17, tw).length, note = inf.note ? UI.wrap(rec, inf.note, 16, tw - 170).length : 0;
-        const textEnd = 138 + (head - 1) * 32 + (body - 1) * 27, noteTop = 346 - (note - 1) * 24 - 18;
-        if (textEnd + 6 > noteTop) long.push(k + ' (' + body + ' lines, ' + Math.round(textEnd - noteTop + 6) + ' px too long)');
-    });
+    const rec = UI.shotRec(Recorder), long = Object.keys(INFO).filter((k) => UI.popupOver(rec, INFO[k]) > 0).map((k) => k + ' (' + Math.round(UI.popupOver(rec, INFO[k])) + ' px too long)');
     if (long.length) throw new Error('info text too long for its popup: ' + long.join(', '));
 }
 

@@ -525,23 +525,23 @@ function withA(c, a) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 
 /** The animation for an info popup or topic key: draw(cv, x, y, w, h, t). */
 /** An electric car: a motor and a battery, current flowing between them, and no tail pipe. */
 ART.noEngine = function (cv, x, y, w, h, t) {
-    const cx = x + w / 2, cy = y + h / 2;
-    cv.roundRect(cx - 320, cy - 46, 220, 92, 22, K.BODY);
-    cv.strokeRoundRect(cx - 320, cy - 46, 220, 92, 22, 4, C.blue);
-    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 + k * 32, cy - 26, 22, 52, 8, k < 4 ? UI.tint('#2c4c6c') : UI.tint('#2a3f63'));
-    cv.text('battery', cx - 210, cy + 74, 15, K.DIM, { align: 'center', literal: true });
-    cv.circle(cx + 210, cy, 54, K.BODY);
-    cv.arc(cx + 210, cy, 50, 55, 0, 360, C.blue);
+    const cx = x + w / 2, cy = y + h / 2, g = Math.min(1, (w - 16) / 736);
+    cv.roundRect(cx - 320 * g, cy - 46, 220 * g, 92, 22, K.BODY);
+    cv.strokeRoundRect(cx - 320 * g, cy - 46, 220 * g, 92, 22, 4, C.blue);
+    for (let k = 0; k < 6; k++) cv.roundRect(cx - 300 * g + k * 32 * g, cy - 26, 22 * g, 52, 8, k < 4 ? UI.tint('#2c4c6c') : UI.tint('#2a3f63'));
+    cv.text('battery', cx - 210 * g, cy + 74, 15, K.DIM, { align: 'center', literal: true });
+    cv.circle(cx + 210 * g, cy, 54, K.BODY);
+    cv.arc(cx + 210 * g, cy, 50, 55, 0, 360, C.blue);
     const a = t * 3;
-    for (let k = 0; k < 3; k++) { const aa = a + k * 2.094; cv.line(cx + 210, cy, cx + 210 + 38 * Math.cos(aa), cy + 38 * Math.sin(aa), 5, C.blue); }
-    cv.text('motor', cx + 210, cy + 74, 15, K.DIM, { align: 'center', literal: true });
-    cv.line(cx - 96, cy, cx + 152, cy, 6, K.PIPE);
-    for (let i = 0; i < 8; i++) { const f = (t * 0.6 + i / 8) % 1; cv.circle(cx - 96 + f * 248, cy, 5, C.blue); }
+    for (let k = 0; k < 3; k++) { const aa = a + k * 2.094; cv.line(cx + 210 * g, cy, cx + 210 * g + 38 * Math.cos(aa), cy + 38 * Math.sin(aa), 5, C.blue); }
+    cv.text('motor', cx + 210 * g, cy + 74, 15, K.DIM, { align: 'center', literal: true });
+    cv.line(cx - 96 * g, cy, cx + 152 * g, cy, 6, K.PIPE);
+    for (let i = 0; i < 8; i++) { const f = (t * 0.6 + i / 8) % 1; cv.circle(cx - 96 * g + f * 248 * g, cy, 5, C.blue); }
     // where a tail pipe would be: crossed out, in grey
-    const px = cx + 300;
+    const px = cx + 300 * g;
     cv.line(px, cy - 20, px + 60, cy - 20, 4, K.GREY);
     cv.line(px + 4, cy - 38, px + 56, cy - 2, 4, K.DIM);
-    cv.text('no tail pipe', px + 30, cy + 74, 15, K.DIM, { align: 'center', literal: true });
+    cv.text('no tail pipe', px + 64, cy - 62, 15, K.DIM, { align: 'right', literal: true });
 };
 /** The SCR catalyst: AdBlue drops sprayed into the gas, the nitrogen oxides (amber) leave as clean gas (green). */
 ART.scr = function (cv, x, y, w, h, t) {

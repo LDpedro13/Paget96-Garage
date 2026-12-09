@@ -272,15 +272,15 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     cv.text('STATUS', x, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
     M.statusWords(d.status).slice(0, 4).forEach((s, i) => { cv.circle(x + 6, TOP + 202 + i * 28, 5, i ? C.dim : C.amber); cv.text(s, x + 20, TOP + 208 + i * 28, 17, C.text, { literal: true }); });
     // freeze frame
-    const fx = x + 360;
+    const fx = x + 270;
     cv.text('FREEZE FRAME (WHEN IT WAS STORED)', fx, TOP + 178, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
     const snap = (S.snapshots || {})[d.code] || (V.context && V.context.rows ? V.context : null);
     if (V.context && V.context.reading) cv.text('Reading from ' + M.unitName(d.addr) + '...', fx, TOP + 208, 17, C.dim, { literal: true });
     else if (snap && snap.rows && snap.rows.length) {
         snap.rows.slice(0, 8).forEach((r, i) => {
-            const cx = fx + (i % 2) * 300, cy = TOP + 208 + Math.floor(i / 2) * 30;
+            const cw = (X1 - 24 - fx) / 2, cx = fx + (i % 2) * cw, cy = TOP + 210 + Math.floor(i / 2) * 34;
             cv.text(r[0], cx, cy, 16, C.dim, { literal: true });
-            cv.text(r[1], cx + 270, cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
+            cv.text(r[1], cx + cw - (i % 2 ? 0 : 24), cy, 17, C.text, { font: 'bold', align: 'right', literal: true });
         });
     } else cv.text(d.mem === 'perm' ? 'Permanent faults carry no freeze frame here.' : 'The unit kept no freeze frame for it.', fx, TOP + 208, 17, C.dim, { literal: true });
     // events
@@ -373,20 +373,19 @@ function readinessView(cv, S, V, A, t, rx, rw) {
     UI.wrap(cv, r.text, 15, sw - 20).forEach((ln, i) => cv.text(ln, sx, TOP + 312 + i * 21, 15, C.dim, { literal: true }));
     // right: the monitors in two columns
     const mx = rx + sw + 20, mw = rx + rw - 56 - mx, colW = Math.floor((mw - 20) / 2);
-    const rows = r.rows, per = Math.ceil(rows.length / 2), rh = Math.min(56, Math.floor(270 / Math.max(1, per)));
+    const rows = r.rows, per = Math.ceil(rows.length / 2), rh = Math.min(66, Math.floor((UI.hh() - 160) / Math.max(1, per)));
     cv.text('MONITOR', mx, TOP + 96, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
-    if (r.drive) cv.text('THIS DRIVE', mx + colW + 20, TOP + 96, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
     rows.forEach((m, i) => {
         const cx = mx + (i < per ? 0 : colW + 20), yy = TOP + 110 + (i % per) * rh;
         const c = m.complete ? 'ok' : 'warm';
         ctlFace(cv, cx, yy, colW, rh - 8, 'field');
         cv.circle(cx + 20, yy + (rh - 8) / 2, 7, col(c));
-        UI.fitText(cv, m.name, cx + 38, yy + (r.drive ? 22 : (rh - 8) / 2 + 7), 18, C.text, { font: 'bold', literal: true }, colW - 190);
-        if (r.drive) cv.text(m.continuous ? 'checked all the time' : { done: 'done this drive', running: 'running this drive', off: 'not run this drive' }[m.drive],
-            cx + 38, yy + 42, 14, m.drive === 'done' ? C.green : C.dim, { literal: true });
-        pillRight(cv, cx + colW - 12, yy + (rh - 8) / 2 - 16, m.complete ? 'READY' : 'NOT READY', c, false);
+        UI.fitText(cv, m.name, cx + 38, yy + (rh - 8) / 2 - 3, 18, C.text, { font: 'bold', literal: true }, colW - 46);
+        // ready or not and this drive in one line under the name: no mark beside it that takes the name's room
+        const say = !r.drive ? '' : m.continuous ? ', checked all the time' : { done: ', done this drive', running: ', running this drive', off: ', not run this drive' }[m.drive];
+        UI.fitText(cv, (m.complete ? 'ready' : 'not ready') + say, cx + 38, yy + (rh - 8) / 2 + 19, 14, m.complete ? C.green : C.amber, { literal: true }, colW - 46);
     });
-    cv.text('Read only, from the engine unit (OBD, SAE J1979). A clear of the engine unit sets these back to not ready.', rx + 20, TOP + 380, 14, C.dim, { literal: true });
+    cv.text('Read only, from the engine unit (OBD, SAE J1979). A clear of the engine unit sets these back to not ready.', rx + 20, TOP + UI.hh() - 18, 14, C.dim, { literal: true });
 }
 
 /**
@@ -767,10 +766,12 @@ function driveCheck(cv, S, V, A, t) {
         cv.roundRect(gx, gy, gw - 14, 34, 17, worst === 'out' ? [255, 70, 60, 50] : worst === 'watch' ? [255, 176, 0, 40] : worst === 'ok' ? [70, 210, 130, 32] : C.row);
         cv.text(g[1], gx + 16, gy + 23, 16, worst === 'nodata' ? C.dim : C.text, { font: 'bold', literal: true });
         cv.circle(gx + gw - 34, gy + 17, 6, dcCol(worst));
-        rows.forEach((c, k) => {
-            const y = gy + 56 + k * 41;
+        let y = gy + 58;
+        rows.forEach((c) => {
+            const ls = UI.wrap(cv, c.label, 14, gw - 36);
             cv.circle(gx + 8, y - 5, 5, dcCol(c.state));
-            UI.wrap(cv, c.label, 14, gw - 40).forEach((ln, j) => cv.text(ln, gx + 22, y + j * 17, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
+            ls.forEach((ln, j) => cv.text(ln, gx + 22, y + j * 19, 14, c.state === 'nodata' ? C.dim : c.state === 'out' ? C.red : C.text, { literal: true }));
+            y += ls.length * 19 + 9;
         });
     });
     // what was found, and the drives before

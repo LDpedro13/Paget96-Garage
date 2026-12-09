@@ -37,8 +37,13 @@ light is a write of its own to the car and more of them make the blink slower. A
 
 **A colour for each drive mode** (Ambient, By drive mode, off by default): pick a colour for Comfort, Sport and Eco Pro, and a
 change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
-driving; a region with its own colour keeps it, and nothing is sent once the car is locked and left. The car's own colour and
-Stop all turn it off. Not tried on a car yet.
+driving; a region's own colour and Rainbow go with the change, and nothing is sent once the car is locked and left. A colour
+tapped by hand, or The car's own colour, stays until the next change of mode; the colours set here do not change. Stop all turns it
+off. Not tried on a car yet.
+
+**The colour the car shows.** With no colour of ours on, Lights reads the front light's own colour (read only, one request) when the
+drive mode or the car's own menu changes, when the lights are given back, when the app opens and every 30 s while Ambient shows, and
+tells every Garage app. A car whose body controller does not answer that read once is not asked again (Look again does).
 
 **When the lights do not answer** the Ambient page says so and has Look again. Lights also asks again by itself every 2 minutes
 while someone is in the car.

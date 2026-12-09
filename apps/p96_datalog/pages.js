@@ -742,11 +742,11 @@ function pageDyno(cv, m) {
     if (liveHp != null) ltext(cv, Math.round(liveHp * 0.7457) + ' kW', x + 20 + 3 * cw, T + 118, 14, C.dim);
     // how to make a pull, where there is room for it (the full screen on the car has it)
     if (ch >= 170) UI.wrap(cv, 'How: 2nd or 3rd gear, from about 2 000 rpm, full throttle to the shift point, only on a closed road.', 14, w - 40).forEach((ln, i, all) => ltext(cv, ln, x + 20, T + ch - 16 - (all.length - 1 - i) * 18, 14, C.dim));
-    const corr = sh && sh.corrected ? 'weather corrected, ' : '';
+    const corr = sh && sh.corrected ? 'corrected, ' : '';
     UI.stat(cv, x, T + ch + gap, w, ch, { label: 'Peak power', value: sh ? sh.peakPower.v : null, decimals: 0, unit: 'hp',
-        sub: sh ? Math.round(sh.peakPower.v * 0.7457) + ' kW at ' + rpmText(sh.peakPower.rpm) + ' rpm, ' + corr + 'at the engine (est.)' : corr + 'at the engine (est.)', color: 'accent', info: INFO.peakPower });
+        sub: sh ? Math.round(sh.peakPower.v * 0.7457) + ' kW at ' + rpmText(sh.peakPower.rpm) + ' rpm, ' + corr + 'est.' : 'at the engine, estimated', color: 'accent', info: INFO.peakPower });
     UI.stat(cv, x, T + 2 * (ch + gap), w, ch, { label: 'Peak torque', value: sh ? tq(sh.peakTorque.v) : null, decimals: 0, unit: tqU,
-        sub: sh ? (imp ? Math.round(sh.peakTorque.v) + ' Nm' : Math.round(sh.peakTorque.v * 0.737562) + ' lb-ft') + ' at ' + rpmText(sh.peakTorque.rpm) + ' rpm, from the engine unit' : 'from the engine unit', color: 'info', info: INFO.peakTorque });
+        sub: sh ? (imp ? Math.round(sh.peakTorque.v) + ' Nm' : Math.round(sh.peakTorque.v * 0.737562) + ' lb-ft') + ' at ' + rpmText(sh.peakTorque.rpm) + ' rpm' : 'from the engine unit', color: 'info', info: INFO.peakTorque });
 }
 
 /* ---------- Correction ---------- */

@@ -148,6 +148,24 @@ frame surface as every kit widget: the GPU renderer at 60 fps, or the software c
 | `niceRange(lo, hi, n)`, `fmtTick(v, step)`, `wrap(cv, text, size, width)`, `anim(key, target, ms)`, `glide(key, v)` | helpers for new widgets |
 | `spark`, `glass`, `glowRoundRect`, `glowArc`, `glowText` | the parts, for new widgets |
 
+## One text size scale, read from the seat
+
+Owner, 2026-12-09 03:16 and 03:28: the same sizes in every app, nothing too small to read from the driver's seat, and the
+place to tap grows with the text. A hard rule for every app, every new one too.
+
+- A page asks for any size; `zoom()` draws it at the step of `TYPE` it falls on (`typeSize()`), never smaller. `fitText()` may
+  make a line smaller only down to `MIN_TEXT`. A text that does not fit is written shorter or gets a second line.
+- A settings row is at least `SET_ROW` high, its name 24, its hint 17. Buttons, switches, the menu's rows and the (i) come from
+  `lib/ui.js` with their tap areas; an app's own control is no smaller.
+- `node -r ./tools/carframe.js -r ./tools/fits.js tools/<app>_shots.js <folder>` lists every text that is too small, runs out
+  of its card, off the screen or over another one. Run it after a change to a page; it must say 0.
+
+## Nothing appears or changes at once
+
+Owner, 2026-12-09 03:20: a page, the 3D car, a light and a change of colour come in with a fade. The colour of the whole app goes
+over in about 600 ms (`recolour`), the 3D car is drawn as soon as its first picture is there and fades in. A new part does
+the same; no empty place waits for a picture.
+
 ## Smooth motion at 60 fps
 
 Owner, 2026-11-26 17:48: every chart, progress bar, ring, number change, popup, tab change and animation
@@ -340,9 +358,9 @@ in 0, 120 and 280 after a change to the palette. **The icons on the home screen 
 The colour is the car's own, `ComfortFunctionIuK.statusAmbientLightInteriorColour` (`lib/ambient.js`): a hue from 0 to 4094 round
 the colour wheel, 4095 for none. Most cars leave the hue empty and name only a place in their own colour menu. Which colour a
 place is differs by car and may change with the drive mode, so it is learned once for that place and mode, in one app for all:
-from a tap on a colour in Settings, from what Lights reads when it looks for the lights, and while Lights colours the cabin itself
-from Lights. Never read the light modules over LIN for this: the read holds the
-gateway for seconds and hangs some body modules (upstream #197).
+from a tap on a colour in Settings, from the front light itself, and while Lights colours the cabin from Lights. Only Lights reads
+the light (`readFront()`), one request when something changed, never again in a car where it got no answer: the read holds the
+gateway for seconds and hangs some body modules (upstream #197). No other app reads the light modules over LIN.
 
 **Data never changes colour (owner, D14).** Red means the limit or bad, amber warm, green ok; a chart, ring, gauge or status text
 keeps its own colours whatever the cabin light is.

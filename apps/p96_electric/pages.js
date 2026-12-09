@@ -341,9 +341,9 @@ function pageEfficiency(cv, S) {
     const ef = M.efficiency(month, st.price, bev ? null : st.fuelPrice, bev ? null : S.v.fuelAvg);
     const sum = ef.list.reduce((o, e) => { o.km += e.d.km; o.kwh += Math.max(0, e.d.kwh); o.cost += isNum(e.cost100) ? e.cost100 * e.d.km / 100 : 0; o.l += isNum(e.l100) ? e.l100 * e.d.km / 100 : 0; return o; }, { km: 0, kwh: 0, cost: 0, l: 0 });
     const rx = x0 + lw + 14, ch = Math.floor((H - 14) / 2), y1 = y0 + ch + 14, h2 = H - ch - 14;
-    const driveSub = (e) => dateText(e.d.end) + ', ' + dist(e.d.km) + ', ' + f(e.kwh100, 1) + ' kWh' + (isNum(e.l100) ? ', ' + f(e.l100, 1) + ' l' : '') + ' /100 km';
+    const driveSub = (e) => dateText(e.d.end) + ', ' + dist(e.d.km) + ', ' + f(e.kwh100, 1) + ' kWh' + (isNum(e.l100) ? ', ' + f(e.l100, 1) + ' l' : '');
     row(y0, [
-        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Cost per 100 km, 30 days', value: sum.km >= 2 ? sum.cost / sum.km * 100 : null, decimals: 2, info: INFO.eff, color: 'ok',
+        (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Per 100 km, 30 days', value: sum.km >= 2 ? sum.cost / sum.km * 100 : null, decimals: 2, info: INFO.eff, color: 'ok',
             sub: sum.km >= 2 ? f(sum.kwh / sum.km * 100, 1) + ' kWh' + (!bev && sum.l > 0 ? ' and ' + f(sum.l / sum.km * 100, 1) + ' l' : '') + ' per 100 km, ' + dist(sum.km) : 'no drives of 2 km or more' }),
         (x, w) => (ef.best ? UI.stat(cv, x, y0, w, ch, { label: 'Cheapest drive', value: ef.best.cost100, decimals: 2, unit: '/100 km', info: INFO.eff, color: 'ok', sub: driveSub(ef.best) })
             : empty(cv, x, y0, w, ch, 'Cheapest drive', '--', null, INFO.eff)),
@@ -472,7 +472,8 @@ function pageCharges(cv, S) {
         const cx = rx + dw + 14, cw = x1 - cx, pts = last.curve, span = (pts[pts.length - 1][0] - pts[0][0]) / 60000;
         UI.chart(cv, cx, by, cw, bh - 30, [{ values: pts.map((q) => q[1]), color: 'ok' }], { label: 'Last charge, kW', info: INFO.curve, min: 0, yUnit: 'kW',
             xLabels: ['0', hm(span / 2), hm(span)] });
-        UI.fitText(cv, 'peak ' + f(last.peakKw, 1) + ', average ' + f(last.avgKw, 1) + ' kW' + (isNum(last.tMin) ? ', battery ' + f(U.temp(last.tMin)) + ' to ' + deg(last.tMax) : ''),
+        const said = 'peak ' + f(last.peakKw, 1) + ', average ' + f(last.avgKw, 1) + ' kW', bat = isNum(last.tMin) ? ', battery ' + f(U.temp(last.tMin)) + ' to ' + deg(last.tMax) : '';
+        UI.fitText(cv, said + (cv.textWidth(said + bat, 15, lit) <= cw - 40 ? bat : ''),
             cx + 20, by + bh - 12, 15, C.text, lit, cw - 40);
     }
 }
@@ -485,7 +486,7 @@ function page48(cv, S) {
     UI.card(cv, x0, y0, lw, H, '48 V battery', { info: INFO.b48 });
     const r = Math.min(118, Math.floor((H - 120) / 2));
     UI.ring(cv, x0 + lw / 2, y0 + 70 + r, r, { value: b.soc, min: 0, max: 100, decimals: 0, unit: '%', color: 'ok', scale: [0, 25, 50, 75, 100], thick: 14 });
-    cv.text('charge (unsure: not yet confirmed on a car)', x0 + lw / 2, y0 + H - 30, 14, C.dim, { align: 'center', literal: true });
+    cv.text('charge (unsure, not tried)', x0 + lw / 2, y0 + H - 30, 14, C.dim, { align: 'center', literal: true });
     const cx0 = x0 + lw + 14, ch = Math.floor((H - 14) / 2), kw = isNum(b.v) && isNum(b.a) ? b.v * b.a / 1000 : null, y1 = y0 + ch + 14;
     row(y0, [
         (x, w) => UI.stat(cv, x, y0, w, ch, { label: 'Voltage', value: b.v, decimals: 1, unit: 'V', info: INFO.b48, color: 'ok', sub: f(b.a, 1) + ' A, ' + f(kw, 2) + ' kW' + (isNum(b.a) ? (b.a < -1 ? ', charging' : b.a > 1 ? ', supplying' : ', idle') : '') }),

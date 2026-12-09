@@ -27,7 +27,7 @@ const lit = { literal: true };
 const TITLE = 'HUD';
 const TABS = ['HUD', 'Position'];
 
-const LAYOUTS = [['drive', 'Drive', 'Gear, values, revs'], ['track', 'Track', 'Shift lights, lap'], ['turn', 'Turn', 'The next turn'], ['minimal', 'Minimal', 'Gear and speed']];
+const LAYOUTS = [['drive', 'Drive', 'Gear and values'], ['track', 'Track', 'Shift lights, lap'], ['turn', 'Turn', 'The next turn'], ['minimal', 'Minimal', 'Gear and speed']];
 // no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
 const APP_ROWS = [
     // the one Units choice of every Garage app (lib/units.js, T52)

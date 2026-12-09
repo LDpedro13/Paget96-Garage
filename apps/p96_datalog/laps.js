@@ -26,7 +26,7 @@
 const fs = require('fs');
 const N = 300;                    // the track and a lap's profile are kept at this many steps
 const STEP_M = 4;                 // a position nearer than this to the last is not a new point of the path
-const GAP_MS = 5000;              // positions missing for longer: the lap does not count
+const GAP_MS = 5000, STAY_M = 40;  // positions missing for longer: the lap does not count, unless the car stayed about where it was
 const MIN_LAP_M = 400, MAX_LAP_M = 30000;
 const SAME_M = 15, SAME_DEG = 35, SAME_N = 3;      // the car is back on its own path: this near, this way, so many times in a row
 const LINE_M = 25;                // the start line reaches this far to each side
@@ -98,7 +98,7 @@ class Laps {
         const o = this.origin, p = { t: t, x: (lon - o.lon) * RAD * EARTH * Math.cos(o.lat * RAD), y: (lat - o.lat) * RAD * EARTH, v: 0 };
         const was = this.last;
         if (was && t <= was.t) { if (was.t - t > 1000) this.last = null; return; }      // the same again, or a clock set back
-        const d = was ? dist(was, p) : 0, gap = !was || t - was.t > GAP_MS || d > 120 * (t - was.t) / 1000 + 40;
+        const d = was ? dist(was, p) : 0, gap = !was || (t - was.t > GAP_MS && d > STAY_M) || d > 120 * (t - was.t) / 1000 + 40;
         p.v = t - this.kmhT < 1500 ? this.kmh : was && !gap ? d / (t - was.t) * 3600 : 0;
         this.last = p;
         if (was && !gap && d >= 1) this.back = was;
@@ -248,7 +248,9 @@ class Laps {
     }
     bestSec() { return [0, 1, 2].map((i) => Math.min.apply(null, this.laps.map((l) => l.sec[i]).concat(this.best ? [this.best.sec[i]] : []))); }
     view(t) {
-        const c = this.cur, B = this.best, L = this.track ? this.track.len : 0, p = this.last, fresh = !!p && t - p.t < GAP_MS;
+        const c = this.cur, B = this.best, L = this.track ? this.track.len : 0, p = this.last;
+        // a car that stands may send no position, because it stays the same
+        const stands = t - this.kmhT < 1500 && this.kmh < 3, fresh = !!p && (t - p.t < GAP_MS || stands);
         const o = { running: !!(c && c.ok && fresh), n: this.n, time: null, delta: null, s: null, car: fresh && !this.far ? [p.x, p.y] : null, ghost: null, parts: [], lost: this.lost, far: this.far, fresh: fresh };
         if (!o.running) return o;
         o.time = Math.max(0, (t - c.t0) / 1000); o.s = c.s;
