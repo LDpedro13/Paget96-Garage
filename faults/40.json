@@ -1,3 +1,4106 @@
 {
-  "801C20": ["Fault memory full", "Gateway: the central fault memory is full. No unit is faulty for this; it goes after a clear"]
+"024000": [
+"Energy saving mode on",
+"Body controller: the energy saving mode is on (transport or workshop mode). Normal after a delivery or a workshop visit; it is switched off with a tester"
+],
+"024008": [
+"Not coded",
+"Body controller: the unit is not coded. It needs coding with a tester"
+],
+"024009": [
+"Coding failed",
+"Body controller: an error happened while the coding data was written. Code the unit again"
+],
+"02400A": [
+"Coding signature bad",
+"Body controller: the signature of its coding data is not valid. Code the unit again"
+],
+"02400B": [
+"Coding does not fit",
+"Body controller: the coding data does not fit this car (vehicle order). Code the unit again"
+],
+"02400C": [
+"Coding data implausible",
+"Body controller: implausible data while the coding was written. Code the unit again"
+],
+"02FF40": [
+"Test entry",
+"Body controller: a dummy entry used only for tests. Harmless"
+],
+"03001A": [
+"Driver window: pinch",
+"Driver window: something was caught while closing in panic mode"
+],
+"03001B": [
+"Driver window: reversed",
+"Driver window: reversed while closing in emergency mode"
+],
+"030031": [
+"Driver window: hardware",
+"Driver's window lifter: hardware fault in the door's window electronics"
+],
+"030032": [
+"Driver window: not learned",
+"Driver's window lifter: initialisation failed. The window's end positions need learning again (hold the switch up a few seconds after it closes)"
+],
+"030033": [
+"Driver window: internal",
+"Driver's window lifter: internal fault"
+],
+"030034": [
+"Driver door module: unexpected",
+"Driver's door window electronics: an unexpected device answers on its LIN line"
+],
+"030035": [
+"Driver door module: missing",
+"Driver's door window electronics: does not answer on its LIN line. Check the plug and the supply in the door"
+],
+"03009A": [
+"Passenger window: pinch",
+"Passenger window: something was caught while closing in panic mode"
+],
+"03009B": [
+"Passenger window: reversed",
+"Passenger window: reversed while closing in emergency mode"
+],
+"03009F": [
+"Windows limp mode",
+"Window lifters: emergency mode after an internal fault"
+],
+"0300B0": [
+"Passenger window switch",
+"Passenger's window lifter: fault in its own switch in the passenger door"
+],
+"0300B1": [
+"Passenger window: hardware",
+"Passenger's window lifter: hardware fault in the door's window electronics"
+],
+"0300B2": [
+"Passenger window: not learned",
+"Passenger's window lifter: initialisation failed. The end positions need learning again"
+],
+"0300B3": [
+"Passenger window: internal",
+"Passenger's window lifter: internal fault"
+],
+"0300B4": [
+"Passenger door module: unexpected",
+"Passenger's door window electronics: an unexpected device answers on its LIN line"
+],
+"0300B5": [
+"Passenger door module: missing",
+"Passenger's door window electronics: does not answer on its LIN line"
+],
+"03011A": [
+"Rear left window: pinch",
+"Rear left window: something was caught while closing in panic mode"
+],
+"03011B": [
+"Rear left window: reversed",
+"Rear left window: reversed while closing in emergency mode"
+],
+"030130": [
+"Rear left window switch",
+"Rear left window lifter: fault in its own switch in the door"
+],
+"030131": [
+"Rear left window: hardware",
+"Rear left window lifter: hardware fault in the door's window electronics"
+],
+"030132": [
+"Rear left window: not learned",
+"Rear left window lifter: initialisation failed. The end positions need learning again"
+],
+"030133": [
+"Rear left window: internal",
+"Rear left window lifter: internal fault"
+],
+"030134": [
+"Rear left door module: unexpected",
+"Rear left door window electronics: an unexpected device answers on its LIN line"
+],
+"030135": [
+"Rear left door module: missing",
+"Rear left door window electronics: does not answer on its LIN line"
+],
+"03019A": [
+"Rear right window: pinch",
+"Rear right window: something was caught while closing in panic mode"
+],
+"03019B": [
+"Rear right window: reversed",
+"Rear right window: reversed while closing in emergency mode"
+],
+"0301B0": [
+"Rear right window switch",
+"Rear right window lifter: fault in its own switch in the door"
+],
+"0301B1": [
+"Rear right window: hardware",
+"Rear right window lifter: hardware fault in the door's window electronics"
+],
+"0301B2": [
+"Rear right window: not learned",
+"Rear right window lifter: initialisation failed. The end positions need learning again"
+],
+"0301B3": [
+"Rear right window: internal",
+"Rear right window lifter: internal fault"
+],
+"0301B4": [
+"Rear right door module: unexpected",
+"Rear right door window electronics: an unexpected device answers on its LIN line"
+],
+"0301B5": [
+"Rear right door module: missing",
+"Rear right door window electronics: does not answer on its LIN line"
+],
+"030340": [
+"Steering column switch: internal",
+"Steering column switch cluster (stalks): internal hardware fault"
+],
+"030341": [
+"Indicator stalk",
+"Steering column switch cluster: the indicator stalk does not work as it should"
+],
+"030344": [
+"Wiper stalk",
+"Steering column switch cluster: the wiper stalk does not work as it should"
+],
+"030349": [
+"Wheel heating button stuck",
+"Steering wheel heating: its button is stuck (steering column switches or steering wheel electronics)"
+],
+"03034A": [
+"Wheel heating button",
+"Steering wheel heating: button not fitted, its LED line open, or a heating button fitted that the car does not expect"
+],
+"03034B": [
+"Wheel heating LED",
+"Steering wheel heating: the button's LED is shorted to ground"
+],
+"03034C": [
+"Horn button stuck",
+"Steering column switch cluster: the horn button is stuck"
+],
+"03034D": [
+"Steering column switch: bus",
+"Steering column switch cluster: communication fault on its LIN line"
+],
+"030350": [
+"Steering column switch missing",
+"Steering column switch cluster does not answer on its LIN line"
+],
+"030351": [
+"Steering column switch: variant",
+"Steering column switch cluster: a wrong variant is fitted"
+],
+"030352": [
+"Steering column switch: counter",
+"Steering column switch cluster: its messages arrive with a wrong alive counter"
+],
+"03035A": [
+"Column adjust switch line",
+"Electric steering column adjustment: the line to its switch is open or shorted to plus"
+],
+"03035B": [
+"Column adjust switch stuck",
+"Electric steering column adjustment: its switch is stuck"
+],
+"03035C": [
+"Column adjust switch short",
+"Electric steering column adjustment: the line to its switch is shorted to ground"
+],
+"030360": [
+"Hands-off sensor: supply",
+"Hands-off detection in the steering wheel: supply voltage fault"
+],
+"030361": [
+"Hands-off sensor: unit",
+"Hands-off detection in the steering wheel: its electronics are faulty"
+],
+"030362": [
+"Hands-off sensor: mat",
+"Hands-off detection in the steering wheel: the sensor mat is faulty"
+],
+"030363": [
+"Hands-off sensor: variant",
+"Hands-off detection in the steering wheel: a wrong sensor variant is fitted"
+],
+"030364": [
+"Hands-off sensor missing",
+"Hands-off detection in the steering wheel does not answer on its LIN line"
+],
+"030365": [
+"Hands-off sensor unexpected",
+"Hands-off detection: a sensor answers on the LIN line that the car does not expect"
+],
+"030401": [
+"Wheel buttons: internal",
+"Multifunction steering wheel buttons: internal fault"
+],
+"030409": [
+"Wheel buttons: counter",
+"Steering wheel buttons message: wrong alive counter"
+],
+"030410": [
+"Wheel buttons missing",
+"Multifunction steering wheel buttons do not answer on their LIN line. Check the clock spring and plugs"
+],
+"030411": [
+"Wheel buttons: variant",
+"Multifunction steering wheel: a wrong variant is fitted"
+],
+"030412": [
+"Wheel buttons unexpected",
+"Multifunction steering wheel: an unexpected device answers on its LIN line"
+],
+"030480": [
+"Wheel heating: load",
+"Steering wheel electronics: the steering wheel heating's load stage has an internal fault"
+],
+"030481": [
+"Wheel heating: sensor",
+"Steering wheel electronics: the heating's temperature sensor contact has an internal fault"
+],
+"030482": [
+"Wheel heating: short",
+"Steering wheel electronics: short circuit in the steering wheel heating"
+],
+"030483": [
+"Wheel heating: internal",
+"Steering wheel electronics: internal fault of the steering wheel heating"
+],
+"030484": [
+"Wheel vibration: voltage",
+"Steering wheel electronics: the vibration motor's voltage is out of range"
+],
+"030487": [
+"Wheel vibration: open",
+"Steering wheel electronics: the vibration actuator's line is open"
+],
+"030488": [
+"Wheel vibration: short",
+"Steering wheel electronics: the vibration actuator is shorted to ground"
+],
+"030489": [
+"Wheel vibration: blocked",
+"Steering wheel electronics: the vibration actuator is blocked"
+],
+"030490": [
+"Wheel electronics missing",
+"Steering wheel electronics do not answer on their LIN line"
+],
+"030491": [
+"Wheel electronics: variant",
+"Steering wheel electronics: a wrong variant is fitted"
+],
+"030492": [
+"Wheel electronics unexpected",
+"Steering wheel electronics: an unexpected device answers on the LIN line"
+],
+"030496": [
+"M1 button",
+"Steering wheel electronics: fault on the M1 button"
+],
+"030497": [
+"M2 button",
+"Steering wheel electronics: fault on the M2 button"
+],
+"0304C0": [
+"Column reach motor: short",
+"Electric steering column: the in and out motor is shorted to ground"
+],
+"0304C1": [
+"Column reach motor: short +",
+"Electric steering column: the in and out motor is shorted to battery plus"
+],
+"0304C2": [
+"Column reach motor: short",
+"Electric steering column: short circuit in the in and out motor or its wires"
+],
+"0304C3": [
+"Column reach motor: open",
+"Electric steering column: the in and out motor's connection is open"
+],
+"0304C4": [
+"Column not learned",
+"Electric steering column: its end positions are not learned"
+],
+"0304C5": [
+"Column unit: internal",
+"Electric steering column: internal fault of its control unit"
+],
+"0304C7": [
+"Column: blocked too often",
+"Electric steering column: it ran into a block the most times allowed"
+],
+"0304C8": [
+"Column: supply",
+"Electric steering column: supply voltage out of range"
+],
+"0304CA": [
+"Column height motor: short",
+"Electric steering column: the up and down motor is shorted to ground"
+],
+"0304CB": [
+"Column height motor: short +",
+"Electric steering column: the up and down motor is shorted to battery plus"
+],
+"0304CC": [
+"Column height motor: short",
+"Electric steering column: short circuit in the up and down motor or its wires"
+],
+"0304CD": [
+"Column height motor: open",
+"Electric steering column: the up and down motor's connection is open"
+],
+"0304D1": [
+"Column unit missing",
+"Electric steering column does not answer on its LIN line"
+],
+"0304D2": [
+"Column unit unexpected",
+"Electric steering column: an unexpected device answers on the LIN line"
+],
+"0304D3": [
+"Column reach sensor: short",
+"Electric steering column: the in and out position sensor is shorted to plus or ground"
+],
+"0304D5": [
+"Column reach sensor: open",
+"Electric steering column: the in and out position sensor is shorted inside or its line is open"
+],
+"0304D6": [
+"Column reach sensor: heat",
+"Electric steering column: the in and out position sensor's thermal protection tripped"
+],
+"0304D7": [
+"Column height sensor: short",
+"Electric steering column: the up and down position sensor is shorted to plus or ground"
+],
+"0304D9": [
+"Column height sensor: open",
+"Electric steering column: the up and down position sensor is shorted inside or its line is open"
+],
+"0304DA": [
+"Column height sensor: heat",
+"Electric steering column: the up and down position sensor's thermal protection tripped"
+],
+"030760": [
+"Window coordinator software",
+"Window lifter cabin coordinator: software fault (logged event)"
+],
+"030761": [
+"Window master software",
+"Window lifter master: software fault (logged event)"
+],
+"400000": [
+"Fault logging held 1",
+"Body controller: fault logging was held back for a while (logged event 1). Normally harmless"
+],
+"400001": [
+"Fault logging held 2",
+"Body controller: fault logging was held back for a while (logged event 2). Normally harmless"
+],
+"400002": [
+"Fault logging held 3",
+"Body controller: fault logging was held back for a while (logged event 3). Normally harmless"
+],
+"400003": [
+"Fault logging held 4",
+"Body controller: fault logging was held back for a while (logged event 4). Normally harmless"
+],
+"400004": [
+"Fault logging held 5",
+"Body controller: fault logging was held back for a while (logged event 5). Normally harmless"
+],
+"400005": [
+"Fault logging held 6",
+"Body controller: fault logging was held back for a while (logged event 6). Normally harmless"
+],
+"400006": [
+"Fault logging held 7",
+"Body controller: fault logging was held back for a while (logged event 7). Normally harmless"
+],
+"400007": [
+"Fault logging held 8",
+"Body controller: fault logging was held back for a while (logged event 8). Normally harmless"
+],
+"400008": [
+"Fault logging held 9",
+"Body controller: fault logging was held back for a while (logged event 9). Normally harmless"
+],
+"400009": [
+"Fault logging held 10",
+"Body controller: fault logging was held back for a while (logged event 10). Normally harmless"
+],
+"400099": [
+"Memory check error",
+"Body controller: a memory error correction was needed"
+],
+"4002FF": [
+"Memory block written often",
+"Body controller: the same memory block was written too often"
+],
+"400700": [
+"Test entry",
+"Body controller: dummy application entry for tests. Harmless"
+],
+"400701": [
+"Test entry",
+"Body controller: dummy network entry for tests. Harmless"
+],
+"400F00": [
+"Startup error",
+"Body controller: the application had an error while starting"
+],
+"801C20": [
+"Fault memory full",
+"Gateway: the central fault memory is full. No unit is faulty for this; it goes after a clear"
+],
+"804001": [
+"Reset: startup",
+"Body controller restarted at power up (logged event)"
+],
+"804002": [
+"Reset: external",
+"Body controller restarted from outside (logged event)"
+],
+"804003": [
+"Reset: clock lost",
+"Body controller restarted after losing its clock"
+],
+"804004": [
+"Reset: clock check",
+"Body controller restarted by its clock watch"
+],
+"804005": [
+"Reset: watchdog",
+"Body controller restarted by its watchdog"
+],
+"804006": [
+"Reset: check stop",
+"Body controller restarted after a check stop"
+],
+"804007": [
+"Reset: internal software",
+"Body controller restarted after an internal software fault"
+],
+"804008": [
+"Reset: low voltage",
+"Body controller restarted because the voltage was too low"
+],
+"804009": [
+"Reset: software",
+"Body controller restarted after a software fault"
+],
+"80400C": [
+"Supply under 4.75 V",
+"Body controller: its supply dropped under 4.75 V"
+],
+"80400F": [
+"Invalid interrupt",
+"Body controller: an invalid interrupt was seen"
+],
+"804010": [
+"Key near field check",
+"Body controller: checking that the key is near did not pass"
+],
+"804011": [
+"Low voltage",
+"Body controller: its supply fell below 8.5 V. Often a weak or discharged battery, or a long time with the ignition on"
+],
+"804012": [
+"High voltage",
+"Body controller: its supply rose above 16.5 V. Charging fault, or a charger or jump start"
+],
+"804013": [
+"Supply 30L1 missing",
+"Body controller: the supply on its terminal 30L1 is missing. Check the fuse and the plug"
+],
+"804014": [
+"Supply 30L2 missing",
+"Body controller: the supply on its terminal 30L2 is missing. Check the fuse and the plug"
+],
+"804018": [
+"Stack overflow",
+"Body controller: software stack overflow"
+],
+"804019": [
+"Transport error",
+"Body controller: a bus transport (diagnosis) message failed"
+],
+"80401A": [
+"Unit too hot",
+"Body controller: overtemperature seen in the unit"
+],
+"80401B": [
+"Bus interface stopped",
+"Body controller: a bus interface was stopped"
+],
+"80401C": [
+"Message lost",
+"Body controller: a message was lost while routing"
+],
+"80401D": [
+"Send failed",
+"Body controller: sending a message failed"
+],
+"80401E": [
+"Memory check failed",
+"Body controller: stored data failed its integrity check"
+],
+"804020": [
+"Run requests ended",
+"Body controller: all run requests were ended to let it sleep"
+],
+"804022": [
+"Watchdog mode",
+"Body controller: setting the watchdog mode failed"
+],
+"804024": [
+"Routing init failed",
+"Body controller: message routing failed to start"
+],
+"804025": [
+"Watchdog switch failed",
+"Body controller: switching the watchdog mode failed"
+],
+"804026": [
+"Clock failure",
+"Body controller: its clock failed"
+],
+"804027": [
+"Memory request failed",
+"Body controller: a stored data request failed"
+],
+"804028": [
+"Network 1 started",
+"Body controller: network channel 1 started (logged event)"
+],
+"804029": [
+"Network 0 started",
+"Body controller: network channel 0 started (logged event)"
+],
+"80402A": [
+"Transceiver error",
+"Body controller: a bus transceiver reported an error"
+],
+"80402B": [
+"LIN no answer",
+"Body controller: a LIN device did not answer"
+],
+"80402C": [
+"Watchdog off refused",
+"Body controller: switching off the watchdog was refused"
+],
+"80402F": [
+"Battery deeply discharged",
+"The battery was deeply discharged. Charge it fully and test it; a battery discharged this far loses capacity"
+],
+"804030": [
+"Safety function error",
+"Body controller: a general functional safety fault"
+],
+"804033": [
+"Wake-up inputs locked",
+"Body controller: inputs that can wake the car were locked, to protect the battery from a part waking it again and again"
+],
+"804035": [
+"Watchdog alive",
+"Body controller: the watchdog missed an alive signal"
+],
+"804036": [
+"LIN answer error",
+"Body controller: a LIN answer was wrong"
+],
+"804037": [
+"Flash write failed",
+"Body controller: writing its flash memory failed"
+],
+"804039": [
+"Flash read failed",
+"Body controller: reading its flash memory failed"
+],
+"80403D": [
+"Input or output error",
+"Body controller: an input or output error"
+],
+"804040": [
+"Crash unlock timeout",
+"Body controller: unlocking after a rollover crash timed out"
+],
+"804044": [
+"Interrupts switched off",
+"Body controller: interrupts were switched off because they came too often"
+],
+"804045": [
+"Doors unlocked by safety",
+"Central locking: the doors were unlocked by the safety function"
+],
+"804046": [
+"Lock not done",
+"Central locking: locking not done because unlocking afterwards would not have been possible"
+],
+"804047": [
+"Diagnosis plug driver: short",
+"Body controller: the terminal 15 driver for the analysis plug is shorted to ground"
+],
+"804048": [
+"Comfort access driver hot",
+"Comfort access antenna driver: overheated"
+],
+"804049": [
+"Comfort access driver warm",
+"Comfort access antenna driver: close to overheating"
+],
+"80404A": [
+"Comfort access antenna",
+"Comfort access: antenna state not OK"
+],
+"804051": [
+"LIN coding access",
+"Body controller: reading the LIN coding failed"
+],
+"804052": [
+"LIN coding data",
+"Body controller: wrong LIN coding data"
+],
+"804057": [
+"Rear relay box: 15N1 off line",
+"Rear power relay box: the switch-off line for 15N1 is shorted or open"
+],
+"804058": [
+"Rear relay box: 30B1 and 30B2 off line",
+"Rear power relay box: the switch-off line for 30B1 and 30B2 is shorted or open"
+],
+"804059": [
+"Rear relay box: rear window heat off line",
+"Rear power relay box: the switch-off line for rear window heat is shorted or open"
+],
+"80405A": [
+"Rear relay box: 30F1 and 30F2 off line",
+"Rear power relay box: the switch-off line for 30F1 and 30F2 is shorted or open"
+],
+"80405B": [
+"Rear relay box: 15N1 on line",
+"Rear power relay box: the switch-on line for 15N1 is shorted or open"
+],
+"80405C": [
+"Rear relay box: 30B1 and 30B2 on line",
+"Rear power relay box: the switch-on line for 30B1 and 30B2 is shorted or open"
+],
+"80405D": [
+"Rear relay box: rear window heat on line",
+"Rear power relay box: the switch-on line for rear window heat is shorted or open"
+],
+"80405E": [
+"Rear relay box: 30F1 and 30F2 on line",
+"Rear power relay box: the switch-on line for 30F1 and 30F2 is shorted or open"
+],
+"80405F": [
+"Rear relay supply short",
+"Rear power relay box: relay supply shorted to ground"
+],
+"804060": [
+"Rear relay box: 30B5 line short",
+"Rear power distribution relay box: the control line of terminal 30B5 is shorted"
+],
+"804062": [
+"Rear relay box: supply",
+"Rear power distribution relay box: possible short circuit on the supply of the rear relays"
+],
+"804063": [
+"Rear relay box: 30B5 line open",
+"Rear power distribution relay box: the control line of terminal 30B5 is open"
+],
+"804064": [
+"Rear relay box: 30B6/7 open",
+"Rear power distribution relay box: the on and off control line of terminals 30B6 and 30B7 is open"
+],
+"804065": [
+"Rear relay box: 30B6/7 short",
+"Rear power distribution relay box: the on and off control line of terminals 30B6 and 30B7 is shorted"
+],
+"804066": [
+"Rear relay box: switched off",
+"Rear power distribution relay box: a load driver was switched off for good after too many shorts to ground"
+],
+"804067": [
+"Rear relay box: config",
+"Rear power distribution relay box: the relay configuration signal is missing or wrong"
+],
+"804068": [
+"Rear relay box: internal",
+"Rear power distribution relay box: internal fault"
+],
+"804069": [
+"Rear relay box: bus",
+"Rear power distribution relay box: communication fault (checksum, alive counter or an implausible control signal)"
+],
+"80406C": [
+"Rear relay box: diag line",
+"Rear power distribution relay box: the diagnosis line of 30B5, 30B6 and 30B7 is shorted or open"
+],
+"80406D": [
+"Rear relay box: limp line",
+"Rear power distribution relay box: the emergency line is shorted or open"
+],
+"80406E": [
+"Rear relay box: 15N relay",
+"Rear power distribution relay box: the 15N relay is not in the state it was told"
+],
+"80406F": [
+"Rear relay box: 30B1 relay",
+"Rear power distribution relay box: the 30B1 relay is not in the state it was told"
+],
+"804070": [
+"Rear relay box: 30B2 relay",
+"Rear power distribution relay box: the 30B2 relay is not in the state it was told"
+],
+"804071": [
+"Rear relay box: window heat",
+"Rear power distribution relay box: the rear window heating relay is not in the state it was told"
+],
+"804072": [
+"Rear relay box: 30B5 relay",
+"Rear power distribution relay box: the 30B5 relay is not in the state it was told"
+],
+"804073": [
+"Rear relay box: 30B6 relay",
+"Rear power distribution relay box: the 30B6 relay is not in the state it was told"
+],
+"804074": [
+"Rear relay box: 30B7 relay",
+"Rear power distribution relay box: the 30B7 relay is not in the state it was told"
+],
+"804075": [
+"Rear relay box: 30F1 relay",
+"Rear power distribution relay box: the 30F1 relay is not in the state it was told"
+],
+"804076": [
+"Rear relay box: 30F2 relay",
+"Rear power distribution relay box: the 30F2 relay is not in the state it was told"
+],
+"804077": [
+"Rear relay box: high voltage",
+"Rear power distribution relay box: overvoltage seen"
+],
+"804078": [
+"Rear relay box: too hot",
+"Rear power distribution relay box: overtemperature seen"
+],
+"804079": [
+"Rear relay box: low voltage",
+"Rear power distribution relay box: undervoltage seen"
+],
+"80407A": [
+"Rear relay box: airbag supply",
+"Rear power distribution relay box: the airbag unit's supply 30B_ACSM is shorted to ground or open"
+],
+"80407B": [
+"Rear relay box: engine supply",
+"Rear power distribution relay box: the engine unit's supply 30B_DxE is shorted to ground or open"
+],
+"804081": [
+"Ready to drive failed",
+"Body controller: making the car ready to drive went wrong"
+],
+"804083": [
+"Clutch signal: short +",
+"Clutch pedal signal is shorted to battery plus"
+],
+"804084": [
+"Clutch signal implausible",
+"Clutch pedal signal does not agree with the same signal on the bus"
+],
+"804086": [
+"Wake-up 15 driver: short +",
+"Body controller: the terminal 15 wake-up driver is shorted to battery plus"
+],
+"804087": [
+"Start button B: line",
+"Start-stop button, sensor B: line open or shorted to battery plus"
+],
+"804088": [
+"Start button A: line",
+"Start-stop button, sensor A: line open or shorted to battery plus"
+],
+"804089": [
+"Start button A: short",
+"Start-stop button, sensor A: shorted to ground"
+],
+"80408A": [
+"Start button B: short",
+"Start-stop button, sensor B: shorted to ground"
+],
+"80408B": [
+"Wake-up 15 driver: short",
+"Body controller: the terminal 15 wake-up driver is shorted to ground"
+],
+"80408C": [
+"Front 30F relay: fuse 1",
+"Front 30F relay: its internal fuse 1 is blown"
+],
+"80408D": [
+"Driver 30B1: short",
+"Body controller: the terminal 30B1 driver is shorted to ground"
+],
+"80408E": [
+"Driver 30B2: short",
+"Body controller: the terminal 30B2 driver is shorted to ground"
+],
+"80408F": [
+"Airbag supply driver: short",
+"Body controller: the airbag unit's terminal 30B driver is shorted to ground"
+],
+"804090": [
+"Terminal 15 driver: short",
+"Body controller: the terminal 15 (ignition) driver is shorted to ground"
+],
+"804091": [
+"Terminal 15 driver: short +",
+"Body controller: the terminal 15 (ignition) driver is shorted to battery plus"
+],
+"804092": [
+"Driver 15N1: short",
+"Body controller: the terminal 15N1 driver is shorted to ground"
+],
+"804093": [
+"Driver 15N2: short",
+"Body controller: the terminal 15N2 driver is shorted to ground"
+],
+"804094": [
+"Front 30F relay: fuse 2",
+"Front 30F relay: its internal fuse 2 is blown"
+],
+"804095": [
+"Starter: overcurrent",
+"Engine start: overcurrent on the starter driver (terminal 50L) while cranking"
+],
+"804096": [
+"Driver 30B1: line",
+"Body controller: the terminal 30B1 driver's line is open or shorted to battery plus"
+],
+"804097": [
+"Driver 30B2: line",
+"Body controller: the terminal 30B2 driver's line is open or shorted to battery plus"
+],
+"804098": [
+"Start button A held",
+"Start-stop button, sensor A: pressed all the time (stuck)"
+],
+"804099": [
+"Start button B held",
+"Start-stop button, sensor B: pressed all the time (stuck)"
+],
+"80409A": [
+"Driver 15N1: line",
+"Body controller: the terminal 15N1 driver's line is open or shorted to battery plus"
+],
+"80409B": [
+"Driver 15N2: line",
+"Body controller: the terminal 15N2 driver's line is open or shorted to battery plus"
+],
+"80409C": [
+"Brake light switch: line",
+"Brake light switch: line open or shorted to battery plus"
+],
+"80409D": [
+"Brake light switch: short",
+"Brake light switch: shorted to ground"
+],
+"80409E": [
+"Brake light switch held",
+"Brake light switch: pressed all the time (pedal or switch stuck)"
+],
+"80409F": [
+"Brake light switch implausible",
+"Brake light switch: its state is implausible"
+],
+"8040A4": [
+"Start button A implausible",
+"Start-stop button, sensor A: implausible state"
+],
+"8040A5": [
+"Start button B implausible",
+"Start-stop button, sensor B: implausible state"
+],
+"8040A6": [
+"Rear 30F on line: short",
+"Rear 30F relay: the switch-on control line is shorted to ground"
+],
+"8040A7": [
+"Rear 30F on line: open",
+"Rear 30F relay: the switch-on control line is open or shorted to battery plus"
+],
+"8040A8": [
+"Rear 30F off line: short",
+"Rear 30F relay: the switch-off control line is shorted to ground"
+],
+"8040A9": [
+"Start button pressed askew",
+"Start-stop button: pressed at an angle, not taken"
+],
+"8040AA": [
+"Front 30F relay: fuse 3",
+"Front 30F relay: its internal fuse 3 is blown"
+],
+"8040AB": [
+"Front 30F relay: fuse 4",
+"Front 30F relay: its internal fuse 4 is blown"
+],
+"8040AC": [
+"Rear 30F off line: open",
+"Rear 30F relay: the switch-off control line is open or shorted to battery plus"
+],
+"8040AD": [
+"Start button light: short",
+"Start-stop button's locator light LED is shorted to ground"
+],
+"8040AE": [
+"Start button light: short +",
+"Start-stop button's locator light LED is shorted to battery plus"
+],
+"8040B0": [
+"Battery sensor wake: short",
+"Intelligent battery sensor wake-up line is shorted to ground"
+],
+"8040B1": [
+"Battery sensor wake: open",
+"Intelligent battery sensor wake-up line is open or shorted to battery plus"
+],
+"8040B2": [
+"Auto start-stop LED: short",
+"Auto start-stop button LED is shorted to ground"
+],
+"8040B3": [
+"Auto start-stop LED: short +",
+"Auto start-stop button LED is shorted to battery plus"
+],
+"8040B4": [
+"Starter relay faulty",
+"Engine start: the starter relay is faulty"
+],
+"8040B6": [
+"Starter line open",
+"Engine start: open load or short to battery plus on the starter line"
+],
+"8040B8": [
+"Output shorted too often",
+"Body controller: an output driver reached the most short circuits allowed and stays off"
+],
+"8040BC": [
+"Battery sensor wake",
+"Intelligent battery sensor: implausible wake-up signal"
+],
+"8040BD": [
+"Software state",
+"Body controller: wrong internal software state"
+],
+"8040BE": [
+"Software check",
+"Body controller: a runtime software check failed"
+],
+"8040C1": [
+"30F off: bus awake",
+"Terminal 30F asked to switch off because something kept the bus awake"
+],
+"8040C2": [
+"30F off: no sleep",
+"Terminal 30F asked to switch off because something stopped the car from sleeping"
+],
+"8040C3": [
+"30F off: standby current",
+"Terminal 30F asked to switch off: the car drew too much current while asleep"
+],
+"8040C4": [
+"30F reset: bus awake",
+"Terminal 30F asked to reset because something kept the bus awake"
+],
+"8040C5": [
+"30F reset: no sleep",
+"Terminal 30F asked to reset because something stopped the car from sleeping"
+],
+"8040C6": [
+"30F reset: standby current",
+"Terminal 30F asked to reset: the car drew too much current while asleep"
+],
+"8040C7": [
+"Battery: charge limit",
+"Battery sensor: the recharge limit was reached"
+],
+"8040C8": [
+"Battery: upper start limit",
+"Battery sensor: the upper limit for starting was reached"
+],
+"8040C9": [
+"Battery: standby current",
+"Battery sensor: too much current drawn while the car was asleep"
+],
+"8040CA": [
+"Battery: lower start limit",
+"Battery sensor: the lower limit for starting was reached. Charge the battery"
+],
+"8040D0": [
+"Showroom mode on",
+"Showroom (trade fair) mode is on"
+],
+"8040D1": [
+"Start limit reached",
+"Logged: the battery reached the limit for starting"
+],
+"8040D2": [
+"Parking with bad battery",
+"Parking state entered while the power supply was not OK"
+],
+"8040D3": [
+"Vehicle state signal",
+"The vehicle state signal is only partly valid (coding)"
+],
+"8040D4": [
+"Ready to drive at lock",
+"The car was ready to drive while being locked"
+],
+"8040D7": [
+"48 V external charge",
+"Battery sensor: external charging of the 48 V system seen"
+],
+"8040E0": [
+"Immobiliser key not written",
+"Immobiliser: the engine unit's secret key is not written or not locked. Needs a tester"
+],
+"8040EA": [
+"LIN timeout",
+"Body controller: LIN timeout"
+],
+"8040EB": [
+"CAN timeout",
+"Body controller: CAN timeout"
+],
+"8040ED": [
+"Network send error",
+"Body controller: network management send error"
+],
+"8040EE": [
+"Network init failed",
+"Body controller: network management failed to start"
+],
+"8040EF": [
+"Flash erase failed",
+"Body controller: erasing its flash memory failed"
+],
+"8040F0": [
+"Key coil: base station",
+"Key reader coil: base station fault"
+],
+"8040F1": [
+"Key crypto data",
+"Crypto data found in a key (immobiliser)"
+],
+"8040F2": [
+"Key coil: spare key",
+"Key reader coil: teaching a spare key failed"
+],
+"8040F3": [
+"Locked key found",
+"Key reader coil: a disabled key was found"
+],
+"8040F4": [
+"Foreign key",
+"Key reader coil: a key that does not belong to this car was found"
+],
+"8040F5": [
+"Key coil: antenna",
+"Key reader coil: antenna fault"
+],
+"8040F6": [
+"Key emergency start",
+"Key reader coil: emergency start used (key held at the reader)"
+],
+"8040F7": [
+"Debug port not locked",
+"Body controller: its debug port (JTAG) is not locked"
+],
+"804101": [
+"Rear bumper antenna: short",
+"Comfort access antenna in the rear bumper: short circuit"
+],
+"804103": [
+"Rear bumper antenna: open",
+"Comfort access antenna in the rear bumper: antenna fault or line open"
+],
+"804105": [
+"Front cabin antenna: short",
+"Comfort access antenna in the front cabin: short circuit"
+],
+"804107": [
+"Front cabin antenna: open",
+"Comfort access antenna in the front cabin: antenna fault or line open"
+],
+"804109": [
+"Left door antenna: short",
+"Comfort access antenna in the left door: short circuit"
+],
+"80410B": [
+"Left door antenna: open",
+"Comfort access antenna in the left door: antenna fault or line open"
+],
+"80410D": [
+"Right door antenna: short",
+"Comfort access antenna in the right door: short circuit"
+],
+"80410F": [
+"Right door antenna: open",
+"Comfort access antenna in the right door: antenna fault or line open"
+],
+"804111": [
+"Rear cabin antenna: short",
+"Comfort access antenna in the rear cabin: short circuit"
+],
+"804113": [
+"Rear cabin antenna: open",
+"Comfort access antenna in the rear cabin: antenna fault or line open"
+],
+"804117": [
+"Front outside antenna: open",
+"Comfort access antenna outside at the front: antenna fault or line open"
+],
+"804119": [
+"Boot antenna: short",
+"Comfort access antenna in the boot, left: short circuit"
+],
+"80411B": [
+"Boot antenna: open",
+"Comfort access antenna in the boot, left: antenna fault or line open"
+],
+"804120": [
+"Driver handle: data short",
+"Driver's door handle electronics: data line shorted to ground"
+],
+"804121": [
+"Driver handle: current",
+"Driver's door handle button or electronics: current not allowed"
+],
+"804122": [
+"Driver handle: implausible",
+"Driver's door handle electronics: unlock line and data line disagree"
+],
+"804123": [
+"Driver handle held",
+"Driver's door handle button: pressed all the time"
+],
+"804124": [
+"Passenger handle: data short",
+"Passenger's door handle electronics: data line shorted to ground"
+],
+"804125": [
+"Passenger handle: current",
+"Passenger's door handle button or electronics: current not allowed"
+],
+"804126": [
+"Passenger handle: implausible",
+"Passenger's door handle electronics: unlock line and data line disagree"
+],
+"804127": [
+"Passenger handle held",
+"Passenger's door handle button: pressed all the time"
+],
+"804128": [
+"Rear left handle: data short",
+"Rear left door handle electronics: data line shorted to ground"
+],
+"804129": [
+"Rear left handle: current",
+"Rear left door handle button or electronics: current not allowed on the unlock line"
+],
+"80412A": [
+"Rear left handle: implausible",
+"Rear left door handle electronics: unlock line and data line disagree"
+],
+"80412B": [
+"Rear left handle held",
+"Rear left door handle button: pressed all the time"
+],
+"80412C": [
+"Rear right handle: data short",
+"Rear right door handle electronics: data line shorted to ground"
+],
+"80412D": [
+"Rear right handle: current",
+"Rear right door handle button or electronics: current not allowed"
+],
+"80412E": [
+"Rear right handle: implausible",
+"Rear right door handle electronics: unlock line and data line disagree"
+],
+"80412F": [
+"Rear right handle held",
+"Rear right door handle button: pressed all the time"
+],
+"804130": [
+"Door handles locked out",
+"Door handle electronics: one or more switched off because they woke the car too often"
+],
+"804131": [
+"Boot lock button held",
+"Boot lid lock button: pressed all the time"
+],
+"804133": [
+"Front outside antenna: short",
+"Comfort access antenna outside at the front: short circuit"
+],
+"804135": [
+"Passenger lock rocker",
+"Passenger door central lock rocker: faulty or a line fault"
+],
+"804138": [
+"Passenger lock rocker held",
+"Passenger door central lock rocker: pressed all the time"
+],
+"804139": [
+"Boot lock motor: open",
+"Central lock drive of the boot lid (or right split door): line open or shorted to battery plus"
+],
+"80413A": [
+"Lock motor switched off",
+"Central lock drive of a lid (boot, lower lid, rear window, split doors or bonnet): switched off for good after too many shorts to ground"
+],
+"80413B": [
+"Lid lock contact",
+"Central lock drive of the lower lid, rear window, left split door or bonnet: lid contact faulty or the lid sticks"
+],
+"80413C": [
+"Lid lock motor: short",
+"Central lock drive of the lower lid, rear window, left split door or bonnet: shorted to ground"
+],
+"80413D": [
+"Lid lock motor: open",
+"Central lock drive of the lower lid, rear window, left split door or bonnet: line open or shorted to battery plus"
+],
+"80413E": [
+"Boot lock contact",
+"Central lock drive of the boot lid (or right split door): lid contact faulty or the lid sticks"
+],
+"80413F": [
+"Boot lock motor: short",
+"Central lock drive of the boot lid (or right split door): shorted to ground"
+],
+"804140": [
+"Central lock button held",
+"Central lock button: pressed all the time"
+],
+"804141": [
+"Buffer tracer on",
+"Body controller: a software buffer tracer is running"
+],
+"804143": [
+"Remote key held",
+"Remote key: a button held all the time"
+],
+"804146": [
+"Inside boot button held",
+"Boot release button inside: pressed all the time"
+],
+"804148": [
+"Remote unlock done",
+"Remote door unlock (app): done"
+],
+"804149": [
+"Remote unlock: coding",
+"Remote door unlock (app): stopped by a coding option"
+],
+"80414A": [
+"Remote unlock: engine",
+"Remote door unlock (app): stopped because the engine started"
+],
+"80414B": [
+"Remote unlock: driving",
+"Remote door unlock (app): stopped because the car is moving"
+],
+"80414C": [
+"Remote unlock: bad request",
+"Remote door unlock (app): invalid request"
+],
+"80414D": [
+"Remote lock done",
+"Remote door lock (app): done"
+],
+"80414E": [
+"Remote lock: coding",
+"Remote door lock (app): stopped by a coding option"
+],
+"80414F": [
+"Remote lock: engine or door",
+"Remote door lock (app): stopped because the engine started or the driver door is open"
+],
+"804150": [
+"Remote lock: driving",
+"Remote door lock (app): stopped because the car is moving"
+],
+"804151": [
+"Remote lock: bad request",
+"Remote door lock (app): invalid request"
+],
+"804153": [
+"Driver lock rocker",
+"Driver door central lock rocker: faulty or a line fault"
+],
+"804156": [
+"Driver lock rocker held",
+"Driver door central lock rocker: pressed all the time"
+],
+"80415B": [
+"Bonnet contact",
+"Bonnet contact switch: faulty or a line fault"
+],
+"80415C": [
+"Unlock relay stuck +",
+"Central lock unlock relay: contacts stuck towards battery plus"
+],
+"80415D": [
+"Unlock relay stuck",
+"Central lock unlock relay: contacts stuck towards ground, or its fuse is blown"
+],
+"80415E": [
+"Driver lock relay stuck +",
+"Central lock relay for locking the driver's door alone: contacts stuck towards battery plus"
+],
+"80415F": [
+"Driver lock relay stuck",
+"Central lock relay for locking the driver's door alone: contacts stuck towards ground, or its fuse is blown"
+],
+"804160": [
+"Deadlock relay stuck +",
+"Central lock deadlock relay: contacts stuck towards battery plus"
+],
+"804161": [
+"Deadlock relay stuck",
+"Central lock deadlock relay: contacts stuck towards ground, or its fuse is blown"
+],
+"804162": [
+"Lock relay stuck +",
+"Central lock locking relay: contacts stuck towards battery plus"
+],
+"804163": [
+"Lock relay stuck",
+"Central lock locking relay: contacts stuck towards ground, or its fuse is blown"
+],
+"804164": [
+"Passenger door contact",
+"Passenger door contact: line open or faulty"
+],
+"804165": [
+"No antenna A6 hardware",
+"Body controller hardware has no output for comfort access antenna 6"
+],
+"804166": [
+"Rear right door contact",
+"Rear passenger side door contact: line open or faulty"
+],
+"804167": [
+"No antenna A7 hardware",
+"Body controller hardware has no output for comfort access antenna 7"
+],
+"804168": [
+"Driver door contact",
+"Driver door contact: line open or faulty"
+],
+"804169": [
+"No antennas A3 to A5",
+"Body controller hardware has no outputs for comfort access antennas 3 to 5"
+],
+"80416A": [
+"Rear left door contact",
+"Rear driver side door contact: line open or faulty"
+],
+"80416C": [
+"Car sharing mode",
+"Car sharing mode is on"
+],
+"80416D": [
+"Bonnet open while driving",
+"Bonnet contact says open while driving. Check the bonnet and its contact switch"
+],
+"804171": [
+"Start request faulty",
+"Start request (first start or auto start): the engine unit requests were faulty"
+],
+"804173": [
+"Key manager: parameter",
+"Key manager: wrong parameter"
+],
+"804174": [
+"Key manager: buffer full",
+"Key manager: buffer full"
+],
+"804175": [
+"Lid variant coding",
+"Coding of the lid variant is invalid"
+],
+"804176": [
+"Roof module: internal",
+"Sunroof module: internal fault"
+],
+"804177": [
+"Roof module: power",
+"Sunroof module: power supply fault"
+],
+"804178": [
+"Roof module: settings",
+"Sunroof module: its parameters are wrong"
+],
+"804179": [
+"Roof module locked out",
+"Sunroof module: blocked until the next engine start or end of drive, after too many operations"
+],
+"80417A": [
+"Roof module paused",
+"Sunroof module: blocked for a while after too many operations"
+],
+"80417B": [
+"Roof sensor upper",
+"Sunroof module: fault on the upper sensor electrode"
+],
+"80417C": [
+"Roof sensor lower",
+"Sunroof module: fault on the lower sensor electrode"
+],
+"804180": [
+"Left parking light",
+"Left position light output: faulty (bulb, LED or line)"
+],
+"804181": [
+"Right parking light",
+"Right position light output: faulty (bulb, LED or line)"
+],
+"804182": [
+"Left low beam",
+"Left low beam output: faulty, or the xenon lamp did not light again"
+],
+"804183": [
+"Right low beam",
+"Right low beam output: faulty, or the xenon lamp did not light again"
+],
+"804184": [
+"Left daytime light",
+"Left daytime running light output: faulty"
+],
+"804185": [
+"Right daytime light",
+"Right daytime running light output: faulty"
+],
+"804186": [
+"Left high beam",
+"Left high beam output: faulty"
+],
+"804187": [
+"Right high beam",
+"Right high beam output: faulty"
+],
+"804188": [
+"Low beam safety mode",
+"Low beam emergency (safety) mode is active"
+],
+"804189": [
+"Indicator safety mode",
+"Indicator emergency (safety) mode is active"
+],
+"80418A": [
+"Front left indicator",
+"Front left indicator output: faulty"
+],
+"80418B": [
+"Front right indicator",
+"Front right indicator output: faulty"
+],
+"80418C": [
+"Extra left indicator",
+"Additional left indicator (mirror or side) output: faulty"
+],
+"80418D": [
+"Extra right indicator",
+"Additional right indicator (mirror or side) output: faulty"
+],
+"80418E": [
+"Left side marker",
+"Left side marker light output: faulty"
+],
+"80418F": [
+"Right side marker",
+"Right side marker light output: faulty"
+],
+"804190": [
+"Left fog light",
+"Left front fog light output: faulty"
+],
+"804191": [
+"Right fog light",
+"Right front fog light output: faulty"
+],
+"804192": [
+"Left parking light: short",
+"Left position light output: short circuit"
+],
+"804193": [
+"Right parking light: short",
+"Right position light output: short circuit"
+],
+"804194": [
+"Left low beam: short",
+"Left low beam output: short circuit"
+],
+"804195": [
+"Right low beam: short",
+"Right low beam output: short circuit"
+],
+"804196": [
+"Left daytime light: short",
+"Left daytime running light output: short circuit"
+],
+"804197": [
+"Right daytime light: short",
+"Right daytime running light output: short circuit"
+],
+"804199": [
+"Left xenon shutter",
+"Left bi-xenon shutter output: faulty"
+],
+"80419A": [
+"Left high beam: short",
+"Left high beam output: short circuit"
+],
+"80419B": [
+"Right high beam: short",
+"Right high beam output: short circuit"
+],
+"80419C": [
+"Front left indicator: short",
+"Front left indicator output: short circuit"
+],
+"80419D": [
+"Front right indicator: short",
+"Front right indicator output: short circuit"
+],
+"80419E": [
+"Extra left indicator: short",
+"Additional left indicator output: short circuit"
+],
+"80419F": [
+"Extra right indicator: short",
+"Additional right indicator output: short circuit"
+],
+"8041A0": [
+"Left side marker: short",
+"Left side marker light output: short circuit"
+],
+"8041A1": [
+"Right side marker: short",
+"Right side marker light output: short circuit"
+],
+"8041A2": [
+"Left fog light: short",
+"Left front fog light output: short circuit"
+],
+"8041A3": [
+"Right fog light: short",
+"Right front fog light output: short circuit"
+],
+"8041A4": [
+"Left xenon shutter: short",
+"Left bi-xenon shutter output: short circuit"
+],
+"8041A5": [
+"Light outputs switched off",
+"One or more light outputs had more short circuits than allowed and stay off"
+],
+"8041A6": [
+"Light chip link",
+"Body controller: link to a light driver chip failed"
+],
+"8041AA": [
+"Parking light off: battery",
+"Battery protection: the parking light was switched off to keep the car able to start"
+],
+"8041AB": [
+"Side light off: battery",
+"Battery protection: the side lights were switched off to keep the car able to start"
+],
+"8041AE": [
+"Right xenon shutter",
+"Right bi-xenon shutter output: faulty"
+],
+"8041AF": [
+"Right xenon shutter: short",
+"Right bi-xenon shutter output: short circuit"
+],
+"8041B2": [
+"Lights on: start limit",
+"Lights were on until the battery reached the limit for starting the engine"
+],
+"8041B6": [
+"Headlight levelling failed",
+"Headlight range control: the system failed"
+],
+"8041BA": [
+"Adaptive headlights faulty",
+"Adaptive headlights (turning with the steering): the system is faulty"
+],
+"8041BF": [
+"Rain light sensor implausible",
+"The signal of the rain and light sensor is implausible"
+],
+"8041C3": [
+"Lamp mapping coding",
+"Coding: mapping the lamps to their outputs failed. Code the unit again"
+],
+"8041C4": [
+"Brake light safety mode",
+"Brake light emergency (safety) mode is active"
+],
+"8041C5": [
+"Lamp mapping implausible",
+"Coding: the lamp mapping is implausible"
+],
+"8041C6": [
+"Roller mode lights",
+"Outside lights: roller (test bench) mode is active"
+],
+"8041C9": [
+"Assist buttons stuck",
+"Driver assistance button panel: a switch is stuck"
+],
+"8041CB": [
+"Assist buttons: light",
+"Driver assistance button panel: its button lighting is faulty"
+],
+"8041D4": [
+"Rear ride height sensor",
+"Ride height sensor rear left or right: signal line open or shorted"
+],
+"8041D5": [
+"Front ride height sensor",
+"Ride height sensor front left or right: signal line open or shorted"
+],
+"8041D8": [
+"Ride height not calibrated",
+"Ride height sensors: the calibration values are implausible. Calibrate them again"
+],
+"8041D9": [
+"Reverse gear implausible",
+"Reverse gear information implausible: the reversing light is switched off"
+],
+"8041E0": [
+"Hazard button stuck",
+"Hazard warning button is stuck"
+],
+"8041E1": [
+"Outside light safety off",
+"Outside light safety function switched off by coding"
+],
+"8041E2": [
+"Light lock for assembly",
+"Light lock for assembly is on (from the factory or a repair). Switched off with a tester"
+],
+"8041E3": [
+"Lamp voltage protection",
+"Lamps: voltage protection is active"
+],
+"804229": [
+"Console controls: hardware",
+"Centre console control panel: hardware fault"
+],
+"804230": [
+"Console controls: touch",
+"Centre console control panel: touch status fault"
+],
+"804231": [
+"Console controls: display",
+"Centre console control panel: display status fault"
+],
+"804232": [
+"Console button stuck",
+"Centre console control panel: a button is stuck"
+],
+"804243": [
+"Left mirror drive",
+"Left outside mirror: adjustment drive faulty"
+],
+"804244": [
+"Left mirror fold",
+"Left outside mirror: folding drive faulty"
+],
+"804245": [
+"Left mirror position",
+"Left outside mirror: position sensor faulty"
+],
+"804246": [
+"Left mirror heat or dim",
+"Left outside mirror: heating or auto dimming faulty"
+],
+"804247": [
+"Left mirror end stop",
+"Left outside mirror: the drive did not reach its end stop"
+],
+"804248": [
+"Left mirror lane warning",
+"Left outside mirror: lane change warning reports a fault in the mirror"
+],
+"804253": [
+"Right mirror drive",
+"Right outside mirror: adjustment drive faulty"
+],
+"804254": [
+"Right mirror fold",
+"Right outside mirror: folding drive faulty"
+],
+"804255": [
+"Right mirror position",
+"Right outside mirror: position sensor faulty"
+],
+"804256": [
+"Right mirror heat or dim",
+"Right outside mirror: heating or auto dimming faulty"
+],
+"804257": [
+"Right mirror end stop",
+"Right outside mirror: the drive did not reach its end stop"
+],
+"804258": [
+"Right mirror lane warning",
+"Right outside mirror: lane change warning reports a fault in the mirror"
+],
+"804260": [
+"Mirror high voltage",
+"Outside mirrors: overvoltage"
+],
+"804261": [
+"Mirror low voltage",
+"Outside mirrors: undervoltage"
+],
+"804262": [
+"Mirror fold paused",
+"Outside mirrors: folding blocked for a while after too many folds"
+],
+"804265": [
+"Mirror too hot",
+"Outside mirror left or right: overtemperature"
+],
+"804280": [
+"Wiper slow line: short",
+"Front wiper, slow speed line: shorted to ground"
+],
+"804281": [
+"Wiper slow line: open",
+"Front wiper, slow speed line: open or shorted to plus"
+],
+"804282": [
+"Wiper fast line: short",
+"Front wiper, fast speed line: shorted to ground"
+],
+"804283": [
+"Wiper fast line: open",
+"Front wiper, fast speed line: open or shorted to plus"
+],
+"804286": [
+"Headlight washer relay",
+"Headlight washer: relay faulty, or the line from the relay is open or shorted to plus"
+],
+"804287": [
+"Rear washer pump: short",
+"Rear washer pump: shorted to ground"
+],
+"804288": [
+"Rear washer pump: open",
+"Rear washer pump: line open or shorted to plus"
+],
+"804289": [
+"Front washer pump: short",
+"Front washer pump: shorted to ground"
+],
+"80428A": [
+"Front washer pump: open",
+"Front washer pump: line open or shorted to plus"
+],
+"80428B": [
+"Headlight washer: short",
+"Headlight washer: shorted to ground"
+],
+"80428D": [
+"Wiper safety off",
+"Wiper safety function switched off by coding"
+],
+"80428E": [
+"Wiper motor current",
+"Front wiper: motor current fault, or the wiper runs stiff"
+],
+"80428F": [
+"Wiper park line: short",
+"Front wiper, park position contact line: shorted to ground"
+],
+"804290": [
+"Wiper park line: open",
+"Front wiper, park position contact line: shorted to plus or open"
+],
+"804291": [
+"Wiper limp mode",
+"Front wiper: running in emergency mode"
+],
+"804293": [
+"Wiper blocked",
+"Front wiper: blocked (ice, snow or a mechanical fault)"
+],
+"8042A0": [
+"Wiper: coding",
+"Front wiper motor: its coding is not valid"
+],
+"8042A1": [
+"Wiper passenger: hardware",
+"Front wiper, passenger side motor: hardware fault"
+],
+"8042A2": [
+"Wiper passenger: overload",
+"Front wiper, passenger side motor: overloaded"
+],
+"8042A3": [
+"Wiper: not coded",
+"Front wiper motor: not coded"
+],
+"8042A4": [
+"Wiper driver: hardware",
+"Front wiper, driver side motor: hardware fault"
+],
+"8042A5": [
+"Wiper: counter",
+"Front wiper motor: wrong alive counter in its messages"
+],
+"8042A6": [
+"Wiper driver: blocked",
+"Front wiper, driver side: blocked"
+],
+"8042A7": [
+"Wiper: low voltage",
+"Front wiper motor: undervoltage"
+],
+"8042A8": [
+"Wiper driver: overload",
+"Front wiper, driver side motor: overloaded"
+],
+"8042A9": [
+"Wiper passenger: blocked",
+"Front wiper, passenger side: blocked"
+],
+"8042AA": [
+"Wiper: high voltage",
+"Front wiper motor: overvoltage"
+],
+"8042AB": [
+"Wiper not initialised",
+"Front wiper motor: not initialised yet, or the initialisation failed"
+],
+"8042AC": [
+"Wiper motors: link",
+"Front wiper: the driver and passenger side motors cannot talk to each other"
+],
+"8042C0": [
+"Interior light 1: short",
+"Interior light output 1: short circuit"
+],
+"8042C1": [
+"Interior light 2: short",
+"Interior light output 2: short circuit"
+],
+"8042C2": [
+"Interior light 3: short",
+"Interior light output 3: short circuit"
+],
+"8042C3": [
+"Interior light 4: short",
+"Interior light output 4: short circuit"
+],
+"8042C4": [
+"Interior light 5: short",
+"Interior light output 5: short circuit"
+],
+"8042C5": [
+"Interior light 0: short",
+"Interior light output 0: short circuit"
+],
+"8042C6": [
+"Interior light 6: short",
+"Interior light output 6: short circuit"
+],
+"8042C7": [
+"Interior light 7: short",
+"Interior light output 7: short circuit"
+],
+"8042C8": [
+"Interior light 1",
+"Interior light output 1: faulty"
+],
+"8042C9": [
+"Interior light 2",
+"Interior light output 2: faulty"
+],
+"8042CA": [
+"Interior light 3",
+"Interior light output 3: faulty"
+],
+"8042CB": [
+"Interior light 4",
+"Interior light output 4: faulty"
+],
+"8042CC": [
+"Interior light 5",
+"Interior light output 5: faulty"
+],
+"8042CE": [
+"Rear light unit button",
+"Interior light unit 2 or 3 (rear): a button is stuck or shorted to ground"
+],
+"8042CF": [
+"Front light unit button",
+"Interior light unit 1 (front): a button is stuck or shorted to ground"
+],
+"8042D2": [
+"Interior light 8: short",
+"Interior light output 8: short circuit"
+],
+"8042D7": [
+"Left reading light stuck",
+"Front interior light unit: left reading light button stuck"
+],
+"8042D8": [
+"Right reading light stuck",
+"Front interior light unit: right reading light button stuck"
+],
+"8042DC": [
+"Front light unit faulty",
+"Front interior light unit: internal fault or a lamp faulty"
+],
+"8042E1": [
+"Interior light 0",
+"Interior light output 0: faulty"
+],
+"8042E2": [
+"Interior light 6",
+"Interior light output 6: faulty"
+],
+"8042E3": [
+"Interior light 7",
+"Interior light output 7: faulty"
+],
+"8042E4": [
+"Interior light 8",
+"Interior light output 8: faulty"
+],
+"8042E5": [
+"Rear light unit 2 faulty",
+"Interior light unit 2: internal fault or a lamp faulty"
+],
+"8042E6": [
+"Unit 2 left reading stuck",
+"Interior light unit 2: left reading light button stuck"
+],
+"8042E7": [
+"Unit 2 right reading stuck",
+"Interior light unit 2: right reading light button stuck"
+],
+"8042E8": [
+"Rear light unit 3 faulty",
+"Interior light unit 3: internal fault or a lamp faulty"
+],
+"8042E9": [
+"Unit 3 left reading stuck",
+"Interior light unit 3: left reading light button stuck"
+],
+"8042EA": [
+"Unit 3 right reading stuck",
+"Interior light unit 3: right reading light button stuck"
+],
+"804340": [
+"Mirror heating: short",
+"Outside mirror heating left or right: shorted to ground"
+],
+"804341": [
+"Mirror heating: open",
+"Outside mirror heating left or right: line open or shorted to plus"
+],
+"804342": [
+"Washer jet heating: short",
+"Washer jet heating: shorted to ground"
+],
+"804343": [
+"Washer jet heating: open",
+"Washer jet heating: line open or shorted to plus"
+],
+"804349": [
+"Rear window heat relay",
+"Rear window heating relay: shorted to ground or its fuse is blown"
+],
+"80434A": [
+"Rear window heat line",
+"Rear window heating relay: the line to the relay is open or shorted to plus"
+],
+"80435E": [
+"Heater valve: short",
+"Heater shut-off valve: shorted to ground"
+],
+"80435F": [
+"Heater valve: open",
+"Heater shut-off valve: line open or shorted to plus"
+],
+"804360": [
+"Driver water valve: short",
+"Driver side heater water valve: shorted to ground"
+],
+"804361": [
+"Driver water valve: open",
+"Driver side heater water valve: shorted to plus or line open"
+],
+"804363": [
+"AC pressure sensor: short",
+"Air conditioning pressure sensor: shorted to ground"
+],
+"804364": [
+"AC pressure sensor: open",
+"Air conditioning pressure sensor: line broken or shorted to plus"
+],
+"804365": [
+"Rear air mix pot: short",
+"Rear air temperature mix potentiometer: shorted to ground or open"
+],
+"804366": [
+"Rear air mix pot: short +",
+"Rear air temperature mix potentiometer: shorted to plus"
+],
+"80436B": [
+"Aux water pump: short",
+"Auxiliary coolant pump (heater): shorted to ground"
+],
+"80436C": [
+"Aux water pump: open",
+"Auxiliary coolant pump (heater): shorted to plus or line open"
+],
+"80436E": [
+"AC clutch or valve: open",
+"AC compressor clutch or changeover valve: shorted to plus or line open"
+],
+"80436F": [
+"AC clutch or valve: short",
+"AC compressor clutch or changeover valve: shorted to ground"
+],
+"804370": [
+"AC compressor valve: open",
+"AC compressor control valve: shorted to plus or line open"
+],
+"804371": [
+"AC compressor valve: short",
+"AC compressor control valve: shorted to ground"
+],
+"804372": [
+"Passenger water valve: short",
+"Passenger side heater water valve: shorted to ground"
+],
+"804373": [
+"Passenger water valve: open",
+"Passenger side heater water valve: shorted to plus or line open"
+],
+"804397": [
+"Air quality sensor: short",
+"Air quality sensor (recirculation): shorted to ground"
+],
+"804398": [
+"Air quality sensor: open",
+"Air quality sensor (recirculation): shorted to plus or line open"
+],
+"804399": [
+"Air quality sensor: signal",
+"Air quality sensor: invalid signal"
+],
+"80439A": [
+"Air quality sensor: fault",
+"Air quality sensor: short, open line or a faulty signal"
+],
+"804414": [
+"Rear remote: battery low",
+"Rear seat remote control: battery low"
+],
+"804415": [
+"Key battery low",
+"Remote key: battery low. Replace the key's battery"
+],
+"804417": [
+"Key motion sensor",
+"Remote key: its motion sensor is faulty"
+],
+"804426": [
+"Driver armrest heat",
+"Driver armrest heating: internal fault"
+],
+"804427": [
+"Rear left armrest heat",
+"Rear left armrest heating: internal fault"
+],
+"80442A": [
+"Light switch: rotary",
+"Light switch panel: the rotary switch is faulty"
+],
+"80442B": [
+"Light switch: button stuck",
+"Light switch panel: the parking light or a function button is stuck"
+],
+"80442C": [
+"Light switch: fog stuck",
+"Light switch panel: the front or rear fog light button is stuck"
+],
+"804443": [
+"Rear mirror: glare sensor",
+"Interior mirror: glare sensor fault"
+],
+"804444": [
+"Rear mirror: light sensor",
+"Interior mirror: ambient light sensor fault"
+],
+"804445": [
+"Rear mirror: compass",
+"Interior mirror: compass display fault"
+],
+"804446": [
+"Rear mirror: magnet sensor",
+"Interior mirror: magnetic field sensor fault"
+],
+"804447": [
+"Rear mirror: internal",
+"Interior mirror: internal fault"
+],
+"804448": [
+"Rear mirror dim: short +",
+"Interior mirror auto dimming: shorted to plus"
+],
+"804449": [
+"Rear mirror dim: short",
+"Interior mirror auto dimming: shorted to ground"
+],
+"80444A": [
+"Rear mirror dim: internal",
+"Interior mirror auto dimming: internal fault"
+],
+"80444B": [
+"Rear mirror toll: short +",
+"Interior mirror toll tag (ETC): shorted to plus"
+],
+"80444C": [
+"Rear mirror toll: short",
+"Interior mirror toll tag (ETC): shorted to ground"
+],
+"80444D": [
+"Rear mirror low voltage",
+"Interior mirror: undervoltage seen"
+],
+"80444E": [
+"Rear mirror high voltage",
+"Interior mirror: overvoltage seen"
+],
+"804470": [
+"Door switch panel: internal",
+"Driver's door switch panel: internal electronics fault"
+],
+"804471": [
+"Mirror switch stuck",
+"Driver's door switch panel: mirror switch stuck"
+],
+"804472": [
+"Window switch signal",
+"Driver's door switch panel: window switch signal invalid"
+],
+"804473": [
+"Mirror switch signal",
+"Driver's door switch panel: mirror switch signal invalid"
+],
+"804474": [
+"Window switch stuck",
+"Driver's door switch panel: a window switch is stuck"
+],
+"804475": [
+"Boot rocker stuck",
+"Driver's door switch panel: the boot lid rocker is stuck"
+],
+"804483": [
+"Rain sensor: fog",
+"Rain and light sensor: windscreen fogging sensor fault"
+],
+"804484": [
+"Rain sensor: hardware",
+"Rain and light sensor: rain sensor hardware fault"
+],
+"804485": [
+"Rain sensor: solar",
+"Rain and light sensor: solar sensor hardware fault"
+],
+"804486": [
+"Rain sensor: light",
+"Rain and light sensor: light sensor hardware fault"
+],
+"804487": [
+"Rain sensor not calibrated",
+"Rain and light sensor: not calibrated to the windscreen (after a new screen)"
+],
+"804488": [
+"Rain sensor: screen type",
+"Rain and light sensor: the windscreen type for the light sensor is not set"
+],
+"804489": [
+"Rain sensor high voltage",
+"Rain and light sensor: overvoltage"
+],
+"80448A": [
+"Rain sensor too hot",
+"Rain and light sensor: overtemperature"
+],
+"80448B": [
+"Rain close: sensor timing",
+"Closing in rain: the rain sensor did not switch off within the time expected"
+],
+"80448C": [
+"Rain close: roof timing",
+"Closing in rain: the roof function did not switch off within the time expected"
+],
+"8044A3": [
+"Horn line: short",
+"Horn line: shorted to ground or the horn relay is faulty"
+],
+"8044A4": [
+"Horn line: open",
+"Horn line: shorted to plus, the relay contacts stuck, or the line is open"
+],
+"8044A5": [
+"Horn fuse",
+"Horn: its fuse is blown"
+],
+"8044B0": [
+"Shift paddles: open",
+"Gearshift paddles: shorted to plus or line open"
+],
+"8044B1": [
+"Shift paddles: short",
+"Gearshift paddles: overload or shorted to ground"
+],
+"8044B3": [
+"Shift paddle held",
+"Gearshift paddles: one pressed all the time"
+],
+"8044B5": [
+"Shift paddles: both",
+"Gearshift paddles: pressed several at once"
+],
+"8044B8": [
+"Left headlight: indicator",
+"Left headlight module: its indicator function is in an implausible state"
+],
+"8044B9": [
+"Right headlight: indicator",
+"Right headlight module: its indicator function is in an implausible state"
+],
+"8044BA": [
+"Left headlight: low beam",
+"Left headlight module: its low beam function is in an implausible state"
+],
+"8044BB": [
+"Right headlight: low beam",
+"Right headlight module: its low beam function is in an implausible state"
+],
+"8044BC": [
+"Ambient light strip 1",
+"Ambient light strip 1 (on the lighting LIN line) reports a fault"
+],
+"8044BD": [
+"Ambient light strip 2",
+"Ambient light strip 2 (on the lighting LIN line) reports a fault"
+],
+"8044BE": [
+"Ambient light strip 3",
+"Ambient light strip 3 (on the lighting LIN line) reports a fault"
+],
+"8044BF": [
+"Ambient light strip 4",
+"Ambient light strip 4 (on the lighting LIN line) reports a fault"
+],
+"8044C0": [
+"Ambient light strip 5",
+"Ambient light strip 5 (on the lighting LIN line) reports a fault"
+],
+"8044C1": [
+"Ambient light strip 6",
+"Ambient light strip 6 (on the lighting LIN line) reports a fault"
+],
+"8044C2": [
+"Ambient light strip 7",
+"Ambient light strip 7 (on the lighting LIN line) reports a fault"
+],
+"8044C3": [
+"Ambient light strip 8",
+"Ambient light strip 8 (on the lighting LIN line) reports a fault"
+],
+"8044C4": [
+"Ambient light strip 9",
+"Ambient light strip 9 (on the lighting LIN line) reports a fault"
+],
+"8044C5": [
+"Ambient light strip 10",
+"Ambient light strip 10 (on the lighting LIN line) reports a fault"
+],
+"8044C6": [
+"Ambient light strip 11",
+"Ambient light strip 11 (on the lighting LIN line) reports a fault"
+],
+"8044C7": [
+"Ambient light strip 12",
+"Ambient light strip 12 (on the lighting LIN line) reports a fault"
+],
+"8044C8": [
+"Ambient light strip 13",
+"Ambient light strip 13 (on the lighting LIN line) reports a fault"
+],
+"8044C9": [
+"Ambient light strip 14",
+"Ambient light strip 14 (on the lighting LIN line) reports a fault"
+],
+"8044CA": [
+"Ambient light strip 15",
+"Ambient light strip 15 (on the lighting LIN line) reports a fault"
+],
+"8044CB": [
+"Ambient light strip 16",
+"Ambient light strip 16 (on the lighting LIN line) reports a fault"
+],
+"8044CC": [
+"Ambient light strip 17",
+"Ambient light strip 17 (on the lighting LIN line) reports a fault"
+],
+"8044CD": [
+"Ambient light strip 18",
+"Ambient light strip 18 (on the lighting LIN line) reports a fault"
+],
+"8044CE": [
+"Ambient light strip 19",
+"Ambient light strip 19 (on the lighting LIN line) reports a fault"
+],
+"8044CF": [
+"Ambient light strip 20",
+"Ambient light strip 20 (on the lighting LIN line) reports a fault"
+],
+"8044D0": [
+"Ambient light strip 21",
+"Ambient light strip 21 (on the lighting LIN line) reports a fault"
+],
+"8044D1": [
+"Ambient light strip 22",
+"Ambient light strip 22 (on the lighting LIN line) reports a fault"
+],
+"8044D2": [
+"Ambient light strip 23",
+"Ambient light strip 23 (on the lighting LIN line) reports a fault"
+],
+"8044D3": [
+"Ambient light strip 24",
+"Ambient light strip 24 (on the lighting LIN line) reports a fault"
+],
+"8044D4": [
+"Ambient light strip 25",
+"Ambient light strip 25 (on the lighting LIN line) reports a fault"
+],
+"8044D5": [
+"Ambient light strip 26",
+"Ambient light strip 26 (on the lighting LIN line) reports a fault"
+],
+"8044D6": [
+"Ambient strips: addressing",
+"Ambient light strips: their automatic addressing failed"
+],
+"8044D7": [
+"Ambient strips: count",
+"Ambient light strips: the number found is not the number coded"
+],
+"8044E0": [
+"No key at reader",
+"Key data service: no key found at the key reader"
+],
+"804800": [
+"Comfort access: request",
+"Comfort access: invalid key manager request"
+],
+"804801": [
+"Comfort access: service",
+"Comfort access: key service not available"
+],
+"804802": [
+"Comfort access: telegram",
+"Comfort access: a radio telegram to the key was not sent"
+],
+"804803": [
+"Comfort access: key timeout",
+"Comfort access: session key calculation timed out"
+],
+"804804": [
+"Comfort access: key calc",
+"Comfort access: session key calculation not OK"
+],
+"804805": [
+"Comfort access: challenge",
+"Comfort access: challenge calculation timed out"
+],
+"804806": [
+"Comfort access: challenge",
+"Comfort access: challenge calculation not OK"
+],
+"804807": [
+"Comfort access: no answer",
+"Comfort access: the key did not answer in time"
+],
+"804808": [
+"Comfort access: answer time",
+"Comfort access: checking the key answer timed out"
+],
+"804809": [
+"Comfort access: answer bad",
+"Comfort access: the key answer check failed"
+],
+"80480A": [
+"Comfort access: answer calc",
+"Comfort access: the key answer calculation not OK"
+],
+"80480B": [
+"Comfort access: key calc",
+"Comfort access: the key calculation not OK"
+],
+"80480C": [
+"Comfort access: no params",
+"Comfort access: key search started without parameters"
+],
+"80480D": [
+"Key search: voltage",
+"Comfort access: key search stopped because of low or high voltage"
+],
+"80480E": [
+"Key search: voltage",
+"Comfort access (key reader): key search stopped because of low or high voltage"
+],
+"80480F": [
+"Wireless charging off",
+"Wireless charging tray switched off"
+],
+"804810": [
+"Send buffer full",
+"Body controller: the bus send buffer was full"
+],
+"804811": [
+"Power state restored",
+"Power states: the state was restored"
+],
+"804812": [
+"Ignition by hardware",
+"Power states: terminal 15 switched on by hardware"
+],
+"804814": [
+"Long time in stand",
+"Power states: the car stood a long time with power on"
+],
+"804815": [
+"30B off with bus active",
+"Power states: terminal 30B switched off while the bus was active"
+],
+"804816": [
+"30F off with bus active",
+"Power states: terminal 30F switched off while the bus was active"
+],
+"804817": [
+"Ready outside driving",
+"Power states: ready to drive outside the driving state"
+],
+"804818": [
+"Many state changes",
+"Power states: changed state very often"
+],
+"804819": [
+"Engine on in stand",
+"Power states: the engine was not stopped in the stand state"
+],
+"80481A": [
+"Switched off by driver",
+"Power states: switched off by the customer"
+],
+"80481B": [
+"Drive end after check",
+"Power states: ready to drive ended after a check or diagnosis"
+],
+"80481C": [
+"Ready again after end",
+"Power states: ready to drive set again right after ending"
+],
+"80481D": [
+"Ready from stand",
+"Power states: ready to drive set from the stand state"
+],
+"80481E": [
+"Battery limit reached",
+"Power states: the battery switch-off limit was reached"
+],
+"80481F": [
+"Check to driving",
+"Power states: from check or diagnosis to driving"
+],
+"804820": [
+"Virtual battery empty",
+"Power states: the virtual battery budget is used up"
+],
+"804821": [
+"Stand to check",
+"Power states: from stand to check or diagnosis"
+],
+"804824": [
+"Fault queue full",
+"Body controller: the fault memory queue was full"
+],
+"804825": [
+"Fault queue cleared",
+"Body controller: the fault memory queue was cleared"
+],
+"804826": [
+"Power states ping pong",
+"Power states: the ping pong check failed, a fallback was used"
+],
+"804827": [
+"Assembly mode: no start",
+"Power states: assembly mode is set and the starter is blocked"
+],
+"804828": [
+"Parked function refused",
+"Power states: a parked function request was not done"
+],
+"80482A": [
+"Battery guard call",
+"Power states: a battery guard call was made"
+],
+"80482E": [
+"Wrong hardware",
+"Body controller: a wrong hardware variant is fitted"
+],
+"804843": [
+"Boot lid sensor",
+"Boot lid sensor faulty"
+],
+"804844": [
+"Rear left door upper contact",
+"Rear driver side door, upper contact: line open or faulty"
+],
+"804847": [
+"Rear right door upper contact",
+"Rear passenger side door, upper contact: line open or faulty"
+],
+"80484A": [
+"Outside boot button held",
+"Boot lid button outside: pressed all the time"
+],
+"80484B": [
+"Lid button held",
+"Rear window, bonnet or lower boot lid button: pressed all the time"
+],
+"80484C": [
+"Soft close",
+"Boot soft close: its pre-latch contact is shorted or open, the soft close sticks, or the boot contact is faulty"
+],
+"80484D": [
+"Boot blocked: towbar",
+"Opening the boot blocked: the towbar's state is missing"
+],
+"804850": [
+"Remote receiver init",
+"Remote key receiver: its initialisation failed"
+],
+"804851": [
+"NFC reader: antenna",
+"NFC key reader in front: antenna faulty or a wrong variant fitted"
+],
+"804852": [
+"NFC reader: unplugged",
+"NFC key reader in front: antenna not plugged in"
+],
+"804853": [
+"NFC reader: wrong part",
+"NFC key reader in front: wrong part fitted"
+],
+"804860": [
+"Left third brake light: short",
+"Left third brake light output: short circuit"
+],
+"804861": [
+"Right third brake light: short",
+"Right third brake light output: short circuit"
+],
+"804862": [
+"Left brake light: short",
+"Left brake light output: short circuit"
+],
+"804863": [
+"Centre brake light: short",
+"Centre brake light output: short circuit"
+],
+"804864": [
+"Right brake light: short",
+"Right brake light output: short circuit"
+],
+"804865": [
+"Left rear indicator: short",
+"Left rear indicator output: short circuit"
+],
+"804866": [
+"Right rear indicator: short",
+"Right rear indicator output: short circuit"
+],
+"804867": [
+"Number plate light: short",
+"Number plate light output: short circuit"
+],
+"804868": [
+"Left rear fog light: short",
+"Left rear fog light output: short circuit"
+],
+"804869": [
+"Right rear fog light: short",
+"Right rear fog light output: short circuit"
+],
+"80486A": [
+"Left reversing light: short",
+"Left reversing light output: short circuit"
+],
+"80486B": [
+"Right reversing light: short",
+"Right reversing light output: short circuit"
+],
+"80486C": [
+"Left tail light: short",
+"Left tail light output: short circuit"
+],
+"80486D": [
+"Left second tail light: short",
+"Left second tail light output: short circuit"
+],
+"80486E": [
+"Right tail light: short",
+"Right tail light output: short circuit"
+],
+"80486F": [
+"Right second tail light: short",
+"Right second tail light output: short circuit"
+],
+"804870": [
+"Left third brake light",
+"Left third brake light output: faulty (bulb, LED or line)"
+],
+"804871": [
+"Right third brake light",
+"Right third brake light output: faulty (bulb, LED or line)"
+],
+"804872": [
+"Left brake light",
+"Left brake light output: faulty (bulb, LED or line)"
+],
+"804873": [
+"Centre brake light",
+"Centre brake light output: faulty (bulb, LED or line)"
+],
+"804874": [
+"Right brake light",
+"Right brake light output: faulty (bulb, LED or line)"
+],
+"804876": [
+"Left rear indicator",
+"Left rear indicator output: faulty (bulb, LED or line)"
+],
+"804877": [
+"Right rear indicator",
+"Right rear indicator output: faulty (bulb, LED or line)"
+],
+"804878": [
+"Number plate light",
+"Number plate light output: faulty (bulb, LED or line)"
+],
+"80487F": [
+"Left rear fog light",
+"Left rear fog light output: faulty (bulb, LED or line)"
+],
+"804880": [
+"Right rear fog light",
+"Right rear fog light output: faulty (bulb, LED or line)"
+],
+"804881": [
+"Left reversing light",
+"Left reversing light output: faulty (bulb, LED or line)"
+],
+"804882": [
+"Right reversing light",
+"Right reversing light output: faulty (bulb, LED or line)"
+],
+"804883": [
+"Left tail light",
+"Left tail light output: faulty (bulb, LED or line)"
+],
+"804884": [
+"Left second tail light",
+"Left second tail light output: faulty (bulb, LED or line)"
+],
+"804885": [
+"Right tail light",
+"Right tail light output: faulty (bulb, LED or line)"
+],
+"804886": [
+"Right second tail light",
+"Right second tail light output: faulty (bulb, LED or line)"
+],
+"804887": [
+"Rear light module 0",
+"Rear light module output 0: faulty"
+],
+"804888": [
+"Rear light module 0: short",
+"Rear light module output 0: short circuit"
+],
+"804889": [
+"Rear light module 1",
+"Rear light module output 1: faulty"
+],
+"804890": [
+"Rear light module 1: short",
+"Rear light module output 1: short circuit"
+],
+"804891": [
+"Rear light module 2",
+"Rear light module output 2: faulty"
+],
+"804892": [
+"Rear light module 2: short",
+"Rear light module output 2: short circuit"
+],
+"804893": [
+"Rear light module 3",
+"Rear light module output 3: faulty"
+],
+"804894": [
+"Rear light module 3: short",
+"Rear light module output 3: short circuit"
+],
+"8048A0": [
+"Rear wiper: short",
+"Rear wiper: shorted to ground"
+],
+"8048A1": [
+"Rear wiper: open",
+"Rear wiper: shorted to plus or line open"
+],
+"8048A3": [
+"Rear wiper blocked",
+"Rear wiper: faulty, or its park contact does not switch (wiper blocked)"
+],
+"8048D2": [
+"Rear left heat switch: memory",
+"Rear left seat heating switch in the console: memory fault"
+],
+"8048D4": [
+"Rear left heat switch: load",
+"Rear left seat heating switch in the console: output overloaded"
+],
+"8048D5": [
+"Rear left heat switch stuck",
+"Rear left seat heating switch in the console: button stuck"
+],
+"8048DA": [
+"Rear right heat switch: memory",
+"Rear right seat heating switch in the console: memory fault"
+],
+"8048DC": [
+"Rear right heat switch: load",
+"Rear right seat heating switch in the console: output overloaded"
+],
+"8048DD": [
+"Rear right heat switch stuck",
+"Rear right seat heating switch in the console: button stuck"
+],
+"8048E0": [
+"Rear right seat heating: cushion mat",
+"Rear right seat heating: the cushion heating mat: line open or shorted"
+],
+"8048E2": [
+"Rear right seat heating: back mat",
+"Rear right seat heating: the backrest heating mat: line open or shorted"
+],
+"8048E4": [
+"Rear right seat heating: too hot",
+"Rear right seat heating: its circuit board is too hot"
+],
+"8048E5": [
+"Rear right seat heating: cushion sensor",
+"Rear right seat heating: the cushion temperature sensor: line open or shorted"
+],
+"8048E7": [
+"Rear right seat heating: cushion sensor signal",
+"Rear right seat heating: the cushion temperature sensor signal is implausible"
+],
+"8048E8": [
+"Rear right seat heating: back sensor",
+"Rear right seat heating: the backrest temperature sensor: line open or shorted"
+],
+"8048EA": [
+"Rear right seat heating: back sensor signal",
+"Rear right seat heating: the backrest temperature sensor signal is implausible"
+],
+"8048EB": [
+"Rear right seat heating: supply",
+"Rear right seat heating: supply voltage out of range"
+],
+"8048ED": [
+"Rear right seat heating: internal",
+"Rear right seat heating: internal fault"
+],
+"8048EE": [
+"Rear right seat heating: short +",
+"Rear right seat heating: shorted to plus or its relay is stuck"
+],
+"8048F0": [
+"Rear left seat heating: cushion mat",
+"Rear left seat heating: the cushion heating mat: line open or shorted"
+],
+"8048F2": [
+"Rear left seat heating: back mat",
+"Rear left seat heating: the backrest heating mat: line open or shorted"
+],
+"8048F4": [
+"Rear left seat heating: too hot",
+"Rear left seat heating: its circuit board is too hot"
+],
+"8048F5": [
+"Rear left seat heating: cushion sensor",
+"Rear left seat heating: the cushion temperature sensor: line open or shorted"
+],
+"8048F7": [
+"Rear left seat heating: cushion sensor signal",
+"Rear left seat heating: the cushion temperature sensor signal is implausible"
+],
+"8048F8": [
+"Rear left seat heating: back sensor",
+"Rear left seat heating: the backrest temperature sensor: line open or shorted"
+],
+"8048FA": [
+"Rear left seat heating: back sensor signal",
+"Rear left seat heating: the backrest temperature sensor signal is implausible"
+],
+"8048FB": [
+"Rear left seat heating: supply",
+"Rear left seat heating: supply voltage out of range"
+],
+"8048FD": [
+"Rear left seat heating: internal",
+"Rear left seat heating: internal fault"
+],
+"8048FE": [
+"Rear left seat heating: short +",
+"Rear left seat heating: shorted to plus or its relay is stuck"
+],
+"804900": [
+"Passenger seat heating: cushion mat",
+"Passenger seat heating: the cushion heating mat: line open or shorted"
+],
+"804902": [
+"Passenger seat heating: back mat",
+"Passenger seat heating: the backrest heating mat: line open or shorted"
+],
+"804904": [
+"Passenger seat heating: too hot",
+"Passenger seat heating: its circuit board is too hot"
+],
+"804905": [
+"Passenger seat heating: cushion sensor",
+"Passenger seat heating: the cushion temperature sensor: line open or shorted"
+],
+"804907": [
+"Passenger seat heating: cushion sensor signal",
+"Passenger seat heating: the cushion temperature sensor signal is implausible"
+],
+"804908": [
+"Passenger seat heating: back sensor",
+"Passenger seat heating: the backrest temperature sensor: line open or shorted"
+],
+"80490A": [
+"Passenger seat heating: back sensor signal",
+"Passenger seat heating: the backrest temperature sensor signal is implausible"
+],
+"80490B": [
+"Passenger seat heating: supply",
+"Passenger seat heating: supply voltage out of range"
+],
+"80490D": [
+"Passenger seat heating: internal",
+"Passenger seat heating: internal fault"
+],
+"80490E": [
+"Passenger seat heating: short +",
+"Passenger seat heating: shorted to plus or its relay is stuck"
+],
+"804910": [
+"Driver seat heating: cushion mat",
+"Driver seat heating: the cushion heating mat: line open or shorted"
+],
+"804912": [
+"Driver seat heating: back mat",
+"Driver seat heating: the backrest heating mat: line open or shorted"
+],
+"804914": [
+"Driver seat heating: too hot",
+"Driver seat heating: its circuit board is too hot"
+],
+"804915": [
+"Driver seat heating: cushion sensor",
+"Driver seat heating: the cushion temperature sensor: line open or shorted"
+],
+"804917": [
+"Driver seat heating: cushion sensor signal",
+"Driver seat heating: the cushion temperature sensor signal is implausible"
+],
+"804918": [
+"Driver seat heating: back sensor",
+"Driver seat heating: the backrest temperature sensor: line open or shorted"
+],
+"80491A": [
+"Driver seat heating: back sensor signal",
+"Driver seat heating: the backrest temperature sensor signal is implausible"
+],
+"80491B": [
+"Driver seat heating: supply",
+"Driver seat heating: supply voltage out of range"
+],
+"80491D": [
+"Driver seat heating: internal",
+"Driver seat heating: internal fault"
+],
+"80491E": [
+"Driver seat heating: short +",
+"Driver seat heating: shorted to plus or its relay is stuck"
+],
+"804920": [
+"Sensor supply: short",
+"Sensor supply voltage: shorted to ground"
+],
+"804921": [
+"Sensor supply: open",
+"Sensor supply voltage: shorted to plus or open"
+],
+"804922": [
+"Sensor supply implausible",
+"Sensor supply voltage: implausible signal"
+],
+"804930": [
+"30B off prevented",
+"Switching terminal 30B off was prevented for safety"
+],
+"804931": [
+"30F off prevented",
+"Switching terminal 30F off was prevented for safety"
+],
+"804932": [
+"Ready request held",
+"Sending the ready to drive request was prevented for safety"
+],
+"804933": [
+"Ignition off prevented",
+"Switching ignition (terminal 15) off was prevented for safety"
+],
+"804934": [
+"Start prevented",
+"Starting (terminal 50) was prevented for safety"
+],
+"804943": [
+"Rear blind: open",
+"Rear window sun blind: line open"
+],
+"804947": [
+"Rear blind open line: short",
+"Rear window sun blind, open line: shorted to ground or fuse blown"
+],
+"804948": [
+"Rear blind close line: short",
+"Rear window sun blind, close line: shorted to ground or fuse blown"
+],
+"804949": [
+"Rear blind open: overload",
+"Rear window sun blind, open line: overloaded"
+],
+"80494A": [
+"Rear blind close: overload",
+"Rear window sun blind, close line: overloaded"
+],
+"80494B": [
+"Rear blind open line: short +",
+"Rear window sun blind, open line: shorted to plus"
+],
+"80494C": [
+"Rear blind close line: short +",
+"Rear window sun blind, close line: shorted to plus"
+],
+"804950": [
+"Left fuel sender: short",
+"Fuel level sender left: shorted to ground"
+],
+"804951": [
+"Left fuel sender: open",
+"Fuel level sender left: shorted to plus or line open"
+],
+"804953": [
+"Right fuel sender: short",
+"Fuel level sender right: shorted to ground"
+],
+"804954": [
+"Right fuel sender: open",
+"Fuel level sender right: shorted to plus or line open"
+],
+"804956": [
+"Left fuel sender low",
+"Fuel level sender left: below its allowed range"
+],
+"804957": [
+"Left fuel sender high",
+"Fuel level sender left: above its allowed range"
+],
+"804958": [
+"Right fuel sender low",
+"Fuel level sender right: below its allowed range"
+],
+"804959": [
+"Right fuel sender high",
+"Fuel level sender right: above its allowed range"
+],
+"804961": [
+"Cargo unit: internal",
+"Load area (cargo) control unit: internal hardware fault"
+],
+"804962": [
+"Cargo unit: left actuator",
+"Load area (cargo) control unit: left actuator fault"
+],
+"804963": [
+"Cargo unit: right actuator",
+"Load area (cargo) control unit: right actuator fault"
+],
+"8049A0": [
+"Seat extras switch driver: internal",
+"Seat extension switch block, driver: internal fault"
+],
+"8049A1": [
+"Seat extras switch driver stuck",
+"Seat extension switch block, driver: a button is stuck"
+],
+"8049A2": [
+"Seat extras switch rear driver side: internal",
+"Seat extension switch block, rear driver side: internal fault"
+],
+"8049A3": [
+"Seat extras switch rear driver side stuck",
+"Seat extension switch block, rear driver side: a button is stuck"
+],
+"8049A4": [
+"Seat extras switch passenger: internal",
+"Seat extension switch block, passenger: internal fault"
+],
+"8049A5": [
+"Seat extras switch passenger stuck",
+"Seat extension switch block, passenger: a button is stuck"
+],
+"8049A6": [
+"Seat extras switch rear passenger side: internal",
+"Seat extension switch block, rear passenger side: internal fault"
+],
+"8049A7": [
+"Seat extras switch rear passenger side stuck",
+"Seat extension switch block, rear passenger side: a button is stuck"
+],
+"8049B0": [
+"Rear left blind: internal",
+"Side window sun blind rear left: internal electronics fault"
+],
+"8049B1": [
+"Rear left blind: short",
+"Side window sun blind rear left: short circuit"
+],
+"8049B2": [
+"Rear left blind: open",
+"Side window sun blind rear left: line open"
+],
+"8049B3": [
+"Rear left blind: switch stuck",
+"Side window sun blind rear left: its switch is stuck"
+],
+"8049B4": [
+"Rear right blind: internal",
+"Side window sun blind rear right: internal electronics fault"
+],
+"8049B5": [
+"Rear right blind: short",
+"Side window sun blind rear right: short circuit"
+],
+"8049B6": [
+"Rear right blind: open",
+"Side window sun blind rear right: line open"
+],
+"8049B7": [
+"Rear right blind: switch stuck",
+"Side window sun blind rear right: its switch is stuck"
+],
+"8049FB": [
+"Watchdog missed",
+"Body controller: the watchdog trigger was missed"
+],
+"8049FC": [
+"Input sequence error",
+"Body controller: input or output sequence error"
+],
+"804A00": [
+"Passenger armrest heating: door pad",
+"Passenger armrest heating: heating field in the door: line open or shorted"
+],
+"804A01": [
+"Passenger armrest heating: centre pad",
+"Passenger armrest heating: heating field in the centre armrest: line open or shorted"
+],
+"804A02": [
+"Passenger armrest heating: door sensor",
+"Passenger armrest heating: door temperature sensor: line open or shorted"
+],
+"804A03": [
+"Passenger armrest heating: door sensor signal",
+"Passenger armrest heating: door temperature sensor signal implausible"
+],
+"804A04": [
+"Passenger armrest heating: centre sensor",
+"Passenger armrest heating: centre armrest temperature sensor: line open or shorted"
+],
+"804A05": [
+"Passenger armrest heating: centre sensor signal",
+"Passenger armrest heating: centre armrest temperature sensor signal implausible"
+],
+"804A06": [
+"Passenger armrest heating: internal",
+"Passenger armrest heating: internal fault"
+],
+"804A07": [
+"Passenger armrest heating: short +",
+"Passenger armrest heating: shorted to plus or its relay is stuck"
+],
+"804A08": [
+"Passenger armrest heating: too hot",
+"Passenger armrest heating: its circuit board is too hot"
+],
+"804A09": [
+"Passenger armrest heating: supply",
+"Passenger armrest heating: supply voltage out of range"
+],
+"804A0A": [
+"Rear right armrest heating: centre pad",
+"Rear right armrest heating: heating field in the rear centre armrest: line open or shorted"
+],
+"804A0B": [
+"Rear right armrest heating: door pad",
+"Rear right armrest heating: heating field in the door: line open or shorted"
+],
+"804A0C": [
+"Rear right armrest heating: centre sensor",
+"Rear right armrest heating: rear centre armrest temperature sensor: line open or shorted"
+],
+"804A0D": [
+"Rear right armrest heating: centre sensor signal",
+"Rear right armrest heating: rear centre armrest temperature sensor signal implausible"
+],
+"804A0E": [
+"Rear right armrest heating: door sensor",
+"Rear right armrest heating: door temperature sensor: line open or shorted"
+],
+"804A0F": [
+"Rear right armrest heating: door sensor signal",
+"Rear right armrest heating: door temperature sensor signal implausible"
+],
+"804A10": [
+"Rear right armrest heating: short +",
+"Rear right armrest heating: shorted to plus or its relay is stuck"
+],
+"804A11": [
+"Rear right armrest heating: supply",
+"Rear right armrest heating: supply voltage out of range"
+],
+"804A12": [
+"Driver armrest heating: door pad",
+"Driver armrest heating: heating field in the door: line open or shorted"
+],
+"804A13": [
+"Driver armrest heating: centre pad",
+"Driver armrest heating: heating field in the centre armrest: line open or shorted"
+],
+"804A14": [
+"Driver armrest heating: door sensor",
+"Driver armrest heating: door temperature sensor: line open or shorted"
+],
+"804A15": [
+"Driver armrest heating: door sensor signal",
+"Driver armrest heating: door temperature sensor signal implausible"
+],
+"804A16": [
+"Driver armrest heating: centre sensor",
+"Driver armrest heating: centre armrest temperature sensor: line open or shorted"
+],
+"804A17": [
+"Driver armrest heating: centre sensor signal",
+"Driver armrest heating: centre armrest temperature sensor signal implausible"
+],
+"804A18": [
+"Driver armrest heating: short +",
+"Driver armrest heating: shorted to plus or its relay is stuck"
+],
+"804A19": [
+"Rear right armrest heating: too hot",
+"Rear right armrest heating: its circuit board is too hot"
+],
+"804A1A": [
+"Driver armrest heating: too hot",
+"Driver armrest heating: its circuit board is too hot"
+],
+"804A1B": [
+"Driver armrest heating: supply",
+"Driver armrest heating: supply voltage out of range"
+],
+"804A1C": [
+"Rear left armrest heating: centre pad",
+"Rear left armrest heating: heating field in the rear centre armrest: line open or shorted"
+],
+"804A1D": [
+"Rear left armrest heating: door pad",
+"Rear left armrest heating: heating field in the door: line open or shorted"
+],
+"804A1E": [
+"Rear left armrest heating: centre sensor",
+"Rear left armrest heating: rear centre armrest temperature sensor: line open or shorted"
+],
+"804A1F": [
+"Rear left armrest heating: centre sensor signal",
+"Rear left armrest heating: rear centre armrest temperature sensor signal implausible"
+],
+"804A20": [
+"Rear left armrest heating: door sensor",
+"Rear left armrest heating: door temperature sensor: line open or shorted"
+],
+"804A21": [
+"Rear left armrest heating: door sensor signal",
+"Rear left armrest heating: door temperature sensor signal implausible"
+],
+"804A22": [
+"Rear left armrest heating: short +",
+"Rear left armrest heating: shorted to plus or its relay is stuck"
+],
+"804A23": [
+"Rear left armrest heating: supply",
+"Rear left armrest heating: supply voltage out of range"
+],
+"804A24": [
+"Rear left armrest heating: too hot",
+"Rear left armrest heating: its circuit board is too hot"
+],
+"804A25": [
+"Rear right armrest heating: internal",
+"Rear right armrest heating: internal fault"
+],
+"804A79": [
+"Phone antenna cable",
+"Line from the antenna amplifier to the wireless charging tray: line fault"
+],
+"804A7A": [
+"Wireless charging limited",
+"Wireless charging tray: works only in part for now"
+],
+"804A7B": [
+"Wireless charging: hardware",
+"Wireless charging tray: hardware fault"
+],
+"804A7C": [
+"Wireless charging: wrong part",
+"Wireless charging tray: wrong part fitted"
+],
+"804A7D": [
+"Antenna amplifier supply",
+"Antenna amplifier: supply voltage fault"
+],
+"804A7E": [
+"Roof antenna cable",
+"Line from the antenna amplifier to the roof antenna: line fault"
+],
+"804A7F": [
+"Antenna amplifier: hardware",
+"Antenna amplifier: hardware fault"
+],
+"D9040A": [
+"Bus off: FA-CAN",
+"Body controller: it went off the FA-CAN bus (too many errors on that bus)"
+],
+"D9050A": [
+"Bus off: ZSG-CAN",
+"Body controller: it went off the ZSG-CAN bus"
+],
+"D9060A": [
+"Bus off: CAS-CAN",
+"Body controller: it went off the CAS-CAN bus"
+],
+"D90BFF": [
+"Test entry",
+"Body controller: a dummy network entry used only for tests. Harmless"
+],
+"D90C00": [
+"LIN line A: short",
+"Body controller, LIN line A: short circuit. A part on that line or its wiring"
+],
+"D90C01": [
+"LIN line A: silent",
+"Body controller, LIN line A: no communication"
+],
+"D90C02": [
+"LIN line A: disturbed",
+"Body controller, LIN line A: communication disturbed"
+],
+"D90C03": [
+"LIN line B: short",
+"Body controller, LIN line B: short circuit. A part on that line or its wiring"
+],
+"D90C04": [
+"LIN line B: silent",
+"Body controller, LIN line B: no communication"
+],
+"D90C05": [
+"LIN line B: disturbed",
+"Body controller, LIN line B: communication disturbed"
+],
+"D90C06": [
+"LIN line C: short",
+"Body controller, LIN line C: short circuit. A part on that line or its wiring"
+],
+"D90C07": [
+"LIN line C: silent",
+"Body controller, LIN line C: no communication"
+],
+"D90C08": [
+"LIN line C: disturbed",
+"Body controller, LIN line C: communication disturbed"
+],
+"D90C09": [
+"LIN line D: short",
+"Body controller, LIN line D: short circuit. A part on that line or its wiring"
+],
+"D90C0A": [
+"LIN line D: silent",
+"Body controller, LIN line D: no communication"
+],
+"D90C0B": [
+"LIN line D: disturbed",
+"Body controller, LIN line D: communication disturbed"
+],
+"D90C0C": [
+"LIN line E: short",
+"Body controller, LIN line E: short circuit. A part on that line or its wiring"
+],
+"D90C0D": [
+"LIN line E: silent",
+"Body controller, LIN line E: no communication"
+],
+"D90C0E": [
+"LIN line E: disturbed",
+"Body controller, LIN line E: communication disturbed"
+],
+"D90C0F": [
+"LIN line F: short",
+"Body controller, LIN line F: short circuit. A part on that line or its wiring"
+],
+"D90C10": [
+"LIN line F: silent",
+"Body controller, LIN line F: no communication"
+],
+"D90C11": [
+"LIN line F: disturbed",
+"Body controller, LIN line F: communication disturbed"
+],
+"D90C12": [
+"LIN line G: short",
+"Body controller, LIN line G: short circuit. A part on that line or its wiring"
+],
+"D90C13": [
+"LIN line G: silent",
+"Body controller, LIN line G: no communication"
+],
+"D90C14": [
+"LIN line G: disturbed",
+"Body controller, LIN line G: communication disturbed"
+],
+"D90C15": [
+"LIN line H: short",
+"Body controller, LIN line H: short circuit. A part on that line or its wiring"
+],
+"D90C16": [
+"LIN line H: silent",
+"Body controller, LIN line H: no communication"
+],
+"D90C17": [
+"LIN line H: disturbed",
+"Body controller, LIN line H: communication disturbed"
+],
+"D90C18": [
+"LIN line I: short",
+"Body controller, LIN line I: short circuit. A part on that line or its wiring"
+],
+"D90C19": [
+"LIN line I: silent",
+"Body controller, LIN line I: no communication"
+],
+"D90C1A": [
+"LIN line I: disturbed",
+"Body controller, LIN line I: communication disturbed"
+],
+"D90C1B": [
+"LIN line J: short",
+"Body controller, LIN line J: short circuit. A part on that line or its wiring"
+],
+"D90C1C": [
+"LIN line J: silent",
+"Body controller, LIN line J: no communication"
+],
+"D90C1D": [
+"LIN line J: disturbed",
+"Body controller, LIN line J: communication disturbed"
+],
+"D90C1E": [
+"LIN line W: short",
+"Body controller, LIN line W: short circuit. A part on that line or its wiring"
+],
+"D90C1F": [
+"LIN line W: silent",
+"Body controller, LIN line W: no communication"
+],
+"D90C20": [
+"LIN line W: disturbed",
+"Body controller, LIN line W: communication disturbed"
+],
+"D90C21": [
+"Passenger armrest heating missing",
+"Passenger armrest heating: does not answer on its LIN line"
+],
+"D90C23": [
+"Rear right armrest heating missing",
+"Rear right armrest heating: does not answer on its LIN line"
+],
+"D90C25": [
+"Driver armrest heating missing",
+"Driver armrest heating: does not answer on its LIN line"
+],
+"D90C27": [
+"Rear left armrest heating missing",
+"Rear left armrest heating: does not answer on its LIN line"
+],
+"D90D06": [
+"Door switch panel: variant",
+"Driver's door switch panel: a wrong variant is fitted"
+],
+"D90D07": [
+"Door switch panel missing",
+"Driver's door switch panel: does not answer on its LIN line"
+],
+"D90D0A": [
+"Left mirror missing",
+"Left outside mirror: does not answer on its LIN line"
+],
+"D90D0B": [
+"Left mirror unexpected",
+"Left outside mirror: an unexpected device answers on its LIN line"
+],
+"D90D0D": [
+"Right mirror missing",
+"Right outside mirror: does not answer on its LIN line"
+],
+"D90D0F": [
+"Right mirror unexpected",
+"Right outside mirror: an unexpected device answers on its LIN line"
+],
+"D90D11": [
+"Roof module missing",
+"Sunroof module: does not answer on its LIN line"
+],
+"D90D12": [
+"Roof module unexpected",
+"Sunroof module: an unexpected device answers on its LIN line"
+],
+"D90D16": [
+"Light switch: variant",
+"Light switch panel: a wrong variant is fitted"
+],
+"D90D17": [
+"Light switch missing",
+"Light switch panel: does not answer on its LIN line"
+],
+"D90D1A": [
+"Assist buttons missing",
+"Driver assistance button panel: does not answer on its LIN line"
+],
+"D90D1B": [
+"Assist buttons unexpected",
+"Driver assistance button panel: an unexpected device answers on its LIN line"
+],
+"D90D20": [
+"Wiper motor missing",
+"Front wiper motor: does not answer on its LIN line"
+],
+"D90D21": [
+"Wiper motor unexpected",
+"Front wiper motor: an unexpected device answers on its LIN line"
+],
+"D90D25": [
+"Rear mirror: variant",
+"Interior mirror: a wrong variant is fitted"
+],
+"D90D26": [
+"Rear mirror missing",
+"Interior mirror: does not answer on its LIN line"
+],
+"D90D27": [
+"Rear mirror unexpected",
+"Interior mirror: an unexpected device answers on its LIN line"
+],
+"D90D28": [
+"Rain sensor: variant",
+"Rain and light sensor: a wrong variant is fitted"
+],
+"D90D29": [
+"Rain sensor missing",
+"Rain and light sensor: does not answer on its LIN line"
+],
+"D90D2A": [
+"Rain sensor unexpected",
+"Rain and light sensor: an unexpected device answers on its LIN line"
+],
+"D90D2C": [
+"Garage opener missing",
+"Garage door opener: does not answer on its LIN line"
+],
+"D90D2D": [
+"Garage opener unexpected",
+"Garage door opener: an unexpected device answers on its LIN line"
+],
+"D90D37": [
+"Front light unit: variant",
+"Front interior light unit: a wrong variant is fitted"
+],
+"D90D38": [
+"Front light unit missing",
+"Front interior light unit: does not answer on its LIN line"
+],
+"D90D39": [
+"Front light unit unexpected",
+"Front interior light unit: an unexpected device answers on its LIN line"
+],
+"D90D3B": [
+"Driver seat heating missing",
+"Driver seat heating: does not answer on its LIN line"
+],
+"D90D3C": [
+"Driver seat or arm heat unexpected",
+"Driver seat heating or armrest heating: an unexpected device answers on its LIN line"
+],
+"D90D3E": [
+"Passenger seat heating missing",
+"Passenger seat heating: does not answer on its LIN line"
+],
+"D90D3F": [
+"Passenger seat or arm heat unexpected",
+"Passenger seat heating or armrest heating: an unexpected device answers on its LIN line"
+],
+"D90D41": [
+"Rear left seat heating missing",
+"Rear left seat heating: does not answer on its LIN line"
+],
+"D90D42": [
+"Rear left seat or arm heat unexpected",
+"Rear left seat heating or armrest heating: an unexpected device answers on its LIN line"
+],
+"D90D44": [
+"Rear right seat heating missing",
+"Rear right seat heating: does not answer on its LIN line"
+],
+"D90D45": [
+"Rear right seat or arm heat unexpected",
+"Rear right seat heating or armrest heating: an unexpected device answers on its LIN line"
+],
+"D90D47": [
+"Rear left heat switch missing",
+"Rear left seat heating switch in the console: does not answer on its LIN line"
+],
+"D90D48": [
+"Rear left heat switch unexpected",
+"Rear left seat heating switch in the console: an unexpected device answers on its LIN line"
+],
+"D90D4A": [
+"Rear right heat switch missing",
+"Rear right seat heating switch in the console: does not answer on its LIN line"
+],
+"D90D4B": [
+"Rear right heat switch unexpected",
+"Rear right seat heating switch in the console: an unexpected device answers on its LIN line"
+],
+"D90D50": [
+"NFC reader missing",
+"NFC key reader in front: not found"
+],
+"D90D51": [
+"Wireless charging missing",
+"Wireless charging tray: not found"
+],
+"D90D59": [
+"Audio controls unexpected",
+"Audio control panel: an unexpected device answers on its LIN line"
+],
+"D90D60": [
+"Audio controls missing",
+"Audio control panel: does not answer on its LIN line"
+],
+"D90D61": [
+"Audio controls: variant",
+"Audio control panel: a wrong variant is fitted"
+],
+"D90D62": [
+"Audio button stuck",
+"Audio control panel: a button is stuck"
+],
+"D90D63": [
+"Rear light unit 3: variant",
+"Interior light unit 3: a wrong variant is fitted"
+],
+"D90D64": [
+"Rear light unit 3 missing",
+"Interior light unit 3: does not answer on its LIN line"
+],
+"D90D65": [
+"Rear light unit 3 unexpected",
+"Interior light unit 3: an unexpected device answers on its LIN line"
+],
+"D90D66": [
+"Rear light unit 2: variant",
+"Interior light unit 2: a wrong variant is fitted"
+],
+"D90D67": [
+"Rear light unit 2 missing",
+"Interior light unit 2: does not answer on its LIN line"
+],
+"D90D68": [
+"Rear light unit 2 unexpected",
+"Interior light unit 2: an unexpected device answers on its LIN line"
+],
+"D90D69": [
+"Rear relay box: variant",
+"Rear power distribution relay box: a wrong variant is fitted"
+],
+"D90D70": [
+"Seat extras switch driver: variant",
+"Seat extension switch block, driver: a wrong variant is fitted"
+],
+"D90D71": [
+"Seat extras switch driver missing",
+"Seat extension switch block, driver: does not answer on its LIN line"
+],
+"D90D72": [
+"Seat extras switch driver unexpected",
+"Seat extension switch block, driver: an unexpected device answers on its LIN line"
+],
+"D90D73": [
+"Seat extras switch rear driver side: variant",
+"Seat extension switch block, rear driver side: a wrong variant is fitted"
+],
+"D90D74": [
+"Seat extras switch rear driver side missing",
+"Seat extension switch block, rear driver side: does not answer on its LIN line"
+],
+"D90D75": [
+"Seat extras switch rear driver side unexpected",
+"Seat extension switch block, rear driver side: an unexpected device answers on its LIN line"
+],
+"D90D76": [
+"Seat extras switch passenger: variant",
+"Seat extension switch block, passenger: a wrong variant is fitted"
+],
+"D90D77": [
+"Seat extras switch passenger missing",
+"Seat extension switch block, passenger: does not answer on its LIN line"
+],
+"D90D78": [
+"Seat extras switch passenger unexpected",
+"Seat extension switch block, passenger: an unexpected device answers on its LIN line"
+],
+"D90D79": [
+"Seat extras switch rear passenger side: variant",
+"Seat extension switch block, rear passenger side: a wrong variant is fitted"
+],
+"D90D7A": [
+"Seat extras switch rear passenger side missing",
+"Seat extension switch block, rear passenger side: does not answer on its LIN line"
+],
+"D90D7B": [
+"Seat extras switch rear passenger side unexpected",
+"Seat extension switch block, rear passenger side: an unexpected device answers on its LIN line"
+],
+"D90D81": [
+"Rear left blind missing",
+"Side window sun blind rear left: does not answer on its LIN line"
+],
+"D90D82": [
+"Rear left blind unexpected",
+"Side window sun blind rear left: an unexpected device answers on its LIN line"
+],
+"D90D84": [
+"Rear right blind missing",
+"Side window sun blind rear right: does not answer on its LIN line"
+],
+"D90D85": [
+"Rear right blind unexpected",
+"Side window sun blind rear right: an unexpected device answers on its LIN line"
+],
+"D90D8A": [
+"Cargo unit unexpected",
+"Load area (cargo) control unit: an unexpected device answers on its LIN line"
+],
+"D90D8B": [
+"Cargo unit missing",
+"Load area (cargo) control unit: does not answer on its LIN line"
+],
+"D90D90": [
+"Console controls missing",
+"Centre console control panel: does not answer on its LIN line"
+],
+"D90D91": [
+"Console controls unexpected",
+"Centre console control panel: an unexpected device answers on its LIN line"
+],
+"D90D95": [
+"Rear relay box unexpected",
+"Rear power distribution relay box: an unexpected device answers on its LIN line"
+],
+"D90D96": [
+"Rear relay box missing",
+"Rear power distribution relay box: does not answer on its LIN line"
+],
+"D91495": [
+"Message missing: glare-free high beam objects",
+"Body controller: the bus message with the camera's objects for the glare-free high beam did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D914A5": [
+"Message missing: engine torque",
+"Body controller: the bus message with engine crankshaft torque did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91573": [
+"Message missing: DSC status",
+"Body controller: the bus message with stability control (DSC) status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91599": [
+"Message missing: acceleration",
+"Body controller: the bus message with forward acceleration did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9159F": [
+"Message missing: yaw rate",
+"Body controller: the bus message with the car's yaw rate did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D915A1": [
+"Message missing: road speed",
+"Body controller: the bus message with the car's speed did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D915B9": [
+"Message missing: engine heat management",
+"Body controller: the bus message with engine heat management did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D915C0": [
+"Message missing: assist display status",
+"Body controller: the bus message with driver assistance display status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9161E": [
+"Message missing: night vision status",
+"Body controller: the bus message with night vision status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91681": [
+"Message missing: battery voltage",
+"Body controller: the bus message with on-board voltage did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91692": [
+"Message missing: high beam assist",
+"Body controller: the bus message with high beam assistant control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91697": [
+"Message missing: seat belt and occupancy",
+"Body controller: the bus message with seat belt and seat occupancy status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D916C3": [
+"Message missing: emergency call status",
+"Body controller: the bus message with emergency call status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D916CA": [
+"Message missing: outside temperature",
+"Body controller: the bus message with outside temperature did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D916E4": [
+"Message missing: trailer status",
+"Body controller: the bus message with trailer status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D916F8": [
+"Message missing: time and date",
+"Body controller: the bus message with time and date did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91701": [
+"Message missing: steering angle",
+"Body controller: the bus message with driver's steering angle did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91702": [
+"Message missing: front axle angle",
+"Body controller: the bus message with effective front axle steering angle did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9170B": [
+"Message missing: auto start-stop status",
+"Body controller: the bus message with automatic engine start status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9171C": [
+"Message missing: assist display",
+"Body controller: the bus message with driver assistance display did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91728": [
+"Message missing: relative time",
+"Body controller: the bus message with relative time did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91730": [
+"Message missing: mileage and range",
+"Body controller: the bus message with mileage and range did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91742": [
+"Message missing: convertible roof status",
+"Body controller: the bus message with convertible roof status (or its checksum is wrong) did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9176C": [
+"Message missing: coach door speed limit",
+"Body controller: the bus message with coach door speed limit did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91793": [
+"Message missing: screen brightness",
+"Body controller: the bus message with screen brightness control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D917A0": [
+"Message missing: vehicle state",
+"Body controller: the bus message with vehicle state did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D917B3": [
+"Message missing: power management",
+"Body controller: the bus message with power management consumer control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D917F9": [
+"Message missing: drivetrain data",
+"Body controller: the bus message with drivetrain data 2 did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91837": [
+"Message missing: camera calibration",
+"Body controller: the bus message with camera calibration status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91C83": [
+"Message missing: ride height",
+"Body controller: the bus message with filtered ride height did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91C93": [
+"Message missing: IPC gateway",
+"Body controller: the bus message with IPC gateway did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91CCD": [
+"Message missing: front camera 2",
+"Body controller: the bus message with front camera, second message did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91D3D": [
+"Message missing: front radar",
+"Body controller: the bus message with front radar did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91D98": [
+"Message missing: front camera",
+"Body controller: the bus message with front camera did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91D9E": [
+"Message missing: wheel vibration warning",
+"Body controller: the bus message with steering wheel vibration and mirror warning control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91DE0": [
+"Message missing: left headlight 1 status",
+"Body controller: the bus message with left headlight status, first message did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91DE6": [
+"Message missing: right headlight 1 status",
+"Body controller: the bus message with right headlight status, first message did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91DFB": [
+"Message missing: left headlight 2 status",
+"Body controller: the bus message with left headlight status, second message did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91DFC": [
+"Message missing: lane change vibration",
+"Body controller: the bus message with lane change warning vibration request did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91DFD": [
+"Message missing: right headlight 2 status",
+"Body controller: the bus message with right headlight status, second message did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E2A": [
+"Message missing: passenger seat status",
+"Body controller: the bus message with passenger seat status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E31": [
+"Message missing: driver seat comfort",
+"Body controller: the bus message with driver seat comfort status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E32": [
+"Message missing: driver seat status",
+"Body controller: the bus message with driver seat status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E3F": [
+"Message missing: lane departure feel",
+"Body controller: the bus message with lane departure warning feel request did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E40": [
+"Message missing: steering assist feel",
+"Body controller: the bus message with steering and lane control warning feel request did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E42": [
+"Message missing: climate status",
+"Body controller: the bus message with front climate status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91E46": [
+"Message missing: climate panel status",
+"Body controller: the bus message with front climate control panel status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91EBF": [
+"Message missing: water valve control",
+"Body controller: the bus message with heater water valve control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91EDA": [
+"Message missing: boot lift status",
+"Body controller: the bus message with power boot lid status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91EF0": [
+"Message missing: parked climate status",
+"Body controller: the bus message with parked climate status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91F0B": [
+"Message missing: auto start-stop status",
+"Body controller: the bus message with automatic engine start status (FlexRay) did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91F44": [
+"Message missing: convertible roof control",
+"Body controller: the bus message with convertible roof control did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91F69": [
+"Message missing: tyre status",
+"Body controller: the bus message with tyre status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D91FF9": [
+"Message missing: drivetrain data",
+"Body controller: the bus message with drivetrain data 2 (FlexRay) did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D9201E": [
+"Message missing: power gateway status",
+"Body controller: the bus message with power management gateway status did not arrive in time. Usually from a low battery, a unit that restarted or a bus fault; harmless once if it does not come back"
+],
+"D94001": [
+"Message corrupt: drivetrain data",
+"Body controller: the bus message with drivetrain data 2 arrived with a wrong checksum or alive counter"
+],
+"D94002": [
+"Message corrupt: engine torque",
+"Body controller: the bus message with engine crankshaft torque arrived with a wrong checksum or alive counter"
+],
+"D94003": [
+"Message corrupt: coach door speed limit",
+"Body controller: the bus message with coach door speed limit arrived with a wrong checksum or alive counter"
+],
+"D94006": [
+"Message corrupt: auto start-stop status",
+"Body controller: the bus message with automatic engine start status arrived with a wrong checksum or alive counter"
+],
+"D94007": [
+"Message corrupt: DSC status",
+"Body controller: the bus message with stability control (DSC) status arrived with a wrong checksum or alive counter"
+],
+"D94013": [
+"Message corrupt: security car control",
+"Body controller: the bus message with security vehicle control arrived with a wrong checksum or alive counter"
+],
+"D94015": [
+"Message corrupt: road speed",
+"Body controller: the bus message with the car's speed arrived with a wrong checksum or alive counter"
+],
+"D94016": [
+"Message corrupt: ride height",
+"Body controller: the bus message with filtered ride height arrived with a wrong checksum or alive counter"
+],
+"E89400": [
+"Vehicle state event",
+"Vehicle state change (logged event)"
+],
+"F00384": [
+"Bad message length",
+"Body controller: a bus message had the wrong length"
+],
+"F00385": [
+"Network init failed",
+"Body controller: network management failed to start"
+],
+"F00386": [
+"Converter timeout",
+"Body controller: an analog reading timed out"
+],
+"F00388": [
+"Clock change timeout",
+"Body controller: a clock mode change timed out"
+],
+"F0038A": [
+"SPI timeout",
+"Body controller: an internal chip link timed out"
+],
+"F0038B": [
+"Unexpected interrupt",
+"Body controller: unexpected interrupt"
+],
+"F0038C": [
+"EEPROM link",
+"Body controller: link to its EEPROM failed"
+],
+"F0038E": [
+"Network timeout",
+"Body controller: network management timeout"
+],
+"F0042D": [
+"Flash compare failed",
+"Body controller: flash compare failed"
+],
+"F0042E": [
+"Flash hardware",
+"Body controller: flash hardware fault"
+],
+"F0042F": [
+"Flash timeout",
+"Body controller: flash timeout"
+],
+"F00430": [
+"Timer timeout",
+"Body controller: a timer change timed out"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Body controller: an unknown fault place"
+]
 }
