@@ -24,6 +24,7 @@
  * Node 8: no optional chaining, no object spread, no class fields.
  */
 const R = require('./range');
+const WU = (function () { try { return require('./garage_warmup'); } catch (e) { return require('../../lib/warmup'); } })();
 
 const isNum = (v) => typeof v === 'number' && isFinite(v);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -490,6 +491,10 @@ class Drives {
             if (engine === false || (engine === null && o.bev)) c.evKm += km;
         }
         if (isNum(o.kw) && dt) { const h = dt / 3600000; c.kwh += o.kw * h; if (o.kw < 0 && moving) c.regen += -o.kw * h; }
+        // each engine run: its warmest oil; a run that ends before the oil was warm (lib/warmup.js WARM.oil, the warm-up
+        // model every app shares) is counted, as water and fuel then stay in the oil (I69)
+        if (engine === true) { if (!this.run) this.run = { top: null }; if (isNum(o.oil)) this.run.top = Math.max(this.run.top === null ? -99 : this.run.top, o.oil); }
+        if (engine === false && this.run) this._runEnd(c);
         if (moving && this.wasOn === false && engine === true) {
             c.starts++;
             // a cold start: the engine's oil or coolant under COLD_C as it starts (the temperatures at each start kept)
@@ -502,8 +507,15 @@ class Drives {
         if (isNum(o.fuelL)) { if (c.fuel0 === null || c.fuel0 === undefined) c.fuel0 = o.fuelL; c.fuel1 = o.fuelL; }
         this.wasOn = engine;
     }
+    /** An engine run ended: counted when its oil never got warm (an oil reading needed). */
+    _runEnd(c) {
+        const r = this.run;
+        this.run = null;
+        if (c && r && r.top !== null && r.top < WU.WARM.oil) c.unwarm = (c.unwarm || 0) + 1;
+    }
     finish() {
         const c = this.cur;
+        if (c && this.run) this._runEnd(c);
         this.cur = null;
         if (c && c.km >= 0.2) { this.st.list = this.st.list.concat([c]).slice(-DRIVES_MAX); return true; }
         return false;
@@ -512,10 +524,10 @@ class Drives {
     latest() { return this.cur || this.st.list[this.st.list.length - 1] || null; }
     /** Sums since a time: { n, km, evKm, share (%), starts, kwh, regen }. */
     since(t0) {
-        const o = { n: 0, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, regen: 0 };
+        const o = { n: 0, km: 0, evKm: 0, starts: 0, cold: 0, unwarm: 0, kwh: 0, regen: 0 };
         this.st.list.concat(this.cur ? [this.cur] : []).forEach((d) => {
             if (d.end < t0) return;
-            o.n++; o.km += d.km; o.evKm += d.evKm; o.starts += d.starts; o.cold += d.cold || 0; o.kwh += d.kwh; o.regen += d.regen;
+            o.n++; o.km += d.km; o.evKm += d.evKm; o.starts += d.starts; o.cold += d.cold || 0; o.unwarm += d.unwarm || 0; o.kwh += d.kwh; o.regen += d.regen;
         });
         o.share = o.km > 0.05 ? o.evKm / o.km * 100 : null;
         return o;

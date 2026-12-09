@@ -117,7 +117,7 @@ const INFO = {
     lastCharge: { label: 'Charging', title: 'Charges, also while the screen slept', draw: A.plugArt,
         text: 'A charge is the charge rising while the car stands, from the first level to the last before it drives off. A charge done while the head unit slept shows at the next start.\n\nWhile charging: the power going in now and the time to your target at that power. Above 80 % a charger slows down, so the time there is an estimate.' },
     drive: { label: 'This drive', title: 'Electric and engine km', draw: A.shareArt,
-        text: 'Every drive split into km with the engine stopped and km with it running, the engine\'s starts while moving, the battery\'s energy and what braking gave back. The cost: the electricity at your price (with about 10 % charging losses) and, for a hybrid, the fuel from the trip computer\'s average (an estimate).' },
+        text: 'Every drive split into km with the engine stopped and km with it running, the engine\'s starts while moving (cold: oil or coolant under 60 °C; stopped before warm: the engine ran and stopped again with its oil under 90 °C, which leaves water and fuel in the oil), the battery\'s energy and what braking gave back. The cost: the electricity at your price (with about 10 % charging losses) and, for a hybrid, the fuel from the trip computer\'s average (an estimate).' },
     share: { label: 'Electric share', title: 'How much of the driving is electric', draw: A.shareArt,
         text: 'Today and the last 7 days: the share of the km driven with the engine stopped, the engine starts and the energy used.' },
     power: { label: 'Power now', title: 'What the battery gives or takes', draw: A.flowArt,
@@ -292,7 +292,7 @@ function pageDrives(cv, S) {
         const rows = [['Distance', dist(d.km, 1)]];
         if (!bev) {
             rows.push(['Electric', dist(d.evKm, 1) + ', ' + f(M.shareOf(d)) + ' %']);
-            rows.push(['Engine', dist(d.km - d.evKm, 1) + ', ' + d.starts + (d.starts === 1 ? ' start' : ' starts') + (d.cold ? ', ' + d.cold + ' cold' : '')]);
+            rows.push(['Engine', dist(d.km - d.evKm, 1) + ', ' + d.starts + (d.starts === 1 ? ' start' : ' starts') + (d.cold ? ', ' + d.cold + ' cold' : '') + (d.unwarm ? ', ' + d.unwarm + ' stopped before warm' : '')]);
             if (d.temps && d.temps.length) rows.push(['At each start', d.temps.map((q) => 'oil ' + f(U.temp(q[0])) + ', coolant ' + f(U.temp(q[1]))).join('; ') + ' ' + U.tempU]);
         }
         rows.push(['Battery used', f(d.kwh, 2) + ' kWh' + (d.km > 1 && bev ? ', ' + f(d.kwh / d.km * 100, 1) + ' kWh/100 km' : '')]);

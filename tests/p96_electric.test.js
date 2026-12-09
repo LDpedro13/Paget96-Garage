@@ -222,6 +222,19 @@ test('drives: electric and engine km, engine starts while moving, a new drive af
     const w = d.since(0);
     assert.strictEqual(w.n, 2);
 });
+test('drives: an engine run that stops before the oil is warm is counted (I69), a warm one and one without oil are not', () => {
+    const d = new M.Drives({});
+    let t = 0;
+    const run = (secs, rpm, oil) => { for (let i = 0; i < secs * 10; i++) { t += 100; d.feed(t, { speed: 50, rpm: rpm, oil: oil }); } };
+    run(60, 0, 20); run(120, 1800, 55); run(60, 0, 50);              // on at 55 °C oil, then off: never warm
+    run(300, 1800, 95); run(60, 0, 90);                              // warm run
+    run(60, 1800, null); run(60, 0, null);                           // no oil reading: not counted
+    assert.strictEqual(d.latest().unwarm, 1);
+    run(60, 1800, 70);
+    d.finish();                                                       // the drive ends with the engine on at 70 °C
+    assert.strictEqual(d.st.list[0].unwarm, 2);
+    assert.strictEqual(d.since(0).unwarm, 2);
+});
 test('drives: a petrol car, an EV', () => {
     const d = new M.Drives({});
     let t = 0;
