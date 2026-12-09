@@ -214,6 +214,12 @@ function faults(cv, S, V, A, t) {
     if (cv.target) cv.target(bx - saveW, by, saveW, 48, A.save, 'save', 24);
     let list = M.listOf(S.units, V.mem);
     if (V.unit != null) list = list.filter((d) => d.addr === V.unit);
+    // a fault without its words: they can come from the internet (owner 2026-12-09 05:34), only on a tap
+    if (!S.demo && A.describe && list.some((d) => !T.known(d.code, d.addr))) {
+        bx -= saveW + 8;
+        const dw = UI.dialogButton(cv, bx, by, 'Describe faults...', 'primary');
+        if (cv.target) cv.target(bx - dw, by, dw, 48, A.describe, 'describe', 24);
+    }
     // the list scrolls with a finger, as the side menu (owner 2026-12-09 05:03)
     const ly = TOP + 76, lh = by - 34 - ly, sc = UI.scroller(cv, 'faults|' + V.mem + '|' + V.unit, rx + 14, ly, rw - 22, lh, list.length * 138 - 14);
     sc.begin();
@@ -237,7 +243,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
     // its state's colour (D14) as a faint rim, in the theme's shade
     cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
     cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
@@ -258,7 +264,7 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
     cv.text(d.code + '   ' + M.unitName(d.addr), x, TOP + 92, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo, d.addr), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
     const fcd = M.faultCost(d), ptsd = Math.round(fcd.cost);
     UI.fitText(cv, (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why, x, TOP + 150, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
     // status
@@ -302,7 +308,7 @@ function faultHistory(cv, S, V, A, t) {
         const yy = TOP + 76 + i * 64;
         if (i === sel) UI.listBand(cv, X0 + 20, yy - 4, lw - 32, 54);
         cv.text(f.code, X0 + 28, yy + 18, 15, C.dim, { font: 'bold', spacing: 1, literal: true });
-        UI.fitText(cv, T.faultShort(f.code, S.demo), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
+        UI.fitText(cv, T.faultShort(f.code, S.demo, f.addr), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
         const by = yy + 24;
         // bars: amber while it is there, green from gone or cleared to the next event (or to now, when it is still gone)
         f.events.forEach((e, k) => {

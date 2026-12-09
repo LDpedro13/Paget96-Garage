@@ -33,14 +33,23 @@ const DEMO_FAULTS = {
     '480A12': ['Start-stop', 'Start-stop: stop not allowed, battery'],
     'CF1402': ['Gear selector', 'Gear selector: message late'],
 };
-const textOf = (code, demo) => { const c = String(code).toUpperCase(); return (demo && DEMO_FAULTS[c]) || FAULTS[c]; };
+// the words fetched from our pages (online.js), by unit: { "<addr hex>": { "<code>": [short, words] } }
+let ONLINE = {};
+const setOnline = (t) => { ONLINE = t && typeof t === 'object' ? t : {}; };
+const unitKey = (addr) => (addr == null ? null : Number(addr).toString(16).toUpperCase().padStart(2, '0'));
+const textOf = (code, demo, addr) => {
+    const c = String(code).toUpperCase(), u = ONLINE[unitKey(addr)];
+    return (demo && DEMO_FAULTS[c]) || (u && u[c]) || FAULTS[c];
+};
+/** Whether a fault has words (else the button to fetch them is offered). */
+const known = (code, addr, demo) => !!textOf(code, demo, addr);
 /** The plain words of a fault, or its code and unit. */
-function faultText(code, unit, demo) {
-    const t = textOf(code, demo);
+function faultText(code, unit, demo, addr) {
+    const t = textOf(code, demo, addr);
     return t ? t[1] : 'Fault ' + code + (unit ? ' in ' + unit : '') + ': look it up by code';
 }
-function faultShort(code, demo) {
-    const t = textOf(code, demo);
+function faultShort(code, demo, addr) {
+    const t = textOf(code, demo, addr);
     return t ? t[0] : 'Fault ' + code;
 }
 
@@ -193,4 +202,4 @@ const TOPICS = [
         note: '' },
 ];
 
-module.exports = { FAULTS, DEMO_FAULTS, faultText, faultShort, INFO, TOPICS };
+module.exports = { FAULTS, DEMO_FAULTS, setOnline, known, faultText, faultShort, INFO, TOPICS };

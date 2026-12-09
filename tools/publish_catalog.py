@@ -175,12 +175,15 @@ def source_package(app, built, work):
     pkg = json.load(open(f, encoding='utf-8'))
     pkg['mguLocalOnly'] = True
     pkg['mguHmi'] = hmi(app)
+    # app.json "internet": true: the app gets the internet through the Store's mgu-uplink (Health's fault words, D68)
+    if app.get('internet') is True:
+        pkg['mguInternet'] = True
     pkg['files'] = sorted(os.listdir(tree))
     write(f, json.dumps(pkg, indent=2, ensure_ascii=False) + '\n')
     write(os.path.join(work, 'link_entry.js'), LINK_ENTRY)
     write(os.path.join(work, 'mgu-app.json'), json.dumps({
         'schema': 1, 'id': app['id'], 'version': app['version'], 'tree': 'package', 'modules': ['link_entry.js'],
-        'sdk': SDK_NAMES, 'mguHmi': hmi(app)}, indent=2) + '\n')
+        'sdk': SDK_NAMES, 'mguHmi': hmi(app), 'internet': app.get('internet') is True}, indent=2) + '\n')
 
 
 def write(path, text):

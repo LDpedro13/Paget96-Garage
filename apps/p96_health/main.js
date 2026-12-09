@@ -37,6 +37,7 @@ const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const M = require('./model');
 const T = require('./texts');
+const Online = require('./online');      // the words for fault codes from our pages, on a tap (D68)
 const VIEW = require('./view');
 const DEMO = require('./demo');
 const E = require('./garage_engine');
@@ -69,6 +70,7 @@ mgu.run({
 
         /* ---------- what Health keeps (data/health.json) ---------- */
         const FILE = path.join(ctx.dataDir, 'health.json');
+        T.setOnline(Online.load(ctx.dataDir));      // the words fetched earlier stay when the car is offline
         let P = {};
         try { P = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch (e) { /* first start */ }
         P = Object.assign({ log: {}, nights: [], starts: [], socHist: [], cold: {}, km: 0, done: {}, parts: [], partsOff: [], scores: [],
@@ -368,7 +370,7 @@ mgu.run({
                 added.forEach((e) => {
                     const s = P.seen[e.code] = P.seen[e.code] || { count: 0 };
                     if (e.kind === 'first' || e.kind === 'again') { s.count++; s.last = e.t; }
-                    const what = T.faultShort(e.code);
+                    const what = T.faultShort(e.code, false, e.addr);
                     if (e.kind === 'first') change('warm', what + ' fault stored');
                     if (e.kind === 'gone') change('ok', what + ' fault gone by itself');
                     if (e.kind === 'cleared') change('info', what + ' fault cleared');
@@ -820,6 +822,16 @@ mgu.run({
                 try { saveReport(); faultMsg = savedText; faultMsgColor = 'ok'; } catch (e) { faultMsg = 'Report not saved: ' + e.message; faultMsgColor = 'bad'; }
                 changed();
             },
+            describe: () => {
+                const units = [];
+                (S.units || []).forEach((u) => { if (u.dtcs.some((d) => !T.known(d.code, u.addr)) && units.indexOf(u.addr) < 0) units.push(u.addr); });
+                if (!units.length) return okDialog('Describe faults', 'Every fault has its words', 'Nothing to look up.', 'ok');
+                openDialog({ label: 'Describe faults', labelColor: 'info', h: 420, title: 'Look the faults up on the internet?',
+                    text: 'Health downloads the words for the faults of ' + units.length + (units.length === 1 ? ' unit' : ' units') + ' from the Paget96 Garage pages (' + Online.HOST + ').\n\n'
+                        + 'It needs the internet: the MGU Store\'s uplink must be installed and connected, for example to your phone\'s hotspot. '
+                        + 'Nothing about your car is sent, not even the codes. The words are kept, so they stay when the car is offline.',
+                    buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Download', kind: 'primary', run: () => describeNow(units) }] });
+            },
             askClear: () => {
                 // on the Info memory tab its notes, else the faults (owner 2026-12-09 05:25: the info memory as the faults)
                 const mem = V.mem === 'info' ? 'info' : 'fault';
@@ -908,6 +920,22 @@ mgu.run({
                 title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
                 buttons: engineCleared && M.has(caps(), 'readiness') ? [{ label: 'OK', run: closeDialog }, { label: 'See readiness', kind: 'primary', run: () => { closeDialog(); A.tab(1); A.mem('ready'); } }]
                     : [{ label: 'OK', kind: 'primary', run: closeDialog }] });
+        }
+
+        /** Fetches the words of the units' faults (online.js) and shows what came. */
+        async function describeNow(units) {
+            openDialog({ label: 'Describe faults', labelColor: 'info', title: 'Downloading...', text: 'Asking the Paget96 Garage pages for the words.', h: 300, buttons: [] });
+            let r;
+            try { r = await Online.fetchTexts(ctx.dataDir, units); } catch (e) { r = { got: 0, missing: [], error: String((e && e.message) || e), texts: null }; }
+            if (r.texts) T.setOnline(r.texts);
+            log.info('describe: ' + r.got + ' units read, ' + r.missing.length + ' not there' + (r.error ? ', ' + r.error : ''));
+            changed();
+            if (r.error === 'offline') return okDialog('Describe faults', 'No internet', 'The head unit is not online. Install the MGU Store\'s uplink and connect it, for example to your phone\'s hotspot, then try again.', 'warm');
+            if (r.error && !r.got) return okDialog('Describe faults', 'Nothing came', 'The download failed: ' + r.error + '. Check the connection and try again.', 'warm');
+            const left = [];
+            (S.units || []).forEach((u) => u.dtcs.forEach((d) => { if (!T.known(d.code, u.addr)) left.push(d.code); }));
+            okDialog('Describe faults', left.length ? 'Words for some of them' : 'Every fault has its words',
+                left.length ? 'Not in our list yet: ' + left.slice(0, 8).join(', ') + (left.length > 8 ? ' and ' + (left.length - 8) + ' more' : '') + '. They are added as they turn up; try again later.' : 'The words are kept for when the car is offline.', left.length ? 'warm' : 'ok');
         }
 
         /** The info memory of the ticked units (31 01 0F 06): the report saved, a grant (engine off, confirmed), a new scan. */

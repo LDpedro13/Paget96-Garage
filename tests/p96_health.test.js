@@ -9,6 +9,8 @@
  */
 const assert = require('assert');
 const path = require('path');
+const fs = require('fs');
+const os = require('os');
 const APP = path.join(__dirname, '..', 'apps', 'p96_health');
 const M = require(path.join(APP, 'model'));
 const { check, HealthLink } = require(path.join(APP, 'diaglink'));
@@ -475,6 +477,25 @@ test('clear goes to each ticked unit, never to all units at once; readiness read
     assert.ok(sent.some((q) => q[1] === 0x14));
     assert.ok(res === 'timeout' || res.failed.length === 1);
     assert.throws(() => link.readReadiness(0x02), /PID 01 or 41/);
+});
+test('fault words from our pages: only on a tap, nothing about the car sent, kept for offline', async () => {
+    const O = require('../apps/p96_health/online');
+    const T2 = require('../apps/p96_health/texts');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hw-'));
+    assert.deepStrictEqual(O.clean('{"801C20":["A","B"],"x":["a","b"],"ABCD":["a"],"1234":[1,"b"],"BEEF01":["' + 'x'.repeat(61) + '","b"]}'), { '801C20': ['A', 'B'] });
+    const off = await O.fetchTexts(dir, [0x40], { lease: null });
+    assert.strictEqual(off.error, 'offline');
+    const asked = [];
+    const r = await O.fetchTexts(dir, [0x40, 0x12], { lease: { dns: ['1.1.1.1'] }, get: async (p) => { asked.push(p); return p.indexOf('/40.json') > 0 ? '{"AB1234":["Short","Long words"]}' : null; } });
+    assert.deepStrictEqual(asked, [O.BASE + '40.json', O.BASE + '12.json'], 'only the units are asked, never the codes');
+    assert.strictEqual(r.got, 1); assert.deepStrictEqual(r.missing, [0x12]);
+    assert.deepStrictEqual(O.load(dir), { 40: { AB1234: ['Short', 'Long words'] } }, 'kept for offline');
+    T2.setOnline(O.load(dir));
+    assert.strictEqual(T2.faultText('AB1234', 'Body', false, 0x40), 'Long words');
+    assert.ok(!T2.known('AB1234', 0x12) && T2.known('AB1234', 0x40));
+    assert.ok(/^Fault 120408/.test(T2.faultText('120408', 'Engine', false, 0x12)), 'a demo text is not a real text');
+    assert.strictEqual(T2.faultShort('120408', true), 'Charge air pressure');
+    T2.setOnline({});
 });
 test('the info memory is cleared with 31 01 0F 06, only on the ticked units', async () => {
     const sent = [];
