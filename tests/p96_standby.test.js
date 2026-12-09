@@ -130,6 +130,34 @@ test('doors: open switches named, closed list empty, no door field null', () => 
     assert.strictEqual(M.lockOf({ statusCentralLocking: 'ENTRIEGELT' }), false);
     assert.strictEqual(M.lockOf({ statusDoorSwitchDRD: 0 }), null);
 });
+/* F198: the lock and the boot from their exact fields (DoorsWindowsRoofMirrors, as bimmer-link reads them) */
+test('lock: statusCentralLockingSystem wins, the boot lid lock field and the lock button never count', () => {
+    // a locked car whose boot lid lock idles at "not unlocked": was shown unlocked
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 'VERRIEGELT', statusCentralLockingSystemBootlid: 'NICHT_LOGISCH_ENTRIEGELT' }), true);
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystemBootlid: 'ENTRIEGELT' }), null);
+    // numbers: 1 unlocked, 2 to 12 locked, anything else unknown; was never shown
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 1 }), false);
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 2 }), true);
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 12, statusCentralLockingSystemBootlid: 1 }), true);
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 0 }), null);
+    assert.strictEqual(M.lockOf({ statusCentralLockingSystem: 15 }), null);
+    // the button is a press, not a state
+    assert.strictEqual(M.lockOf({ statusPushButtonCentralLockingSystem: 1 }), null);
+    assert.strictEqual(M.lockOf({ statusPushButtonCentralLockingSystem: 'ENTRIEGELT' }), null);
+});
+test('boot: statusContactBootLid, its second contact and the rear glass, never the boot lid lock', () => {
+    // the lock field comes first in the struct: was taken for the boot
+    assert.strictEqual(M.trunkOf({ statusCentralLockingSystemBootlid: 'NICHT_LOGISCH_ENTRIEGELT', statusContactBootLid: 1 }), true);
+    assert.strictEqual(M.trunkOf({ statusCentralLockingSystemBootlid: 1, statusContactBootLid: 0 }), false);
+    assert.strictEqual(M.trunkOf({ statusCentralLockingSystemBootlid: 1 }), null);
+    assert.strictEqual(M.trunkOf({ statusContactBootLid: 0, statusContactBootLid2: 1 }), true);
+    assert.strictEqual(M.trunkOf({ statusContactBootLid: 0, statusContactRearScreenLocal: 1 }), true);
+    // 2 implausible and 3 unfilled say nothing
+    assert.strictEqual(M.trunkOf({ statusContactBootLid: 3 }), null);
+    assert.strictEqual(M.trunkOf({ statusContactBootLid: 2, statusContactBootLid2: 0 }), false);
+    assert.strictEqual(M.hoodOf({ statusContactBonnet: 1 }), true);
+    assert.strictEqual(M.hoodOf({ statusContactBonnet: 3 }), null);
+});
 test('seat level and one(): lists of zones, levels capped at 3', () => {
     assert.strictEqual(M.seatLevel(2), 2);
     assert.strictEqual(M.seatLevel(7), 3);

@@ -146,8 +146,8 @@ function iceRisk(t) {
 /* ---------- doors, windows, lock ---------- */
 
 /* DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus: each door's switch is 1 or ..._OFFEN when open (as
- * upstream's Ambient config reads it). The windows and the lock are not in upstream's apps: their fields are found
- * by name (any field with Window, or Lock / Locking in it) and only shown once the car has sent one (unsure). */
+ * upstream's Ambient config reads it). The windows are found by name (any field with Window in it) and only shown once
+ * the car has sent one (unsure); the lock and the lids below. */
 const DOORS = { statusDoorSwitchDRD: 'driver', statusDoorSwitchPSD: 'passenger', statusDoorSwitchDRDR: 'rear left', statusDoorSwitchPSDR: 'rear right' };
 const OPEN = /(^|_)(OFFEN|GEOEFFNET|OPEN|OPENED|AUF)$/;
 const isOpen = (x) => x === 1 || x === true || OPEN.test(String(x));
@@ -168,29 +168,53 @@ function windowsOf(v) {
     return { open: open.length, of: keys.length };
 }
 const LOCKED = /(VERRIEGELT|GESICHERT|LOCKED|SECURED)$/, UNLOCKED = /(ENTRIEGELT|UNLOCKED|UNSECURED)$/;
-/** Locked (true), unlocked (false) or null: a field named like the lock with a lock name as its value. */
+/* The car's lock state is statusCentralLockingSystem: 1 unlocked, 2 to 12 locked (locked, selective, secured), other
+ * numbers unknown. statusCentralLockingSystemBootlid is the boot lid's own lock, which idles at "not unlocked" on a
+ * locked car, and statusPushButtonCentralLockingSystem is a press of the button, not a state: neither ever counts. */
+const LOCK_FIELD = 'statusCentralLockingSystem';
+const NOT_THE_LOCK = /bootlid|pushbutton/i;
+const lockWord = (x) => {
+    if (typeof x === 'number') return x === 1 ? false : x >= 2 && x <= 12 ? true : null;
+    const s = String(x);
+    return UNLOCKED.test(s) ? false : LOCKED.test(s) ? true : null;
+};
+/** Locked (true), unlocked (false) or null: the exact field when the car sends it, else a field named like the lock. */
 function lockOf(v) {
     if (!v || typeof v !== 'object') return null;
+    if (v[LOCK_FIELD] !== undefined && v[LOCK_FIELD] !== null) return lockWord(v[LOCK_FIELD]);
     let out = null;
     Object.keys(v).forEach((k) => {
-        if (!/lock/i.test(k)) return;
-        const s = String(v[k]);
-        if (UNLOCKED.test(s)) out = false;
-        else if (LOCKED.test(s) && out === null) out = true;
+        // only words here: a number means something else in a field whose meaning is not known
+        if (!/lock/i.test(k) || NOT_THE_LOCK.test(k) || typeof v[k] !== 'string') return;
+        const l = lockWord(v[k]);
+        if (l === false) out = false;
+        else if (l === true && out === null) out = true;
     });
     return out;
 }
 
-/* The bonnet and the boot lid: found by name in the same struct (Motorhaube / hood / bonnet, Heckklappe / trunk / boot /
- * tailgate), as the windows are (unsure: their field names were not seen on a car yet). Open (true), shut (false), or
- * null when the struct has no such field. */
-function lidOf(v, re) {
+/* The bonnet and the boot lid. Exact contacts first (0 shut, 1 open, 2 implausible and 3 unfilled say nothing): the
+ * bonnet statusContactBonnet, the boot statusContactBootLid, statusContactBootLid2 and the rear glass
+ * statusContactRearScreenLocal (the boot is open if any of them is). Without them a field found by name (Motorhaube /
+ * hood / bonnet, Heckklappe / trunk / boot / tailgate), never a lock field. Open (true), shut (false), or null. */
+function contactOf(v, keys) {
+    let out = null;
+    keys.forEach((k) => {
+        const x = v[k];
+        if (x === 1 || x === true || (typeof x === 'string' && OPEN.test(x))) out = true;
+        else if ((x === 0 || x === false || (typeof x === 'string' && /GESCHLOSSEN|CLOSED/.test(x))) && out === null) out = false;
+    });
+    return out;
+}
+function lidOf(v, keys, re) {
     if (!v || typeof v !== 'object') return null;
-    const k = Object.keys(v).filter((n) => re.test(n) && (typeof v[n] === 'number' || typeof v[n] === 'string' || typeof v[n] === 'boolean'))[0];
+    const exact = keys.filter((k) => v[k] !== undefined && v[k] !== null);
+    if (exact.length) return contactOf(v, exact);
+    const k = Object.keys(v).filter((n) => re.test(n) && !/lock/i.test(n) && (typeof v[n] === 'number' || typeof v[n] === 'string' || typeof v[n] === 'boolean'))[0];
     return k ? isOpen(v[k]) : null;
 }
-const hoodOf = (v) => lidOf(v, /hood|bonnet|motorhaube|frontlid/i);
-const trunkOf = (v) => lidOf(v, /trunk|tailgate|heckklappe|boot|rearlid|luggage/i);
+const hoodOf = (v) => lidOf(v, ['statusContactBonnet'], /hood|bonnet|motorhaube|frontlid/i);
+const trunkOf = (v) => lidOf(v, ['statusContactBootLid', 'statusContactBootLid2', 'statusContactRearScreenLocal'], /trunk|tailgate|heckklappe|boot|rearlid|luggage/i);
 
 /** Seat heating level 0..3 from the car's number (as upstream eDrive reads it), or null. */
 const seatLevel = (v) => (typeof v === 'number' && v >= 0 && v < 15 ? Math.min(3, v) : null);
