@@ -141,12 +141,18 @@ class DriveCheck {
         L.n = Math.min(L.n + 1, 100000);
     }
 
+    /* each counter against the same cylinder's counter in the sample before, by its place in the car's list: a cylinder
+     * missing from one sample is skipped, never closed up, so no counter is set against another cylinder's (F200) */
     _misfire(s, cond) {
-        const v = nums(s.misfire), p = this.prev ? nums(this.prev.misfire) : [];
-        if (v.length < 1) return;
+        const num = (x) => typeof x === 'number' && isFinite(x);
+        const v = Array.isArray(s.misfire) ? s.misfire : [], p = this.prev && Array.isArray(this.prev.misfire) ? this.prev.misfire : [];
+        if (!v.some(num)) return;
         this.seen.misfire = (this.seen.misfire || 0) + 1;
-        if (p.length !== v.length) return;
-        v.forEach((x, i) => { const add = x - p[i]; if (add > 0 && add < 1000) this._event('misfire|' + (i + 1), 'misfire', i + 1, 'cylinder ' + (i + 1) + ' misfired ' + where(cond), s.t, add, cond, ''); });
+        v.forEach((x, i) => {
+            if (!num(x) || !num(p[i])) return;
+            const add = x - p[i];
+            if (add > 0 && add < 1000) this._event('misfire|' + (i + 1), 'misfire', i + 1, 'cylinder ' + (i + 1) + ' misfired ' + where(cond), s.t, add, cond, '');
+        });
     }
 
     _knock(s, cond) {

@@ -59,6 +59,15 @@ test('misfires counted per cylinder', () => {
     const dc = drive(200, (i, s, mis) => { if (i % 12 === 0 && i > 0) mis[3]++; s.misfire = mis.slice(); });
     assert.ok(dc.findings().some((f) => f.check === 'misfire' && f.cyl === 4));
 });
+test('a cylinder missing from a sample: misfires still go by cylinder, never by place in the list (F200)', () => {
+    // counters steady, each sample misses another cylinder: no misfire may be found
+    const gaps = drive(200, (i, s) => { s.misfire = [10, 20, 30, 40]; s.misfire[i % 2] = null; });
+    assert.ok(!gaps.findings().some((f) => f.check === 'misfire'), JSON.stringify(gaps.findings()));
+    // cylinder 1 never reported, cylinder 4 misfires: the finding names cylinder 4
+    const one = drive(200, (i, s, mis) => { if (i % 12 === 0 && i > 0) mis[3]++; s.misfire = mis.slice(); s.misfire[0] = null; });
+    const f = one.findings().filter((x) => x.check === 'misfire');
+    assert.ok(f.length > 0 && f.every((x) => x.cyl === 4), JSON.stringify(f));
+});
 test('a cold engine is not judged', () => {
     const dc = drive(200, (i, s) => { s.coolant = 40; if (i % 10 === 0) s.rough[0] = 30; });
     assert.ok(!dc.findings().some((f) => f.check === 'rough'));
