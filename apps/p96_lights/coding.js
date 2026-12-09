@@ -131,17 +131,29 @@ function reader(diag, log, o) {
         }
         return false;
     }
-    const asleep = (name) => { stop = true; why = why || name + ' stopped answering. Switch the ignition on, Read now goes on from here'; };
+    /*
+     * A unit that stops answering. With the ignition off that is the car asleep; with the car saying its ignition is on
+     * (o.carOn) it is not (owner 2026-12-09 21:38: the engine ran through a car wash, the screen said the car was off): the
+     * read stops with what went wrong, st.retry set, and the app starts it again by itself a little later.
+     */
+    const asleep = (name) => {
+        stop = true;
+        if (why) return;
+        if (o.carOn && o.carOn()) { st.retry = true; why = name + ' did not answer' + (lastErr ? ' (' + lastErr + ')' : '') + ', with the ignition on. Read again by itself in a moment'; }
+        else why = name + ' stopped answering. Switch the ignition on, Read now goes on from here';
+    };
     async function readUnit(u) {
         const k = hex(u[0]), unit = { name: u[1], svk: null, records: {}, silent: 0, refused: {}, session: 'default' };
         let s = await svkOf(u[0]);
         if (!s && !halted()) s = await svkOf(u[0]);   // once more: a unit may wake slowly
+        // the body controller, which every car has: the one link may be busy a few seconds, so asked a few more times
+        for (let i = 0; i < 3 && !s && u[0] === UNITS[0][0] && !halted(); i++) { await new Promise((res) => setTimeout(res, o.waitMs || 2000)); s = await svkOf(u[0]); }
         // a unit that does not answer its SVK is not in this car (or asleep): its range is not asked
         if (!s) {
             // ... unless the whole car is: every car has a body controller, and it answered when the read began
             const car = u[0] !== UNITS[0][0] && !halted() ? await svkOf(UNITS[0][0]) : null;
             if (!halted() && !car) asleep('The car');
-            if (stop) unit.unread = true;
+            if (stop) { unit.unread = true; unit.why = st.retry ? 'no answer' + (lastErr ? ' (' + lastErr + ')' : '') : 'the car was off'; }
         }
         if (!s) { unit.missing = true; unit.error = lastErr; st.done += share(k); return unit; }
         if (s.data) unit.svk = s.data;
@@ -224,7 +236,7 @@ function reader(diag, log, o) {
     const share = (k) => { const m = map.units[k]; return !m ? SPAN : m.dids.length + (m.done ? 0 : LAST + 1 - m.next) || 1; };
     async function run() {
         if (st.running) return st.dump;
-        st.running = true; stop = false; why = null; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
+        st.running = true; stop = false; why = null; st.retry = false; st.done = 0; st.found = 0; st.errors = 0; st.note = null; st.units = [];
         st.total = UNITS.reduce((a, u) => a + share(hex(u[0])), 0);
         const dump = { kind: 'p96-coding-read', version: 1, at: new Date().toISOString(), units: {} };
         try {
@@ -251,7 +263,7 @@ function reader(diag, log, o) {
 function unitLines(dump) {
     return Object.keys((dump && dump.units) || {}).map((k) => {
         const u = dump.units[k], n = Object.keys(u.records || {}).length;
-        if (u.unread) return u.name + ': not read yet, the car was off';
+        if (u.unread) return u.name + ': not read yet, ' + (u.why || 'the car was off');
         if (u.missing) return u.name + ': no answer' + (u.error ? ' (' + u.error + ')' : '');
         const ref = Object.keys(u.refused || {}).sort((a, b) => u.refused[b] - u.refused[a]).slice(0, 2).map((c) => c + ' x ' + u.refused[c]).join(', ');
         return u.name + ': ' + n + ' records' + (u.session === 'extended' ? ' (extended session)' : '') + (ref ? ', refused ' + ref : '') + (u.silent ? ', ' + u.silent + ' silent' : '');

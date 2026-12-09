@@ -119,6 +119,16 @@ test('the car locked and left stops it; a unit that falls asleep is not taken fo
     assert.strictEqual(e.complete, false); assert.ok(/stopped answering/.test(q.state.note), q.state.note);
     assert.strictEqual(found(await C.reader(manyDiag([], HAVE), null, opts(dir)).run()).length, 5);
 });
+test('the body controller silent with the ignition on: not called off, said why, marked to read again', async () => {
+    const dir = folder(), r = C.reader({ physical: () => Promise.reject(new Error('no answer in 5 s')) }, null, opts(dir, { carOn: () => true })), d = await r.run();
+    assert.strictEqual(d.complete, false);
+    assert.strictEqual(r.state.retry, true);
+    assert.ok(/did not answer \(no answer in 5 s\), with the ignition on/.test(r.state.note), r.state.note);
+    assert.ok(!/car was off/.test(C.unitLines(d).join()), C.unitLines(d).join());
+    const off = C.reader({ physical: () => Promise.reject(new Error('no answer in 5 s')) }, null, opts(folder(), { carOn: () => false }));
+    await off.run();
+    assert.ok(/stopped answering/.test(off.state.note) && !off.state.retry, off.state.note);
+});
 test('switched off in the middle: not Done, the headlights not called missing, the next read finishes', async () => {
     const all = (log, off) => { const d = manyDiag(log, HAVE), own = d.physical; return { physical: (a, s, x) => (off() ? (log.push([a]), Promise.reject(new Error('no answer in 5 s'))) : own(0x40, s, x)) }; };
     const dir = folder(), log = [], r = C.reader(all(log, () => log.length > 620), null, opts(dir)), d = await r.run();

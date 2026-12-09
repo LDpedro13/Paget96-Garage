@@ -343,7 +343,7 @@ mgu.run({
         setInterval(() => { readLive().catch(() => {}); }, 1500);
         // a read asked for while driving starts as soon as the car stands still (codingRead)
         setInterval(() => {
-            if (CV.waiting && !codingHold() && !(CV.read && CV.read.state.running)) codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); });
+            if (CV.waiting && !codingHold() && !(CV.retryAt > now()) && !(CV.read && CV.read.state.running)) { CV.retryAt = 0; codingRead(CV.full).catch((e) => { CV.note = String(e).slice(0, 90); }); }
         }, 1000);
 
         /* ---------- reading the coding (coding.js): reads only, every read kept as a backup ---------- */
@@ -362,11 +362,17 @@ mgu.run({
             try { d = await reader(); } catch (e) { CV.note = 'The car\'s diagnostics did not open: ' + String((e && e.message) || e).slice(0, 80); return; }
             CV.note = null; CV.codes = null; CV.page = 0;
             // what was found before is asked again, the search goes on where it stopped (owner, 2026-12-09 00:03)
-            CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: codingHold, full: CV.full });
+            CV.read = CODING.reader(d, log, { map: CODING.loadMap(ctx.dataDir), keep: (m) => CODING.saveMap(ctx.dataDir, m), away: codingHold, full: CV.full,
+                carOn: () => ignition === true && !left });
             const dump = await CV.read.run();
             // the car drove off, or was switched off: never read on the move, but nobody has to press it again at the next stop (owner, 2026-12-09 00:16)
             const why = CV.read.state.note;
             if (why === WAIT_STILL || why === WAIT_ON) { CV.waiting = true; CV.full = false; CV.read.state.note = null; CV.note = why; CV.dump = dump; return; }
+            // the ignition on and a unit silent: kept, and asked again in 20 s, up to 5 times in a row; what was read is not lost
+            if (CV.read.state.retry && (CV.tries = (CV.tries || 0) + 1) <= 5) { CV.retryAt = now() + 20000; CV.waiting = true; CV.full = false; }
+            else if (!CV.read.state.retry) CV.tries = 0;
+            // (a try that read nothing is no backup: only kept once something was read, or the tries are over)
+            if (CV.waiting && !CV.read.state.found) { CV.dump = dump; return; }
             CV.saved = CODING.saveDump(ctx.dataDir, dump);
             if (!CV.saved) CV.note = 'Read, but the copy could not be saved in the app\'s folder';
             CV.list = CODING.listDumps(ctx.dataDir);
@@ -392,9 +398,9 @@ mgu.run({
             outTab: (i) => { V.outTab = i; },
             outside: (k, v) => { V.outsideWant = Object.assign({}, V.outsideWant, { [k]: v }); settings.set('outsideWant', V.outsideWant, 'user'); },
             coding: () => { st.page = 'coding'; CV.list = CODING.listDumps(ctx.dataDir); },
-            codingRead: () => { if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
+            codingRead: () => { CV.tries = 0; CV.retryAt = 0; if (!CV.read || !CV.read.state.running) codingRead().catch((e) => { CV.note = String(e).slice(0, 90); }); },
             codingAsk: (on) => { CV.ask = !!on; },
-            codingFull: () => { if (!CV.read || !CV.read.state.running) codingRead(true).catch((e) => { CV.note = String(e).slice(0, 90); }); },
+            codingFull: () => { CV.tries = 0; CV.retryAt = 0; if (!CV.read || !CV.read.state.running) codingRead(true).catch((e) => { CV.note = String(e).slice(0, 90); }); },
             codingStop: () => { if (CV.waiting) { CV.waiting = false; CV.note = null; return; } if (CV.read) CV.read.stop(); },
             codingShow: () => {
                 const dump = CV.dump || (CV.list[0] ? JSON.parse(require('fs').readFileSync(CV.list[0].file, 'utf8')) : null);
