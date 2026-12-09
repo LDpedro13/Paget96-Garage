@@ -1,0 +1,1234 @@
+{
+"021800": [
+"Energy saving mode",
+"Gearbox (EGS): energy saving (transport) mode is on"
+],
+"021808": [
+"Not coded",
+"Gearbox (EGS): the unit is not coded"
+],
+"021809": [
+"Coding failed",
+"Gearbox (EGS): an error happened while writing the coding"
+],
+"02180A": [
+"Coding signature",
+"Gearbox (EGS): the coding data signature is invalid"
+],
+"02180B": [
+"Coding wrong car",
+"Gearbox (EGS): the coding data does not fit this car"
+],
+"02180C": [
+"Coding data implausible",
+"Gearbox (EGS): implausible data while writing the coding"
+],
+"02180D": [
+"Coding not qualified",
+"Gearbox (EGS): the coding data is not qualified"
+],
+"02FF18": [
+"Test entry",
+"Gearbox (EGS): dummy entry used only for tests. Harmless"
+],
+"420001": [
+"Pressure valve a: short",
+"Gearbox (EGS): electric pressure valve A: shorted to ground or line open"
+],
+"420002": [
+"Pressure valve a: short +",
+"Gearbox (EGS): electric pressure valve A: shorted to plus"
+],
+"420003": [
+"Pressure valve a: open",
+"Gearbox (EGS): electric pressure valve A: line open"
+],
+"420007": [
+"Pressure valve a: current",
+"Gearbox (EGS): electric pressure valve A: current check found a wrong value"
+],
+"420011": [
+"Pressure valve d: short",
+"Gearbox (EGS): electric pressure valve D: shorted to ground or line open"
+],
+"420012": [
+"Pressure valve d: short +",
+"Gearbox (EGS): electric pressure valve D: shorted to plus"
+],
+"420013": [
+"Pressure valve d: open",
+"Gearbox (EGS): electric pressure valve D: line open"
+],
+"420017": [
+"Pressure valve d: current",
+"Gearbox (EGS): electric pressure valve D: current check found a wrong value"
+],
+"420021": [
+"Pressure valve b: short",
+"Gearbox (EGS): electric pressure valve B: shorted to ground or line open"
+],
+"420022": [
+"Pressure valve b: short +",
+"Gearbox (EGS): electric pressure valve B: shorted to plus"
+],
+"420023": [
+"Pressure valve b: open",
+"Gearbox (EGS): electric pressure valve B: line open"
+],
+"420027": [
+"Pressure valve b: current",
+"Gearbox (EGS): electric pressure valve B: current check found a wrong value"
+],
+"420031": [
+"Pressure valve e: short",
+"Gearbox (EGS): electric pressure valve E: shorted to ground or line open"
+],
+"420032": [
+"Pressure valve e: short +",
+"Gearbox (EGS): electric pressure valve E: shorted to plus"
+],
+"420033": [
+"Pressure valve e: open",
+"Gearbox (EGS): electric pressure valve E: line open"
+],
+"420037": [
+"Pressure valve e: current",
+"Gearbox (EGS): electric pressure valve E: current check found a wrong value"
+],
+"420041": [
+"Pressure valve c: short",
+"Gearbox (EGS): electric pressure valve C: shorted to ground or line open"
+],
+"420042": [
+"Pressure valve c: short +",
+"Gearbox (EGS): electric pressure valve C: shorted to plus"
+],
+"420043": [
+"Pressure valve c: open",
+"Gearbox (EGS): electric pressure valve C: line open"
+],
+"420047": [
+"Pressure valve c: current",
+"Gearbox (EGS): electric pressure valve C: current check found a wrong value"
+],
+"420051": [
+"Converter clutch valve: short",
+"Gearbox (EGS): electric converter clutch valve: shorted to ground or line open"
+],
+"420052": [
+"Converter clutch valve: short +",
+"Gearbox (EGS): electric converter clutch valve: shorted to plus"
+],
+"420053": [
+"Converter clutch valve: open",
+"Gearbox (EGS): electric converter clutch valve: line open"
+],
+"420057": [
+"Converter clutch valve: current",
+"Gearbox (EGS): electric converter clutch valve: current check found a wrong value"
+],
+"420061": [
+"Main pressure valve: short",
+"Gearbox (EGS): electric main pressure valve: shorted to ground or line open"
+],
+"420062": [
+"Main pressure valve: short +",
+"Gearbox (EGS): electric main pressure valve: shorted to plus"
+],
+"420063": [
+"Main pressure valve: open",
+"Gearbox (EGS): electric main pressure valve: line open"
+],
+"420071": [
+"Position solenoid: short",
+"Gearbox (EGS): position solenoid valve: shorted to ground or line open"
+],
+"420072": [
+"Position solenoid: short +",
+"Gearbox (EGS): position solenoid valve: shorted to plus"
+],
+"420073": [
+"Position solenoid: open",
+"Gearbox (EGS): position solenoid valve: line open"
+],
+"4200A1": [
+"Hydraulic pulse store solenoid: short",
+"Gearbox (EGS): hydraulic pulse store solenoid valve: shorted to ground or line open"
+],
+"4200A2": [
+"Hydraulic pulse store solenoid: short +",
+"Gearbox (EGS): hydraulic pulse store solenoid valve: shorted to plus"
+],
+"4200A3": [
+"Hydraulic pulse store solenoid: open",
+"Gearbox (EGS): hydraulic pulse store solenoid valve: line open"
+],
+"4200B1": [
+"Park lock solenoid: short",
+"Gearbox (EGS): park lock solenoid valve: shorted to ground or line open"
+],
+"4200B2": [
+"Park lock solenoid: short +",
+"Gearbox (EGS): park lock solenoid valve: shorted to plus"
+],
+"4200B3": [
+"Park lock solenoid: open",
+"Gearbox (EGS): park lock solenoid valve: line open"
+],
+"4200BB": [
+"Request blocked by engine",
+"Gearbox (EGS): a driver request was blocked by the engine unit"
+],
+"420201": [
+"Converter clutch slip",
+"Gearbox (EGS): torque converter lock-up clutch: slip too large"
+],
+"420291": [
+"No drive in D or R",
+"Gearbox (EGS): D or R wanted but no drive engaged (not final yet)"
+],
+"4202E1": [
+"Ratio check: clutches A, D and E",
+"Gearbox (EGS): ratio check: clutches A, D and E implausible (slipping clutch, low oil or a valve)"
+],
+"4202F1": [
+"Ratio check: clutches A, B and D",
+"Gearbox (EGS): ratio check: clutches A, B and D implausible (slipping clutch, low oil or a valve)"
+],
+"420301": [
+"Gear check",
+"Gearbox (EGS): ratio check: gear check implausible"
+],
+"420311": [
+"Shift from gear 1",
+"Gearbox (EGS): ratio check: the shift out of gear 1 was implausible"
+],
+"420321": [
+"Shift from gear 2",
+"Gearbox (EGS): ratio check: the shift out of gear 2 was implausible"
+],
+"420331": [
+"Shift from gear 3",
+"Gearbox (EGS): ratio check: the shift out of gear 3 was implausible"
+],
+"420341": [
+"Shift from gear 4",
+"Gearbox (EGS): ratio check: the shift out of gear 4 was implausible"
+],
+"420351": [
+"Shift from gear 5",
+"Gearbox (EGS): ratio check: the shift out of gear 5 was implausible"
+],
+"420361": [
+"Shift from gear 6",
+"Gearbox (EGS): ratio check: the shift out of gear 6 was implausible"
+],
+"420371": [
+"Shift from gear 7",
+"Gearbox (EGS): ratio check: the shift out of gear 7 was implausible"
+],
+"420381": [
+"Shift from gear 8",
+"Gearbox (EGS): ratio check: the shift out of gear 8 was implausible"
+],
+"420391": [
+"Ratio check: clutches A, B and C",
+"Gearbox (EGS): ratio check: clutches A, B and C implausible (slipping clutch, low oil or a valve)"
+],
+"4203A1": [
+"Ratio check: clutches A, B and E",
+"Gearbox (EGS): ratio check: clutches A, B and E implausible (slipping clutch, low oil or a valve)"
+],
+"4203B1": [
+"Ratio check: clutches B, C and E",
+"Gearbox (EGS): ratio check: clutches B, C and E implausible (slipping clutch, low oil or a valve)"
+],
+"4203C1": [
+"Ratio check: clutches B, D and E",
+"Gearbox (EGS): ratio check: clutches B, D and E implausible (slipping clutch, low oil or a valve)"
+],
+"4203D1": [
+"Ratio check: clutches B, C and D",
+"Gearbox (EGS): ratio check: clutches B, C and D implausible (slipping clutch, low oil or a valve)"
+],
+"4203E1": [
+"Ratio check: clutches C, D and E",
+"Gearbox (EGS): ratio check: clutches C, D and E implausible (slipping clutch, low oil or a valve)"
+],
+"4203F1": [
+"Shift check",
+"Gearbox (EGS): ratio check: shift check implausible"
+],
+"420401": [
+"Ratio check: clutch A",
+"Gearbox (EGS): ratio check: clutch A implausible (slipping clutch, low oil or a valve)"
+],
+"420411": [
+"Ratio check: clutch B",
+"Gearbox (EGS): ratio check: clutch B implausible (slipping clutch, low oil or a valve)"
+],
+"420421": [
+"Ratio check: clutch C",
+"Gearbox (EGS): ratio check: clutch C implausible (slipping clutch, low oil or a valve)"
+],
+"420431": [
+"Ratio check: clutch D",
+"Gearbox (EGS): ratio check: clutch D implausible (slipping clutch, low oil or a valve)"
+],
+"420441": [
+"Ratio check: clutch E",
+"Gearbox (EGS): ratio check: clutch E implausible (slipping clutch, low oil or a valve)"
+],
+"420451": [
+"Ratio check: clutches A and B",
+"Gearbox (EGS): ratio check: clutches A and B implausible (slipping clutch, low oil or a valve)"
+],
+"420461": [
+"Ratio check: clutches A and C",
+"Gearbox (EGS): ratio check: clutches A and C implausible (slipping clutch, low oil or a valve)"
+],
+"420471": [
+"Ratio check: clutches A and D",
+"Gearbox (EGS): ratio check: clutches A and D implausible (slipping clutch, low oil or a valve)"
+],
+"420481": [
+"Ratio check: clutches A and E",
+"Gearbox (EGS): ratio check: clutches A and E implausible (slipping clutch, low oil or a valve)"
+],
+"420491": [
+"Ratio check: clutches B and D",
+"Gearbox (EGS): ratio check: clutches B and D implausible (slipping clutch, low oil or a valve)"
+],
+"4204A1": [
+"Ratio check: clutches B and E",
+"Gearbox (EGS): ratio check: clutches B and E implausible (slipping clutch, low oil or a valve)"
+],
+"4204B1": [
+"Ratio check: clutches C and E",
+"Gearbox (EGS): ratio check: clutches C and E implausible (slipping clutch, low oil or a valve)"
+],
+"4204C1": [
+"Ratio check: clutches C and D",
+"Gearbox (EGS): ratio check: clutches C and D implausible (slipping clutch, low oil or a valve)"
+],
+"4204D1": [
+"Ratio check: clutches B and C",
+"Gearbox (EGS): ratio check: clutches B and C implausible (slipping clutch, low oil or a valve)"
+],
+"4204E1": [
+"Ratio check: clutches D and E",
+"Gearbox (EGS): ratio check: clutches D and E implausible (slipping clutch, low oil or a valve)"
+],
+"4204F1": [
+"Ratio check: clutches A, C and D",
+"Gearbox (EGS): ratio check: clutches A, C and D implausible (slipping clutch, low oil or a valve)"
+],
+"420501": [
+"Supply under 7 V",
+"Gearbox (EGS): supply voltage dropped under 7 V"
+],
+"420511": [
+"Low voltage",
+"Gearbox (EGS): supply undervoltage"
+],
+"420521": [
+"High voltage",
+"Gearbox (EGS): supply overvoltage"
+],
+"420537": [
+"Output stage supply",
+"Gearbox (EGS): output stage supply switch does not turn on (hardware or software)"
+],
+"420544": [
+"Sensor supply: short",
+"Gearbox (EGS): sensor supply shorted to ground, open or too low"
+],
+"420545": [
+"Sensor supply: short +",
+"Gearbox (EGS): sensor supply shorted to plus or too high"
+],
+"420571": [
+"Supply under 6.5 V",
+"Gearbox (EGS): supply out of range, under 6.5 V"
+],
+"420581": [
+"Supply measure differ",
+"Gearbox (EGS): the two battery voltage measurements disagree"
+],
+"420598": [
+"Output speed jump",
+"Gearbox (EGS): output speed sensor: implausible change"
+],
+"420602": [
+"Output speed: short +",
+"Gearbox (EGS): output speed sensor: shorted to plus"
+],
+"420606": [
+"Output speed: short",
+"Gearbox (EGS): output speed sensor: shorted to ground or open"
+],
+"420611": [
+"Wheel speed differs",
+"Gearbox (EGS): wheel speed from DSC disagrees with the output and turbine speeds"
+],
+"420621": [
+"Turbine speed drop",
+"Gearbox (EGS): turbine speed sensor: implausible drop"
+],
+"420622": [
+"Turbine speed: short +",
+"Gearbox (EGS): turbine speed sensor: shorted to plus"
+],
+"420626": [
+"Turbine speed: short",
+"Gearbox (EGS): turbine speed sensor: shorted to ground or open"
+],
+"420633": [
+"Position sensor",
+"Gearbox (EGS): position sensor implausible, or the park lock stayed too long between positions"
+],
+"420635": [
+"Position sensor L3",
+"Gearbox (EGS): position sensor: electrical fault on L3"
+],
+"420636": [
+"Position sensor L4",
+"Gearbox (EGS): position sensor: electrical fault on L4"
+],
+"420637": [
+"Position sensor L3",
+"Gearbox (EGS): position sensor: electrical fault on L3"
+],
+"420638": [
+"Position sensor L4",
+"Gearbox (EGS): position sensor: electrical fault on L4"
+],
+"420639": [
+"Park lock released wrongly",
+"Gearbox (EGS): park lock released when it should not"
+],
+"42063A": [
+"Park lock moved alone",
+"Gearbox (EGS): park lock released: its sensor saw it move without a driver request"
+],
+"420641": [
+"Park lock set wrongly",
+"Gearbox (EGS): park lock engaged when it should not"
+],
+"420661": [
+"Pulse store not released",
+"Gearbox (EGS): hydraulic pulse store was not released in time after the driver left"
+],
+"420671": [
+"Position valve stuck",
+"Gearbox (EGS): position valve stuck open"
+],
+"420701": [
+"Oil temp sensor: short",
+"Gearbox (EGS): gearbox oil temperature sensor: shorted to ground"
+],
+"420702": [
+"Oil temp sensor: short +",
+"Gearbox (EGS): gearbox oil temperature sensor: shorted to plus"
+],
+"420703": [
+"Oil temp sensor: open",
+"Gearbox (EGS): gearbox oil temperature sensor: line open"
+],
+"420714": [
+"Unit temp sensor 1 high",
+"Gearbox (EGS): internal temperature sensor 1: above its upper limit"
+],
+"420715": [
+"Unit temp sensor 1 low",
+"Gearbox (EGS): internal temperature sensor 1: below its lower limit"
+],
+"420721": [
+"Gearbox overheated",
+"Gearbox (EGS): overtemperature in the gearbox (about 145 C)"
+],
+"420734": [
+"Unit temp sensor 2 high",
+"Gearbox (EGS): internal temperature sensor 2: above its upper limit"
+],
+"420735": [
+"Unit temp sensor 2 low",
+"Gearbox (EGS): internal temperature sensor 2: below its lower limit"
+],
+"420781": [
+"Left in N",
+"Gearbox (EGS): count: the driver left the car in N"
+],
+"420792": [
+"N on brake fight",
+"Gearbox (EGS): electric shifting: N engaged when braking against drive"
+],
+"420801": [
+"Auto P count",
+"Gearbox (EGS): electric shifting: count of automatic P when leaving the car"
+],
+"420812": [
+"Help call count",
+"Gearbox (EGS): electric shifting: count of help calls from DSC or the parking brake in R, D or N"
+],
+"420822": [
+"Belt plug count",
+"Gearbox (EGS): electric shifting: count of belt buckle dummies seen"
+],
+"420892": [
+"Second processor: speed",
+"Gearbox (EGS): safety level 2: output speed status of the second processor has an electrical fault"
+],
+"420893": [
+"Second processor: speed jump",
+"Gearbox (EGS): second processor saw a too fast output speed change"
+],
+"420895": [
+"Processors link",
+"Gearbox (EGS): link between the main and the second processor failed"
+],
+"420897": [
+"Second processor reset",
+"Gearbox (EGS): second processor restarted (low voltage while driving or memory state)"
+],
+"420907": [
+"Program flow",
+"Gearbox (EGS): hardware watch unit saw a program flow deviation"
+],
+"420911": [
+"Memory checksum",
+"Gearbox (EGS): a memory checksum deviated"
+],
+"420921": [
+"EEPROM",
+"Gearbox (EGS): EEPROM data cannot be read, or it is nearly worn out"
+],
+"420922": [
+"Security access",
+"Gearbox (EGS): security access failed three times"
+],
+"420941": [
+"Reset: low voltage",
+"Gearbox (EGS): restarted after low voltage while driving"
+],
+"420951": [
+"Reset: hardware",
+"Gearbox (EGS): restart (hardware supplier event)"
+],
+"420956": [
+"Reset: low voltage",
+"Gearbox (EGS): restart after low voltage"
+],
+"420961": [
+"Reset: system",
+"Gearbox (EGS): restart (system supplier event)"
+],
+"420971": [
+"Park assist wrongly on",
+"Gearbox (EGS): electric shifting: park assistant activated wrongly"
+],
+"420972": [
+"Shift position passed wrong",
+"Gearbox (EGS): electric shifting: position request passed on wrongly"
+],
+"420973": [
+"Unwanted gear change",
+"Gearbox (EGS): electric shifting: a gear change without a driver request"
+],
+"420974": [
+"Gear change not done",
+"Gearbox (EGS): electric shifting: an expected position change (to P or N) was not done"
+],
+"420975": [
+"Shown gear differs",
+"Gearbox (EGS): electric shifting: the shown position is not the engaged position"
+],
+"420976": [
+"Shift data",
+"Gearbox (EGS): electric shifting: wrong data or an implausible internal position"
+],
+"420977": [
+"P asked by park assist",
+"Gearbox (EGS): park assistant asked for P"
+],
+"420978": [
+"Message not sent",
+"Gearbox (EGS): a driver warning message was not sent"
+],
+"420981": [
+"Engine request not allowed",
+"Gearbox (EGS): shift control: an engine intervention not allowed"
+],
+"420982": [
+"Engine request check",
+"Gearbox (EGS): shift control: engine intervention complement implausible"
+],
+"420983": [
+"Engine request change",
+"Gearbox (EGS): shift control: engine intervention change implausible"
+],
+"420984": [
+"Engine request too high",
+"Gearbox (EGS): engine intervention request too high"
+],
+"420991": [
+"Drive without selector move",
+"Gearbox (EGS): drive engaged from N or P without moving the selector"
+],
+"420993": [
+"N or P not done",
+"Gearbox (EGS): selector N or P from D or R was not carried out"
+],
+"4209A1": [
+"Hot stage 1",
+"Gearbox (EGS): gearbox hot (stage 1), shift program may change"
+],
+"4209A2": [
+"Hot stage 2",
+"Gearbox (EGS): gearbox hot (stage 2), engine torque reduced"
+],
+"4209A3": [
+"Hot stage 2 warning",
+"Gearbox (EGS): gearbox hot (stage 2), driver warned"
+],
+"4209A4": [
+"Hot stage 3",
+"Gearbox (EGS): gearbox overheated, the oil cooler lines may be damaged"
+],
+"4209A5": [
+"Hot stage 4",
+"Gearbox (EGS): gearbox overheated, the oil is damaged. Driven on despite the red warning"
+],
+"421012": [
+"Several limp modes",
+"Gearbox (EGS): more than one electrical emergency program active at once"
+],
+"421061": [
+"P held by immobiliser",
+"Gearbox (EGS): leaving P was blocked by the immobiliser"
+],
+"421062": [
+"Immobiliser tamper",
+"Gearbox (EGS): immobiliser: tamper attempt"
+],
+"421081": [
+"Park lock misuse",
+"Gearbox (EGS): park lock misuse"
+],
+"4210A2": [
+"Drivetrain gain",
+"Gearbox (EGS): calculation error in the drivetrain gain"
+],
+"4210B1": [
+"Wheel lock then release",
+"Gearbox (EGS): locked braking at speed, then the brake was released (output speed jump)"
+],
+"4210B2": [
+"Wheel lock braking",
+"Gearbox (EGS): locked braking at speed (output speed jump)"
+],
+"421191": [
+"Processor parts",
+"Gearbox (EGS): analog readings implausible, or internal link fault"
+],
+"421231": [
+"Gear set over-determined",
+"Gearbox (EGS): shift logic: gear set over-determined"
+],
+"421278": [
+"Output speed differs",
+"Gearbox (EGS): output speed disagrees with the wheel and turbine speeds"
+],
+"421279": [
+"Output speed too high",
+"Gearbox (EGS): output speed over the limit"
+],
+"42127A": [
+"Turbine speed too high",
+"Gearbox (EGS): turbine speed over the limit"
+],
+"421302": [
+"Valve body mismatch",
+"Gearbox (EGS): the hydraulic valve body does not fit the unit software"
+],
+"421342": [
+"Drive in neutral",
+"Gearbox (EGS): unwanted drive in neutral detected"
+],
+"421343": [
+"Drive in neutral",
+"Gearbox (EGS): unwanted drive in neutral detected (calculated)"
+],
+"421352": [
+"Direction change",
+"Gearbox (EGS): unwanted change of driving direction detected"
+],
+"421362": [
+"All clutches implausible",
+"Gearbox (EGS): ratio check: all clutches implausible"
+],
+"421382": [
+"Actuator vs D or R",
+"Gearbox (EGS): shift logic: actuator against target position D or R implausible"
+],
+"421392": [
+"R blocked at speed",
+"Gearbox (EGS): shift logic: reverse blocked, the car was too fast"
+],
+"421402": [
+"P at wrong speed",
+"Gearbox (EGS): shift logic: P engaged at an implausible speed"
+],
+"421412": [
+"Actuator vs P",
+"Gearbox (EGS): shift logic: actuator against target position P implausible"
+],
+"421441": [
+"Engine speed after coasting",
+"Gearbox (EGS): engine speed control deviated when leaving coasting"
+],
+"421462": [
+"Turbine speed differs",
+"Gearbox (EGS): turbine speed disagrees with the wheel and output speeds"
+],
+"421471": [
+"Two temp sensors failed",
+"Gearbox (EGS): unit temperature and oil temperature sensors both failed"
+],
+"421472": [
+"Two speed sensors failed",
+"Gearbox (EGS): at least two of output, turbine and wheel speed failed"
+],
+"421473": [
+"Turbine and engine speed",
+"Gearbox (EGS): turbine speed sensor and engine speed both failed"
+],
+"421475": [
+"Output vs wheel speed",
+"Gearbox (EGS): output and wheel speeds disagree during a shift or in neutral"
+],
+"421477": [
+"Output vs turbine speed",
+"Gearbox (EGS): output and turbine speeds disagree, rear axle not learned yet"
+],
+"421492": [
+"Fault groups locked",
+"Gearbox (EGS): all fault groups were locked (for example during a software update)"
+],
+"421522": [
+"Oil temp jump",
+"Gearbox (EGS): oil temperature sensor: temperature jump"
+],
+"421532": [
+"Oil temp implausible",
+"Gearbox (EGS): oil temperature disagrees with both unit temperatures"
+],
+"421542": [
+"Unit temp 1 implausible",
+"Gearbox (EGS): unit temperature 1 disagrees with the others"
+],
+"421552": [
+"Unit temp 2 implausible",
+"Gearbox (EGS): unit temperature 2 disagrees with the others"
+],
+"421652": [
+"Emergency release on",
+"Gearbox (EGS): electric shifting: electric park release activated"
+],
+"421662": [
+"Emergency release failed",
+"Gearbox (EGS): electric shifting: activating the electric park release failed"
+],
+"421672": [
+"Emergency release misuse",
+"Gearbox (EGS): electric shifting: misuse of the electric park release"
+],
+"421681": [
+"Transport mode",
+"Gearbox (EGS): limited gearbox function: car in transport mode"
+],
+"421691": [
+"Test mode by tester",
+"Gearbox (EGS): a test mode was switched on by a tester"
+],
+"421702": [
+"Engine speed limit",
+"Gearbox (EGS): engine asked for a speed limit"
+],
+"421703": [
+"Predictive data fault",
+"Gearbox (EGS): predictive (map) data fault from the engine"
+],
+"421704": [
+"Predictive data timing",
+"Gearbox (EGS): predictive data state or timing wrong"
+],
+"421705": [
+"Predictive data map",
+"Gearbox (EGS): predictive data map state implausible"
+],
+"421707": [
+"Target gear unstable",
+"Gearbox (EGS): target gear unstable"
+],
+"421711": [
+"Belt plug, no driver",
+"Gearbox (EGS): count: belt buckle dummy with unknown driver presence"
+],
+"421732": [
+"N hold count",
+"Gearbox (EGS): count of N hold phases"
+],
+"421882": [
+"Engine request: big gap",
+"Gearbox (EGS): engine intervention strength deviated a lot"
+],
+"421892": [
+"Engine request: gap",
+"Gearbox (EGS): engine intervention strength deviated"
+],
+"422051": [
+"Clutch hot: response",
+"Gearbox (EGS): clutch overheating: response changed"
+],
+"422061": [
+"Clutch hot: torque cut",
+"Gearbox (EGS): clutch overheating: engine torque reduced"
+],
+"422071": [
+"Clutch hot: no manual",
+"Gearbox (EGS): clutch overheating: manual shifts blocked"
+],
+"422081": [
+"Clutch hot: no shift",
+"Gearbox (EGS): clutch overheating: shifts prevented"
+],
+"422091": [
+"Clutch hot: shifts changed",
+"Gearbox (EGS): clutch overheating: shifts changed"
+],
+"CF0469": [
+"Bus fault",
+"Gearbox (EGS): powertrain CAN physical bus fault"
+],
+"CF0472": [
+"Bus off",
+"Gearbox (EGS): went off the powertrain CAN bus"
+],
+"CF0BFF": [
+"Test entry",
+"Gearbox (EGS): dummy network entry for tests. Harmless"
+],
+"CF0C00": [
+"Private bus fault",
+"Gearbox (EGS): private CAN physical bus fault"
+],
+"CF0C01": [
+"Private bus off",
+"Gearbox (EGS): went off the private CAN bus"
+],
+"CF1401": [
+"Message missing: engine torque 1",
+"Gearbox (EGS): the bus message with the engine torque 1 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1402": [
+"Message corrupt: engine torque 1",
+"Gearbox (EGS): the bus message with the engine torque 1 was stale or had a wrong checksum"
+],
+"CF1406": [
+"Message missing: acceleration potential",
+"Gearbox (EGS): the bus message with the acceleration potential did not arrive. Often after a low battery or a unit restart"
+],
+"CF140A": [
+"Messages degraded",
+"Gearbox (EGS): message faults covered by an active fallback"
+],
+"CF1411": [
+"Message missing: engine torque 2",
+"Gearbox (EGS): the bus message with the engine torque 2 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1415": [
+"Message missing: M systems status",
+"Gearbox (EGS): the bus message with the M systems status did not arrive. Often after a low battery or a unit restart"
+],
+"CF1421": [
+"Message missing: engine torque 3",
+"Gearbox (EGS): the bus message with the engine torque 3 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1422": [
+"Message corrupt: engine torque 3",
+"Gearbox (EGS): the bus message with the engine torque 3 was stale or had a wrong checksum"
+],
+"CF1431": [
+"Message missing: drivetrain data 1",
+"Gearbox (EGS): the bus message with the drivetrain data 1 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1441": [
+"Message missing: drivetrain data 2",
+"Gearbox (EGS): the bus message with the drivetrain data 2 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1442": [
+"Message corrupt: drivetrain data 2",
+"Gearbox (EGS): the bus message with the drivetrain data 2 was stale or had a wrong checksum"
+],
+"CF1451": [
+"Message missing: accelerator pedal angle",
+"Gearbox (EGS): the bus message with the accelerator pedal angle did not arrive. Often after a low battery or a unit restart"
+],
+"CF1452": [
+"Message corrupt: accelerator pedal angle",
+"Gearbox (EGS): the bus message with the accelerator pedal angle was stale or had a wrong checksum"
+],
+"CF1461": [
+"Message missing: engine OBD diagnosis",
+"Gearbox (EGS): the bus message with the engine OBD diagnosis did not arrive. Often after a low battery or a unit restart"
+],
+"CF1473": [
+"Bus link fault",
+"Gearbox (EGS): powertrain CAN communication fault"
+],
+"CF1481": [
+"Message missing: drive wheel torque 3",
+"Gearbox (EGS): the bus message with the drive wheel torque 3 did not arrive. Often after a low battery or a unit restart"
+],
+"CF14B1": [
+"Message missing: drive wheel torque 1",
+"Gearbox (EGS): the bus message with the drive wheel torque 1 did not arrive. Often after a low battery or a unit restart"
+],
+"CF14B2": [
+"Message corrupt: drive wheel torque 1",
+"Gearbox (EGS): the bus message with the drive wheel torque 1 was stale or had a wrong checksum"
+],
+"CF14C1": [
+"Message missing: auto start-stop status",
+"Gearbox (EGS): the bus message with the auto start-stop status did not arrive. Often after a low battery or a unit restart"
+],
+"CF14E1": [
+"Message missing: drivetrain data 4",
+"Gearbox (EGS): the bus message with the drivetrain data 4 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1551": [
+"Message missing: engine torque 4",
+"Gearbox (EGS): the bus message with the engine torque 4 did not arrive. Often after a low battery or a unit restart"
+],
+"CF1552": [
+"Message corrupt: engine torque 4",
+"Gearbox (EGS): the bus message with the engine torque 4 was stale or had a wrong checksum"
+],
+"CF1571": [
+"Message missing: predictive drive strategy data",
+"Gearbox (EGS): the bus message with the predictive drive strategy data did not arrive. Often after a low battery or a unit restart"
+],
+"CF1591": [
+"Message missing: immobiliser data",
+"Gearbox (EGS): the bus message with the immobiliser data did not arrive. Often after a low battery or a unit restart"
+],
+"CF15C1": [
+"Message missing: drive mode setting",
+"Gearbox (EGS): the bus message with the drive mode setting did not arrive. Often after a low battery or a unit restart"
+],
+"CF1611": [
+"Message missing: stability control (DSC) status",
+"Gearbox (EGS): the bus message with the stability control (DSC) status did not arrive. Often after a low battery or a unit restart"
+],
+"CF1612": [
+"Message corrupt: stability control (DSC) status",
+"Gearbox (EGS): the bus message with the stability control (DSC) status was stale or had a wrong checksum"
+],
+"CF1621": [
+"Message missing: total brake torque",
+"Gearbox (EGS): the bus message with the total brake torque did not arrive. Often after a low battery or a unit restart"
+],
+"CF1622": [
+"Message corrupt: total brake torque",
+"Gearbox (EGS): the bus message with the total brake torque was stale or had a wrong checksum"
+],
+"CF1651": [
+"Message missing: wheel speeds",
+"Gearbox (EGS): the bus message with the wheel speeds did not arrive. Often after a low battery or a unit restart"
+],
+"CF16B1": [
+"Message missing: road slope",
+"Gearbox (EGS): the bus message with the road slope did not arrive. Often after a low battery or a unit restart"
+],
+"CF16C1": [
+"Message missing: forward acceleration",
+"Gearbox (EGS): the bus message with the forward acceleration did not arrive. Often after a low battery or a unit restart"
+],
+"CF16D1": [
+"Message missing: road speed",
+"Gearbox (EGS): the bus message with the road speed did not arrive. Often after a low battery or a unit restart"
+],
+"CF16D2": [
+"Message corrupt: road speed",
+"Gearbox (EGS): the bus message with the road speed was stale or had a wrong checksum"
+],
+"CF16F1": [
+"Message missing: sideways acceleration",
+"Gearbox (EGS): the bus message with the sideways acceleration did not arrive. Often after a low battery or a unit restart"
+],
+"CF1701": [
+"Message missing: gear selector status",
+"Gearbox (EGS): the bus message with the gear selector status did not arrive. Often after a low battery or a unit restart"
+],
+"CF1702": [
+"Message corrupt: gear selector status",
+"Gearbox (EGS): the bus message with the gear selector status was stale or had a wrong checksum"
+],
+"CF1703": [
+"Gear selector silent",
+"Gearbox (EGS): gear selector communication lost completely"
+],
+"CF1731": [
+"Message missing: gear selector status",
+"Gearbox (EGS): the bus message with the gear selector status did not arrive. Often after a low battery or a unit restart"
+],
+"CF1732": [
+"Message corrupt: gear selector status",
+"Gearbox (EGS): the bus message with the gear selector status was stale or had a wrong checksum"
+],
+"CF17D1": [
+"Message missing: DSC standstill functions status",
+"Gearbox (EGS): the bus message with the DSC standstill functions status did not arrive. Often after a low battery or a unit restart"
+],
+"CF1861": [
+"Message missing: yaw rate",
+"Gearbox (EGS): the bus message with the yaw rate did not arrive. Often after a low battery or a unit restart"
+],
+"CF1871": [
+"Message missing: vehicle weight",
+"Gearbox (EGS): the bus message with the vehicle weight did not arrive. Often after a low battery or a unit restart"
+],
+"CF1881": [
+"Message missing: effective front axle steering angle",
+"Gearbox (EGS): the bus message with the effective front axle steering angle did not arrive. Often after a low battery or a unit restart"
+],
+"CF1921": [
+"Message missing: outside temperature",
+"Gearbox (EGS): the bus message with the outside temperature did not arrive. Often after a low battery or a unit restart"
+],
+"CF1931": [
+"Message missing: relative time",
+"Gearbox (EGS): the bus message with the relative time did not arrive. Often after a low battery or a unit restart"
+],
+"CF1941": [
+"Message missing: mileage and range",
+"Gearbox (EGS): the bus message with the mileage and range did not arrive. Often after a low battery or a unit restart"
+],
+"CF2011": [
+"Message missing: locks and lids state",
+"Gearbox (EGS): the bus message with the locks and lids state did not arrive. Often after a low battery or a unit restart"
+],
+"CF2021": [
+"Message missing: vehicle state",
+"Gearbox (EGS): the bus message with the vehicle state did not arrive. Often after a low battery or a unit restart"
+],
+"CF2061": [
+"Message missing: vehicle state",
+"Gearbox (EGS): the bus message with the vehicle state did not arrive. Often after a low battery or a unit restart"
+],
+"CF2062": [
+"Message corrupt: vehicle state",
+"Gearbox (EGS): the bus message with the vehicle state was stale or had a wrong checksum"
+],
+"CF2071": [
+"Message missing: cruise control buttons",
+"Gearbox (EGS): the bus message with the cruise control buttons did not arrive. Often after a low battery or a unit restart"
+],
+"CF2091": [
+"Message missing: drive information",
+"Gearbox (EGS): the bus message with the drive information did not arrive. Often after a low battery or a unit restart"
+],
+"CF20D1": [
+"Message missing: indicators",
+"Gearbox (EGS): the bus message with the indicators did not arrive. Often after a low battery or a unit restart"
+],
+"CF2101": [
+"Message missing: shift paddles",
+"Gearbox (EGS): the bus message with the shift paddles did not arrive. Often after a low battery or a unit restart"
+],
+"CF2301": [
+"Message missing: seat belt and seat occupancy status",
+"Gearbox (EGS): the bus message with the seat belt and seat occupancy status did not arrive. Often after a low battery or a unit restart"
+],
+"CF2302": [
+"Message corrupt: seat belt and seat occupancy status",
+"Gearbox (EGS): the bus message with the seat belt and seat occupancy status was stale or had a wrong checksum"
+],
+"CF2501": [
+"Message missing: trailer status",
+"Gearbox (EGS): the bus message with the trailer status did not arrive. Often after a low battery or a unit restart"
+],
+"CF2701": [
+"Message missing: secured door sensor status",
+"Gearbox (EGS): the bus message with the secured door sensor status did not arrive. Often after a low battery or a unit restart"
+],
+"CF2702": [
+"Message corrupt: secured door sensor status",
+"Gearbox (EGS): the bus message with the secured door sensor status was stale or had a wrong checksum"
+],
+"CF27A1": [
+"Message missing: navigation information",
+"Gearbox (EGS): the bus message with the navigation information did not arrive. Often after a low battery or a unit restart"
+],
+"CF2801": [
+"Message missing: drivetrain information",
+"Gearbox (EGS): the bus message with the drivetrain information did not arrive. Often after a low battery or a unit restart"
+],
+"CF2C11": [
+"Signal invalid: engine torque",
+"Gearbox (EGS): the bus signal with the engine torque is invalid"
+],
+"CF2C21": [
+"Signal invalid: engine torque",
+"Gearbox (EGS): the bus signal with the engine torque is invalid"
+],
+"CF2C25": [
+"Signal invalid: engine speed",
+"Gearbox (EGS): the bus signal with the engine speed is invalid"
+],
+"CF2C26": [
+"Signal invalid: engine speed limit",
+"Gearbox (EGS): the bus signal with the engine speed limit is invalid"
+],
+"CF2C41": [
+"Signal invalid: minimum engine torque",
+"Gearbox (EGS): the bus signal with the minimum engine torque is invalid"
+],
+"CF2CE1": [
+"Signal invalid: accelerator pedal angle",
+"Gearbox (EGS): the bus signal with the accelerator pedal angle is invalid"
+],
+"CF2CE2": [
+"Signal invalid: accelerator pedal angle quality",
+"Gearbox (EGS): the bus signal with the accelerator pedal angle quality is invalid"
+],
+"CF2D01": [
+"Signal invalid: OBD cycle status",
+"Gearbox (EGS): the bus signal with the OBD cycle status is invalid"
+],
+"CF2D41": [
+"Signal invalid: drivetrain data 1",
+"Gearbox (EGS): the bus signal with the drivetrain data 1 is invalid"
+],
+"CF2D50": [
+"Signal invalid: drivetrain data 1",
+"Gearbox (EGS): the bus signal with the drivetrain data 1 is invalid"
+],
+"CF2D51": [
+"Signal invalid: target idle speed",
+"Gearbox (EGS): the bus signal with the target idle speed is invalid"
+],
+"CF2DB1": [
+"Signal invalid: engine pull-away help request",
+"Gearbox (EGS): the bus signal with the engine pull-away help request is invalid"
+],
+"CF2DE1": [
+"Signal invalid: engine warm-up state",
+"Gearbox (EGS): the bus signal with the engine warm-up state is invalid"
+],
+"CF2E01": [
+"Signal invalid: total brake torque",
+"Gearbox (EGS): the bus signal with the total brake torque is invalid"
+],
+"CF2E02": [
+"Signal invalid: auto hold and parking brake status",
+"Gearbox (EGS): the bus signal with the auto hold and parking brake status is invalid"
+],
+"CF2F02": [
+"Signal invalid: wheel speeds",
+"Gearbox (EGS): the bus signal with the wheel speeds is invalid"
+],
+"CF2F03": [
+"Signal invalid: sideways acceleration",
+"Gearbox (EGS): the bus signal with the sideways acceleration is invalid"
+],
+"CF2F82": [
+"Signal invalid: vehicle state",
+"Gearbox (EGS): the bus signal with the vehicle state is invalid"
+],
+"CF2FA1": [
+"Signal invalid: driver door contact",
+"Gearbox (EGS): the bus signal with the driver door contact is invalid"
+],
+"CF2FC2": [
+"Signal invalid: road slope",
+"Gearbox (EGS): the bus signal with the road slope is invalid"
+],
+"CF3002": [
+"No time message",
+"Gearbox (EGS): no valid time message on the bus"
+],
+"CF3101": [
+"Signal invalid: gear selector status",
+"Gearbox (EGS): the bus signal with the gear selector status is invalid"
+],
+"CF3141": [
+"Signal invalid: gear selector P button",
+"Gearbox (EGS): the bus signal with the gear selector P button is invalid"
+],
+"CF3192": [
+"Signal invalid: driver seat belt buckle",
+"Gearbox (EGS): the bus signal with the driver seat belt buckle is invalid"
+],
+"CF31C1": [
+"Signal invalid: engine speed",
+"Gearbox (EGS): the bus signal with the engine speed is invalid"
+],
+"CF3501": [
+"Signal invalid: driver braking status",
+"Gearbox (EGS): the bus signal with the driver braking status is invalid"
+],
+"CF3503": [
+"Signal invalid: drive mode setting",
+"Gearbox (EGS): the bus signal with the drive mode setting is invalid"
+],
+"CF3531": [
+"Signal invalid: driver brake torque",
+"Gearbox (EGS): the bus signal with the driver brake torque is invalid"
+],
+"CF3603": [
+"Signal invalid: coasting availability",
+"Gearbox (EGS): the bus signal with the coasting availability is invalid"
+],
+"CF36B1": [
+"Signal invalid: drive function request",
+"Gearbox (EGS): the bus signal with the drive function request is invalid"
+],
+"CF36D1": [
+"Signal invalid: stability functions quality",
+"Gearbox (EGS): the bus signal with the stability functions quality is invalid"
+],
+"CF3801": [
+"Signal invalid: gearbox mode request",
+"Gearbox (EGS): the bus signal with the gearbox mode request is invalid"
+],
+"CF3851": [
+"Signal invalid: auto start-stop status",
+"Gearbox (EGS): the bus signal with the auto start-stop status is invalid"
+],
+"CF3852": [
+"Start-stop signal",
+"Gearbox (EGS): engine stop signal handled implausibly inside"
+],
+"CF3A61": [
+"Signal invalid: quick driver availability",
+"Gearbox (EGS): the bus signal with the quick driver availability is invalid"
+],
+"CF3A91": [
+"Signal invalid: engine load (OBD)",
+"Gearbox (EGS): the bus signal with the engine load (OBD) is invalid"
+],
+"CF3AA1": [
+"Signal invalid: throttle position (OBD)",
+"Gearbox (EGS): the bus signal with the throttle position (OBD) is invalid"
+],
+"CF3CB1": [
+"Signal invalid: engine temperature",
+"Gearbox (EGS): the bus signal with the engine temperature is invalid"
+],
+"FFFFFF": [
+"Unknown fault place",
+"Gearbox (EGS): an unknown fault place"
+]
+}
