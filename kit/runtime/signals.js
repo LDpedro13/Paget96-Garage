@@ -69,6 +69,7 @@ const watching = (iface) => watched.get(iface) || 0;
  * Build a proxy and subscribe to fields. handlers = { fieldName: fn(value) }.
  * Also does an initial getValue() for fields that have a getter, so values
  * show up without waiting for the next change.
+ * res.refresh(): re-read the fields with a getter once, now (a standing car notifies nothing that does not change).
  * opts.pollMs: also re-read those fields that often while the provider is available - for
  * fields a car may not notify (BMW's x_call only ever reads TPMS, it never subscribes).
  */
@@ -92,6 +93,8 @@ async function watch(iface, instance, handlers, log, opts) {
                 p.getValue(f, 3000).then((v) => handlers[f](v)).catch(() => {});
             }
         });
+        // on demand, the same re-read: a parked car notifies nothing that does not change (F275)
+        res.refresh = () => { if (res.available && !down) setImmediate(fetchAll); };
         await nativeTick(() => {
             try { return p.subscribeToAvailability((a) => { res.available = !!a; if (a) setImmediate(fetchAll); }); } catch (e) { return null; /* older binding */ }
         });

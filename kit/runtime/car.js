@@ -254,6 +254,9 @@ class Car {
 
     /** fn(data, tMs) per sample; fn.reset() (optional) when the source switches live<->demo. */
     onSample(fn, reset) { this.listeners.push({ fn, reset }); }
+    /** Re-read every watched field that has a getter, once: a standing car notifies nothing that does not change, so a
+     * check that needs fresh values (Datalog's xDrive gates) asks for them (F275). Each value keeps its own time (at). */
+    refresh() { (this.subs || []).forEach((s) => { if (s && typeof s.refresh === 'function') try { s.refresh(); } catch (e) { /* the next one */ } }); }
     /** The demo drive's rev limit (the app's redline). */
     setRedline(rpm) { this.sim.setRedline(rpm); }
 

@@ -281,6 +281,16 @@ test('F260: out of P before the session request, the write is not sent again', a
     assert.ok(!res.ok && /not sent again/.test(res.text), res.text);
 });
 
+test('F275: Car.refresh asks every watch for its getters once, a watch without one is skipped', () => {
+    const Car = require('../kit/runtime/car.js');
+    let n = 0;
+    Car.prototype.refresh.call({ subs: [{ refresh: () => { n++; } }, { error: 'none' }, null, { refresh: () => { throw new Error('gone'); } }, { refresh: () => { n++; } }] });
+    assert.strictEqual(n, 2);
+    Car.prototype.refresh.call({});
+    const main = require('fs').readFileSync(require.resolve('../apps/p96_datalog/main.js'), 'utf8');
+    assert.ok(/car\.refresh\(\)/.test(main), 'Datalog asks while the hold is armed');
+});
+
 test('not in P, no selector value, rolling or stale values: nothing is written, also at the confirmation', async () => {
     for (const stage of ['D', 'N', 'R', null]) {
         const r = rig({ on: true, stage: stage });

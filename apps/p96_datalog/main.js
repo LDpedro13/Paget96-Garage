@@ -231,7 +231,15 @@ mgu.run({
             onChange: () => { m.ui.xdOff = xd.view().off; UI.frameWake(); } });
         m.xd = xd;
         m.ui.xdOff = xd.view().off;
-        setInterval(() => { if (xd.active) xd.poll(); else xd.reset(); }, XD.POLL_MS);
+        // while the hold is armed, the car's values asked for once a second: a standing car with the engine off sends
+        // nothing new, and an old speed or rpm is no value (F275, F260)
+        let xdAsked = 0;
+        setInterval(() => {
+            if (!xd.active) { xd.reset(); return; }
+            const t = Date.now();
+            if (car && car.refresh && !m.isDemo() && t - xdAsked >= 1000) { xdAsked = t; car.refresh(); }
+            xd.poll();
+        }, XD.POLL_MS);
 
         /* ---------- the ethanol share from an MHD map (T326, mhd.js): Off by default, nothing sent while Off ---------- */
         const MHD = require('./mhd');
