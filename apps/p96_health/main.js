@@ -761,7 +761,7 @@ mgu.run({
         let S = null;
         const openDialog = (d) => { V.dialog = { d: d, open: true }; changed(); };
         const closeDialog = () => { if (V.dialog) V.dialog.open = false; changed(); };
-        const okDialog = (label, title, text, color) => openDialog({ label: label, labelColor: color || 'dim', title: title, text: text, h: 330,
+        const okDialog = (label, title, text, color) => openDialog({ label: label, labelColor: color || 'dim', title: title, text: text, h: text && text.length > 260 ? 420 : 330,
             buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });
 
         /** Writes the report (and the scan) to data/reports/: kept before a clear, so the mechanic can still see it. */
@@ -818,7 +818,7 @@ mgu.run({
                 if (!units.length) return okDialog('Describe faults', 'Every fault has its words', 'Nothing to look up.', 'ok');
                 openDialog({ label: 'Describe faults', labelColor: 'info', h: 420, title: 'Look the faults up on the internet?',
                     text: 'Health downloads the words for the faults of ' + units.length + (units.length === 1 ? ' unit' : ' units') + ' from the Paget96 Garage pages (' + Online.HOST + ').\n\n'
-                        + 'It needs the internet: the MGU Store\'s uplink must be installed and connected, for example to your phone\'s hotspot. '
+                        + 'It needs the internet through the MGU Store\'s Internet uplink: your phone\'s hotspot saved there once with Wi-Fi on, or the phone on USB with USB tethering on. '
                         + 'Nothing about your car is sent, not even the codes. The words are kept, so they stay when the car is offline.',
                     buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Download', kind: 'primary', run: () => describeNow(units) }] });
             },
@@ -920,7 +920,7 @@ mgu.run({
             if (r.texts) T.setOnline(r.texts);
             log.info('describe: ' + r.got + ' units read, ' + r.missing.length + ' not there' + (r.error ? ', ' + r.error : ''));
             changed();
-            if (r.error === 'offline') return okDialog('Describe faults', 'No internet', 'The head unit is not online. Install the MGU Store\'s uplink and connect it, for example to your phone\'s hotspot, then try again.', 'warm');
+            if (r.error === 'offline') { const w = Online.why(ctx.dataDir); log.info('describe: offline, ' + w.title); return okDialog('Describe faults', w.title, w.text, 'warm'); }
             if (r.error && !r.got) return okDialog('Describe faults', 'Nothing came', 'The download failed: ' + r.error + '. Check the connection and try again.', 'warm');
             const left = [];
             (S.units || []).forEach((u) => u.dtcs.forEach((d) => { if (!T.known(d.code, u.addr)) left.push(d.code); }));

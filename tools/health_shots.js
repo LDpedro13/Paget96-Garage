@@ -141,6 +141,11 @@ if (CAR) {
         dlg({ label: 'Reminder', labelColor: 'warm', h: 330, title: '2 things coming up',
             text: 'Engine oil (our interval): 2 800 km\n\nLosing about 0.03 bar a week while the others hold.', buttons: [{ label: 'OK', kind: 'primary', run: noop }] });
     });
+    // Describe faults without internet: what the uplink says is missing, in a dialog whose OK stays readable on any accent
+    shot('describe-offline', () => {
+        const w = require('../apps/p96_health/online').why(null, path.join(out, 'no-uplink-status.json'));
+        dlg({ label: 'Describe faults', labelColor: 'warm', h: w.text.length > 260 ? 420 : 330, title: w.title, text: w.text, buttons: [{ label: 'OK', kind: 'primary', run: noop }] });
+    }, onlyDialogButtons(1));
     shot('help', () => { V.mode = 'help'; });
     shot('settings', () => { V.mode = 'settings'; });
     // every info popup, from the page its card is on
