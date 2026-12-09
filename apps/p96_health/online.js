@@ -38,20 +38,49 @@ function lease(dataDir) {
         try {
             const l = JSON.parse(fs.readFileSync(f, 'utf8'));
             const d = (Array.isArray(l.dns) ? l.dns : []).filter((s) => typeof s === 'string' && net.isIP(s));
-            if (d.length) return { dns: d };
+            // own: the uplink wrote this app's own lease, so it lets this app out; the shared one alone does not say so
+            if (d.length) return { dns: d, own: f !== '/run/mgu-uplink/lease.json' };
         } catch (e) { /* not there: offline */ }
     }
     return null;
 }
 
+/*
+ * Names are looked up through the uplink's DNS servers (the lease's: the phone's), then through public ones over the same
+ * uplink: a phone's tethering DNS may refuse (owner 2026-12-09 22:00, "ECONNREFUSED" with the phone connected). An error
+ * says which step failed, so a person can tell the name lookup from the server: e.step = 'name' or 'server'.
+ */
+const PUBLIC_DNS = ['1.1.1.1', '8.8.8.8'];
+function lookupVia(servers) {
+    const lists = [servers.slice()].concat(PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0).length ? [PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0)] : []);
+    return (host, o, cb) => {
+        if (typeof o === 'function') { cb = o; o = {}; }
+        let i = 0, first = null;
+        const next = () => {
+            if (i >= lists.length) { const e = first || new Error('no address'); e.step = 'name'; return cb(e); }
+            const r = new dns.Resolver();
+            try { r.setServers(lists[i++]); } catch (e) { first = first || e; return next(); }
+            r.resolve4(host, (e, a) => {
+                if (e || !a || !a.length) { first = first || e || new Error('no address'); return next(); }
+                // (newer Node asks for every address at once: all)
+                if (o && o.all) cb(null, a.map((x) => ({ address: x, family: 4 }))); else cb(null, a[0], 4);
+            });
+        };
+        next();
+    };
+}
+/** Why a request failed, in words: the name lookup or the server, with the code. */
+function failWords(e) {
+    const code = String((e && (e.code || e.message)) || e);
+    if (e && e.step === 'name') return 'the name could not be looked up (' + code + ')';
+    if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT/.test(code)) return 'the server could not be reached (' + code + (e && e.address ? ' ' + e.address : '') + ')';
+    return code;
+}
+
 /** One GET of https://HOST + p through the lease's DNS: the body as text, or an Error with a reason a person reads. */
 function get(p, dnsServers, loose) {
     return new Promise((resolve, reject) => {
-        const r = new dns.Resolver();
-        r.setServers(dnsServers);
-        // (newer Node asks for every address at once: all)
-        const lookup = (host, o, cb) => r.resolve4(host, (e, a) => (e || !a || !a.length ? cb(e || new Error('no address'))
-            : o && o.all ? cb(null, a.map((x) => ({ address: x, family: 4 }))) : cb(null, a[0], 4)));
+        const lookup = lookupVia(dnsServers);
         let done = false;
         const end = (e, v) => { if (done) return; done = true; clearTimeout(t); if (e) reject(e); else resolve(v); };
         const req = https.get({ host: HOST, path: p, lookup: lookup, servername: HOST, rejectUnauthorized: !loose, timeout: WAIT_MS,
@@ -111,7 +140,11 @@ async function fetchTexts(dataDir, units, o) {
                 if (DATE_ERRORS.indexOf(e && e.code) < 0) throw e;
                 body = await getter(BASE + key + '.json', l.dns, true);
             }
-        } catch (e) { error = String((e && (e.code || e.message)) || e); break; }
+        } catch (e) {
+            error = failWords(e);
+            if (l.own === false) error += '. The uplink is online but has not let Health out yet: restart the head unit once';
+            break;
+        }
         if (body == null) { missing.push(a); continue; }
         texts[key] = clean(body);
         got++;
@@ -120,4 +153,4 @@ async function fetchTexts(dataDir, units, o) {
     return { got: got, missing: missing, error: error, texts: texts };
 }
 
-module.exports = { lease, fetchTexts, load, clean, HOST, BASE };
+module.exports = { lease, fetchTexts, load, clean, lookupVia, failWords, HOST, BASE };

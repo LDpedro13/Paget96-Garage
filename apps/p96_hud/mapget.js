@@ -43,6 +43,38 @@ function lease(dataDir) {
     return null;
 }
 
+/*
+ * Names are looked up through the uplink's DNS servers (the lease's: the phone's), then through public ones over the same
+ * uplink: a phone's tethering DNS may refuse (owner 2026-12-09 22:00, "ECONNREFUSED" with the phone connected). An error
+ * says which step failed, so a person can tell the name lookup from the server: e.step = 'name' or 'server'.
+ */
+const PUBLIC_DNS = ['1.1.1.1', '8.8.8.8'];
+function lookupVia(servers) {
+    const lists = [servers.slice()].concat(PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0).length ? [PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0)] : []);
+    return (host, o, cb) => {
+        if (typeof o === 'function') { cb = o; o = {}; }
+        let i = 0, first = null;
+        const next = () => {
+            if (i >= lists.length) { const e = first || new Error('no address'); e.step = 'name'; return cb(e); }
+            const r = new dns.Resolver();
+            try { r.setServers(lists[i++]); } catch (e) { first = first || e; return next(); }
+            r.resolve4(host, (e, a) => {
+                if (e || !a || !a.length) { first = first || e || new Error('no address'); return next(); }
+                // (newer Node asks for every address at once: all)
+                if (o && o.all) cb(null, a.map((x) => ({ address: x, family: 4 }))); else cb(null, a[0], 4);
+            });
+        };
+        next();
+    };
+}
+/** Why a request failed, in words: the name lookup or the server, with the code. */
+function failWords(e) {
+    const code = String((e && (e.code || e.message)) || e);
+    if (e && e.step === 'name') return 'the name could not be looked up (' + code + ')';
+    if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT/.test(code)) return 'the server could not be reached (' + code + (e && e.address ? ' ' + e.address : '') + ')';
+    return code;
+}
+
 /**
  * One GET, following at most two redirects to the allowed hosts. Calls onData(chunk) as it comes (the caller keeps or
  * writes it); resolves the byte count. A head unit's clock may be days off: a certificate whose only fault is its
@@ -54,10 +86,7 @@ function get(url, dnsServers, onData, max, hops) {
         let u;
         try { u = new urlm.URL(url); } catch (e) { return reject(new Error('not an allowed address')); }
         if (u.protocol !== 'https:' || HOSTS.indexOf(u.hostname) < 0) return reject(new Error('not an allowed address'));
-        const r = new dns.Resolver();
-        r.setServers(dnsServers);
-        const lookup = (host, o, cb) => r.resolve4(host, (e, a) => (e || !a || !a.length ? cb(e || new Error('no address'))
-            : o && o.all ? cb(null, a.map((x) => ({ address: x, family: 4 }))) : cb(null, a[0], 4)));
+        const lookup = lookupVia(dnsServers);
         let done = false, t = null;
         const end = (e, v) => { if (done) return; done = true; clearTimeout(t); if (e) reject(e); else resolve(v); };
         const idle = () => { clearTimeout(t); t = setTimeout(() => { req.abort(); end(new Error('no answer in time')); }, WAIT_MS); };
@@ -138,7 +167,7 @@ class MapGet {
         } catch (e) {
             this.failT = this.now();
             this.log.warn('speed limit map: ' + (e && e.message || e));
-            this._set('error', 'The map could not be fetched: ' + (e && e.message || e) + '. It tries again in 10 minutes.');
+            this._set('error', 'The map could not be fetched: ' + failWords(e) + '. It tries again in 10 minutes.');
             return null;
         } finally { this.busy = false; }
     }
@@ -172,4 +201,4 @@ class MapGet {
     }
 }
 
-module.exports = { MapGet, packsOf, packsAt, lease, get, LIST, HOSTS };
+module.exports = { MapGet, packsOf, packsAt, lease, get, lookupVia, failWords, LIST, HOSTS };

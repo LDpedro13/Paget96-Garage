@@ -497,6 +497,25 @@ test('fault words from our pages: only on a tap, nothing about the car sent, kep
     assert.strictEqual(T2.faultShort('120408', true), 'Charge air pressure');
     T2.setOnline({});
 });
+test('fault words: a refusing phone DNS falls back to public DNS; a failure says which step, and a shared lease only', async () => {
+    const O = require('../apps/p96_health/online');
+    const dns = require('dns'), P = dns.Resolver.prototype, was = [P.setServers, P.resolve4], asked = [];
+    P.setServers = function (s) { this._s = s; };
+    P.resolve4 = function (h, cb) { asked.push(this._s.join()); if (this._s[0] === '192.168.42.129') { const e = new Error('refused'); e.code = 'ECONNREFUSED'; return cb(e); } cb(null, ['185.199.108.153']); };
+    try {
+        const a = await new Promise((res) => O.lookupVia(['192.168.42.129'])('paget96.github.io', {}, (e, ip) => res(e || ip)));
+        assert.strictEqual(a, '185.199.108.153');
+        assert.deepStrictEqual(asked, ['192.168.42.129', '1.1.1.1,8.8.8.8']);
+        P.resolve4 = function (h, cb) { const e = new Error('refused'); e.code = 'ECONNREFUSED'; cb(e); };
+        const f = await new Promise((res) => O.lookupVia(['192.168.42.129'])('x', { all: true }, (e) => res(e)));
+        assert.strictEqual(O.failWords(f), 'the name could not be looked up (ECONNREFUSED)');
+    } finally { P.setServers = was[0]; P.resolve4 = was[1]; }
+    const c = new Error('connect'); c.code = 'ECONNREFUSED'; c.address = '185.199.108.153';
+    assert.strictEqual(O.failWords(c), 'the server could not be reached (ECONNREFUSED 185.199.108.153)');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hw-'));
+    const r = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'], own: false }, get: async () => { throw c; } });
+    assert.ok(/not let Health out yet: restart the head unit once/.test(r.error), r.error);
+});
 test('the info memory is cleared with 31 01 0F 06, only on the ticked units', async () => {
     const sent = [];
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true),
