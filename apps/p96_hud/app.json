@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.74",
+  "version": "0.1.75",
   "vendor": "custom",
   "loggingId": "PGH1",
   "iconGlyph": "eye",
@@ -45,6 +45,11 @@
     "de.bmw.infotainment.vehicle.Vehicle2": {
       "_optional": "the car's speed",
       "statusCarSpeed2": "rs"
+    },
+    "de.bmw.infotainment.navigation.positioning.Positioning": {
+      "_optional": "where the car is, for the speed limit sign only, and only while Speed limit is on: matched to a map pack in the car, kept in memory, never logged and never in a report",
+      "_instances": "Main_Instance",
+      "currentLocation": "rs"
     },
     "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
       "_optional": "the speed as the dashboard shows it (setting Speed)",
@@ -236,6 +241,8 @@
       "default": 0
     },
     {"key": "speedAs", "label": "Speed", "type": "choice", "default": "true", "options": [["true", "True speed"], ["dash", "As the dashboard"]]},
+    {"key": "speedLimit", "label": "Speed limit", "type": "bool", "default": false},
+    {"key": "limitOver", "label": "Limit in red over", "type": "choice", "default": 10, "options": [[5, "5 km/h"], [10, "10 km/h"], [15, "15 km/h"], [20, "20 km/h"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ],
   "config": {

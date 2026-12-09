@@ -24,7 +24,8 @@
  * f = { layout, gear, rpm, shift, redline, max, peak, readouts: [{ label, value, unit, tone }],
  *       lap: { name, time, delta }, cue: { from, at, shift, limiter }, blink, turn: { dir, dist, unit, road, eta },
  *       mode, cold: null | { rpm, by, word, redline } (cold.js: redline is then the safe limit, cold.redline the engine's;
- *       word: why the shift point is lowered, from lib/warmup.js shift, I54) }
+ *       word: why the shift point is lowered, from lib/warmup.js shift, I54),
+ *       limit: null | { limit (km/h or the driver's unit, 255 none), inferred, over } (limit.js: the road's speed limit) }
  */
 const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
@@ -125,12 +126,28 @@ function gear(cv, x, y, f) {
     T(cv, f.gear == null ? '-' : f.gear, x, y, 120, gearCol(f), { font: 'bold', align: 'center' });
     glowLine(cv, x - 34, y + 16, 68);
 }
+/**
+ * The speed limit sign (limit.js), light on the glass like everything else: a ring and the number. A mapped limit has
+ * the red ring; the country's usual limit for that road, because nothing is mapped, a grey one (I286). Over the limit
+ * by the driver's margin the number turns red too. No limit (a German motorway): the ring with a slash.
+ */
+function sign(cv, x, y, r, s) {
+    const ring = s.inferred || s.limit === 255 ? [176, 190, 200, 255] : P.high;
+    cv.circle(x, y, r, ring);
+    cv.circle(x, y, r - Math.max(5, r * 0.16), BLACK);
+    if (s.limit === 255) { cv.line(x - r * 0.55, y + r * 0.55, x + r * 0.55, y - r * 0.55, Math.max(4, r * 0.12), P.text); return; }
+    const n = String(s.limit), size = n.length > 2 ? r * 0.82 : r * 1.0;
+    T(cv, n, x, y + size * 0.36, size, s.over ? P.high : P.text, { font: 'bold', align: 'center' });
+}
+const hasSign = (f) => !!(f.limit && f.limit.limit);
 function drive(cv, f) {
     const cx = 400;
     gear(cv, cx, 160, f);
-    const rs = (f.readouts || []).slice(0, 4), at = [cx - 330, cx - 170, cx + 170, cx + 330];
+    // the sign takes the fourth readout's place
+    const rs = (f.readouts || []).slice(0, hasSign(f) ? 3 : 4), at = [cx - 330, cx - 170, cx + 170, cx + 330];
+    if (hasSign(f)) sign(cv, at[3], 122, 44, f.limit);
     rs.forEach((r, i) => readout(cv, at[i], 82, r));
-    [cx - 250, cx - 90, cx + 90, cx + 250].forEach((x, i) => { if (rs.length > (i < 2 ? i + 1 : i)) cv.fillRect(x, 76, 1.5, 84, P.line); });
+    [cx - 250, cx - 90, cx + 90, cx + 250].forEach((x, i) => { if (rs.length + (hasSign(f) ? 1 : 0) > (i < 2 ? i + 1 : i)) cv.fillRect(x, 76, 1.5, 84, P.line); });
     tach(cv, cx - 320, 234, 560, 16, f);
     coldWord(cv, cx - 320, 274, f);
     rpmText(cv, cx + 262, 252, f);
@@ -155,6 +172,7 @@ function turn(cv, f) {
     T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), cx - 130, 124, 44, P.text, { font: 'bold' });
     if (t.road) T(cv, t.road, cx - 130, 160, 24, P.sub);
     if (t.eta) T(cv, t.eta, cx + 210, 124, 20, P.sub, { align: 'right' });
+    if (hasSign(f)) sign(cv, cx + 300, 126, 40, f.limit);
     T(cv, f.gear == null ? '-' : f.gear, cx - 270, 266, 64, gearCol(f), { font: 'bold', align: 'center' });
     tach(cv, cx - 220, 252, 470, 14, f);
     coldWord(cv, cx - 220, 290, f);
@@ -203,6 +221,7 @@ function minimal(cv, f) {
     glowLine(cv, cx - 160, 186, 60);
     T(cv, isNum(f.speed) ? Math.round(f.speed) : '--', cx + 150, 170, 110, P.text, { font: 'bold', align: 'right' });
     T(cv, f.speedUnit || 'km/h', cx + 162, 170, 24, P.sub);
+    if (hasSign(f)) sign(cv, cx + 300, 132, 44, f.limit);
     ticks(cv, cx - 280, 214, 560, f);
     coldWord(cv, cx, 300, f, 'center');
 }

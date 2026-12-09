@@ -24,6 +24,7 @@ const Nav = require('./nav');
 const Limiter = require('./limiter');
 const Cold = require('./cold');
 const { ShownSpeed } = require('./shownspeed');
+const { Limit } = require('./limit');
 
 mgu.run({
     async start(ctx) {
@@ -38,6 +39,21 @@ mgu.run({
         ctx.signals.watch('de.bmw.infotainment.displaydataserver.DisplayDataServer', '1', {
             functionalLibraryData: (v) => { if (car.carPresent()) dash.feed(v, car.data().speed, now()); },
         }, log).catch((e) => log.warn('dashboard speed: ' + (e && e.message || e)));
+
+        /* ---------- the speed limit sign (limit.js, T303): off until Speed limit is on; no cameras ---------- */
+        // the navigation's own position: only kept while the setting is on, in memory, never logged or reported
+        const limit = new Limit({ dirs: [path.join(__dirname, 'maps'), path.join(ctx.dataDir, 'maps')], log });
+        const limitOn = () => val('speedLimit') === true && val('hudOn') !== 'off' && !usingDemo();
+        ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
+            currentLocation: (v) => { if (limitOn() && v && v.coordinatesValid !== false) limit.fix(v.latitude, v.longitude, v.heading); },
+        }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
+        let limitWas = false;
+        setInterval(() => {
+            const on = limitOn();
+            if (!on) { if (limitWas) limit.reset(); limitWas = false; return; }
+            limitWas = true;
+            if (car.carPresent()) limit.step(car.data().speed);
+        }, 500);
 
         /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
@@ -92,6 +108,8 @@ mgu.run({
                 cue: { from: shift - 1500, at: shift, shift: n(d.rpm) != null && d.rpm >= shift, limiter: n(d.rpm) != null && d.rpm >= redline },
                 readouts: [temp('Oil', d.oil), temp('Water', d.coolant), { label: 'Speed', value: kmh == null ? null : String(Math.round(kmh)), unit: 'km/h' }],
                 lap: { name: 'Lap', time: null, delta: null }, turn: nav.view() || { dir: null, dist: null, road: null },
+                // the sign against the true speed: the margin is the driver's, the dashboard's lead is not added to it
+                limit: limitOn() ? limit.view(n(d.speed), Number(val('limitOver')) || 10) : null,
             };
         }
 

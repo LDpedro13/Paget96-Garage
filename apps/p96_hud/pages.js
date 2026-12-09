@@ -33,6 +33,9 @@ const APP_ROWS = [
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
     { key: 'speedAs', label: 'Speed', hint: 'The dashboard reads a little above the true speed', type: 'choice', default: 'true', options: [['true', 'True speed'], ['dash', 'As the dashboard']] },
+    // the road's limit from an OpenStreetMap map pack in the car (limit.js, T303): off until turned on, no cameras
+    { key: 'speedLimit', label: 'Speed limit', hint: 'From an OpenStreetMap map in the car. No cameras', type: 'bool', default: false },
+    { key: 'limitOver', label: 'Limit in red over', hint: 'How far over the limit the sign turns red', type: 'choice', default: 10, options: [[5, '5 km/h'], [10, '10 km/h'], [15, '15 km/h'], [20, '20 km/h']] },
 ];
 const DEFAULTS = { hudOn: 'off', hudLayout: 'drive', navTurn: true, hudSize: 100, hudX: 0, hudY: 0 };
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
@@ -65,6 +68,10 @@ const TOPICS = [
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.\n\niDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.' },
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
+    { title: 'Speed limit', draw: ART.limitArt, note: 'Off until you turn it on. No speed cameras.',
+        text: 'With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Nothing is sent anywhere; your position stays in memory and is never logged.\n\n' +
+            'A red ring is a limit someone mapped. A grey ring is the country\'s usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).\n\n' +
+            'Map limits can be wrong or out of date. The signs on the road always come first.\n\nMap data (c) OpenStreetMap contributors, ODbL.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
@@ -171,6 +178,8 @@ function shown(f, u) {
         return r;
     };
     const out = Object.assign({}, f, { readouts: (f.readouts || []).map(conv) });
+    // the sign in the driver's unit, to the nearest 5 (a limit of 50 km/h reads 30 mph); 255 is no limit and stays
+    if (f.limit && f.limit.limit !== 255) out.limit = Object.assign({}, f.limit, { limit: Math.round(U.speed(f.limit.limit) / 5) * 5 });
     if (typeof f.speed === 'number' && isFinite(f.speed) && !f.speedUnit) { out.speed = U.speed(f.speed); out.speedUnit = U.speedU; }
     return out;
 }

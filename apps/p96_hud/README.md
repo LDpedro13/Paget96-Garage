@@ -32,6 +32,14 @@ the temperatures and the boost on the screen and on the glass follow it. The nex
 Speed (settings): the true speed, or as the dashboard shows it, which is a little higher. A car that does not send the
 dashboard's figure keeps the true speed. Not tried on a car yet.
 
+Speed limit (settings, off by default): a round sign with the limit of the road you are on, in Drive, Turn and Minimal. It
+comes from an OpenStreetMap map pack stored in the car (`lib/speedlimit.js`, built on a PC with `tools/speedpack.js`), matched
+to the car's own position from its navigation. A red ring is a mapped limit; a grey ring is the country's usual limit for that
+kind of road where none is mapped; the number turns red over the limit by the margin you choose (5 to 20 km/h). No speed
+cameras. Nothing is sent anywhere: the position stays in memory, is never logged and never in a report, and nothing is
+matched while the car stands. Map limits can be wrong or out of date: the signs on the road come first. No map pack ships
+yet, so the sign shows nothing for now. Not tried on a car yet. Map data (c) OpenStreetMap contributors, ODbL.
+
 <!-- howto -->
 ## How to use
 
@@ -71,12 +79,16 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>8. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/speed-limit.gif" width="400" alt="Speed limit"></td>
+<td><b>9. Speed limit</b><br><br>With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Nothing is sent anywhere; your position stays in memory and is never logged.<br><br>A red ring is a limit someone mapped. A grey ring is the country's usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).<br><br>Map limits can be wrong or out of date. The signs on the road always come first.<br><br>Map data (c) OpenStreetMap contributors, ODbL.<br><br><b>Off until you turn it on. No speed cameras.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>9. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>10. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>10. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>11. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
 </table>
 <!-- /howto -->
