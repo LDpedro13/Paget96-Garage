@@ -1828,7 +1828,7 @@
 "Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 1 arrived with a wrong checksum"
 ],
 "D36428": [
-"Signal invalid: internal link between the motion sensor and ",
+"Signal invalid: internal link between the motion sensor and",
 "Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 1 is marked invalid"
 ],
 "D36429": [
@@ -1848,7 +1848,7 @@
 "Brakes (DSC): the bus message with the internal link between the motion sensor and brake parts 2 arrived with a wrong checksum"
 ],
 "D3643C": [
-"Signal invalid: internal link between the motion sensor and ",
+"Signal invalid: internal link between the motion sensor and",
 "Brakes (DSC): the bus signal with the internal link between the motion sensor and brake parts 2 is marked invalid"
 ],
 "D3643D": [
