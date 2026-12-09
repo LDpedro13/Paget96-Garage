@@ -516,7 +516,7 @@ mgu.run({
         const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
-            if (useDemo() || !shown || V.page !== 8 || readingEngine) return;
+            if (useDemo() || !shown || (V.page !== 8 && !probing) || readingEngine) return;
             readingEngine = true;
             try {
                 await getLink();
@@ -528,7 +528,7 @@ mgu.run({
                 const cyl = M.cylinderReads(p).filter((r) => c[r.kind] !== false);
                 const keys = Object.keys(M.ENGINE_DIDS).filter((k) => c[M.ENGINE_DIDS[k].cap || k] !== false && !(k === 'knock' && !p.knock));
                 const got = await readAll(cyl.concat(keys.map((k) => ({ addr: 0x12, did: M.ENGINE_DIDS[k].did }))));
-                if (!shown || V.page !== 8) return;
+                if (!shown || (V.page !== 8 && !probing)) return;
                 for (const r of cyl) {
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { eng.cyl[r.kind][r.cyl] = v; if (!c[r.kind]) found(r.kind, true); }
@@ -639,13 +639,14 @@ mgu.run({
         setInterval(sampleDrive, 3000);
 
         /** Once a start, after the first engine read: which Engine page values this car answers (the page shows only then). */
-        let engineProbed = false;
+        let engineProbed = false, probing = false;
         async function probeEngine() {
             if (engineProbed || useDemo() || !shown) return;
             engineProbed = true;
-            const page = V.page;
-            V.page = 8;          // readEngineValues reads only "while the Engine page is shown": once, for the caps
-            try { await readEngineValues(); } finally { if (V.page === 8) V.page = page; }
+            // readEngineValues reads only while the Engine page is shown, or once for the caps: the page itself is never
+            // switched for it (it showed Engine for a moment and went back, owner 2026-12-09 04:38)
+            probing = true;
+            try { await readEngineValues(); } finally { probing = false; }
         }
         /** Every second while the Engine page is shown (a few shared requests, lib/reads.js); stops when it is left. Also once at start, for the page to appear. */
         function watchEngine() {
