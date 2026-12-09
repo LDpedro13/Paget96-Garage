@@ -738,7 +738,7 @@ mgu.run({
                 };
             }
             S.engine = engineNow();
-            M.derive(S, vals, T.faultShort);
+            M.derive(S, vals, (c) => T.faultShort(c, S.demo));
             S.reading = reading;
             if (d) S.checkedText = 'checked 2 min ago';
             else S.checkedText = lastScanAt ? 'checked ' + (now - lastScanAt < 60000 ? 'just now' : Math.round((now - lastScanAt) / 60000) + ' min ago') : reading ? 'checking...' : 'not checked yet';
@@ -821,18 +821,20 @@ mgu.run({
                 changed();
             },
             askClear: () => {
-                const units = (S.units || []).filter((u) => u.dtcs.some((d) => d.mem === 'fault'));
-                if (!units.length) return okDialog('Clear fault memory', 'Nothing to clear', 'No unit holds a fault in its fault memory.', 'ok');
+                // on the Info memory tab its notes, else the faults (owner 2026-12-09 05:25: the info memory as the faults)
+                const mem = V.mem === 'info' ? 'info' : 'fault';
+                const units = (S.units || []).filter((u) => u.dtcs.some((d) => d.mem === mem));
+                if (!units.length) return okDialog(mem === 'info' ? 'Clear info memory' : 'Clear fault memory', 'Nothing to clear', mem === 'info' ? 'No unit keeps a note in its info memory.' : 'No unit holds a fault in its fault memory.', 'ok');
                 // every unit with a fault is ticked, except the engine unit: it needs its own tick (I22)
-                let ticked = M.clearDefaults(units);
+                let ticked = M.clearDefaults(units, mem);
                 const h = {
                     tick: (a) => { ticked = ticked.indexOf(a) >= 0 ? ticked.filter((x) => x !== a) : ticked.concat([a]); show(); },
-                    all: () => { ticked = M.clearDefaults(units); show(); },
+                    all: () => { ticked = M.clearDefaults(units, mem); show(); },
                     cancel: closeDialog,
-                    run: () => doClear(units.filter((u) => ticked.indexOf(u.addr) >= 0)),
+                    run: () => (mem === 'info' ? doClearInfo : doClear)(units.filter((u) => ticked.indexOf(u.addr) >= 0)),
                 };
                 const show = () => {
-                    const d = VIEW.clearDialog(units, ticked, h);
+                    const d = VIEW.clearDialog(units, ticked, h, mem);
                     if (V.dialog && V.dialog.open && V.dialog.d.ticked) { V.dialog.d = d; changed(); } else openDialog(d);
                 };
                 show();
@@ -906,6 +908,40 @@ mgu.run({
                 title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
                 buttons: engineCleared && M.has(caps(), 'readiness') ? [{ label: 'OK', run: closeDialog }, { label: 'See readiness', kind: 'primary', run: () => { closeDialog(); A.tab(1); A.mem('ready'); } }]
                     : [{ label: 'OK', kind: 'primary', run: closeDialog }] });
+        }
+
+        /** The info memory of the ticked units (31 01 0F 06): the report saved, a grant (engine off, confirmed), a new scan. */
+        async function doClearInfo(units) {
+            const names = units.map((u) => M.unitName(u.addr));
+            const what = 'Info memory cleared: ' + names.slice(0, 2).join(', ') + (names.length > 2 ? ' and ' + (names.length - 2) + ' more' : '');
+            if (useDemo()) {
+                openDialog({ label: 'Clear info memory', labelColor: 'info', title: 'Clearing...', text: 'Demo data: nothing is sent to the car.', h: 300, buttons: [] });
+                await new Promise((r) => setTimeout(r, 900));
+                const picked = units.map((u) => u.addr);
+                demo.units.forEach((u) => { if (picked.indexOf(u.addr) >= 0) u.dtcs = u.dtcs.filter((d) => d.mem !== 'info'); });
+                demo.changes.unshift({ t: Date.now(), kind: 'info', text: what });
+                return openDialog({ label: 'Cleared (demo)', labelColor: 'ok', h: 330, title: 'Cleared ' + units.length + (units.length === 1 ? ' unit' : ' units'),
+                    text: 'Nothing came back.', buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });
+            }
+            if (!engineStopped()) return okDialog('Not cleared', 'Switch the engine off first', 'Clearing works only with the engine off and the ignition on, and never while driving.', 'warm');
+            try { saveReport(); } catch (e) { return okDialog('Not cleared', 'The report could not be saved', String(e.message || e) + '\n\nNothing was cleared.', 'bad'); }
+            let res;
+            try {
+                await getLink();
+                const grant = link.grant('clear', { confirmed: true, reportSaved: true });
+                openDialog({ label: 'Clear info memory', labelColor: 'bad', title: 'Clearing...', text: 'Asking every ticked unit to clear its info memory. Keep the engine off.', h: 300, buttons: [] });
+                res = await link.clearFaults(grant, units.map((u) => u.addr), 'info');
+            } catch (e) { log.warn('clear info: ' + e); return okDialog('Not cleared', 'Nothing was cleared', String(e.message || e), 'bad'); }
+            log.info('clear info: ' + res.cleared.length + ' cleared, ' + res.failed.map((f) => f.addr.toString(16) + ' ' + f.why).join(', '));
+            if (res.cleared.length) change('info', what);
+            await new Promise((r) => setTimeout(r, 1500));
+            await scan();
+            const back = (live.units || []).filter((u) => res.cleared.indexOf(u.addr) >= 0 && u.dtcs.some((d) => d.mem === 'info')).map((u) => u.addr);
+            let text = back.length ? 'Notes again at once in: ' + back.map(M.unitName).join(', ') + '. A unit writes a note again while what it noted still holds.' : 'Nothing came back.';
+            if (res.failed.length) text += '\n\nNot cleared: ' + res.failed.map((f) => M.unitName(f.addr) + ' (' + f.why + ')').join(', ') + '.';
+            openDialog({ label: 'Info memory cleared', labelColor: back.length || res.failed.length ? 'warm' : 'ok', h: 330,
+                title: 'Cleared ' + res.cleared.length + ' of ' + units.length + (units.length === 1 ? ' unit' : ' units'), text: text,
+                buttons: [{ label: 'OK', kind: 'primary', run: closeDialog }] });
         }
 
         /** D20: is the item one Health resets, does the cluster allow it now, then the confirmation. */

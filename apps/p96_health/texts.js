@@ -7,8 +7,22 @@
  * no text for shows its code and unit: look it up by both.
  */
 
-/** "<code>" -> [short name, the plain words]. */
+/**
+ * "<code>" -> [short name, the plain words], only codes whose meaning we know (owner 2026-12-09 05:15: every fault in
+ * words). The made up faults of the demo have their words apart (DEMO_FAULTS): on a real car the same code means
+ * something else, so they are shown only while Demo is on.
+ */
 const FAULTS = {
+    // the gateway in the body controller (BDC): its own memory of every unit's faults is full
+    '801C20': ['Fault memory full', 'Gateway: the central fault memory is full. No unit is faulty for this; it goes after a clear'],
+    // on a car with the Store: the head unit notes that it is open, and its restarts
+    'B7F8E5': ['Head unit open', 'Head unit: debug mode is on (SSH open). Normal with the Store, harmless, comes back after a clear'],
+    'B7F8F9': ['Head unit restarted', 'Head unit: it restarted'],
+    'CDBA3B': ['Fuel level message', 'Bus message missing: fuel level and range'],
+    'D16DEC': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
+    'D16E01': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
+};
+const DEMO_FAULTS = {
     '120408': ['Charge air pressure', 'Charge air pressure: plausibility, too low'],
     '801C20': ['RL window motor', 'Rear left door: window motor, short to ground'],
     '2A8200': ['Oil level sensor', 'Oil level sensor: signal implausible'],
@@ -18,20 +32,15 @@ const FAULTS = {
     '482FE1': ['Load management', 'Load management: wake-up by a unit'],
     '480A12': ['Start-stop', 'Start-stop: stop not allowed, battery'],
     'CF1402': ['Gear selector', 'Gear selector: message late'],
-    // on a car with the Store: the head unit notes that it is open, and its restarts
-    'B7F8E5': ['Head unit open', 'Head unit: debug mode is on (SSH open). Normal with the Store, harmless, comes back after a clear'],
-    'B7F8F9': ['Head unit restarted', 'Head unit: it restarted'],
-    'CDBA3B': ['Fuel level message', 'Bus message missing: fuel level and range'],
-    'D16DEC': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
-    'D16E01': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
 };
+const textOf = (code, demo) => { const c = String(code).toUpperCase(); return (demo && DEMO_FAULTS[c]) || FAULTS[c]; };
 /** The plain words of a fault, or its code and unit. */
-function faultText(code, unit) {
-    const t = FAULTS[String(code).toUpperCase()];
+function faultText(code, unit, demo) {
+    const t = textOf(code, demo);
     return t ? t[1] : 'Fault ' + code + (unit ? ' in ' + unit : '') + ': look it up by code';
 }
-function faultShort(code) {
-    const t = FAULTS[String(code).toUpperCase()];
+function faultShort(code, demo) {
+    const t = textOf(code, demo);
     return t ? t[0] : 'Fault ' + code;
 }
 
@@ -184,4 +193,4 @@ const TOPICS = [
         note: '' },
 ];
 
-module.exports = { FAULTS, faultText, faultShort, INFO, TOPICS };
+module.exports = { FAULTS, DEMO_FAULTS, faultText, faultShort, INFO, TOPICS };

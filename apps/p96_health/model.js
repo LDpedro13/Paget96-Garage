@@ -733,8 +733,9 @@ const isEngine = (addr) => ENGINE_UNITS.indexOf(addr) >= 0;
  * The units ticked when the dialog opens, and what "All but the engine" ticks: every unit with a fault in its fault
  * memory, except the engine units. They need their own tick. units: [{ addr, dtcs }].
  */
-function clearDefaults(units) {
-    return (units || []).filter((u) => !isEngine(u.addr) && u.dtcs.some((d) => d.mem === 'fault')).map((u) => u.addr);
+function clearDefaults(units, mem) {
+    const m = mem || 'fault';
+    return (units || []).filter((u) => !isEngine(u.addr) && u.dtcs.some((d) => d.mem === m)).map((u) => u.addr);
 }
 const CLEAR_ENGINE_WARNING = 'Clearing the engine unit also sets its emission readiness monitors (catalyst, oxygen sensors, misfire, ' +
     'fuel system and the others) back to not ready and erases its freeze frames. They come back only after a drive cycle: ' +

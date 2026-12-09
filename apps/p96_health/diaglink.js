@@ -13,6 +13,8 @@
  *
  * The two writes the owner approved (D19, D20), each only with a grant (grant() below): made by a tap and its
  * confirmation, single use, good for 15 s, and only while the engine is off (engine speed 0, checked again here):
+ *   clear     31 01 0F 06   the info memory of the units the user ticked, one by one (BMW: ClearSecondaryDTCMemory,
+ *                           job IS_LOESCHEN, default session; owner 2026-12-09 05:25: as the fault memory, ticked units)
  *   clear     14 FF FF FF   the fault memory of the units the user ticked, one by one (never to all units at once:
  *                           that would also clear the engine unit, and with it the readiness, when it was not ticked);
  *                           a unit that refuses for its session is asked once more in the extended session (10 03,
@@ -53,6 +55,11 @@ function check(target, sid, data, functional, write) {
     if (!write) throw new Error('health: service ' + sid.toString(16) + ' is not a read');
     if (sid === 0x14) {
         if (data.length !== 3 || data[0] !== 0xFF || data[1] !== 0xFF || data[2] !== 0xFF) throw new Error('health: only 14 FF FF FF');
+        if (functional) throw new Error('health: a clear goes to one unit, never to all at once');
+        return 'clear';
+    }
+    if (sid === 0x31) {
+        if (data.length !== 3 || data[0] !== 0x01 || data[1] !== 0x0F || data[2] !== 0x06) throw new Error('health: only 31 01 0F 06');
         if (functional) throw new Error('health: a clear goes to one unit, never to all at once');
         return 'clear';
     }
@@ -176,15 +183,22 @@ class HealthLink {
 
     /**
      * Clears the fault memory of `units` (the addresses the user ticked), each on its own: a request to all units would
-     * clear the ones left unticked too. Resolves { cleared: [addr], failed: [{ addr, why }] }. The grant is used up.
+     * clear the ones left unticked too. mem 'info': their info memory (31 01 0F 06) instead of the fault memory.
+     * Resolves { cleared: [addr], failed: [{ addr, why }] }. The grant is used up.
      */
-    async clearFaults(grant, units) {
+    async clearFaults(grant, units, mem) {
+        const info = mem === 'info', ok = info ? 0x71 : 0x54;
         this._use(grant, 'clear');
         const cleared = [], failed = [];
         try {
             for (const a of units) {
                 if (a === ALL) throw new Error('health: clear one unit at a time');
-                const ask = () => this._send('clear', a, 0x14, [0xFF, 0xFF, 0xFF], { timeoutMs: 8000 }, grant);
+                // the grant holds for one unit at a time while the engine stays off: many units, some silent, took
+                // longer than its 15 s and the rest failed (the engine started: the rest is not cleared)
+                if (!(this.opts.engineStopped && this.opts.engineStopped() === true)) { failed.push({ addr: a, why: 'the engine was started' }); continue; }
+                grant.until = Date.now() + GRANT_MS;
+                const ask = () => (info ? this._send('clear', a, 0x31, [0x01, 0x0F, 0x06], { timeoutMs: 8000 }, grant)
+                    : this._send('clear', a, 0x14, [0xFF, 0xFF, 0xFF], { timeoutMs: 8000 }, grant));
                 let r = (await ask()) || (await ask());
                 if (r && r[0] === 0x7F && [0x22, 0x31, 0x33, 0x7E, 0x7F].indexOf(r[2]) >= 0) {
                     const ext = await this._send('clear', a, 0x10, [0x03], { timeoutMs: 3000 }, grant);
@@ -193,8 +207,9 @@ class HealthLink {
                         await this._send('clear', a, 0x10, [0x01], { timeoutMs: 3000 }, grant);
                     }
                 }
-                if (r && r[0] === 0x54) cleared.push(a);
-                else failed.push({ addr: a, why: !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'refused now (engine on?)' : 'refused' });
+                if (r && r[0] === ok) cleared.push(a);
+                else failed.push({ addr: a, why: !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'refused now (engine on?)'
+                    : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear' : 'refused' });
             }
         } finally { this.grants.delete(grant); }
         return { cleared: cleared, failed: failed };

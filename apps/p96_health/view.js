@@ -207,7 +207,7 @@ function faults(cv, S, V, A, t) {
     // Save report and Clear faults at the card's bottom right (the memory tabs take the top row's whole width)
     const by = TOP + UI.hh() - 64;
     let bx = X1 - 20;
-    const clearW = UI.dialogButton(cv, bx, by, 'Clear faults...', 'bad');
+    const clearW = UI.dialogButton(cv, bx, by, V.mem === 'info' ? 'Clear info...' : 'Clear faults...', 'bad');
     if (cv.target) cv.target(bx - clearW, by, clearW, 48, A.askClear, 'clear', 24);
     bx -= clearW + 8;
     const saveW = UI.dialogButton(cv, bx, by, 'Save report', null);
@@ -237,7 +237,7 @@ function faultRow(cv, S, d, x, y, w, h, A) {
     // its state's colour (D14) as a faint rim, in the theme's shade
     cv.strokeRoundRect(x, y, w, h, 8, 1.5, UI.withAlpha(state === 'info' ? C.blue : state === 'active' ? C.red : C.amber, 0.4));
     cv.text(d.code, x + 20, y + 30, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo), x + 20, y + 63, 22, C.text, { font: 'bold', literal: true }, w - 200);
     const seen = S.seen && S.seen[d.code];
     const how = state === 'info' ? 'kept by the unit for its makers, not a fault' : seen
         ? 'seen ' + (seen.count === 1 ? 'once' : seen.count + ' times') + ', ' + (seen.lastDays != null ? (seen.lastDays === 0 ? 'today' : seen.lastDays + ' days ago') : '') + (seen.km != null ? ', ' + M.distText(seen.km, (S.values || {}).units) : '')
@@ -258,7 +258,7 @@ function faultDetail(cv, S, V, A, t, rx, rw) {
     cv.text('Back to the list', x + 46, TOP + 45, 18, C.text, { font: 'bold', literal: true });
     if (cv.target) cv.target(x, TOP + 14, bw, 48, A.back, 'detailback', 24);
     cv.text(d.code + '   ' + M.unitName(d.addr), x, TOP + 92, 16, C.dim, { font: 'bold', spacing: 1, literal: true });
-    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr)), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
+    UI.fitText(cv, T.faultText(d.code, M.unitName(d.addr), S.demo), x, TOP + 124, 24, C.text, { font: 'bold', literal: true }, rw - 60);
     const fcd = M.faultCost(d), ptsd = Math.round(fcd.cost);
     UI.fitText(cv, (ptsd ? 'Takes ' + ptsd + ' off the score: ' : 'No effect on the score: ') + fcd.why, x, TOP + 150, 16, ptsd ? C.dim : C.green, { literal: true }, rw - 60);
     // status
@@ -302,7 +302,7 @@ function faultHistory(cv, S, V, A, t) {
         const yy = TOP + 76 + i * 64;
         if (i === sel) UI.listBand(cv, X0 + 20, yy - 4, lw - 32, 54);
         cv.text(f.code, X0 + 28, yy + 18, 15, C.dim, { font: 'bold', spacing: 1, literal: true });
-        UI.fitText(cv, T.faultShort(f.code), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
+        UI.fitText(cv, T.faultShort(f.code, S.demo), X0 + 28, yy + 40, 17, C.text, { literal: true }, 230);
         const by = yy + 24;
         // bars: amber while it is there, green from gone or cleared to the next event (or to now, when it is still gone)
         f.events.forEach((e, k) => {
@@ -386,34 +386,41 @@ function readinessView(cv, S, V, A, t, rx, rw) {
  * until the user ticks it, and the readiness warning only while it is ticked.
  * units: [{ addr, dtcs }] with faults; ticked: addresses; h: { tick(addr), all(), cancel(), run() }.
  */
-function clearDialog(units, ticked, h) {
+function clearDialog(units, ticked, h, mem) {
+    const info = mem === 'info', m = info ? 'info' : 'fault', one = info ? ' note' : ' fault', many = info ? ' notes' : ' faults';
     const n = units.filter((u) => ticked.indexOf(u.addr) >= 0)
-        .reduce((a, u) => a + u.dtcs.filter((d) => d.mem === 'fault').length, 0);
-    const k = ticked.length, warning = M.clearWarning(ticked);
-    const d = { label: 'Clear fault memory', labelColor: 'bad', w: 1240, h: 480, ticked: ticked, warning: warning,
-        title: k ? 'Clear ' + n + (n === 1 ? ' fault' : ' faults') + ' in ' + k + (k === 1 ? ' unit?' : ' units?') : 'Tick the units to clear',
+        .reduce((a, u) => a + u.dtcs.filter((d) => d.mem === m).length, 0);
+    const k = ticked.length, warning = info ? null : M.clearWarning(ticked);
+    const d = { label: info ? 'Clear info memory' : 'Clear fault memory', labelColor: 'bad', w: 1240, h: 480, ticked: ticked, warning: warning,
+        title: k ? 'Clear ' + n + (n === 1 ? one : many) + ' in ' + k + (k === 1 ? ' unit?' : ' units?') : 'Tick the units to clear',
         buttons: [{ label: 'Cancel', run: h.cancel }, k ? { label: 'Yes, clear', kind: 'bad', run: h.run } : { label: 'Yes, clear', kind: null, run: null }] };
     d.body = (cv, x, y, w, hh) => {
         // left: the units
         const lw = UI.pw(470);
-        cv.text('UNITS WITH FAULTS', x, y + 14, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
+        cv.text(info ? 'UNITS WITH NOTES' : 'UNITS WITH FAULTS', x, y + 14, 14, C.dim, { font: 'bold', spacing: 1, literal: true });
         const aw = Math.ceil(cv.textWidth('All but the engine', 15, { font: 'bold' })) + 30;
         ctlFace(cv, x + lw - aw, y - 6, aw, 30, 'ctl');
         cv.text('All but the engine', x + lw - aw / 2, y + 14, 15, C.accent, { font: 'bold', align: 'center', literal: true });
         if (cv.target) cv.target(x + lw - aw, y - 6, aw, 30, h.all, 'clearall', 15);
-        units.slice(0, 5).forEach((u, i) => {
-            const yy = y + 34 + i * 46, on = ticked.indexOf(u.addr) >= 0, eng = M.isEngine(u.addr);
+        // every unit, in a list a finger scrolls (an info memory is kept by many units)
+        const sc = UI.scroller(cv, 'clearunits|' + m, x - 4, y + 30, lw + 8, hh - 64, units.length * 46);
+        sc.begin();
+        units.forEach((u, i) => {
+            const yy = y + 34 + i * 46 - sc.off, on = ticked.indexOf(u.addr) >= 0, eng = M.isEngine(u.addr);
+            if (!sc.shows(yy, 40)) return;
             ctlFace(cv, x, yy, lw, 40, 'ctl');
             checkBox(cv, x + 10, yy + 7, on);
-            const nf = u.dtcs.filter((q) => q.mem === 'fault').length;
+            const nf = u.dtcs.filter((q) => q.mem === m).length;
             cv.text(M.unitName(u.addr), x + 48, yy + 27, 18, on ? C.text : C.dim, { font: on ? 'bold' : 'label', literal: true });
-            cv.text(eng && !on ? 'needs its own tick' : nf + (nf === 1 ? ' fault' : ' faults'), x + lw - 14, yy + 26, 15, eng ? C.amber : C.dim, { align: 'right', literal: true });
+            cv.text(eng && !on ? 'needs its own tick' : nf + (nf === 1 ? one : many), x + lw - 14, yy + 26, 15, eng ? C.amber : C.dim, { align: 'right', literal: true });
             if (cv.target) cv.target(x, yy, lw, 40, () => h.tick(u.addr), 'tick|' + u.addr, 14);
         });
+        sc.end();
         cv.text('Only with the engine off and the ignition on. Never while driving.', x, y + hh - 4, 15, C.amber, { literal: true });
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
-        UI.wrap(cv, 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
+        UI.wrap(cv, info ? 'Health saves the full report first (Share keeps it). Only the info memory of the ticked units is cleared: notes the units keep for their makers, not faults. Many come back after a few drives; that is normal. A unit that has no way to clear it says so.'
+            : 'Health saves the full report first (Share keeps it). Only the fault memory of the ticked units is cleared; a fault that is still there comes back at once.', 16, rw)
             .forEach((ln, i) => cv.text(ln, rx, y + 14 + i * 24, 16, C.soft, { literal: true }));
         const by = y + 92, bh = hh - 92;
         if (warning) {
@@ -421,7 +428,7 @@ function clearDialog(units, ticked, h) {
             cv.strokeRoundRect(rx, by, rw, bh, 16, 1.5, [255, 186, 70, 120]);
             cv.text('ENGINE UNIT TICKED: READINESS GOES BACK TO NOT READY', rx + 18, by + 28, 14, C.amber, { font: 'bold', spacing: 1, literal: true });
             UI.wrap(cv, warning, 15, rw - 36).forEach((ln, i) => cv.text(ln, rx + 18, by + 54 + i * 21, 15, C.text, { literal: true }));
-        } else if (units.some((u) => M.isEngine(u.addr))) {
+        } else if (!info && units.some((u) => M.isEngine(u.addr))) {
             UI.wrap(cv, 'The engine unit is not ticked: its faults, freeze frames and the emission readiness stay as they are.', 15, rw)
                 .forEach((ln, i) => cv.text(ln, rx, by + 24 + i * 21, 15, C.dim, { literal: true }));
         }

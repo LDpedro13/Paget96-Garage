@@ -476,6 +476,22 @@ test('clear goes to each ticked unit, never to all units at once; readiness read
     assert.ok(res === 'timeout' || res.failed.length === 1);
     assert.throws(() => link.readReadiness(0x02), /PID 01 or 41/);
 });
+test('the info memory is cleared with 31 01 0F 06, only on the ticked units', async () => {
+    const sent = [];
+    const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true),
+        call: async (p, m, a) => { sent.push([a.targetAddress, a.serviceID].concat(Array.from(a.udsData))); return 'NO_ERROR'; } };
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true });
+    await link.init();
+    link.setShown(true);
+    const g = link.grant('clear', { confirmed: true, reportSaved: true });
+    await Promise.race([link.clearFaults(g, [0x40, 0x18], 'info'), new Promise((r) => setTimeout(() => r('timeout'), 30000))]);
+    const clears = sent.filter((q) => q[1] !== 0x10);
+    assert.ok(clears.length > 0 && clears.every((q) => q[1] === 0x31 && q[2] === 0x01 && q[3] === 0x0F && q[4] === 0x06), JSON.stringify(sent));
+    assert.ok(sent.every((q) => q[0] === 0x40 || q[0] === 0x18), 'only the ticked units');
+    assert.ok(!sent.some((q) => q[1] === 0x14), 'no fault memory clear');
+    const units = [{ addr: 0x12, dtcs: [{ code: 'A', mem: 'info' }] }, { addr: 0x40, dtcs: [{ code: 'B', mem: 'info' }] }, { addr: 0x18, dtcs: [{ code: 'C', mem: 'fault' }] }];
+    assert.deepStrictEqual(M.clearDefaults(units, 'info'), [0x40], 'the engine unit needs its own tick, a unit with no notes is not offered');
+});
 
 /* ---------- every engine (owner rule 2026-11-26 19:03) ---------- */
 const E = require(path.join(__dirname, '..', 'lib', 'engine'));

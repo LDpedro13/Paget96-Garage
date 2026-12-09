@@ -63,10 +63,16 @@ never by themselves:
   (catalyst, oxygen sensors, misfire, fuel system and the others) back to not ready and erases its freeze frames;
   they come back only after a drive cycle, so an emissions test can fail until then. The dialog says so as soon as
   the engine unit is ticked. The learned adaptations (fuel trims, throttle, knock) are a separate function and
-  should not be cleared by this (not yet checked on a car). Health saves the full report first. Info memory and
+  should not be cleared by this (not yet checked on a car). Health saves the full report first. Info memory (its own clear, below) and
   permanent emission faults stay. Afterwards it scans again and shows which faults came back at once: their cause
   is still there; after an engine unit clear it says the readiness was reset and opens Faults, Readiness on a tap.
   History notes the clear and each monitor that is ready again.
+- **Clear info** (on the Info memory tab) empties the info memory of the units you tick, the same way: UDS 31 01
+  0F 06 (RoutineControl, the routine BMW calls ClearSecondaryDTCMemory) to each ticked unit, in the default session,
+  never to all units at once; the engine unit needs its own tick. The engine must stay off, the report is saved
+  first. Info memory entries are notes the units keep, not faults; many come back after a few drives. A unit that
+  has no such routine answers so, and the dialog names it. The fault memory, the readiness and the freeze frames
+  are not touched. Not yet tried on a car.
 - **Reset a service item** (oil, front or rear brakes, brake fluid, vehicle check) in the instrument cluster, the
   workshop's own CBS reset, and only when the cluster itself says the item may be reset now. Afterwards the item is
   read again.
