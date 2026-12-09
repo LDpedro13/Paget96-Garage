@@ -37,6 +37,7 @@ const UI = require('./garage_ui');
 const Report = require('./garage_report');
 const M = require('./model');
 const T = require('./texts');
+const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();   // the internet through the MGU Store's uplink
 const Online = require('./online');      // the words for fault codes from our pages, on a tap (D68)
 const VIEW = require('./view');
 const DEMO = require('./demo');
@@ -818,7 +819,7 @@ mgu.run({
                 if (!units.length) return okDialog('Describe faults', 'Every fault has its words', 'Nothing to look up.', 'ok');
                 openDialog({ label: 'Describe faults', labelColor: 'info', h: 420, title: 'Look the faults up on the internet?',
                     text: 'Health downloads the words for the faults of ' + units.length + (units.length === 1 ? ' unit' : ' units') + ' from the Paget96 Garage pages (' + Online.HOST + ').\n\n'
-                        + 'It needs the internet through the MGU Store\'s Internet uplink: your phone\'s hotspot saved there once with Wi-Fi on, or the phone on USB with USB tethering on. '
+                        + 'It needs the internet: your phone on USB with USB tethering (Android) or Personal Hotspot (iPhone) on is the easiest. '
                         + 'Nothing about your car is sent, not even the codes. The words are kept, so they stay when the car is offline.',
                     buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Download', kind: 'primary', run: () => describeNow(units) }] });
             },
@@ -912,6 +913,20 @@ mgu.run({
                     : [{ label: 'OK', kind: 'primary', run: closeDialog }] });
         }
 
+        /** No internet: what the uplink says is missing; Install Internet uplink when it is not on the car (lib/uplink.js). */
+        function offlineDialog() {
+            const w = Uplink.why();
+            log.info('describe: offline, ' + w.title);
+            if (!w.install) return okDialog('Describe faults', w.title, w.text, 'warm');
+            openDialog({ label: 'Describe faults', labelColor: 'warm', h: 420, title: w.title, text: w.text,
+                buttons: [{ label: 'Cancel', run: closeDialog }, { label: 'Install Internet uplink', kind: 'primary', run: async () => {
+                    openDialog({ label: 'Internet uplink', labelColor: 'info', title: 'Asking the MGU Store...', text: 'It downloads and installs Internet uplink.', h: 300, buttons: [] });
+                    const r = await Uplink.install({ app: 'p96_health' });
+                    log.info('uplink install: ' + (r.ok ? 'asked' : r.text));
+                    okDialog('Internet uplink', r.ok ? 'Installing' : 'Not installed', r.text, r.ok ? 'ok' : 'warm');
+                } }] });
+        }
+
         /** Fetches the words of the units' faults (online.js) and shows what came. */
         async function describeNow(units) {
             openDialog({ label: 'Describe faults', labelColor: 'info', title: 'Downloading...', text: 'Asking the Paget96 Garage pages for the words.', h: 300, buttons: [] });
@@ -920,7 +935,7 @@ mgu.run({
             if (r.texts) T.setOnline(r.texts);
             log.info('describe: ' + r.got + ' units read, ' + r.missing.length + ' not there' + (r.error ? ', ' + r.error : ''));
             changed();
-            if (r.error === 'offline') { const w = Online.why(ctx.dataDir); log.info('describe: offline, ' + w.title); return okDialog('Describe faults', w.title, w.text, 'warm'); }
+            if (r.error === 'offline') return offlineDialog();
             if (r.error && !r.got) return okDialog('Describe faults', 'Nothing came', 'The download failed: ' + r.error + '. Check the connection and try again.', 'warm');
             const left = [];
             (S.units || []).forEach((u) => u.dtcs.forEach((d) => { if (!T.known(d.code, u.addr)) left.push(d.code); }));

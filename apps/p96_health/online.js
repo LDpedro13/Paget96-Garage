@@ -120,31 +120,4 @@ async function fetchTexts(dataDir, units, o) {
     return { got: got, missing: missing, error: error, texts: texts };
 }
 
-const STATUS_FILE = '/run/mgu-uplink/status.json';
-/**
- * Why there is no internet, in words a driver acts on (owner 2026-12-09 19:37, photo: "No internet" with his phone's
- * hotspot on; only turning the hotspot on is not enough). The uplink writes its state to STATUS_FILE while it runs
- * (mgu-store native/mgu-uplink/README.md, status.json): no file, no uplink service; Wi-Fi is off until switched on in
- * the Store, and a hotspot is joined only once it is saved there with its password. Returns { title, text }.
- */
-function why(dataDir, file) {
-    let st = null;
-    try { st = JSON.parse(fs.readFileSync(file || STATUS_FILE, 'utf8')); } catch (e) { st = null; }
-    const STEPS = 'In the MGU Store, open Internet uplink, switch Wi-Fi on and pick your phone\'s hotspot with its password (once: '
-        + 'after that it joins by itself whenever the hotspot is on). Or plug the phone in by USB with USB tethering on.';
-    if (!st || typeof st !== 'object') return { title: 'No internet uplink',
-        text: 'The head unit has no internet of its own (the car\'s own connection is only for BMW). Health gets it through the MGU Store\'s '
-            + 'Internet uplink, which is not installed or not running. Install Internet uplink in the MGU Store and restart the head unit once. ' + STEPS };
-    const w = st.wifi && typeof st.wifi === 'object' ? st.wifi : null, err = (s) => (typeof s === 'string' && s ? s.slice(0, 160) : '');
-    if (st.state === 'online') return { title: 'Online, but not for Health',
-        text: 'The uplink is online, but Health is not on its list yet. Update or install Health again from the MGU Store, wait ten seconds and try again.' };
-    if (st.state === 'trust-needed' || st.state === 'busy' || st.state === 'error' || (st.state === 'connecting' && st.device))
-        return { title: 'Not connected yet', text: 'The uplink is setting up ' + ((st.device && st.device.name) || 'the connection') + (err(st.error) ? ': ' + err(st.error) : '') + '. Try again in a moment.' };
-    if (w && w.enabled === false) return { title: 'Wi-Fi is off in the uplink', text: 'Wi-Fi is switched off in the uplink, so the head unit joins no hotspot, even one that is on. ' + STEPS };
-    if (w && (w.link === 'unavailable' || w.link === 'failed')) return { title: 'Wi-Fi not available', text: 'The uplink cannot use Wi-Fi now' + (err(w.error) ? ': ' + err(w.error) : '') + '. Plug the phone in by USB with USB tethering on, or try again later.' };
-    if (w && (w.link === 'connecting' || w.link === 'connected')) return { title: 'Joining ' + (w.ssid || 'the hotspot'), text: 'The head unit is joining the hotspot' + (err(w.error) ? ': ' + err(w.error) : '') + '. Try again in a moment.' };
-    if (w && Array.isArray(w.saved) && !w.saved.length) return { title: 'No hotspot saved', text: 'Wi-Fi is on, but no network is saved yet. ' + STEPS };
-    return { title: 'No internet', text: 'The uplink finds no connection' + (w && w.saved && w.saved.length ? ' (saved: ' + w.saved.slice(0, 3).join(', ') + ', not in range)' : '') + '. Turn the phone\'s hotspot on or plug it in by USB with USB tethering on, then try again.' };
-}
-
-module.exports = { lease, why, fetchTexts, load, clean, HOST, BASE };
+module.exports = { lease, fetchTexts, load, clean, HOST, BASE };

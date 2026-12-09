@@ -143,8 +143,12 @@ if (CAR) {
     });
     // Describe faults without internet: what the uplink says is missing, in a dialog whose OK stays readable on any accent
     shot('describe-offline', () => {
-        const w = require('../apps/p96_health/online').why(null, path.join(out, 'no-uplink-status.json'));
-        dlg({ label: 'Describe faults', labelColor: 'warm', h: w.text.length > 260 ? 420 : 330, title: w.title, text: w.text, buttons: [{ label: 'OK', kind: 'primary', run: noop }] });
+        const w = require('../lib/uplink').why(path.join(out, 'no-uplink-status.json'));
+        dlg({ label: 'Describe faults', labelColor: 'warm', h: 420, title: w.title, text: w.text, buttons: [{ label: 'Cancel', run: noop }, { label: 'Install Internet uplink', kind: 'primary', run: noop }] });
+    }, onlyDialogButtons(2));
+    shot('describe-phone', () => {
+        const w = require('../lib/uplink').why(path.join(__dirname, '..', 'tests', 'fixtures', 'uplink-searching.json'));
+        dlg({ label: 'Describe faults', labelColor: 'warm', h: 420, title: w.title, text: w.text, buttons: [{ label: 'OK', kind: 'primary', run: noop }] });
     }, onlyDialogButtons(1));
     shot('help', () => { V.mode = 'help'; });
     shot('settings', () => { V.mode = 'settings'; });
