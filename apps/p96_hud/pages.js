@@ -69,7 +69,7 @@ const TOPICS = [
     { title: 'After the car starts', draw: ART.startArt,
         text: 'The picture comes about half a minute after the car\'s display is up.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Speed limit', draw: ART.limitArt, note: 'Off until you turn it on. No speed cameras.',
-        text: 'With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Nothing is sent anywhere; your position stays in memory and is never logged.\n\n' +
+        text: 'With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.\n\nThe map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.\n\n' +
             'A red ring is a limit someone mapped. A grey ring is the country\'s usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).\n\n' +
             'Map limits can be wrong or out of date. The signs on the road always come first.\n\nMap data (c) OpenStreetMap contributors, ODbL.' },
     UI.DEMO_TOPIC,
@@ -129,6 +129,11 @@ function pageHud(cv, f, st, act) {
     cv.text('The next turn while a route runs', x + 20, ry + 6, 16, C.dim, lit);
     UI.toggle(cv, x + w - 20, ry, s.navTurn !== false, (v) => act.set('navTurn', v), 'hudnav');
     if (st.navMute) UI.wrap(cv, 'No arrow: the phone guides but does not give the car its turns. Others report that of Waze; Apple Maps gives them.', 14, w - 40).forEach((ln, i) => cv.text(ln, x + 20, ry + 44 + i * 19, 14, C.amber, lit));
+    // Speed limit (limit.js, mapget.js): the map's state, and the map's attribution (ODbL) while a map is in use
+    if (s.speedLimit === true && st.mapLine) {
+        const ml = UI.wrap(cv, st.mapLine[0], 13, w - 40).slice(0, 3);
+        ml.forEach((ln, i) => cv.text(ln, x + 20, T + hh - 20 - (ml.length - 1 - i) * 18, 13, st.mapLine[1] === 'warn' ? C.amber : C.dim, lit));
+    }
 }
 
 function pagePosition(cv, f, st, act) {

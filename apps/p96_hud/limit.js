@@ -47,6 +47,7 @@ class Limit {
         o = o || {};
         this.dirs = o.dirs || [];
         this.log = o.log || { info() {}, warn() {} };
+        this.onMissing = o.onMissing || null;   // (lat, lon): the car is where no pack in the car reaches (mapget.js)
         this.now = o.now || (() => Date.now());
         this.packs = null;        // headers of every pack found
         this.packFile = null;     // the loaded one
@@ -81,7 +82,7 @@ class Limit {
         const t = this.now();
         if (this.missT !== null && t - this.missT < RESCAN_MS) return false;
         const h = this.scan().filter(inside)[0];
-        if (!h) { this.missT = t; this.matcher = null; this.packFile = null; return false; }
+        if (!h) { this.missT = t; this.matcher = null; this.packFile = null; if (this.onMissing) this.onMissing(lat, lon); return false; }
         try {
             this.matcher = new S.Matcher(new S.Pack(fs.readFileSync(h.file)));
             this.packFile = h.file;
@@ -114,6 +115,10 @@ class Limit {
         return { limit: v.limit, inferred: !!v.inferred, variable: !!v.variable, over: S.over(speed, v.limit, margin),
             attribution: (this.matcher && this.matcher.pack.meta.attribution) || '(c) OpenStreetMap contributors, ODbL' };
     }
+    /** A new pack arrived: the folders are read again on the next step. */
+    rescan() { this.packs = null; this.missT = null; }
+    /** The pack in use: { country, region, built, attribution } or null. */
+    map() { return this.matcher ? this.matcher.pack.meta : null; }
     /** Off: what was matched is dropped, the loaded map is let go. */
     reset() { this.matcher = null; this.packFile = null; this.shown = null; this.missT = null; }
 }

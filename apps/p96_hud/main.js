@@ -25,6 +25,7 @@ const Limiter = require('./limiter');
 const Cold = require('./cold');
 const { ShownSpeed } = require('./shownspeed');
 const { Limit } = require('./limit');
+const { MapGet } = require('./mapget');
 
 mgu.run({
     async start(ctx) {
@@ -42,7 +43,18 @@ mgu.run({
 
         /* ---------- the speed limit sign (limit.js, T303): off until Speed limit is on; no cameras ---------- */
         // the navigation's own position: only kept while the setting is on, in memory, never logged or reported
-        const limit = new Limit({ dirs: [path.join(__dirname, 'maps'), path.join(ctx.dataDir, 'maps')], log });
+        // the region's map, fetched once over the Store's uplink when the car is where no map in the car reaches (mapget.js)
+        const mapget = new MapGet({ dataDir: ctx.dataDir, log });
+        const limit = new Limit({ dirs: [path.join(__dirname, 'maps'), path.join(ctx.dataDir, 'maps')], log,
+            onMissing: (lat, lon) => { mapget.need(lat, lon).then((f) => { if (f) limit.rescan(); }); } });
+        const mapLine = () => {
+            const m = limit.map(), g = mapget.view();
+            if (g.step === 'download') return [g.text + (g.pct !== null ? ', ' + g.pct + ' %' : ''), 'info'];
+            if (m) return ['Speed limits: map of ' + (m.region || m.country) + ', ' + m.built + '. ' + m.attribution, 'info'];
+            if (g.step === 'offline' || g.step === 'error') return [g.text, 'warn'];
+            if (g.text) return [g.text, 'info'];
+            return ['Speed limits: the map of your region is fetched once when you drive there with the internet on.', 'info'];
+        };
         const limitOn = () => val('speedLimit') === true && val('hudOn') !== 'off' && !usingDemo();
         ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
             currentLocation: (v) => { if (limitOn() && v && v.coordinatesValid !== false) limit.fix(v.latitude, v.longitude, v.heading); },
@@ -159,12 +171,12 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.navMute, st.scene, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.navMute, st.scene, st.mapLine, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

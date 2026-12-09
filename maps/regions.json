@@ -1,0 +1,6 @@
+{
+  "comment": "Speed limit map packs (tools/speedpack.js), one per region, built by .github/workflows/speedmaps.yml from Geofabrik extracts and published on the release `maps`. id: the pack's file name; geofabrik: the extract's path on download.geofabrik.de without -latest.osm.pbf; country: the code in the OSM wiki's default limits table (a state or province where limits differ by region: US-CA, CA-ON, BE-VLG). Add a region here to have it built.",
+  "regions": [
+    { "id": "rs", "name": "Serbia", "geofabrik": "europe/serbia", "country": "RS" }
+  ]
+}

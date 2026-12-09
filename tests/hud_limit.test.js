@@ -131,6 +131,78 @@ test('the How to use topic names the map, the caution and the attribution', () =
     assert.ok(t && /OpenStreetMap contributors/.test(t.text) && /signs on the road always come first/.test(t.text) && /No speed cameras/.test(t.note));
 });
 
+const MG = require('../apps/p96_hud/mapget.js');
+const zlib = require('zlib');
+const crypto = require('crypto');
+function served(packBuf, o) {
+    o = o || {};
+    const gz = zlib.gzipSync(packBuf), sha = crypto.createHash('sha256').update(o.badSha ? Buffer.from('x') : gz).digest('hex');
+    const list = { packs: [
+        { id: 'rs', name: 'Serbia', file: 'rs.p96l.gz', built: '2026-12-09', sha256: sha, gzBytes: gz.length, box: [42, 18, 47, 23] },
+        { id: 'eu', name: 'Europe', file: 'eu.p96l.gz', built: '2026-12-09', sha256: sha, gzBytes: gz.length, box: [30, -20, 70, 40] },
+        { id: '../x', name: 'bad', file: '../x.p96l.gz', sha256: sha, gzBytes: 1, box: [0, 0, 90, 90] }] };
+    const asked = [];
+    const get = (url, d, onData) => {
+        asked.push(url);
+        const b = /maps\.json$/.test(url) ? Buffer.from(JSON.stringify(list)) : gz;
+        for (let i = 0; i < b.length; i += 4096) onData(b.slice(i, i + 4096));
+        return Promise.resolve(b.length);
+    };
+    return { get, asked };
+}
+
+test('map download: the smallest region that holds the car, checked, unpacked, used by the sign', async () => {
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-'));
+    const pack = fs.readFileSync(path.join(dir, 'RS.p96l'));
+    const srv = served(pack);
+    const g = new MG.MapGet({ dataDir: data, get: srv.get, lease: () => ({ dns: ['1.1.1.1'] }) });
+    const f = await g.need(44.8, 20.4);
+    assert.ok(f && /rs\.p96l$/.test(f), String(f));
+    assert.ok(srv.asked.some((u) => /\/rs\.p96l\.gz$/.test(u)), 'Serbia, not Europe');
+    assert.ok(!srv.asked.some((u) => /\.\.\//.test(u)), 'a bad entry is never asked');
+    assert.deepStrictEqual(fs.readFileSync(f), pack);
+    assert.strictEqual(g.view().step, 'done');
+    const s = new Limit({ dirs: [path.join(data, 'maps')] });
+    assert.strictEqual(s.scan().length, 1);
+});
+
+test('map download: a file that does not match its sha256 is thrown away; offline says so and asks nothing', async () => {
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-'));
+    const srv = served(fs.readFileSync(path.join(dir, 'RS.p96l')), { badSha: true });
+    let t = 0;
+    const g = new MG.MapGet({ dataDir: data, get: srv.get, lease: () => ({ dns: ['1.1.1.1'] }), now: () => t });
+    assert.strictEqual(await g.need(44.8, 20.4), null);
+    assert.strictEqual(g.view().step, 'error');
+    assert.deepStrictEqual(fs.readdirSync(path.join(data, 'maps')), [], 'no half map left');
+    t += 60000;
+    const n = srv.asked.length;
+    assert.strictEqual(await g.need(44.8, 20.4), null);
+    assert.strictEqual(srv.asked.length, n, 'not again before 10 minutes');
+    const off = new MG.MapGet({ dataDir: data, get: srv.get, lease: () => null });
+    assert.strictEqual(await off.need(44.8, 20.4), null);
+    assert.strictEqual(off.view().step, 'offline');
+});
+
+test('map download: only https to GitHub release hosts', async () => {
+    for (const u of ['http://github.com/x', 'https://example.com/maps.json', 'https://github.com.evil.io/x']) {
+        let err = null;
+        try { await MG.get(u, ['127.0.0.1'], () => {}, 10); } catch (e) { err = e; }
+        assert.ok(err && /not an allowed address/.test(err.message), u);
+    }
+    assert.ok(/^https:\/\/github\.com\/Paget96\/Paget96-Garage\/releases\/download\/maps\/maps\.json$/.test(MG.LIST));
+});
+
+test('the sign asks for a map only where no map in the car reaches', () => {
+    const asked = [];
+    const clock = { t: 0 };
+    const s = new Limit({ dirs: [dir], now: () => clock.t, onMissing: (lat, lon) => asked.push([lat, lon]) });
+    const far = ll(0, 5000000), here = ll(10, 1);
+    clock.t += 500; s.fix(here[0], here[1], 90); s.step(50);
+    assert.strictEqual(asked.length, 0);
+    s.reset(); clock.t += 500; s.fix(far[0], far[1], 90); s.step(50);
+    assert.strictEqual(asked.length, 1);
+});
+
 (async () => {
     let fail = 0;
     for (const [name, fn] of tests) {

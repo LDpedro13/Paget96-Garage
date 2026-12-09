@@ -49,7 +49,7 @@ test('the pack reads back what was built', () => {
     assert.ok(/OpenStreetMap/.test(p.meta.attribution));
     const pc = p.piece(3);
     assert.strictEqual(pc.fwd, 30); assert.strictEqual(pc.way, 3); assert.ok(pc.flags & S.FLAG.oneway);
-    assert.deepStrictEqual(p.point(pc.first + 1), P(400, 300));
+    assert.deepStrictEqual(p.points(pc)[1], P(400, 300));
     assert.ok(p.near(P(100, 0)[0], P(100, 0)[1], 100).indexOf(0) >= 0);
     assert.strictEqual(p.near(P(100, 0)[0], P(100, 0)[1], 100).indexOf(4), -1, 'the motorway 2 km away is not near');
 });
@@ -166,6 +166,7 @@ test('the PC builder: maxspeed tags, one way, urban by a village, cut and simpli
         '<way id="7">' + refs + '<tag k="highway" v="secondary"/><tag k="maxspeed:forward" v="60"/><tag k="oneway" v="yes"/></way>' +
         '<way id="8"><nd ref="1"/><nd ref="2"/><tag k="highway" v="speed_camera"/></way></osm>';
     const list = B.pieces(B.parse(xml), {});
+    assert.strictEqual(B.pieces(B.parse(xml.replace('v="secondary"', 'v="service"').replace('<tag k="maxspeed:forward" v="60"/>', '')), {}).length, 0, 'an untagged service road is left out');
     assert.ok(list.length >= 3, 'a 1.2 km road is cut into pieces of 500 m at most: ' + list.length);
     assert.ok(list.every((p) => p.way === 7), 'only the road, no camera');
     assert.ok(list[0].pts.length <= 3, 'the 0.3 m zigzag is simplified away');
@@ -194,6 +195,21 @@ test('I286: a ramp never takes the motorway or expressway default, a trunk outsi
     assert.strictEqual(at(1500).limit, 50, 'trunk in town');
     const tagged = at(2000);
     assert.strictEqual(tagged.limit, 70); assert.strictEqual(tagged.inferred, false, 'a tagged number wins');
+});
+
+test('version 2: a step longer than 2 bytes hold is split, far apart cells cost nothing', () => {
+    const long = [{ pts: [P(0, 0), P(5000, 0)], cls: C('motorway'), flags: S.FLAG.oneway, fwd: 130, srcFwd: 1, way: 21 },
+        { pts: [P(200000, 200000), P(200300, 200000)], cls: C('primary'), fwd: 70, back: 70, srcFwd: 1, srcBack: 1, way: 22 }];
+    const b = S.build(long, {});
+    const pk = new S.Pack(b);
+    assert.ok(pk.meta.cells < 30, 'only cells with a road: ' + pk.meta.cells);
+    const pts = pk.points(pk.piece(0));
+    assert.ok(pts.length > 2, 'split: ' + pts.length);
+    assert.deepStrictEqual(pts[pts.length - 1], P(5000, 0));
+    const m = new S.Matcher(pk);
+    let v, t = 0;
+    for (let e = 199990; e <= 200200; e += 15) v = m.update(fix(t += 500, e, 200001, 60, 90));
+    assert.strictEqual(v.limit, 70);
 });
 
 test('Node 8 syntax: no optional chaining, no ?? and no object spread', () => {
