@@ -21,7 +21,10 @@ const PIECE_M = 500, SIMPLIFY_M = 1.5, CELL_DM = 4000;
 // The country's limits where OSM has none, km/h. Only countries with a checked source; the options override them.
 // RO: 50 in a settlement, 90 outside, 100 on a European road (trunk), 120 expressway, 130 motorway, 20 living street
 // (I286, https://github.com/metil31/idrive7-speed-limit-romania).
-const COUNTRIES = { RO: { urban: 50, rural: 90, trunk: 100, expressway: 120, motorway: 130, living: 20 } };
+// over the OSM wiki's table (wikiDefaults): RO (I286, the wiki has no trunk rule), ME (not in the wiki's table; the
+// Montenegrin traffic safety law: 50 in towns, 80 outside, 100 on an expressway, 130 on a motorway)
+const COUNTRIES = { RO: { urban: 50, rural: 90, trunk: 100, expressway: 120, motorway: 130, living: 20 },
+    ME: { urban: 50, rural: 80, expressway: 100, motorway: 130 } };
 
 /**
  * A country's usual limits from the OpenStreetMap wiki's "Default speed limits" table, as the JSON of the
