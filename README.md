@@ -466,7 +466,7 @@ spark plugs, air filter, gearbox oil, coolant), which you can also change by tap
 A calm screen for waiting in the car and for night drives: a big clock whose digits never move, the
 date, the outside temperature with an ice warning, the 12 V battery and the range. After a few
 seconds the menu fades out and only the clock stays; a tap brings it back. At night only the
-time stays, large and dim on black, in the colour of your ambient light. Standby only reads.
+time stays, large and dim on black, in the colour of your ambient light. Standby only reads, except one choice that is off until you set it: put Standby on a favourite button and one press switches the steering wheel heating (Settings, When Standby opens; only on a car that has the heating).
 
 ![Standby working](docs/media/p96_standby/standby.gif)
 

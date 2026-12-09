@@ -36,6 +36,8 @@ const Volts = require('./garage_volts');
 const M = require('./model');
 const P = require('./pages');
 const Trips = require('./trips');
+const WH = require('./wheelheat');
+const { WheelHeat } = WH;
 
 const HIST_MS = 10000, HIST_N = 60;          // 10 minutes of outside and battery, one sample each 10 s
 const VOLT_MS = 10000;
@@ -164,11 +166,19 @@ mgu.run({
             }],
         ];
         const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000 };
+        // steering wheel heating from a favourite button (T329, wheelheat.js): its fields ride on the same two watches
+        const wheel = new WheelHeat({ signals: ctx.signals, log, now });
+        const wh = wheel.handlers();
+        watches.forEach((w) => {
+            const add = w[0] === WH.CLIMATE ? wh.climate : w[0] === WH.BODY ? wh.body : null;
+            if (!add) return;
+            Object.keys(add).forEach((f) => { const own = w[1][f]; w[1][f] = own ? (v) => { own(v); add[f](v); } : add[f]; });
+        });
         const subs = [], t0 = now();
         watches.forEach((w) => {
             const short = w[0].split('.').pop();
             ctx.signals.watch(w[0], '1', w[1], log, POLL[short] ? { pollMs: POLL[short] } : undefined)
-                .then((s) => { subs.push(s); log.info('signal ' + short + (s.error ? ' error: ' + s.error : ' subscribed')); })
+                .then((s) => { subs.push(s); if (w[0] === WH.CLIMATE) wheel.attach('climate', s); else if (w[0] === WH.BODY) wheel.attach('body', s); log.info('signal ' + short + (s.error ? ' error: ' + s.error : ' subscribed')); })
                 .catch((e) => log.warn('signal ' + short + ': ' + (e && e.message || e)));
         });
         const carPresent = () => lastCar > 0 || subs.some((s) => s.available);
@@ -263,8 +273,21 @@ mgu.run({
             const pick = UI.menuPick(P.TABS, i);
             if (pick === 'more') touch(); else if (pick === 'help' || pick === 'settings') { st.page = pick; touch(); } else if (pick >= 0) go(pick);
         });
-        ui.onVisible((name, on) => { if (name === 'MAIN') { shown = on; if (on) touch(); else save(); } });
-        if (ui.isVisible('MAIN')) { shown = true; touch(); }
+        /** Standby opened (a favourite button, or the tile): what "When Standby opens" says to the wheel heating. */
+        function openAction() {
+            const act = val('openWheel');
+            if (act !== 'toggle' && act !== 'on') return;
+            if (usingDemo()) return;
+            // right after a start the car may not have said yet whether it has the heating: wait for it a little
+            const t1 = now();
+            const go = () => {
+                if (!wheel.has()) { if (now() - t1 < 5000) setTimeout(go, 300); return; }
+                wheel.press(act).then((r) => { st.wheelMsg = { text: r.text, ok: r.ok, t: now() }; touch(); });
+            };
+            go();
+        }
+        ui.onVisible((name, on) => { if (name === 'MAIN') { shown = on; if (on) { touch(); openAction(); } else save(); } });
+        if (ui.isVisible('MAIN')) { shown = true; touch(); openAction(); }
 
         const keys = Object.keys(P.DEFAULTS);
         let last = 0;
@@ -276,18 +299,22 @@ mgu.run({
             const d = usingDemo();
             const on = d || carPresent();
             st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.now = t;
+            st.hasWheel = !d && wheel.has();
+            if (st.wheelMsg && t - st.wheelMsg.t > 4500) st.wheelMsg = null;
             st.menuA = M.menuAlpha(lastTap, t, st.settings.menuDelay);
             st.nightP = UI.anim('sbnight', M.isNight(String(st.settings.night), d ? null : live.carNight, UI.T.carTime(t)) ? 1 : 0, 1500);
             // draw only what changed (D36): the page's state; values that move show within REST_MS, then keep drawing
             // the seconds and the blinking colon: a frame on every new second, not up to REST_MS late
             const tick = st.page === 'main' && st.tab === 0 && st.settings.secs !== 'none' ? Math.floor(t / 1000) : 0;
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick]);
+            const msgA = st.wheelMsg ? UI.anim('sbwheelmsg', t - st.wheelMsg.t < 4000 ? 1 : 0, 250) : 0;
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, tick, st.hasWheel, st.wheelMsg && st.wheelMsg.text, Math.round(msgA * 20)]);
             if (!UI.frameDue(sig, t)) return;
             const v = values(t);
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             // where the kit runs the screen, it draws the tabs and routes their taps to ctx.onTab (F10)
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);
             P.draw(cv, v, st, (t - t0) / 1000, act);
+            if (st.wheelMsg && msgA > 0.01) P.wheelNote(cv, st.wheelMsg, msgA);
             UI.frameDrawn(cv, sig, t);
             await ui.image('MAIN_GFX', cv);
         }

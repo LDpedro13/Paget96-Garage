@@ -54,6 +54,10 @@ const APP_ROWS = [
     { key: 'menuDelay', label: 'Hide the menu after', hint: 'On the Clock page; a tap brings it back', type: 'choice', default: 10,
         options: [[5, '5 s'], [10, '10 s'], [30, '30 s'], [0, 'Never']] },
     { key: 'trips', label: 'Trip book', hint: 'Every drive, kept on this head unit only', type: 'bool', default: true },
+    // steering wheel heating from a favourite button (T329, wheelheat.js): shown only on a car that reports the heating;
+    // Off: nothing is sent
+    { key: 'openWheel', label: 'When Standby opens', hint: 'Put Standby on a favourite button: one press switches the wheel heating', type: 'choice', default: 'none',
+        options: [['none', 'Nothing'], ['toggle', 'Wheel heating on / off'], ['on', 'Wheel heating on']], wheel: true },
     // the one Units choice of every Garage app (lib/units.js, T52)
     UNITS.ROW,
 ];
@@ -417,8 +421,11 @@ const TOPICS = [
         text: 'This drive (or the last one): distance, time, average, fuel and the outside temperature on the way. Today: every drive of the day on one line, kept across restarts.' },
     { title: 'Trips', draw: TP.art,
         text: 'A trip book that writes itself: every drive with its distance, time and fuel, the last six months, and what you drove since you last refuelled. It is kept on this head unit only and can be turned off in Settings.' },
+    { title: 'Wheel heating button', draw: A.heatArt,
+        text: 'On a car that has steering wheel heating, Settings, When Standby opens can switch it: put Standby on one of the car\'s favourite buttons, and one press opens Standby and switches the heating on and off (or only on). Made for a heated wheel without its own switch.\n\n' +
+            'It sends one request through the head unit\'s own climate service, else the wheel\'s own, and shows for a few seconds what the car says. Nothing is sent while the setting is Nothing, the default.' },
     { title: 'Read only', draw: A.doorsArt,
-        text: 'Standby only reads. It never switches the heating, the climate or anything else. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.' },
+        text: 'Standby only reads, except the wheel heating button above, which is off until you set it. The 12 V voltage is read from the engine unit\'s battery sensor only while the Clock or Glance page is on the screen; everything else is what the car already broadcasts.' },
     UI.DEMO_TOPIC,
 ];
 
@@ -434,7 +441,7 @@ function draw(cv, v, st, t, act) {
     } else if (st.page === 'settings' && st.report && st.report.active()) {
         UI.reportPage(cv, st.report, t, { title: TITLE, onHelp: () => { st.report.close(); act.help(); } });
     } else if (st.page === 'settings') {
-        UI.settingsPage(cv, (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS), st.settings, act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
+        UI.settingsPage(cv, (st.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => !r.wheel || st.hasWheel)), st.settings, act.set, { title: TITLE, appLabel: 'Standby', onBack: act.back, onHelp: act.help,
             onReport: st.report ? () => st.report.open() : null, onLog: st.report ? () => st.report.openLog() : null });
     } else {
         head(cv, st, act);
@@ -443,8 +450,19 @@ function draw(cv, v, st, t, act) {
     UI.overlay(cv, t);
 }
 
+/** What a press of the favourite button did to the wheel heating (wheelheat.js), for a few seconds over the page. */
+function wheelNote(cv, msg, a) {
+    const size = 18, w = Math.ceil(cv.textWidth(msg.text, size, { font: 'bold' })) + 64, h = 56;
+    const x = Math.round((UI.W - w) / 2), y = UI.H - h - 40;
+    if (cv.alpha) cv.alpha(a);
+    cv.roundRect(x, y, w, h, h / 2, C.glassFill);
+    cv.circle(x + 30, y + h / 2, 6, msg.ok ? C.green : C.amber);
+    cv.text(msg.text, x + 46, y + h / 2 + 6, size, C.text, { font: 'bold', literal: true });
+    if (cv.alpha) cv.alpha(1);
+}
+
 /** Every setting's default: the Display block and Standby's own rows. */
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS, [E.DEMO_ROW]).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE };
+module.exports = { draw, wheelNote, TABS, TOPICS, APP_ROWS, INFO, PAGES, DEFAULTS, glanceCards, TITLE };
