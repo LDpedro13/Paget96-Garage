@@ -15,6 +15,8 @@
  * A run (saved as JSON):
  *   { at, length, result: { '0-100': s, 'd201': s, ... }, trap: { d201: km/h, ... }, reaction,
  *     response (green start light to moving, s, null without the lights),
+ *     rollout (true: timed from the first 30 cm on), climb (m up over the run, null unknown), spin (wheelspin in the first 3 s, %, null
+ *     unknown), shifts ([[s, the new gear]]), vmax,
  *     intake, charge, outside, kPa, cf, da, grade (the road, + uphill, null unknown), boostPeak, boostTarget, trace: [[t, v, boost, manifold, ambient,
  *     intake, charge, outside, wastegate]] } (wastegate % open, null when the car does not report it; older runs lack it)
  * the air (intake, charge, outside in °C, kPa) as it was at the launch; trace every 0.2 s of the run.
@@ -33,7 +35,7 @@ const TRACE = ['t', 'v', 'boost', 'manifold', 'ambient', 'intake', 'charge', 'ou
 
 class RunLog {
     /**
-     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804), onLaunch(t) -> the response or null, air() -> the values now
+     * opts: { file (null: kept in memory only, the demo's), length() (201 / 402 / 804), rollout() -> bool, onLaunch(t) -> the response or null, air() -> the values now
      * { intake, charge, outside, kPa, boost, manifold, ambient, boostTarget }, onDone(run), log }
      */
     constructor(opts) {
@@ -52,14 +54,19 @@ class RunLog {
 
     length() { const l = this.o.length ? Number(this.o.length()) : 402; return M.LENGTHS[l] ? l : 402; }
 
+    rollout() { return !!(this.o.rollout && this.o.rollout()); }
+
     /** A new timer for the run length now (a changed length takes effect from the next run). */
     _timer() {
         this.len = this.length();
+        this.ro = this.rollout();
         this.timer = new RunTimer(M.splitsFor(this.len), {
+            rollout: this.ro,
             onLaunch: () => this._launch(),
             onDone: (r) => this._done(r),
         });
         this.trace = null;
+        this.spin = new M.SpinMeter();
     }
 
     get state() { return this.timer.state === 'done' ? 'wait' : this.timer.state; }
@@ -69,10 +76,12 @@ class RunLog {
     live() { return { dist: this.timer.dist || 0, vmax: this.timer.vmax || 0, result: this.timer.result }; }
 
     sample(t, d) {
-        if (this.timer.state !== 'run' && this.len !== this.length()) this._timer();
+        if (this.timer.state !== 'run' && (this.len !== this.length() || this.ro !== this.rollout())) this._timer();
         this.reaction.feed(t, d.rpm, d.torque, this.timer.state === 'ready');
         // the slope (T57): counted up to and with this sample, before the timer may end the run in feed()
         if (this.slope && this.timer.state === 'run') this.slope.feed(t, d.speed, d.gLong);
+        if (this.timer.state === 'run') { this.spin.feed(t, d.speed, d.gLong); if (this.shifts) this.shifts.feed((t - (this.timer.t0 !== null ? this.timer.t0 : t)) / 1000, d.gear); }
+        else if (d.speed < 0.5) this.spin.stand(d.gLong);
         this.tLast = t;
         this.vLast = d.speed;
         this.timer.feed(t, d.speed);
@@ -96,6 +105,8 @@ class RunLog {
         this.resp = this.o.onLaunch ? this.o.onLaunch(this.timer.tLaunch) : null;
         this.react = this.reaction.launch(this.tLast != null ? this.tLast : Date.now());
         this.trace = [this._row(0, 0)];
+        this.shifts = new M.Shifts();
+        this.spin.start(this.tLast != null ? this.tLast : Date.now(), this.vLast);
         this.slope = new M.SlopeMeter();
         this.slope.start(this.tLast != null ? this.tLast : Date.now(), typeof this.vLast === 'number' ? this.vLast : 0);
     }
@@ -115,9 +126,11 @@ class RunLog {
             boostPeak: peak, boostTarget: num(air.boostTarget), trace: trace,
             // the road's grade (fraction, + uphill) from the car's acceleration sensor, null: unknown (T57)
             grade: this.slope ? this.slope.grade() : null,
+            rollout: this.ro, spin: this.spin.percent(), shifts: this.shifts ? this.shifts.list : [],
         };
+        run.climb = run.grade === null ? null : Math.round(run.grade * this.timer.dist * 10) / 10;
         if (run.da !== null) run.da = Math.round(run.da);
-        this.trace = null; this.atLaunch = null; this.slope = null;
+        this.trace = null; this.atLaunch = null; this.slope = null; this.shifts = null; this.spin = new M.SpinMeter();
         // a run that never reached the first distance is not kept (a launch that was given up)
         if (typeof r.result.d201 !== 'number') return;
         this.add(run);

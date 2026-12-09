@@ -103,12 +103,11 @@ const INFO = {
     },
     lastRun: {
         label: 'Last run', title: 'Times and splits', draw: A.splitsArt,
-        text: 'The time over the run length, and the moments on the way: 0 to 100 km/h, 60 to 100 km/h, 201 m, the trap ' +
-            'speed (the speed at the line) and your reaction.\n\n' +
-            'Times come from the car\'s own speed, and each crossing is worked out between samples, so they do not ' +
-            'depend on how often the car sends speed.',
-        note: 'Green line: the time in standard air (SAE J1349). Road: the slope the car\'s acceleration sensor felt, ' +
-            'with the time on a flat road beside the time as driven. Slope unknown: no acceleration for the run, time as driven only.',
+        text: 'The time over the run length, the moments on the way, the trap speed (the speed at the line) and your ' +
+            'reaction. In the Log, thin lines on the speed mark the gear changes.\n\n' +
+            'Times come from the car\'s own speed, worked out between samples.',
+        note: 'Green line: the time in standard air (SAE J1349). Road: the slope the acceleration sensor felt, with the ' +
+            'time on a flat road. Wheelspin: an estimate, the wheels\' speed against that acceleration.',
     },
     startLights: {
         label: 'Start lights', title: 'How fast do you leave?', draw: D.lightsArt,
@@ -179,7 +178,8 @@ const INFO = {
         label: 'Runs today', title: 'Every run of this session', draw: A.logArt,
         text: 'Each run with its raw time, the time corrected to standard air, the trap speed and the air at the launch ' +
             '(after the filter / before the throttle).\n\n' +
-            'Best marks the fastest corrected run. Heat soak marks a run that started with the charge air 15 °C or more over the intake air.',
+            'Best marks the fastest corrected run. Heat soak marks a run that started with the charge air 15 °C or more over the intake air. ' +
+            'Downhill marks a run on a road that falls more than the limit in Settings: it is never the best.',
         note: 'Older sessions are on the Log page.',
     },
     targetPeak: {

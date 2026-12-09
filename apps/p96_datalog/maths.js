@@ -366,12 +366,62 @@ function slopeWords(grade) {
     return (Math.abs(grade) * 100).toFixed(1) + ' % ' + (grade > 0 ? 'uphill' : 'downhill');
 }
 
-/** The best of a list of runs by their final time (the corrected one when corrected is true), or null. */
-function bestRun(runs, length, corrected) {
+/** True for a run on a road that falls more than `limit` percent: gravity did part of it. No limit, or no slope known: false. */
+function tooSteep(r, limit) { return !!(limit > 0 && r && typeof r.grade === 'number' && r.grade < -limit / 100 - 1e-9); }
+
+/**
+ * Wheelspin at the launch, estimated: the wheels' speed against the speed the car's own acceleration adds up to, over the
+ * first 3 s. What the sensor shows while the car stands (its offset, and gravity on a slope) is taken off first. The nose
+ * lifting makes the sensor read a little more, so a small slip is missed, never made up.
+ *
+ *   const s = new SpinMeter(); s.stand(gLong) while standing; s.start(tMs, kmh); s.feed(tMs, kmh, gLong); s.percent() -> number or null
+ */
+class SpinMeter {
+    constructor() { this.rest = []; this.t = null; }
+    stand(g) { if (typeof g === 'number' && isFinite(g) && Math.abs(g) < 0.3) { this.rest.push(g); if (this.rest.length > 40) this.rest.shift(); } }
+    start(t, kmh) {
+        this.t = this.t0 = t; this.v = typeof kmh === 'number' ? kmh : 0; this.max = 0; this.ok = this.rest.length >= 5; this.seen = false;
+        // the older half: the newest samples may already hold the start
+        const r = this.rest.slice(0, Math.max(5, this.rest.length >> 1));
+        this.g0 = r.reduce((a, b) => a + b, 0) / (r.length || 1);
+    }
+    feed(t, kmh, g) {
+        if (this.t === null || !this.ok || t - this.t0 > 3000) return;
+        const dt = (t - this.t) / 1000;
+        this.t = t;
+        if (!(dt > 0)) return;
+        if (dt > 0.3 || typeof g !== 'number' || !isFinite(g)) { this.ok = false; return; }
+        this.v += (g - this.g0) * G * dt * 3.6;
+        if (typeof kmh === 'number' && kmh > 15) { this.seen = true; this.max = Math.max(this.max, (kmh - this.v) / kmh); }
+    }
+    percent() { return this.t !== null && this.ok && this.seen ? Math.round(Math.min(0.9, this.max) * 100) : null; }
+}
+
+/** Collects the upshifts of a run: feed(run seconds, gear) -> list of [s, the new gear]. */
+class Shifts {
+    constructor() { this.gear = null; this.list = []; }
+    feed(s, gear) {
+        if (typeof gear !== 'number' || !(gear >= 1 && gear <= 10)) return;
+        const l = this.list[this.list.length - 1];
+        if (this.gear !== null && gear > this.gear) {
+            // a jump of two within 0.6 s is one change, to the gear it ends in
+            if (l && s - l[0] < 0.6) l[1] = gear; else this.list.push([Math.round(s * 100) / 100, gear]);
+        }
+        this.gear = gear;
+    }
+}
+
+/**
+ * The best of a list of runs by their final time (the corrected one when corrected is true), or null. Downhill runs steeper
+ * than `limit` percent do not count, and only runs timed as the newest one was (with or without rollout) are compared.
+ */
+function bestRun(runs, length, corrected, limit) {
     const k = finalKey(length);
+    runs = (runs || []).filter((r) => r && r.length === length && r.result && typeof r.result[k] === 'number');
+    const ro = runs.length ? !!runs[runs.length - 1].rollout : false;
+    runs = runs.filter((r) => !!r.rollout === ro && !tooSteep(r, limit));
     let best = null, bv = Infinity;
-    (runs || []).forEach((r) => {
-        if (!r || r.length !== length || !r.result || typeof r.result[k] !== 'number') return;
+    runs.forEach((r) => {
         const v = corrected && typeof r.cf === 'number' ? correctTime(r.result[k], r.cf, true) : r.result[k];
         if (v < bv) { bv = v; best = r; }
     });
@@ -408,5 +458,5 @@ module.exports = {
     sae, densityAltitude, correctTime, correctTrap, airWords, boost, timeToTarget, parseMulti,
     WG_CLOSED, WG_OPEN, wastegateStory, wastegateWords, wastegateState,
     W, ZONES, zone, zoneWords, WHEELS, WHEEL_NAME, tyreNote, bestRun, sessions, heatSoaked,
-    SlopeMeter, flatTime, slopeWords,
+    SlopeMeter, flatTime, slopeWords, tooSteep, SpinMeter, Shifts,
 };

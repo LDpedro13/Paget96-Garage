@@ -758,6 +758,30 @@ test('T57: the demo drives on a slope and its runs carry the grade', () => {
     runs.forEach((r) => assert(typeof r.grade === 'number' && [0, 0.012, -0.008, 0.02].some((g) => Math.abs(r.grade - g) < 0.002), 'grade ' + r.grade));
 });
 
+test('T117: a downhill run is never the best, rollout, height, gear changes and wheelspin per run', () => {
+    const one = (o, lo) => { const r = []; launch(new RunLog(Object.assign({ length: () => 402, onDone: (x) => r.push(x) }, lo)), o); return r[0]; };
+    const flat = one({ acc: 5, grade: 0 }), down = one({ acc: 5.4, grade: -0.03, t0: 900000 });
+    near(flat.climb, 0, 0.8, 'flat road'); near(down.climb, -0.03 * 402, 1, 'fell'); assert(flat.vmax > 200);
+    assert(M.tooSteep(down, 2) && !M.tooSteep(down, 0) && !M.tooSteep(flat, 1) && !M.tooSteep({ grade: null }, 1) && !M.tooSteep({ grade: 0.05 }, 1));
+    assert.strictEqual(M.bestRun([flat, down], 402, false, 2), flat);
+    assert.strictEqual(M.bestRun([flat, down], 402, false, 0), down, 'no limit: the fastest');
+    assert.strictEqual(M.bestRun([down], 402, false, 2), null);
+    // rollout: the clock starts 30 cm later, and such a time is not compared with the others
+    const ro = one({ acc: 5, step: 10 }, { rollout: () => true }), no = one({ acc: 5, step: 10 });
+    assert(ro.rollout && !no.rollout);
+    near(no.result['0-100'] - ro.result['0-100'], tDist(0.3048, 5), 0.02, 'rollout');
+    assert.strictEqual(M.bestRun([ro, no], 402, false, 2), no); assert.strictEqual(M.bestRun([no, ro], 402, false, 2), ro);
+    const sh = new M.Shifts();
+    [[0, 1], [1, 1], [2, 2], [3, 0], [3.1, 2], [4, 3], [4.3, 4], [6, 3], [8, 4]].forEach((q) => sh.feed(q[0], q[1]));
+    assert.deepStrictEqual(sh.list, [[2, 2], [4, 4], [8, 4]]);
+    // wheels 20 % faster than the car, on a slope with a sensor that is a little off
+    const spin = (slip, rest) => { const s = new M.SpinMeter(); for (let i = 0; i < 20; i++) s.stand(rest); s.start(0); for (let t = 50; t <= 4000; t += 50) s.feed(t, 5 * t / 1000 * 3.6 / (1 - slip), 5 / 9.80665 + rest); return s.percent(); };
+    near(spin(0.2, 0.03), 20, 2, 'slip'); near(spin(0, -0.02), 0, 2, 'no slip');
+    const blind = new M.SpinMeter(); blind.start(0); blind.feed(50, 20, undefined);
+    assert.strictEqual(blind.percent(), null, 'no sensor: unknown');
+    assert.strictEqual(no.spin, null);
+});
+
 (async () => {
     for (const [name, fn] of tests) {
         try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + String(e.message).split('\n')[0]); }

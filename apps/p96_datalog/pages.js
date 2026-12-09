@@ -93,6 +93,7 @@ function units(m) {
         // the least a small chart's range spans, per unit (owner, 2026-11-26 20:16): a wobble of a degree or a hPa stays small
         tempSpan: imp ? 10 : 6, baroSpan: imp ? 0.3 : 10, pressSpan: u.psi ? 7 : 0.5,
         dist: (len) => (u.miles ? { 201: '1/8 mile', 402: '1/4 mile', 804: '1/2 mile' }[len] : M.LENGTH_NAME[len]),
+        height: (met) => Math.round(u.miles ? met * 3.28084 : met) + (u.miles ? ' ft' : ' m'),
     };
 }
 
@@ -565,10 +566,12 @@ function splitRows(run, U) {
     // the road (T57): its grade from the car's acceleration sensor, and the run's time on a flat road; never guessed
     if (run) {
         const g = run.grade, f = isNum(g) && Math.abs(g) >= 0.003 ? M.flatTime(fk, run.result[fk], g) : null;
-        rows.push(['Road', isNum(g) ? M.slopeWords(g) + (isNum(f) ? ', flat road ' + secs(f) + ' s' : '') : 'slope unknown, times as driven']);
+        rows.push(['Road', isNum(g) ? M.slopeWords(g) + (isNum(run.climb) && Math.abs(run.climb) >= 1 ? ' (' + U.height(Math.abs(run.climb)) + ')' : '') + (isNum(f) ? ', flat ' + secs(f) + ' s' : '') : 'slope unknown, times as driven']);
     }
     const trap = run && run.trap ? run.trap[fk] : null;
     rows.push(['Trap speed', isNum(trap) ? fix(U.speed(trap), 1) + ' ' + U.speedU : '--']);
+    if (run && isNum(run.vmax)) rows.push(['Top speed', fix(U.speed(run.vmax), 1) + ' ' + U.speedU]);
+    if (run && isNum(run.spin)) rows.push(['Wheelspin', run.spin >= 10 ? 'about ' + run.spin + ' % in the first 3 s' : 'little or none']);
     rows.push(['Reaction', run && isNum(run.reaction) ? secs(run.reaction) + ' s' : '--']);
     if (run && isNum(run.response)) rows.push(['Off the lights', Math.round(run.response * 1000) + ' ms']);
     return rows;
@@ -578,7 +581,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
     opts = opts || {};
     const U = units(m), log = m.log(), now = m.lastT || Date.now(), running = opts.live && log.state === 'run';
     const len = run ? run.length : m.setting('runLength');
-    UI.card(cv, x, y, w, h, opts.label || ('Last run, ' + U.dist(len)), { info: INFO.lastRun });
+    UI.card(cv, x, y, w, h, (opts.label || ('Last run, ' + U.dist(len))) + (run && run.rollout ? ', rollout' : ''), { info: INFO.lastRun });
     cv.strokeRoundRect(x, y, w, h, 22, 1.5, opts.outline || C.orange);
     const fk = M.finalKey(len);
     const time = running ? log.elapsed(now) : run ? run.result[fk] : null;
@@ -615,7 +618,7 @@ function runCard(cv, m, x, y, w, h, run, opts) {
 function runTable(cv, m, x, y, w, runs, opts) {
     opts = opts || {};
     const U = units(m), len = runs.length ? runs[runs.length - 1].length : m.setting('runLength');
-    const best = M.bestRun(runs, len, true);
+    const limit = m.setting('slopeLimit'), best = M.bestRun(runs, len, true, limit);
     const ab = !!opts.pickAB, k = Math.min(1, w / 970), cols = [20, 78, 228, 388, 548].map((c) => x + Math.round(c * k)).concat([x + w - (ab ? 250 : 120)]);
     // columns only for what this car reports: corrected needs the intake air and the outside pressure
     const hasCorr = m.has('intake') && m.has('kPa'), hasAir = m.has('intake') || m.has('charge');
@@ -634,7 +637,8 @@ function runTable(cv, m, x, y, w, runs, opts) {
             .map((x) => fix(U.temp(x), 0) + ' ' + U.tempU).join(' / '), cols[4], ry, k < 1 ? 17 : 20, C.text);
         if (isBest) UI.pill(cv, cols[5], ry - 24, 'best', 'ok');
         // the small targets before the row's: the first target that holds the tap wins
-        if (!isBest && M.heatSoaked(r)) {
+        if (M.tooSteep(r, limit)) UI.pill(cv, cols[5] - 4, ry - 24, 'downhill', 'warm');
+        else if (!isBest && M.heatSoaked(r)) {
             // a tap on the pill says what heat soak is, drawn (the row's own tap opens the run)
             // where the air column leaves no room, the short word (the tap still explains it)
             const roomy = cols[5] - 20 - cols[4] >= 190;
@@ -672,7 +676,7 @@ function pageRuns(cv, m) {
     const hasCorr = runs.some((r) => isNum(r.cf));
     // what "std. air" means and the rest, wrapped to the card from its bottom up
     const air = m.has('intake') && m.has('charge') ? 'Air: intake after the filter / charge air before the throttle. ' : '';
-    const foot = (hasCorr ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + 'Times start when the car moves.';
+    const foot = (hasCorr ? 'Std. air: the time this run would take in standard air (25 °C, 99 kPa, SAE J1349): warm air costs power, so runs on hot and cold days compare fairly. ' : '') + air + (m.setting('rollout') === true ? 'Times start after the first 30 cm (rollout).' : 'Times start when the car moves.');
     const fl = UI.wrap(cv, foot, 15, w - 40);
     fl.forEach((ln, i) => ltext(cv, ln, x + 20, UI.bottom() - 20 - (fl.length - 1 - i) * 21, 15, C.dim));
 }
@@ -1166,7 +1170,7 @@ function pageLog(cv, m) {
     const per = 4, off = Math.min(ui.logOff, Math.max(0, ses.length - per));
     ses.slice(off, off + per).forEach((s, k) => {
         const i = off + k, ry = T + 58 + k * 68, sel = i === ui.logSession, len = s.runs[s.runs.length - 1].length;
-        const best = M.bestRun(s.runs, len, true), fk = M.finalKey(len);
+        const best = M.bestRun(s.runs, len, true, m.setting('slopeLimit')), fk = M.finalKey(len);
         if (sel) UI.listBand(cv, L + 18, ry, lw - 28, 60);
         ltext(cv, dayName(s.start, now) + ', ' + clock(s.start), L + 26, ry + 27, 19, C.text, 'bold');
         ltext(cv, s.runs.length + (s.runs.length === 1 ? ' run, ' : ' runs, ') + U.dist(len) + ', air ' + fix(U.temp(s.runs[0].intake), 0) + ' ' + U.tempU + ', ' + fix(U.baro(s.runs[0].kPa), U.baroD) + ' ' + U.baroU, L + 26, ry + 50, 15, C.dim);
@@ -1199,7 +1203,8 @@ function runDetail(cv, m, x, y, w, h, run, s) {
     const rl = runLabels(run.trace && run.trace.length ? run.trace[run.trace.length - 1][0] : 12);
     const withBoost = m.has('boost'), ch = withBoost ? (h - 74) / 2 : h - 60;
     UI.chart(cv, cx, y, cw, ch, [{ name: 'speed', color: C.text, values: traceOver(run, 'v', rl.end).map(U.speed) }],
-        { label: 'Speed', yTicks: withBoost ? 2 : 4, yUnit: U.speedU, xLabels: withBoost ? [rl.labels[0], rl.labels[rl.labels.length - 1]] : rl.labels, info: INFO.lastRun, fill: false });
+        { label: 'Speed', yTicks: withBoost ? 2 : 4, yUnit: U.speedU, xLabels: withBoost ? [rl.labels[0], rl.labels[rl.labels.length - 1]] : rl.labels, info: INFO.lastRun, fill: false,
+            xMarks: (run.shifts || []).filter((q) => q[0] > 0 && q[0] < rl.end).map((q) => ({ at: q[0] / rl.end, text: String(q[1]) })) });
     if (withBoost) {
         UI.chart(cv, cx, y + ch + 14, cw, ch, [{ name: 'boost', color: 'accent', values: traceOver(run, 'boost', rl.end).map(U.press) }],
             { label: 'Boost', yTicks: 2, yUnit: U.pressU, xLabels: [rl.labels[0], rl.labels[rl.labels.length - 1]], info: INFO.boost, fill: false });

@@ -70,7 +70,7 @@ class Model {
         this.v = { tyres: { p: {}, t: {}, target: {} } };
         this.real = new RunLog({
             file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_runs.json') : null,
-            length: () => this.setting('runLength'), air: () => this.v, log: this.o.log, onLaunch: (t) => (this.isDemo() ? null : this.lights.launch(t)),
+            length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, air: () => this.v, log: this.o.log, onLaunch: (t) => (this.isDemo() ? null : this.lights.launch(t)),
         });
         this.lights = new StartLights();
         this.realDyno = new PullLog({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_dyno.json') : null, air: () => this.v, log: this.o.log, hybrid: () => !!this.car().hybrid });
@@ -208,7 +208,7 @@ class Model {
         if (this.demo && this.demo.car !== car) { this.demo = null; this.peak.demo = { target: 0, boost: 0 }; HIST.forEach((k) => { this.h1[k].length = 0; this.h10[k].length = 0; }); }
         if (!this.demo) {
             this.demo = new Demo(7, t, null, car);
-            this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), air: () => this.v, onLaunch: (x) => this.lights.launch(x) });
+            this.demoLog = new RunLog({ file: null, length: () => this.setting('runLength'), rollout: () => this.setting('rollout') === true, air: () => this.v, onLaunch: (x) => this.lights.launch(x) });
             this.demoSlide = new Slide({ saved: { yaw: 1, lat: 1, wheel: 0.0625 } });
             this.demoDyno = new PullLog({ file: null, air: () => this.v });
             this.demoLimits = new Bottleneck({ petrol: !car.diesel });
@@ -385,7 +385,7 @@ class Model {
         const runs = this.log().runs, len = this.setting('runLength');
         let a = this.ui.cmpA != null ? this.runAt(this.ui.cmpA) : null, b = this.ui.cmpB != null ? this.runAt(this.ui.cmpB) : null;
         const same = runs.filter((r) => r.length === len), pool = same.length ? same : runs;
-        if (!a) a = M.bestRun(pool, a || b ? (a || b).length : len, true) || pool[0] || null;
+        if (!a) a = M.bestRun(pool, a || b ? (a || b).length : len, true, this.setting('slopeLimit')) || pool[0] || null;
         if (!b) { b = pool[pool.length - 1] || null; if (b === a && pool.length > 1) b = pool[pool.length - 2]; }
         return [a, b];
     }
@@ -398,6 +398,8 @@ for (let i = 6; i <= 60; i++) TARGET_STEPS.push(i / 20);
 /** The app's own settings (after the Display block), in the shape of app.json "settings". */
 const APP_ROWS = [
     { key: 'runLength', label: 'Run length', hint: 'The distance a run is timed over', type: 'choice', default: 402, options: [[201, '201 m'], [402, '402 m'], [804, '1/2 mile']] },
+    { key: 'slopeLimit', label: 'Downhill runs', hint: 'On a road that falls more than this, a run is not a best time', type: 'choice', default: 2, options: [[0, 'Count all'], [1, 'Over 1 %'], [2, 'Over 2 %']] },
+    { key: 'rollout', label: 'Rollout', hint: 'The time starts after the first 30 cm, as on a US drag strip', type: 'bool', default: false },
     E.LIMIT_ROWS.boostMax,
     // Auto (0): the car's own target, read from the engine unit (F65); a number set here wins
     { key: 'boostTarget', label: 'Boost target', hint: 'The mark on the boost ring; Auto: the car\'s own target', type: 'number', default: 0, steps: TARGET_STEPS, decimals: 2, unit: 'bar', zero: 'Auto' },
