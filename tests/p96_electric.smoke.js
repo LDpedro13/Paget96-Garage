@@ -27,7 +27,9 @@ const { Recorder } = require(path.join(RT, 'record'));
 const realNow = Date.now.bind(Date), T0 = realNow();
 Date.now = () => T0 + (realNow() - T0) * 20;
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96el-'));
+// in a folder of its own: an app looks for the others beside it, and the temp folder has thousands of entries
+const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96el-')), 'p96_electric');
+fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_electric');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 const LIB = { 'ui.js': 'garage_ui.js', 'engine.js': 'garage_engine.js', 'render.js': 'garage_render.js', 'qr.js': 'garage_qr.js', 'report.js': 'garage_report.js',

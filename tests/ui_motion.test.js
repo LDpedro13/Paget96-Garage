@@ -145,6 +145,25 @@ test('a new rpm changes the speed over 300 ms and never moves the dots', () => {
     assert(rate > 0.12 && rate < 0.28, 'rate halfway ' + rate);
 });
 
+test('a gauge follows the revs closely and still moves in every frame between two values (owner, 2026-12-05)', () => {
+    const real = Date.now;
+    try {
+        [10, 20].forEach((hz) => {
+            let now = 1e6, prev = null, least = Infinity, most = 0, behind = 0, n = 0;
+            Date.now = () => now;
+            // a steady pull, 2000 rpm a second, sent hz times a second, drawn 30 times a second
+            for (let i = 0; i < 150; i++) {
+                now = 1e6 + i * 33;
+                const t = i * 33, sent = 2 * Math.floor(t * hz / 1000) * 1000 / hz, x = UI.glide('revs' + hz, sent);
+                if (i > 60) { least = Math.min(least, x - prev); most = Math.max(most, x - prev); behind += (sent - x) / 2; n++; }
+                prev = x;
+            }
+            assert(behind / n < 100, hz + ' a second: ' + Math.round(behind / n) + ' ms behind the car');
+            assert(least > 66 * 0.3 && most < 66 * 1.5, hz + ' a second: a frame moves ' + Math.round(least) + ' to ' + Math.round(most) + ' rpm, 66 is even');
+        });
+    } finally { Date.now = real; }
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
     try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.message)); }

@@ -106,7 +106,7 @@ mgu.run({
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
             const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv ? 'turn' : val('hudLayout') });
-            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f, t); } catch (e) { log.warn('hud: ' + e); }
+            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f); } catch (e) { log.warn('hud: ' + e); }
         }, 33);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };

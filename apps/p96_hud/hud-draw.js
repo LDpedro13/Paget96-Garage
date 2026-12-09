@@ -26,7 +26,7 @@
  *       mode, cold: null | { rpm, by, word, redline } (cold.js: redline is then the safe limit, cold.redline the engine's;
  *       word: why the shift point is lowered, from lib/warmup.js shift, I54) }
  */
-const { ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
+const { Canvas, ScaledCanvas } = (function () { try { return require('./kit/canvas'); } catch (e) { return require('../../kit/runtime/canvas'); } })();
 
 const IW = 560, IH = 240;              // the picture on the glass
 const DW = 800, DH = 343;              // the design space it is drawn in (0.7)
@@ -140,10 +140,8 @@ function track(cv, f) {
     lights(cv, cx - 330, 36, 660, 22, f);
     T(cv, f.gear == null ? '-' : f.gear, cx, 186, 128, gearCol(f), { font: 'bold', align: 'center' });
     glowLine(cv, cx - 34, 202, 68);
-    tile(cv, cx - 330, 82, 230, 120);
     T(cv, lap.name || 'Lap', cx - 306, 120, 22, P.sub);
     T(cv, lap.time || '--', cx - 306, 174, 48, P.text, { font: 'bold' });
-    tile(cv, cx + 100, 82, 230, 120);
     T(cv, 'Delta', cx + 124, 120, 22, P.sub);
     const dl = lap.delta, dcol = !isNum(dl) ? P.text : dl <= 0 ? P.good : P.high;
     T(cv, isNum(dl) ? (dl > 0 ? '+' : '') + dl.toFixed(2) : '--', cx + 124, 174, 48, dcol, { font: 'bold' });
@@ -153,7 +151,6 @@ function track(cv, f) {
 }
 function turn(cv, f) {
     const cx = 400, t = f.turn || {};
-    tile(cv, cx - 230, 60, 460, 132);
     arrow(cv, cx - 200, 94, t.dir, P.acc);
     T(cv, (t.dist == null ? '--' : t.dist) + (t.unit ? ' ' + t.unit : ''), cx - 130, 124, 44, P.text, { font: 'bold' });
     if (t.road) T(cv, t.road, cx - 130, 160, 24, P.sub);
@@ -211,11 +208,32 @@ function minimal(cv, f) {
 }
 
 const LAYOUTS = { drive, track, turn, minimal };
-function draw(canvas, f) {
-    canvas.clear([0, 0, 0, 255]);
+// what never moves and is the dearest to draw, under everything else: the glass tiles, drawn once a layout (a tile is
+// 12 soft shades over each other, most of a picture's time when it was drawn 30 times a second)
+const STILL = {
+    track: (cv) => { tile(cv, 70, 82, 230, 120); tile(cv, 500, 82, 230, 120); },
+    turn: (cv) => { tile(cv, 170, 60, 460, 132); },
+};
+const BLACK = [0, 0, 0, 255], stills = {};
+/** The canvas seen in the design space. */
+function scaled(canvas) {
     if (!canvas._p96s) { canvas._p96s = new ScaledCanvas(1, 1, K); canvas._p96s.w = DW; canvas._p96s.h = DH; canvas._p96s.canvas = canvas; }
-    const cv = canvas._p96s;
-    (LAYOUTS[f.layout] || drive)(cv, f);
+    return canvas._p96s;
+}
+/** The picture of a layout before its values: black, with its tiles. */
+function start(canvas, layout) {
+    if (!STILL[layout]) { canvas.clear(BLACK); return; }
+    let s = stills[layout];
+    if (!s || s.w !== canvas.w || s.h !== canvas.h) {
+        s = stills[layout] = new Canvas(canvas.w, canvas.h);
+        s.clear(BLACK);
+        STILL[layout](scaled(s));
+    }
+    canvas.d.set(s.d);
+}
+function draw(canvas, f) {
+    start(canvas, f.layout);
+    (LAYOUTS[f.layout] || drive)(scaled(canvas), f);
     fade(canvas);
     return canvas;
 }

@@ -171,7 +171,8 @@ the same; no empty place waits for a picture.
 Owner, 2026-11-26 17:48: every chart, progress bar, ring, number change, popup, tab change and animation
 is smooth at 60 fps. Nothing jumps.
 
-- Numbers, rings and bars glide to a new value (the kit's spring, `gauges.smooth`). Pass `smooth: false`
+- Numbers, rings and bars glide to a new value (the kit's spring, `gauges.smooth`), about 0.08 s behind the car
+  (`LIVE_W` in `lib/ui.js`: quicker steps between the car's values, slower feels late). Pass `smooth: false`
   for a value that must show the exact sample.
 - Live charts hold still while they fill (owner, 2026-11-26 20:16): give `seq`, the number of the newest
   sample, and `slots`, how many samples the width holds (a stat strip with `seq` holds 60). The time axis is

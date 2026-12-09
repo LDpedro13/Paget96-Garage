@@ -23,7 +23,9 @@ const RT = path.join(ROOT, 'kit', 'runtime');
 const { Recorder } = require(path.join(RT, 'record'));
 
 /* ---------- the app in a folder as the build lays it out, with a stand-in for kit/mgu.js ---------- */
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96ex-'));
+// in a folder of its own: an app looks for the others beside it, and the temp folder has thousands of entries
+const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96ex-')), 'p96_exhaust');
+fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_exhaust');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 fs.writeFileSync(path.join(dir, 'garage_ui.js'), fs.readFileSync(path.join(ROOT, 'lib', 'ui.js')));

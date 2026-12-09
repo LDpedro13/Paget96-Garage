@@ -51,6 +51,8 @@ function winOf(sc) {
 // 30 a second, as Redline's top rate: only the part that changed goes over, so a frame is a few kB, not the whole
 // 560 x 240 picture (owner 2026-12-02 02:05: "sto samo 15 slika")
 const FPS = 30;
+/** Time for pacing and waiting, ms: never set back or forward as the head unit's clock is (GPS, network). */
+const clock = () => { const h = process.hrtime(); return h[0] * 1e3 + h[1] / 1e6; };
 const asBuffer = (u8) => Buffer.from(u8.buffer, u8.byteOffset, u8.length);
 
 /** The box of pixels that differ between a and b (w wide), or null; in three bands so a change at the top and one at
@@ -163,8 +165,10 @@ class Glass {
     /** What the page says: the renderer's word for the HUD, or why nothing is put there. */
     says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.state; }
 
-    /** Each frame: mode, where it sits, and the frame f to draw (hud-draw.js). Sends only what changed, at most FPS. */
+    /** Each frame: mode, where it sits, and the frame f to draw (hud-draw.js). Sends only what changed, at most FPS.
+     * now: only for the tests, else the clock that is never set. */
     show(mode, place, f, now) {
+        if (now === undefined) now = clock();
         if (mode !== 'on' && mode !== 'test') { if (this.cr) this.close(); this.mode = mode; return; }
         this.now = now;
         this._connect();

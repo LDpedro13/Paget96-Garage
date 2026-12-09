@@ -28,7 +28,9 @@ const { Recorder } = require(path.join(RT, 'record'));
 let drawn = [];
 { const text0 = Recorder.prototype.text; Recorder.prototype.text = function (s) { drawn.push(String(s)); return text0.apply(this, arguments); }; }
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96li-'));
+// in a folder of its own: an app looks for the others beside it, and the temp folder has thousands of entries
+const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96li-')), 'p96_lights');
+fs.mkdirSync(dir);
 const APP = path.join(ROOT, 'apps', 'p96_lights');
 fs.readdirSync(APP).filter((f) => /\.js(on)?$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, f), fs.readFileSync(path.join(APP, f))));
 fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => /\.js$/.test(f)).forEach((f) => fs.writeFileSync(path.join(dir, 'garage_' + (f === 'cartime.js' ? 'time.js' : f)), fs.readFileSync(path.join(ROOT, 'lib', f))));

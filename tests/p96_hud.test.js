@@ -142,6 +142,40 @@ console.log('ok   p96_hud glass');
     assert.deepStrictEqual(G.roomOf({ size: 100 }, { w: 353, h: 203 }), { x: 0, y: 26 });
     console.log('ok   p96_hud comes back after the car or a phone had the HUD');
 }
+// the head unit's clock is set back while driving (GPS, network): the revs on the glass go on
+{
+    const EventEmitter = require('events'), g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter(), real = Date.now;
+    let sent = 0;
+    Object.assign(cr, { ready: false, targets: 'hud:800x480', connect() {}, close() {}, set() {}, drop() {}, image: () => 1,
+        status() { cr.emit('status', 'targets: 2'); }, pixels() { sent++; return true; } });
+    g._client = () => cr;
+    const pic = (rpm) => Object.assign({}, f, { layout: 'drive', rpm }), rest = () => { const h = process.hrtime(); while (process.hrtime(h)[1] < 45e6); };
+    try {
+        g.show('on', {}, pic(2000)); cr.ready = true; cr.emit('ready'); g.show('on', {}, pic(2000));
+        assert.strictEqual(sent, 1);
+        Date.now = () => real() - 3600000;
+        rest(); g.show('on', {}, pic(4000));
+        assert.strictEqual(sent, 2, 'the clock went back an hour: the next picture still goes out');
+    } finally { Date.now = real; }
+    const main = require('fs').readFileSync(require('path').join(__dirname, '../apps/p96_hud/main.js'), 'utf8');
+    assert.ok(/glass\.show\(mode, \{[^}]*\}, f\)/.test(main), 'the app leaves the time to the glass');
+    console.log('ok   p96_hud the clock set back does not stop the glass');
+}
+// the tiles are drawn once: the second picture of a layout is the same as the first on a fresh canvas, and does not draw them
+{
+    const { ScaledCanvas } = require('../kit/runtime/canvas'), round = ScaledCanvas.prototype.roundRect;
+    ['track', 'turn'].forEach((layout) => {
+        const a = new Canvas(H.IW, H.IH), b = new Canvas(H.IW, H.IH), p = Object.assign({}, f, { layout });
+        H.draw(a, p);
+        H.draw(b, Object.assign({}, p, { rpm: 1000, gear: 2 }));
+        let tiles = 0;
+        ScaledCanvas.prototype.roundRect = function (x, y, w, h) { if (h > 60) tiles++; return round.apply(this, arguments); };
+        try { H.draw(b, p); } finally { ScaledCanvas.prototype.roundRect = round; }
+        assert.ok(Buffer.from(a.d.buffer).equals(Buffer.from(b.d.buffer)), layout + ': nothing of the picture before stays');
+        assert.strictEqual(tiles, 0, layout + ': the tiles are not drawn again');
+    });
+    console.log('ok   p96_hud tiles drawn once');
+}
 // only what changed goes to the HUD: two frames a few hundred rpm apart differ in small boxes
 {
     const D2 = require('../apps/p96_hud/demo');
