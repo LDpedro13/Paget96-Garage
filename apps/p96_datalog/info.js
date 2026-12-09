@@ -336,7 +336,9 @@ const INFO = {
         label: 'Ethanol in the tank', title: 'How much ethanol the fuel holds', draw: FM.fuelArt,
         text: 'Some engines have an ethanol sensor in the fuel line and report the share through the standard OBD read ' +
             '(PID 52). Where that is not listed, Datalog asks for the engine unit\'s own value, which some flex fuel kits ' +
-            'fill in.\n\nMost BMW engines have neither, and a kit can keep its reading to itself. Then Datalog shows -- and never guesses a share: set what is in the ' +
+            'fill in.\n\nWith an MHD map, turn on Settings, Fuel mix, Ethanol from an MHD map: Datalog then reads the share the ' +
+            'flex fuel sensor reports and the share the map uses, through a temporary read block it sets up in the engine unit ' +
+            'and clears when you leave. Otherwise Datalog shows -- and never guesses a share: set what is in the ' +
             'tank in the calculator instead.',
         note: 'Pump petrol is E5 or E10; E85 is 70 to 85 % ethanol, depending on the season and the station.',
     },
@@ -407,13 +409,14 @@ const TOPICS = [
         text: 'Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces ' +
             'pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.' },
     { title: 'Fuel mix', needs: 'petrol', draw: FM.fuelArt, note: 'Only run a blend your engine and its tune are made for.',
-        text: 'Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.\n\n' +
+        text: 'Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. ' +
+            'With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).\n\n' +
             'The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want ' +
             'when you fill up. Set the tank size with the first row; it is kept.' },
     { title: 'Log and compare', draw: A.compareArt, note: 'Demo runs are never saved.',
         text: 'Log keeps every run, by session. Tap a run to open it, then pick it as A or B.\n\n' +
             'Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.' },
-    { title: 'What the car must report', draw: A.airPath('all'), note: 'Datalog only reads. It never writes to the car.',
+    { title: 'What the car must report', draw: A.airPath('all'), note: 'Datalog only reads, except the switches in Settings that stay off until you turn them on.',
         text: 'Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car\'s own signals.\n\n' +
             'Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only ' +
             'while Datalog is on the screen. A value your car does not report shows as --.' },

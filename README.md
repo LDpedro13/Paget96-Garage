@@ -263,7 +263,8 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 The screenshots and GIFs come from the upstream emulator (the car's own draw engine) on demo data.
 
-**What it reads from the car.** Only reads, never writes. From the car's own broadcasts: speed, engine speed, engine
+**What it reads from the car.** It reads; the only requests that are not reads are xDrive off, the DSC buttons and
+Ethanol from an MHD map, each off until you turn it on ([apps/p96_datalog/README.md](apps/p96_datalog/README.md)). From the car's own broadcasts: speed, engine speed, engine
 torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor),
 the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
 rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a

@@ -409,6 +409,10 @@ const APP_ROWS = [
     { key: 'tyreTarget', label: 'Tyre target (hot)', hint: 'The Tyres page compares with it', type: 'number', default: 2.4, min: 1.5, max: 3.5, step: 0.05, decimals: 2, unit: 'bar' },
     // the Fuel mix page's E85 blend calculator fills up to it (I49), litres
     { key: 'tankSize', label: 'Fuel tank', hint: 'The Fuel mix calculator fills up to it', type: 'number', default: 60, min: 30, max: 120, step: 1, decimals: 0, unit: 'l' },
+    // the ethanol share from an MHD map (T326, mhd.js): Off by default; Off sends nothing. On: a temporary identifier in the
+    // engine unit's RAM, defined while Datalog is shown and cleared when it is hidden
+    { key: 'mhdEthanol', group: 'Fuel mix', label: 'Ethanol from an MHD map', type: 'bool', default: false,
+        hint: 'Off: nothing is sent. On: a temporary read block in the engine unit, cleared when you leave' },
     // the last minute saved on a hard brake or a large g (T58, I48): Off by default, nothing kept while Off
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)

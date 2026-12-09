@@ -231,6 +231,18 @@ mgu.run({
         m.ui.xdOff = xd.view().off;
         setInterval(() => { if (xd.active) xd.poll(); else xd.reset(); }, XD.POLL_MS);
 
+        /* ---------- the ethanol share from an MHD map (T326, mhd.js): Off by default, nothing sent while Off ---------- */
+        const MHD = require('./mhd');
+        let mhdLink = null;
+        const mhd = m.mhd = new MHD.MhdEthanol({ log,
+            link: async () => { if (!mhdLink) { mhdLink = new MHD.MhdLink(ctx.signals, log); await mhdLink.init(); } return mhdLink; } });
+        let mhdRan = false;
+        setInterval(() => {
+            const want = shown && !m.isDemo() && m.setting('mhdEthanol') === true;
+            if (want) { mhdRan = true; mhd.step(Date.now()); } else if (mhdRan) { mhdRan = false; mhd.stop(); }
+            m.ui.mhd = want ? mhd.view(Date.now()) : null;
+        }, 500);
+
         /* ---------- the model's clock: runs, demo, history ---------- */
         setInterval(() => {
             m.tick(Date.now());

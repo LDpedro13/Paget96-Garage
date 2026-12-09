@@ -80,7 +80,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 
 The screenshots and GIFs come from the upstream emulator (the car's own draw engine) on demo data.
 
-**What it reads from the car.** Only reads, never writes. From the car's own broadcasts: speed, engine speed, engine
+**What it reads from the car.** It reads; the only requests that are not reads are the switches below, each off until you turn it on. From the car's own broadcasts: speed, engine speed, engine
 torque, the gear, oil and coolant temperature, the gearbox oil temperature, the outside temperature (mirror sensor),
 the tyre pressures and temperatures (TPMS), the steering, the sideways and lengthwise g, how fast the car turns (yaw
 rate), the speed of each wheel and, for the lap timer, the navigation's position. The position is used only while a
@@ -113,6 +113,17 @@ switched xDrive off; on every start with that record it reads the DSC: normal cl
 itself as soon as the car stands still in P (and the same 4 s hold switches it back on too). Turning the switch Off
 while xDrive is off also switches it back on. Not tested by us: the owner's car has no xDrive, so other drivers test
 it (D44).
+
+**Ethanol from an MHD map (Settings, Fuel mix).** Off by default; while it is Off nothing is sent. An engine unit
+flashed with an MHD map keeps the share the flex fuel sensor reports and the share the map uses in its memory, in no
+identifier it answers. With the switch on and Datalog on the screen, Datalog asks the engine unit whether MHD is there
+(`2F 04 4D 48 44`), which map family it runs (`22 F1 01`), and on the one family whose addresses are known (5D55, B58
+gen 2) sets up a temporary read block in the unit's RAM: `2C 02 F3 03` defined by memory address, one byte each, read
+with `22 F3 03` every 2 s and cleared with `2C 03 F3 03` when Datalog is hidden or the switch goes off. Nothing is
+written to the unit's memory, and the unit forgets the block at ignition off anyway. Only F303, then F301, and only one
+nobody else uses (MHD's phone app uses the same): one that already answers is never redefined or cleared. Fuel mix then
+shows the sensor's share, the map's, and says when the map has no flex fuel or is still blending. Any other map family
+says "not supported yet" and gets no block. Not tested by us: the owner's car has no MHD map.
 
 **DSC and DTC on the Drift page (Settings, Drift).** Off by default; turning it on shows a warning that must be
 confirmed. Then the Drift page has three buttons: DSC on, DTC and DSC off. DTC and DSC off are sent only while the car
@@ -281,7 +292,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/fuel-mix.gif" width="400" alt="Fuel mix"></td>
-<td><b>15. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so.<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
+<td><b>15. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/log-and-compare.gif" width="400" alt="Log and compare"></td>
@@ -289,7 +300,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
-<td><b>17. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads. It never writes to the car.</b></td>
+<td><b>17. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads, except the switches in Settings that stay off until you turn them on.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>

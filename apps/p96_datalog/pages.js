@@ -1306,7 +1306,25 @@ const FUEL_IN = [
 ];
 const GAL = 3.785411784;
 /** The engine's ethanol share now, or null (only a real reading; the demo never has one). */
-function ethanolNow(m) { return !m.isDemo() && m.has('ethanol') && isNum(m.v.ethanol) ? m.v.ethanol : null; }
+function ethanolNow(m) {
+    if (m.isDemo()) return null;
+    if (m.has('ethanol') && isNum(m.v.ethanol)) return m.v.ethanol;
+    const x = m.ui.mhd;                  // an MHD map's sensor share (mhd.js, T326), only while the switch is on
+    return x && isNum(x.can) ? x.can : null;
+}
+/** The MHD line under the share, or the reason there is none yet ('' while the switch is off). */
+function mhdLine(x) {
+    if (!x) return '';
+    if (isNum(x.can)) {
+        const v = x.verdict === 'noflex' ? ' The map has no flex fuel: it runs as on petrol.'
+            : x.verdict === 'blending' ? ' Still blending, or the map does not follow the sensor yet.' : '';
+        return 'From the MHD map: the sensor reads E' + x.can + ', the map uses E' + x.active + '.' + v;
+    }
+    const why = { probe: 'Looking for an MHD map in the engine unit.', nomhd: 'No MHD map found in the engine unit.',
+        svk: 'MHD found, reading which map it is.', unsupported: 'This MHD map (' + (x.family || '?') + ') is not supported yet.',
+        busy: 'The engine unit has no free read block now (the MHD app may use them). Trying again.' };
+    return why[x.state] || 'Setting up the read block in the engine unit.';
+}
 function fuelInputs(m) {
     const f = m.ui.fuel || (m.ui.fuel = {});
     FUEL_IN.forEach((r) => { if (!isNum(f[r[0]])) f[r[0]] = r[2]; });
@@ -1323,10 +1341,13 @@ function pageFuel(cv, m) {
         ltext(cv, 'E' + Math.round(UI.glide('dleth', eth)), L + 22, T + 104, 52, C.green, 'bold');
         rtext(cv, eth.toFixed(1) + ' %', L + lw - 22, T + 104, 22, C.text, 'bold');
         UI.bar(cv, L + 22, T + 124, lw - 44, 10, eth / 100, C.green, 'dlethbar');
-        ltext(cv, 'Read from the engine unit (an ethanol sensor or a flex fuel kit).', L + 22, T + 160, 15, C.dim, null, lw - 44);
+        const fromMhd = !(m.has('ethanol') && isNum(m.v.ethanol));
+        UI.wrap(cv, fromMhd ? mhdLine(m.ui.mhd) : 'Read from the engine unit (an ethanol sensor or a flex fuel kit).', 15, lw - 44)
+            .slice(0, 2).forEach((ln, i) => ltext(cv, ln, L + 22, T + 160 + i * 19, 15, C.dim));
     } else {
         ltext(cv, '--', L + 22, T + 104, 52, C.dim, 'bold');
-        UI.wrap(cv, m.has('ethanol') ? 'The engine unit has not sent the share yet.' : 'This engine does not report the ethanol share. Set what is in the tank in the calculator.', 16, lw - 44)
+        const why = m.ui.mhd ? mhdLine(m.ui.mhd) : m.has('ethanol') ? 'The engine unit has not sent the share yet.' : 'This engine does not report the ethanol share. Set what is in the tank in the calculator.';
+        UI.wrap(cv, why, 16, lw - 44)
             .slice(0, 3).forEach((ln, i) => ltext(cv, ln, L + 22, T + 136 + i * 21, 16, C.soft));
     }
     // the result of the calculator, under it
