@@ -176,6 +176,26 @@ test('the PC builder: maxspeed tags, one way, urban by a village, cut and simpli
     assert.strictEqual(r.limit, 60);
 });
 
+test('I286: a ramp never takes the motorway or expressway default, a trunk outside town takes the trunk one', () => {
+    const B = require('../tools/speedpack.js');
+    const d = B.COUNTRIES.RO;
+    const r = [
+        { pts: [P(0, 0), P(300, 0)], cls: C('motorway'), flags: S.FLAG.oneway | S.FLAG.ramp, way: 11 },
+        { pts: [P(0, 500), P(300, 500)], cls: C('trunk'), flags: S.FLAG.expressway, way: 12 },
+        { pts: [P(0, 1000), P(300, 1000)], cls: C('trunk'), flags: 0, way: 13 },
+        { pts: [P(0, 1500), P(300, 1500)], cls: C('trunk'), flags: S.FLAG.urban, way: 14 },
+        { pts: [P(0, 2000), P(300, 2000)], cls: C('motorway'), flags: S.FLAG.ramp, fwd: 70, srcFwd: 1, way: 15 },
+    ];
+    const pk = new S.Pack(S.build(r, { defaults: d }));
+    const at = (n) => { const m = new S.Matcher(pk); let v, t = 0; for (let e = 10; e <= 200; e += 15) v = m.update(fix(t += 500, e, n, 60, 90)); return v; };
+    assert.strictEqual(at(0).limit, 90, 'ramp outside town: rural');
+    assert.strictEqual(at(500).limit, 120, 'expressway');
+    assert.strictEqual(at(1000).limit, 100, 'trunk (European road)');
+    assert.strictEqual(at(1500).limit, 50, 'trunk in town');
+    const tagged = at(2000);
+    assert.strictEqual(tagged.limit, 70); assert.strictEqual(tagged.inferred, false, 'a tagged number wins');
+});
+
 test('Node 8 syntax: no optional chaining, no ?? and no object spread', () => {
     const src = require('fs').readFileSync(require.resolve('../lib/speedlimit.js'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
     assert.ok(!/\?\.[a-zA-Z_\[(]/.test(src)); assert.ok(!/\?\?/.test(src)); assert.ok(!/\{\s*\.\.\./.test(src));

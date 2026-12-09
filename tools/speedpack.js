@@ -18,6 +18,10 @@ const ROADS = { motorway: 0, motorway_link: 0, trunk: 1, trunk_link: 1, primary:
     tertiary: 4, tertiary_link: 4, unclassified: 5, residential: 6, living_street: 7, service: 8 };
 const RADIUS = { city: 3000, town: 1500, village: 600, suburb: 700, quarter: 400, neighbourhood: 300, hamlet: 250 };
 const PIECE_M = 500, SIMPLIFY_M = 1.5, CELL_DM = 4000;
+// The country's limits where OSM has none, km/h. Only countries with a checked source; the options override them.
+// RO: 50 in a settlement, 90 outside, 100 on a European road (trunk), 120 expressway, 130 motorway, 20 living street
+// (I286, https://github.com/metil31/idrive7-speed-limit-romania).
+const COUNTRIES = { RO: { urban: 50, rural: 90, trunk: 100, expressway: 120, motorway: 130, living: 20 } };
 
 /** A maxspeed tag to { kmh, src }: a number (mph too), 'none', a zone like 'RS:urban' (left to the default). */
 function speed(v, zones) {
@@ -125,6 +129,7 @@ function pieces(osm, o) {
         if (t.tunnel && t.tunnel !== 'no') flags |= S.FLAG.tunnel;
         if (t.bridge && t.bridge !== 'no') flags |= S.FLAG.bridge;
         if (/_link$/.test(t.highway)) flags |= S.FLAG.ramp;
+        if (t.motorroad === 'yes' && cls !== 0) flags |= S.FLAG.expressway;
         if (t.junction === 'roundabout' || t.junction === 'circular') flags |= S.FLAG.roundabout;
         const zone = t['zone:maxspeed'] || t['source:maxspeed'] || '';
         // urban by the tag, else per piece by the nearest settlement
@@ -148,9 +153,10 @@ function main(argv) {
     const args = argv.slice(2), opt = {};
     const files = [];
     for (let i = 0; i < args.length; i++) { if (/^--/.test(args[i])) opt[args[i].slice(2)] = args[++i]; else files.push(args[i]); }
-    if (files.length !== 2) { console.error('usage: node tools/speedpack.js <extract.osm> <out.p96l> [--country RS] [--urban 50 --rural 80 --motorway 130 --expressway 110 --living 10]'); return 2; }
-    const defaults = {};
-    ['urban', 'rural', 'motorway', 'expressway', 'living'].forEach((k) => { if (opt[k]) defaults[k] = +opt[k]; });
+    if (files.length !== 2) { console.error('usage: node tools/speedpack.js <extract.osm> <out.p96l> [--country RS] [--urban 50 --rural 80 --trunk 100 --motorway 130 --expressway 110 --living 10]'); return 2; }
+    const defaults = Object.assign({}, COUNTRIES[opt.country] || {});
+    ['urban', 'rural', 'trunk', 'motorway', 'expressway', 'living'].forEach((k) => { if (opt[k]) defaults[k] = +opt[k]; });
+    if (!Object.keys(defaults).length) console.error('note: no country defaults, untagged roads will show no limit');
     const osm = parse(fs.readFileSync(files[0], 'utf8'));
     const list = pieces(osm, { zones: defaults });
     const buf = S.build(list, { cell: CELL_DM, defaults: defaults, country: opt.country || '', built: new Date().toISOString().slice(0, 10),
@@ -162,4 +168,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exit(main(process.argv));
-module.exports = { speed, simplify, cut, parse, pieces };
+module.exports = { speed, simplify, cut, parse, pieces, COUNTRIES };
