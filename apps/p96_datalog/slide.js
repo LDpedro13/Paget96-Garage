@@ -87,6 +87,8 @@ class Slide {
         if (last !== null && dt <= 0) return;
         this.t = t;
         this._wheelScale(d);
+        // a car that stands and sends no turn rate turns by none
+        if (!isNum(d.yaw) && isNum(d.speed) && d.speed < 0.5) d = Object.assign({}, d, { yaw: this.bias });
         if (!isNum(d.speed) || !isNum(d.yaw) || !isNum(d.gLat) || !isNum(d.steer)) { this._end(t); this.now = null; this.vy = 0; return; }
         // standing: what the yaw sensor shows now is its own error
         if (d.speed < 0.5) {

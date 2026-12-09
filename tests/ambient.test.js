@@ -24,6 +24,7 @@ UI.attach({ settings: { get: (k) => set[k], set() {}, onChange(f) { changed = f;
     log: { info() {}, warn() {} }, spec: { id: 'x', signals: {} } });
 global.setInterval = real[0]; global.setTimeout = real[1];
 const light = (deg) => cb.statusAmbientLightInteriorColour(Math.round(deg / 360 * 4095) % 4095);
+UI.look.still = true;          // (the fade from colour to colour has its own test)
 /** The finished background at points across the page. */
 function page() {
     const rec = UI.shotRec(Recorder), cv = new Canvas(UI.RW, UI.RH + UI.SHOT_EXTRA), out = [];
@@ -45,6 +46,30 @@ test('the background takes the light\'s colour, on dark and light, and goes back
     light(0); m = mean(page()); assert(m[0] > m[2], 'light, red: ' + m);
     set.followAmbient = false; changed('followAmbient'); m = mean(page()); assert(m[2] > m[0], 'off, the theme\'s own blue: ' + m);
     set.followAmbient = true; changed('followAmbient');
+});
+test('a white light: a page without colour, on dark and light, readable', () => {
+    const was = [set.appColour, set.followAmbient];
+    set.followAmbient = false; set.appColour = 'white';
+    ['dark', 'light'].forEach((th) => {
+        set.theme = th; changed('theme'); changed('appColour');
+        const m = mean(page()); assert(Math.max.apply(null, m) - Math.min.apply(null, m) < 16, th + ': ' + m);
+        page().forEach((b) => ['accent', 'text', 'dim'].forEach((k) => assert(ratio(hex(UI.C[k]), b) >= (k === 'dim' ? 3.5 : 4.5), th + ' ' + k + ' ' + ratio(hex(UI.C[k]), b).toFixed(2))));
+    });
+    set.appColour = was[0]; set.followAmbient = was[1]; changed('appColour');
+});
+test('a change of colour goes over in steps and ends in the new one', () => {
+    const clock = Date.now, rec = () => UI.background(UI.shotRec(Recorder));
+    let t = 1e12;
+    Date.now = () => t;
+    set.theme = 'dark'; changed('theme'); light(0);
+    const red = String(UI.C.accent);
+    UI.look.still = false; light(240);
+    assert.strictEqual(String(UI.C.accent), red, 'it jumped');
+    const seen = [];
+    for (let i = 0; i < 8; i++) { t += 100; rec(); seen.push(String(UI.C.accent)); }
+    UI.look.still = true; light(0); light(240);
+    assert.strictEqual(seen[7], String(UI.C.accent)); assert(new Set(seen).size >= 6, String(seen));
+    Date.now = clock;
 });
 test('titles and text hold 4.5 : 1 on the page in every colour, wherever its lights have drifted', () => {
     const clock = Date.now;

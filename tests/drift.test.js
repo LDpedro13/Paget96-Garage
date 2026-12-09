@@ -97,6 +97,16 @@ test('the demo slide on the page: points while it goes on, the result after it, 
     assert.strictEqual(m.ui.drift, null); frame();
 });
 
+test('before the first corners are learned the page shows what the car sends, and names what it does not', () => {
+    const was = [m.slide, m.v], S2 = new (require(path.join(APP, 'slide')).Slide)({});
+    m.slide = () => S2; m.ui.drift = null;
+    m.v = { speed: 47, yaw: 12, gLat: 0.31, steer: -64, tyres: {} };
+    let t = texts(); ['47', '0.31', '64°', 'not known yet', 'Drive a few'].forEach((q) => assert(t.indexOf(q) >= 0, q + ' is not there: ' + t));
+    m.v = { speed: 47, yaw: 12, gLat: 0.31, tyres: {} };
+    t = texts(); assert(/steering wheel angle/.test(t) && t.indexOf('47') >= 0, t);
+    m.slide = was[0]; m.v = was[1]; delete m.slide;
+});
+
 test('light theme, miles, and a slide that is no longer kept: every state draws', () => {
     const was = UI.look.theme;
     UI.setTheme('light');

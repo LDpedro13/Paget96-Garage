@@ -37,6 +37,7 @@ function shot(name, set, t) {
 v.ambient.lights = require('../apps/p96_lights/lin').sample().concat(Object.keys(require('../apps/p96_lights/lin').PLACES).map((k) => ({ name: require('../apps/p96_lights/lin').PLACES[k][0] })).filter((l) => /Sunroof|seat back|Console|B-pillar|blade/.test(l.name)));
 v.carAmbient = 4; v.ambient.n = v.ambient.lights.length;
 shot('ambient', { tab: 0 });
+v.modes = Object.assign({}, P.MODE_COLOURS, { on: true }); v.mode = 'sport'; v.modesOpen = true; shot('ambient-modes', { tab: 0 }); v.modesOpen = false; v.modes = null;
 v.view = { yaw: 35, pitch: 38, roll: 0 }; v.regionColours = { pockets: { rgb: [255, 30, 20], bright: 90 } }; shot('ambient-turned', { tab: 0 }, 1); v.regionColours = {}; v.view = { yaw: 150, pitch: 35, roll: 0 }; v.beat = 0; v.preset = 6; shot('party', { tab: 1 }, 0.25); v.preset = 0; v.beat = 13; v.view = null;
 { const store = { mine: [] }; const m = PF.copy(PF.READY[7], store); Object.assign(v, { presets: store.mine, preset: 0, group: 'mine', edit: true, playing: true, beat: 4 });
     shot('party-edit', { tab: 1 }, 0.25); Object.assign(v, { presets: PF.inGroup('Party', { mine: [] }), preset: 0, group: 'Party', edit: false, playing: false, beat: 13 }); void m; }

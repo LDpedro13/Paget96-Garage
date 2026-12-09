@@ -68,6 +68,7 @@ function regionsOf(lights) {
 
 const COLOURS = [['Red', [255, 30, 20]], ['Orange', [255, 110, 0]], ['Amber', [255, 170, 30]], ['White', [255, 245, 230]],
     ['Ice', [120, 200, 255]], ['Blue', [30, 80, 255]], ['Purple', [150, 40, 255]], ['Green', [40, 220, 90]]];
+const MODE_COLOURS = { on: false, comfort: COLOURS[5][1], sport: COLOURS[0][1], eco: COLOURS[7][1] }, MODE_ROWS = [['comfort', 'Comfort'], ['sport', 'Sport'], ['eco', 'Eco Pro']];
 const EFFECTS = [['solid', 'Solid'], ['breathing', 'Breathe'], ['rainbow', 'Rainbow'], ['wave', 'Wave']];
 
 /* ---------- the info popups (the (i) on every card, as in the other apps) ---------- */
@@ -78,6 +79,8 @@ const INFO = {
         note: 'In the car now: what the car\'s own Ambient light menu is set to, read from the car (the number is the car\'s colour slot).' },
     party: { label: 'Party', title: 'Light sequences over the car\'s own lamps', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), PR.lit(PR.DEFAULTS[0], Math.floor(t * 4) % PR.BEATS), null),
         text: 'Each beat switches its lamps on for 30 to 150 ms; the body controller switches every one off again by itself. So a lamp is never left on, even if the app stops in the middle.\n\nThe cabin\'s colour row lays a colour over every ambient light on its beats. It goes out beat by beat with the lamps, over the same link to the car, so a show with many lamps or colours runs slower on the car than in the picture. Smooth fades the picture only: the car gets one colour a beat.\n\nA run goes round and stops by itself after 30 s, when the car moves, when you leave the app, or with Stop. After it the lamps rest as long as they ran, at least 10 s.' },
+    modes: { label: 'Drive mode', title: 'A colour for each drive mode', draw: null,
+        text: 'On, a change of drive mode puts that mode\'s colour on the whole cabin: the same writes as a colour you tap. Off by default, and nothing is sent once the car is locked and left.\n\nA region with its own colour keeps it. A colour you tap for All while this is on becomes the colour of the mode you drive in. The car\'s own colour turns it off.' },
     edit: { label: 'Edit a show', title: 'Beat by beat', draw: null,
         text: 'A row per lamp and one for the cabin\'s colour; tap a beat to switch that lamp on in it, tap the colour row to step through the colours. Beat sets how long each beat lasts: 150 ms is the fastest the car allows. Smooth fades each beat into the next in the picture; on the car the lamps only switch on and off and the cabin takes one colour a beat, so there it steps.\n\nThe ready made shows stay as they are; Copy and edit makes one of yours from any of them.' },
     flash: { label: 'Flash', title: 'High beam flashes', draw: (cv, x, y, w, h, t) => carLamps(cv, x + w / 2, y + h / 2, Math.min(1, (h - 40) / 320), new Set(Math.floor(t * 3) % 2 ? ['high'] : []), null),
@@ -200,6 +203,7 @@ function pageAmbient(cv, v, st, t, act) {
     if (v.armed && am.state === 'none' && !am.looking && !am.comfort) UI.button(cv, L + 20, T + UI.hh() - 90, 'Look again', act.lookAgain, { key: 'llook' });
     stopAll(cv, v, L + lw - 20, T + UI.hh() - 74, act);
     const x = L + lw + 14, w = R - x;
+    if (v.modesOpen) { pageModes(cv, v, x, w, act); return; }
     UI.card(cv, x, T, w, UI.hh(), 'Colour', { info: INFO.ambient });
     // the regions, as chips: a colour goes to the one picked, every region on its own (owner, 2026-12-01 18:58);
     // the car's own list once it gave one, until then BMW's set, so the regions are there from the start
@@ -237,8 +241,29 @@ function pageAmbient(cv, v, st, t, act) {
     UI.segmented(cv, x + w - 20, ry, EFFECTS, s.kind || 'solid', act.effect, 'leffect');
     cv.text('Brightness', x + 20, ry + 54, 16, C.dim, lit);
     UI.stepper(cv, x + w - 20, ry + 48, (rc2[reg] || up).bright, { unit: '%', decimals: 0, key: 'lbright', onMinus: () => act.bright(-10), onPlus: () => act.bright(10) });
-    UI.button(cv, x + 20, T + UI.hh() - 64, 'The car\'s own colour', act.carOwn, { key: 'lown', filled: !!s.own });
+    const ow = UI.button(cv, x + 20, T + UI.hh() - 64, 'The car\'s own colour', act.carOwn, { key: 'lown', filled: !!s.own });
+    UI.button(cv, x + 20 + ow + 12, T + UI.hh() - 64, 'By drive mode', () => act.modesOpen(true), { key: 'lmodes', filled: !!(v.modes && v.modes.on) });
     if (reg !== 'all' && rc2[reg]) UI.button(cv, x + w - 20 - Math.ceil(cv.textWidth('Same as All', 17, { font: 'bold' })) - 44, T + UI.hh() - 64, 'Same as All', () => act.regionReset(reg), { key: 'lregreset' });
+}
+
+/** A colour for each drive mode, in the Colour card's place: the switch, a row of colours a mode, the mode driven now marked. */
+function pageModes(cv, v, x, w, act) {
+    const m = v.modes || MODE_COLOURS, y0 = T + 64, ph = Math.min(112, (UI.hh() - 64 - 60 - 80) / 3);
+    UI.card(cv, x, T, w, UI.hh(), 'Colour by drive mode', { info: INFO.modes });
+    cv.text('Change the colour with the drive mode', x + 20, y0 + 22, 18, C.text, lit);
+    UI.toggle(cv, x + w - 20, y0 + 16, !!m.on, act.modes, 'lmodeson');
+    MODE_ROWS.forEach((r, i) => {
+        const y = y0 + 60 + i * ph, cw = (w - 40) / COLOURS.length, rr = Math.min(22, ph / 2 - 20, cw / 2 - 6), now = v.mode === r[0];
+        cv.text(r[1], x + 20, y + 16, 18, now ? C.accent : C.text, { font: 'bold', literal: true });
+        if (now) cv.text('now', x + w - 20, y + 16, 16, C.accent, { align: 'right', literal: true });
+        COLOURS.forEach((c, j) => {
+            const cx = x + 20 + cw * (j + 0.5), cy = y + 30 + rr, on = same(m[r[0]], c[1]);
+            cv.circle(cx, cy, rr, c[1].concat([m.on ? 255 : 120]));
+            if (on) cv.arc(cx, cy, rr + 3.5, rr + 6, 0, 360, C.text);
+            if (cv.target) cv.target(cx - cw / 2, cy - rr - 9, cw, 2 * rr + 18, () => act.modeColour(r[0], c[1]), 'lmode|' + r[0] + '|' + j, 12);
+        });
+    });
+    UI.button(cv, x + 20, T + UI.hh() - 64, 'Done', () => act.modesOpen(false), { key: 'lmodesdone' });
 }
 
 /* ---------- Party ---------- */
@@ -630,5 +655,5 @@ function draw(cv, v, st, t, act) {
 const DEFAULTS = {};
 UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
 
-module.exports = { cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
+module.exports = { MODE_COLOURS, cabinAngle: () => CAB.a, cabinNow: () => ({ yaw: CAB3.yaw, elev: CAB3.elev }), cabinSlant: () => !!(car3d().hasSet && car3d().hasSet('cab45')),
     cabinRange: () => { const e = [30, 45, 60, 75].filter((x) => car3d().hasSet && car3d().hasSet('cab' + x)); return e.length ? [e[0], e[e.length - 1]] : [45, 45]; }, QR_ROOM, viewBox, outBox, MAX_PITCH, MAX_ROLL, regionOf, regionsOf, REGIONS, draw, TABS, TOPICS, APP_ROWS, PAGES, DEFAULTS, COLOURS, TITLE, carLamps, INFO, OUTSIDE };

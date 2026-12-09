@@ -43,13 +43,28 @@ test('what Lights read counts where nobody picked', () => {
     const l = [{ loc: 0x01, rgb: [0, 254, 0] }, { loc: 0x15, rgb: [215, 110, 20] }];
     x.light(5); x.a.read(l, T); assert(deg(x.a.hue()) > 20 && deg(x.a.hue()) < 40);
     x.light(3); x.a.read(l, T); assert.strictEqual(deg(x.a.hue()), 0, 'the pick wins');
-    assert.strictEqual(A.hueOf([144, 224, 144]), null, 'BMW\'s white is no green');
+    assert.strictEqual(A.hueOf([144, 224, 144]), A.WHITE, 'BMW\'s white is no green');
     assert.strictEqual(A.frontOf([{ loc: 0x15, rgb: [0, 0, 0], blind: true }]), null);
 });
 test('while Lights colours the cabin its colour is everyone\'s, and not for longer', () => {
     y.light(5); y.a.tick(); const was = y.a.hue();
     x.a.ours([0, 254, 254]); y.a.tick(); assert.strictEqual(deg(y.a.hue()), 180); assert(!y.a.place());
     T += 31000; y.a.tick(); assert.strictEqual(y.a.hue(), was);
+});
+test('one other drive mode says nothing about this one; two that agree do', () => {
+    x.light(7); x.mode('SPORT_DYNAMIC'); x.a.ours(null); x.a.teach([255, 40, 40]); assert.strictEqual(deg(x.a.hue()), 0);
+    x.mode('COMFORT'); assert.strictEqual(x.a.hue(), null, 'the red of Sport stayed');
+    T += 1000; x.a.teach([255, 40, 40]); x.mode('ECO_PRO_EFFICIENT'); assert.strictEqual(deg(x.a.hue()), 0);
+});
+test('a light read later in another colour wins over a tap', () => {
+    x.light(8); x.mode('COMFORT'); x.a.teach([255, 40, 40]); T += 1000;
+    x.a.read([{ loc: 0x15, rgb: [150, 40, 255] }], T); assert(deg(x.a.hue()) > 260, String(x.a.hue()));
+});
+test('what Lights shows reaches the others at its next look, white and given back too', () => {
+    const L = app('p96_lights'), step = () => { T += 1000; };
+    y.light(5); y.a.tick(); const was = y.a.hue();
+    const told = (c) => { step(); L.a.ours(c); const f = path.join(tmp, 'p96-ambient-p96_lights.json'); fs.utimesSync(f, T / 1000, T / 1000); y.a.look(); return y.a.hue(); };
+    assert.strictEqual(deg(told([40, 220, 90])), 137); assert.strictEqual(told([255, 245, 230]), A.WHITE); assert.strictEqual(told(null), was);
 });
 test('the light off: the app\'s own colour', () => { x.a.ours(null); x.light(0); assert.strictEqual(x.a.hue(), null); assert(!x.a.place()); });
 test('nothing is asked of the car', () => assert(!/InternalTasu|require\([^)]*diag|physical\(/.test(fs.readFileSync(path.join(__dirname, '..', 'lib', 'ambient.js'), 'utf8'))));

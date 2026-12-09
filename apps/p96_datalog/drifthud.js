@@ -113,18 +113,31 @@ function trace(cv, x, y, w, h, trail) {
     });
 }
 
+/*
+ * What the car sends as it is, while the angle cannot be worked out: the page showed nothing at all until the first corners
+ * were learned, no speed either (owner 2026-12-09 03:22). Without any of it: null.
+ */
+function plain(v, trail) {
+    const d = { angle: null, front: null, rear: null, counter: null, steady: 0, trail: trail, turn: isNum(v.yaw) ? v.yaw : null, g: isNum(v.gLat) ? v.gLat : null, kmh: isNum(v.speed) ? v.speed : null, road: isNum(v.steer) ? v.steer : null };
+    return [d.turn, d.g, d.kmh, d.road].some(isNum) ? d : null;
+}
+/** What the angle still needs from the car, in words; null when it has all. */
+function lacks(v) {
+    const no = [['speed', 'speed'], ['yaw', 'turn rate'], ['gLat', 'sideways g'], ['steer', 'steering wheel angle']].filter((q) => !isNum(v[q[0]]) && !(q[0] === 'yaw' && v.speed < 0.5)).map((q) => q[1]);
+    return no.length ? no.join(', ').replace(/, ([^,]*)$/, ' and $1') : null;
+}
 /** Left and right of the scene. d: { angle, front, rear, counter, turn, g, steady, kmh, trail } or null. */
 function sides(cv, o, d, best, B) {
-    const U = o.U, w = B.side, T = B.T, H = B.H, X = B.L, R = B.R, pad = 20, iw = w - 2 * pad, a = d ? Math.abs(d.angle) : 0, col = colour(a), dash = '--';
+    const U = o.U, w = B.side, T = B.T, H = B.H, X = B.L, R = B.R, pad = 20, iw = w - 2 * pad, known = !!d && isNum(d.angle), a = known ? Math.abs(d.angle) : 0, col = colour(a), dash = '--';
     UI.card(cv, X, T, w, H, 'Angle', { info: o.info.slip });
     const cx = X + w / 2, r = Math.min(w / 2 - 40, (H - 190) * 0.5), cy = T + 72 + r;
     if (a > 3) L.glow(cv, cx, cy - 18, r * 1.15, r * 0.9, col, clamp(a / 60, 0.1, 0.5));
-    dial(cv, cx, cy, r, d ? d.angle : 0, best ? best.peak : null, col);
-    cv.text(d ? a.toFixed(0) + '°' : dash, cx + (d ? 7 : 0), cy + 4, Math.min(64, r * 0.74), d ? (a >= S.ON_DEG ? UI.mix(col, '#ffffff', UI.look.theme === 'light' ? 0 : 0.35) : C.strong) : C.dim, { font: 'num', align: 'center', literal: true });
-    cv.text(!d ? 'no signal' : a < 3 ? 'straight' : d.angle > 0 ? 'nose left' : 'nose right', cx, cy + 27, 15, C.soft, { align: 'center', font: 'label', literal: true });
+    dial(cv, cx, cy, r, known ? d.angle : 0, best ? best.peak : null, col);
+    cv.text(known ? a.toFixed(0) + '°' : dash, cx + (known ? 7 : 0), cy + 4, Math.min(64, r * 0.74), known ? (a >= S.ON_DEG ? UI.mix(col, '#ffffff', UI.look.theme === 'light' ? 0 : 0.35) : C.strong) : C.dim, { font: 'num', align: 'center', literal: true });
+    cv.text(!d ? 'no signal' : !known ? 'not known yet' : a < 3 ? 'straight' : d.angle > 0 ? 'nose left' : 'nose right', cx, cy + 27, 15, C.soft, { align: 'center', font: 'label', literal: true });
     // three numbers side by side
     const y0 = cy + 62, cw = iw / 3;
-    [['Counter', d ? d.counter.toFixed(0) + '°' : dash], ['Turn °/s', d ? Math.abs(d.turn).toFixed(0) : dash], ['Side g', d ? Math.abs(d.g).toFixed(2) : dash]].forEach((q, i) => {
+    [known || !d ? ['Counter', known ? d.counter.toFixed(0) + '°' : dash] : ['Steering', isNum(d.road) ? Math.abs(d.road).toFixed(0) + '°' : dash], ['Turn °/s', d && isNum(d.turn) ? Math.abs(d.turn).toFixed(0) : dash], ['Side g', d && isNum(d.g) ? Math.abs(d.g).toFixed(2) : dash]].forEach((q, i) => {
         const mx = X + pad + cw * (i + 0.5);
         UI.fitText(cv, q[0], mx, y0, 14, C.sub, { font: 'label', align: 'center', literal: true }, cw - 6);
         cv.text(q[1], mx, y0 + 27, 24, C.strong, { font: 'bold', align: 'center', literal: true });
@@ -133,7 +146,7 @@ function sides(cv, o, d, best, B) {
     const ty = y0 + 46, th = T + H - 18 - ty;
     if (th > 30) trace(cv, X + pad, ty, iw, Math.min(130, th), d && d.trail || []);
     // right
-    const x = R - w, sp = d ? U.speed(d.kmh) : null, tx = isNum(sp) ? sp.toFixed(0) : dash;
+    const x = R - w, sp = d && isNum(d.kmh) ? U.speed(d.kmh) : null, tx = isNum(sp) ? sp.toFixed(0) : dash;
     UI.card(cv, x, T, w, H, 'Speed', { info: o.info.slipTyres });
     const nw = cv.textWidth(tx, 70, { font: 'num', literal: true });
     cv.text(tx, x + pad, T + 104, 70, C.strong, { font: 'num', literal: true });
@@ -216,7 +229,7 @@ function pageLive(cv, m, o) {
     sc.step(now, dataOf(m));
     sc.draw(cv, B.cx, B.cy, st);
     const n = s.now, g = (k, v) => UI.glide('dldh|' + k, v);
-    const d = n ? { angle: sc.beta, front: g('f', n.front), rear: g('r', n.rear), counter: g('c', n.counter), turn: g('t', n.turn), g: g('g', n.g), steady: g('s', n.steady), kmh: sc.kmh, trail: sc.trail } : null;
+    const d = n ? { angle: sc.beta, front: g('f', n.front), rear: g('r', n.rear), counter: g('c', n.counter), turn: g('t', n.turn), g: g('g', n.g), steady: g('s', n.steady), kmh: sc.kmh, trail: sc.trail } : plain(m.v, sc.trail), no = lacks(m.v);
     const at = sides(cv, o, d, s.best, B), on = s.live, pop = clamp(1 - (now - live.pop) / 450, 0, 1);
     const e = live.end && (now - live.end.t) / END_MS;
     if (on) {
@@ -224,10 +237,10 @@ function pageLive(cv, m, o) {
         score(cv, B.cx, B.T, live.shown, on.mult, on.mult >= S.MULT_MAX ? 1 : on.fill - Math.floor(on.fill), pop, live.toasts, now, B.R - B.side - 26);
     } else if (live.end && e < 1) result(cv, B.cx, B.T, live.end.e, o.U, e);
     else {
-        const line = !s.ready ? 'Drive a few normal corners first: Datalog learns which way this car counts its sensors.'
+        const line = no ? 'The car does not send its ' + no + ' now. Without it there is no angle.' : !s.ready ? 'Drive a few normal corners first: Datalog learns which way this car counts its sensors.'
             : s.list.length ? 'Ready. A slide counts from ' + S.ON_DEG + '°. Only on a closed course.'
                 : 'A slide counts from ' + S.ON_DEG + '° at ' + Math.round(o.U.speed(S.MIN_KMH)) + ' ' + o.U.speedU + ' or more. Only on a closed course, never on the road.';
-        UI.wrap(cv, line, 17, B.R - B.L - 2 * B.side - 80).slice(0, 2).forEach((ln, i) => cv.text(ln, B.cx, B.T + 26 + i * 23, 17, s.ready ? C.soft : C.amber, { font: 'label', align: 'center', literal: true }));
+        UI.wrap(cv, line, 17, B.R - B.L - 2 * B.side - 80).slice(0, 2).forEach((ln, i) => cv.text(ln, B.cx, B.T + 26 + i * 23, 17, s.ready && !no ? C.soft : C.amber, { font: 'label', align: 'center', literal: true }));
     }
     // the best slide and the way to all of them
     const best = s.best;

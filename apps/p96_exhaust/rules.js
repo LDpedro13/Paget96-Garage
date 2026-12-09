@@ -34,25 +34,7 @@ const KIND_ORDER = ['rpm', 'speed', 'load', 'gear', 'mode', 'coolant', 'time', '
 const ACTIONS = ['OPEN', 'CLOSED', 'OEM'];
 const ACTION_WORD = { OPEN: 'OPEN', CLOSED: 'CLOSE', OEM: 'CAR' };
 
-// statusFESVehicleDynamicSwitchHMI.actualValueModeDrivingExperience: the plug-in hybrids' own numbers
-const PHEV = { 15: 'sport', 16: 'sport', 23: 'sport', 28: 'sport', 17: 'comfort', 19: 'comfort', 18: 'eco', 20: 'eco', 21: 'eco' };
-/** The driving mode (name or number) as one of three: 'sport', 'comfort', 'eco', or null (starting up, unknown). */
-function modeClass(raw) {
-    if (raw === undefined || raw === null) return null;
-    const n = Number(raw);
-    if (!isNaN(n) && String(raw).trim() !== '') {
-        if (n >= 1 && n <= 3) return 'sport';
-        if (n >= 4 && n <= 6) return 'comfort';
-        if (n >= 7 && n <= 9) return 'eco';
-        if (n === 10) return 'comfort';             // Adaptive
-        return PHEV[n] || null;
-    }
-    const s = String(raw).toUpperCase();
-    if (/SPORT|BOOST/.test(s)) return 'sport';
-    if (/ECO|ELECTRIC|ELEKTR/.test(s)) return 'eco';
-    if (/COMFORT|ADAPTIVE|TRAFFIC|HYBRID/.test(s)) return 'comfort';
-    return null;
-}
+const { modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const MODE_NAME = { sport: 'Sport', comfort: 'Comfort', eco: 'Eco Pro' };
 // every driving mode the car names, in words (as Live Data shows them): Sport, Sport plus and Sport individual are all Sport
 const MODE_WORDS = {

@@ -175,9 +175,12 @@ function* bodyOf(h, paint) {
 /** An angle of the packed half and its mirror image, both small, and its rear wheels; its front ones as the car steers now. */
 function* softJob(h, paint) {
     const ix = pack().ix, f = ix.frames[h], half = ix.frames.length - 1, q = f.b;
-    yield* kitJob('r' + h, f.r, 0, ix.axles[1], h);
-    const s = steerOf(h, steering);
-    yield* kitJob('w' + h + '|' + s, f.w[s], ix.steers[s], ix.axles[0], h);
+    // (the first one of all without its wheels: draw() asks for those once the body is on show)
+    if (soft.size) {
+        yield* kitJob('r' + h, f.r, 0, ix.axles[1], h);
+        const s = steerOf(h, steering);
+        yield* kitJob('w' + h + '|' + s, f.w[s], ix.steers[s], ix.axles[0], h);
+    }
     const z = yield* shrink(yield* bodyOf(h, paint), q[4], q[5]), dw = z.w * 1.5, dh = z.h * 1.5, out = [];
     out.push([h, { w: z.w, h: z.h, x: q[2], y: q[3], dw: dw, dh: dh }, z.px]);
     if (h > 0 && h < half) { yield; out.push([2 * half - h, { w: z.w, h: z.h, x: ix.w - q[2] - dw, y: q[3], dw: dw, dh: dh }, mirror(z.px, z.w, z.h)]); }
@@ -321,40 +324,43 @@ function drawCar(cv, cx, cy, yaw, o) {
     const there = soft.has(keyOf(want, paint));
     if (!there) askSoft(want, paint, true, C3.bake.wake);
     const i = nearest(want, paint);
+    const lit = C3.arrive('drift', i !== null);
     if (i === null) return { yaw: want * ix.step };          // the first one is on its way
-    const F = frameOf(i), h = F.flip ? 2 * half - F.j : F.j, key = keyOf(i, paint);
-    if (!sharp.has(key) && i === want && (t - now.since >= SHARP_MS || !C3.bake.live())) askSharp(i, paint);
-    const small = use(soft, key);
-    put(use(sharp, key) || small);
-    // an axle: its wheels, then the spokes of the one whose face is in sight, rolled forwards (the picture's angle grows with it)
-    const axle = (name, kit, turn) => {
-        if (!kit || !kit.q) return;
-        const q = kit.q, part = name[0], flip = F.flip, at = name + (flip ? 'm' : '');
-        put(pairOf(part, at, placed(q, flip), () => (flip ? mirror(kit.px, q[4], q[5]) : kit.px)));
-        if (!ix.rim || !turn) return;
-        const one = 360 / ix.rim.n, step = Math.floor(((turn[0] % one) + one) % one / one * ROLL) % ROLL;
-        let b = 0;
-        for (let n = 1; n < BLURS.length; n++) if (Math.abs(BLURS[n] - turn[1]) < Math.abs(BLURS[b] - turn[1])) b = n;
-        kit.side.forEach((it, side) => {
-            if (!it || !it.n) return;
-            put(pairOf(part + side, at + '|' + step + '|' + b, placed(it.q, flip), () => { const px = spokes(it, step, b); return flip ? mirror(px, it.q[4], it.q[5]) : px; }));
-        });
-    };
-    const turn = o.turn || { front: [0, 0], rear: [0, 0] }, st = F.flip ? -(o.steer || 0) : o.steer || 0, s = steerOf(h, st);
-    const rear = 'r' + h, name = (n) => 'w' + h + '|' + n;
-    // wheels steered otherwise stand in until these are made
-    if (!kits.has(rear)) C3.bake.ask('kit' + rear, () => kitJob(rear, F.f.r, 0, ix.axles[1], h), C3.bake.wake, true, failed);
-    if (!kits.has(name(s))) C3.bake.ask('kit' + name(s), () => kitJob(name(s), F.f.w[s], ix.steers[s], ix.axles[0], h), C3.bake.wake, true, failed);
-    let front = null;
-    for (let a = 0; a < ix.steers.length && front === null; a++) for (const d of [a, -a]) if (front === null && kits.has(name(s + d))) front = name(s + d);
-    axle(rear, use(kits, rear), turn.rear);
-    if (front) axle(front, use(kits, front), turn.front);
-    if (o.brake > 0.3 && F.f.k) {
-        const q = F.f.k, kk = 'k' + h;
-        if (!kits.has(kk)) C3.bake.ask('kit' + kk, function* () { const px = yield* glow(q, [1, 0.16, 0.12]); kits.set(kk, { q: q, px: px, side: [null, null] }); }, C3.bake.wake, true, failed);
-        const kit = use(kits, kk);
-        if (kit) put(pairOf('k', kk + (F.flip ? 'm' : ''), placed(q, F.flip), () => (F.flip ? mirror(kit.px, q[4], q[5]) : kit.px)));
-    }
+    C3.shade(cv, lit, () => {
+        const F = frameOf(i), h = F.flip ? 2 * half - F.j : F.j, key = keyOf(i, paint);
+        if (!sharp.has(key) && i === want && (t - now.since >= SHARP_MS || !C3.bake.live())) askSharp(i, paint);
+        const small = use(soft, key);
+        put(use(sharp, key) || small);
+        // an axle: its wheels, then the spokes of the one whose face is in sight, rolled forwards (the picture's angle grows with it)
+        const axle = (name, kit, turn) => {
+            if (!kit || !kit.q) return;
+            const q = kit.q, part = name[0], flip = F.flip, at = name + (flip ? 'm' : '');
+            put(pairOf(part, at, placed(q, flip), () => (flip ? mirror(kit.px, q[4], q[5]) : kit.px)));
+            if (!ix.rim || !turn) return;
+            const one = 360 / ix.rim.n, step = Math.floor(((turn[0] % one) + one) % one / one * ROLL) % ROLL;
+            let b = 0;
+            for (let n = 1; n < BLURS.length; n++) if (Math.abs(BLURS[n] - turn[1]) < Math.abs(BLURS[b] - turn[1])) b = n;
+            kit.side.forEach((it, side) => {
+                if (!it || !it.n) return;
+                put(pairOf(part + side, at + '|' + step + '|' + b, placed(it.q, flip), () => { const px = spokes(it, step, b); return flip ? mirror(px, it.q[4], it.q[5]) : px; }));
+            });
+        };
+        const turn = o.turn || { front: [0, 0], rear: [0, 0] }, st = F.flip ? -(o.steer || 0) : o.steer || 0, s = steerOf(h, st);
+        const rear = 'r' + h, name = (n) => 'w' + h + '|' + n;
+        // wheels steered otherwise stand in until these are made
+        if (!kits.has(rear)) C3.bake.ask('kit' + rear, () => kitJob(rear, F.f.r, 0, ix.axles[1], h), C3.bake.wake, true, failed);
+        if (!kits.has(name(s))) C3.bake.ask('kit' + name(s), () => kitJob(name(s), F.f.w[s], ix.steers[s], ix.axles[0], h), C3.bake.wake, true, failed);
+        let front = null;
+        for (let a = 0; a < ix.steers.length && front === null; a++) for (const d of [a, -a]) if (front === null && kits.has(name(s + d))) front = name(s + d);
+        axle(rear, use(kits, rear), turn.rear);
+        if (front) axle(front, use(kits, front), turn.front);
+        if (o.brake > 0.3 && F.f.k) {
+            const q = F.f.k, kk = 'k' + h;
+            if (!kits.has(kk)) C3.bake.ask('kit' + kk, function* () { const px = yield* glow(q, [1, 0.16, 0.12]); kits.set(kk, { q: q, px: px, side: [null, null] }); }, C3.bake.wake, true, failed);
+            const kit = use(kits, kk);
+            if (kit) put(pairOf('k', kk + (F.flip ? 'm' : ''), placed(q, F.flip), () => (F.flip ? mirror(kit.px, q[4], q[5]) : kit.px)));
+        }
+    });
     // the angles round this one ahead
     if (there || C3.bake.live()) {
         let w = warming;

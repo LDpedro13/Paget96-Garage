@@ -35,13 +35,18 @@ headlights' temperature in the Strobe notes follows it; the 90 °C limit itself 
 light is a write of its own to the car and more of them make the blink slower. A door line in two parts can blink as a whole
 (second strip, off by default).
 
+**A colour for each drive mode** (Ambient, By drive mode, off by default): pick a colour for Comfort, Sport and Eco Pro, and a
+change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
+driving; a region with its own colour keeps it, and nothing is sent once the car is locked and left. The car's own colour and
+Stop all turn it off. Not tried on a car yet.
+
 **When the lights do not answer** the Ambient page says so and has Look again. Lights also asks again by itself every 2 minutes
 while someone is in the car.
 
 **With the Comfort tool** (behind IterioDev's Ambient Light and Seats apps) colouring the cabin, Lights writes nothing to the
 ambient light and says so, instead of both writing over each other. It only looks at that tool's files.
 
-None of these three is tried on a car yet.
+None of these is tried on a car yet.
 
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
 light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
