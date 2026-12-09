@@ -631,7 +631,9 @@ holds wins, and when none holds the car decides. A rule is "when engine speed, s
 coolant temperature, time of day or exhaust temperature is above or below a value (and optionally a second
 condition), then the flap OPEN, CLOSE or CAR DECIDES". Every number has a margin ("above 3 000 rpm" opens above
 3 000 and closes only below 2 500), so the flap does not click at the edge. OPEN and CLOSE hold the flap; CAR
-hands it back. With two flaps (a V8 with two engine units) each can be set on its own.
+hands it back. With two flaps (a V8 with two engine units) each can be set on its own. On a plug-in hybrid its own
+driving modes count: the Sport ones open with the Sport mode rule, Hybrid and Hybrid comfort leave the flap to the car,
+and an "Electric modes" rule (Hybrid Eco, Electric, Electric individual: close) is added once, switched off.
 
 **What it writes, and only this.** The exhaust flap, through BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
 15 s because the engine unit lets a tester's command go after about 20 s. It works at once, there is no arming

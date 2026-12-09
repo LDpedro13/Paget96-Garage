@@ -202,6 +202,7 @@ mgu.run({
                     put('mode', driveMode.now());
                     if (R.modeClass(raw) === null) return;
                     if (!caps().mode) found('mode', true);
+                    if (R.isPhevMode(raw)) hybridRules();
                 },
             }],
             // an M car's own engine setting: the usual mode above can stay at Comfort there (F121)
@@ -376,6 +377,14 @@ mgu.run({
             demoControl.setUnits(n === 2 ? [{ addr: 0x12, el: true }, { addr: 0x13, el: true }] : n ? [{ addr: 0x12, el: true }] : [], 1);
         }
         const rules = new R.Rules(P.rules);
+        /** A plug-in hybrid, seen by its own driving modes: its Electric modes rule, once, switched off (T331). */
+        function hybridRules() {
+            if (P.hybridRule || useDemo()) return;
+            if (!rules.list.some((r) => r.when && r.when.kind === 'mode' && r.when.value === 'eco')) rules.list.push(R.hybridRule(rules.nextId()));
+            P.hybridRule = true; P.rules = rules.list;
+            log.info('plug-in hybrid: the Electric modes rule added (off)');
+            save(); changed();
+        }
         const demoRules = new R.Rules(R.defaults());
         let probed = false, probeTimer = null;
         /** The engine unit was asleep at the probe: again every 10 s, only with the screen shown or the engine running. */

@@ -136,6 +136,21 @@ function defaults() {
     ];
 }
 
+/** A plug-in hybrid's own driving mode number (15 to 28, lib/drivemode.js): the car is a plug-in hybrid. */
+function isPhevMode(raw) {
+    const n = Number(raw);
+    if (String(raw).trim() !== '' && !isNaN(n)) return n >= 15 && n <= 28 && MODE_WORDS[n] !== undefined;
+    return /^PHEV_/.test(String(raw).toUpperCase());
+}
+/**
+ * The rule a plug-in hybrid gets once (T331, I197): in its Eco and Electric modes (Hybrid Eco, Electric, Electric
+ * individual) the flap closed. Its Sport modes (Sport, Sport individual, Sport plus, XtraBoost) already open it with
+ * Sport mode; Hybrid and Hybrid comfort leave it to the car. Added switched off: the driver turns it on.
+ */
+function hybridRule(id) {
+    return { id: id, name: 'Electric modes', on: false, action: 'CLOSED', when: { kind: 'mode', op: 'is', value: 'eco' } };
+}
+
 /** The value of a condition's kind from the live values (vals: { rpm, speed, load, gear, mode, coolant, minutes, egt }). */
 function valueOf(kind, vals) {
     const v = kind === 'time' ? vals.minutes : vals[kind];
@@ -247,5 +262,5 @@ function stepCond(c, dir, part) {
     return c;
 }
 
-module.exports = { KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
+module.exports = { isPhevMode, hybridRule, KINDS, KIND_ORDER, DIAG_KEY, ACTIONS, ACTION_WORD, MODE_NAME, modeClass, modeWords, holds, valueOf, valueText, condText, describe,
     autoName, defaults, Rules, draft, condFor, stepCond, hystOf, thousands, hhmm, setUnits, amountText };
