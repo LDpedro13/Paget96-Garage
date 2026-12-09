@@ -15,7 +15,7 @@ function app(id) {
     const cb = {}, dir = path.join(root, 'apps', id, 'data'), said = [];
     fs.mkdirSync(dir, { recursive: true }); try { fs.mkdirSync(path.join(root, 'apps')); } catch (e) { /* there */ }
     const real = global.setInterval; global.setInterval = () => 0;
-    const a = A.follow({ spec: { id: id }, dataDir: dir, log: { info() {}, warn() {} }, signals: { watch: (i, n, h) => { Object.assign(cb, h); return Promise.resolve(); } } }, { changed: (h) => said.push(h), now: () => T, tmp: tmp });
+    const a = A.follow({ spec: { id: id }, dataDir: dir, log: { info() {}, warn() {} }, signals: { watch: (i, n, h) => { Object.assign(cb, h); return Promise.resolve(); } } }, { changed: (h) => said.push(h), now: () => T, tmp: tmp, holdMs: 0 });
     global.setInterval = real;
     return { a: a, said: said, light: (n, hue) => cb.statusAmbientLightInteriorColour({ statusHueInteriorLighting: hue === undefined ? 4095 : hue, statusMenuAmbientePanoramicRoofInteriorLighting: n ? 'FARBAUSWAHL_' + n : 'AMBIENTEBELEUCHTUNG_AUS', statusBrightness: T % 7 }),
         mode: (m) => cb.statusFESVehicleDynamicSwitchHMI({ actualValueModeDrivingExperience: m }) };
@@ -68,3 +68,17 @@ test('what Lights shows reaches the others at its next look, white and given bac
 });
 test('the light off: the app\'s own colour', () => { x.a.ours(null); x.light(0); assert.strictEqual(x.a.hue(), null); assert(!x.a.place()); });
 test('nothing is asked of the car', () => assert(!/InternalTasu|require\([^)]*diag|physical\(/.test(fs.readFileSync(path.join(__dirname, '..', 'lib', 'ambient.js'), 'utf8'))));
+test('switching the car off: values that are no drive mode change no colour', () => {
+    x.light(9); x.mode('SPORT_DYNAMIC'); x.a.teach([255, 40, 40]); const red = deg(x.a.hue());
+    ['SIGNAL_UNGUELTIG', 0, 255, 'INIT', ''].forEach((v) => { x.mode(v); assert.strictEqual(deg(x.a.hue()), red, 'changed on ' + v); });
+});
+{   // a drive mode counts only once it holds (the real wait, 40 ms here)
+    const cb = {}, real = global.setInterval; global.setInterval = () => 0;
+    const a = A.follow({ spec: { id: 'p96_hold' }, dataDir: null, log: { info() {}, warn() {} }, signals: { watch: (i, n, h) => { Object.assign(cb, h); return Promise.resolve(); } } }, { changed() {}, now: () => T, tmp: tmp, holdMs: 40 });
+    global.setInterval = real;
+    const mode = (m) => cb.statusFESVehicleDynamicSwitchHMI({ actualValueModeDrivingExperience: m });
+    mode('COMFORT'); assert.ok(/\|COMFORT$/.test(a.where()));
+    mode('SPORT'); mode('COMFORT'); assert.ok(/\|COMFORT$/.test(a.where()), 'a blip is no change');
+    mode('SPORT'); assert.ok(/\|COMFORT$/.test(a.where()), 'not yet');
+    setTimeout(() => { assert.ok(/\|SPORT$/.test(a.where()), a.where()); console.log('ok   a drive mode counts once it holds'); }, 120);
+}

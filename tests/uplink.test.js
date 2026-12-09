@@ -34,7 +34,7 @@ assert.strictEqual(w.title, 'Tap Trust on the iPhone');
 // online, but this app has no lease
 assert.ok(/not on its list/.test(U.why(put({ state: 'online' })).text));
 // no em or en dash in what a driver reads
-[U.why(path.join(dir, 'none.json')).text, U.why(path.join(__dirname, 'fixtures', 'uplink-searching.json')).text].forEach((t) => assert.ok(!/[–—]/.test(t)));
+[U.why(path.join(dir, 'none.json')).text, U.why(path.join(__dirname, 'fixtures', 'uplink-searching.json')).text].forEach((t) => assert.ok(!/[\u2013\u2014]/.test(t)));
 
 (async () => {
     // the updater's socket: a hello, then the install with a rid, answered with the state
