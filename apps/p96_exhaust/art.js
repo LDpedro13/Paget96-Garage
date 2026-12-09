@@ -147,6 +147,9 @@ function exhaustPath(cv, x0, x1, cy, o) {
     const off = byRpm && !(typeof o.rpm === 'number' && o.rpm >= 300);
     const gas = UI.phase(key + '|gas', off ? 0 : byRpm ? UI.flowRate(o.rpm) : 0.25 * Math.max(0.2, flow), now);
     const spin = UI.phase(key + '|spin', off ? 0 : byRpm ? UI.turboRate(o.rpm, o.boost) : 2.5 * Math.max(0.3, flow), now);
+    // moving gas is an animation in flight: drawn at 60 frames a second, not the 30 of a page at rest (owner 2026-12-09
+    // 21:47: the dots and the turbo lagged; at 30 a dot jumped 3 to 7 px a frame)
+    if (!off && UI.motion) UI.motion();
     const px0 = parts[0].x - 30 * sc, px1 = x1 - 30 * sc, S = (v) => v * sc;
     const two = pipeRows(p, o.setup) === 2, k = two ? 0.58 : 1, rows = two ? [cy - S(30), cy + S(30)] : [cy];
     const nFlaps = !p || !p.fuel ? ((o.setup || {}).flaps === '2' ? 2 : 1) : Math.max(1, p.flaps || 1);
