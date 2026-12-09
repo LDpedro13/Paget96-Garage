@@ -39,7 +39,8 @@ light is a write of its own to the car and more of them make the blink slower. A
 change of mode puts it on the whole cabin. It is the same write as a colour you tap, to the ambient lights only, also while
 driving; a region's own colour and Rainbow go with the change, and nothing is sent once the car is locked and left. A colour
 tapped by hand, or The car's own colour, stays until the next change of mode; the colours set here do not change. Stop all turns it
-off. Not tried on a car yet.
+off. Lights starts with the head unit, so the drive mode colours, a colour kept and Open door red work without opening the app,
+and every other Garage app takes the colour the cabin has.
 
 **The colour the car shows.** With no colour of ours on, Lights reads the front light's own colour (read only, one request) when the
 drive mode or the car's own menu changes, when the lights are given back, when the app opens and every 30 s while Ambient shows, and

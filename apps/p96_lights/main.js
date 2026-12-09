@@ -500,7 +500,7 @@ mgu.run({
         }
         // safeguards beside Stop all: leaving the app stops a show, and so does the car moving (lamps.js also stops a run
         // after 30 s by itself, and the car switches each flash off on its own). The ambient colour stays on.
-        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (on) frontSoon(500); if (!on) stopShow('the app left the screen'); });
+        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (on) { frontSoon(500); if (armed()) link(); } if (!on) stopShow('the app left the screen'); });
         setInterval(() => { if (V.run && moving()) stopShow('the car moves'); }, 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
@@ -509,7 +509,13 @@ mgu.run({
             const pick = UI.menuPick(P.TABS, i);
             if (pick === 'help' || pick === 'settings') st.page = pick; else if (pick >= 0) go(pick);
         });
-        if (armed()) link();
+        /*
+         * The app starts with the head unit (app.json autostart; owner 2026-12-09 21:14: the drive mode colours came on only
+         * once Lights was opened, and every other app followed a colour the cabin did not have). Then the link to the body
+         * controller opens at once only when there is something to put on: a colour kept or the drive mode colours. Else it
+         * opens when the app is opened, a door opens with Open door red, or a charge shows, as before.
+         */
+        if (armed() && (V.ours || V.modes.on)) link();
 
         function values(t) {
             const p = presets[V.preset] || presets[0];
