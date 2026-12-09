@@ -148,7 +148,9 @@ class XDriveHold {
         return d;
     }
     /** Stationary by the car's own signal: a fresh speed of exactly 0. Anything else is moving. */
-    stationary() { const d = this._car(); return !!d && typeof d.speed === 'number' && d.speed === 0; }
+    /** A value's own time, where the car gives one (speedT, rpmT): older than FRESH_MS is no value (F260). */
+    _fresh(d, k) { const t = d[k + 'T']; return t === undefined || (typeof t === 'number' && this.now() - t < FRESH_MS); }
+    stationary() { const d = this._car(); return !!d && typeof d.speed === 'number' && d.speed === 0 && this._fresh(d, 'speed'); }
 
     /** The conditions for a write on this DSC, each ok true only when the car's own fresh value says so. */
     checks() {
@@ -158,7 +160,7 @@ class XDriveHold {
             { label: 'Stationary', ok: this.stationary() },
         ];
         if (needs.p) list.push({ label: 'Selector in P', ok: !!d && d.stage === 'P' });
-        if (needs.engineOff) list.push({ label: 'Engine off', ok: !!d && typeof d.rpm === 'number' && d.rpm < ENGINE_OFF_RPM });
+        if (needs.engineOff) list.push({ label: 'Engine off', ok: !!d && typeof d.rpm === 'number' && d.rpm < ENGINE_OFF_RPM && this._fresh(d, 'rpm') });
         if (needs.parkingBrake) list.push({ label: 'Parking brake on', ok: !!d && d.parkingBrake === true });
         return list;
     }
@@ -303,6 +305,12 @@ class XDriveHold {
             try { reply = await this.link.write(on); } catch (e) { err = e; }
             // refused as "not in this session" (NRC 7E or 7F): the DSC's extended session (10 03), then once more (I202)
             if (reply && reply[0] === 0x7F && (reply[2] === 0x7E || reply[2] === 0x7F) && this.link.session) {
+                // the conditions again before the session request and the second write (F260)
+                const bad = this.checks().filter((c) => c.ok !== true).map((c) => c.label.toLowerCase());
+                if (bad.length) {
+                    this.log.info('xdrive: ' + nrcText(reply) + ', not again, needs: ' + bad.join(', '));
+                    return { sent: true, ok: false, text: 'The DSC did not take it (' + nrcText(reply) + ') and it was not sent again. Needs: ' + bad.join(', ') + '.' };
+                }
                 let ses = null;
                 try { ses = await this.link.session(); } catch (e) { ses = null; }
                 this.log.info('xdrive: ' + nrcText(reply) + ', extended session ' + (ses && ses[0] === 0x50 ? 'taken' : nrcText(ses)) + ', again');

@@ -63,7 +63,7 @@ function rig(o) {
     };
     const xd = new XD.XDriveHold({ settings, now: () => st.now,
         link: async () => { st.links++; return link; },
-        car: () => (st.speed === null ? null : { demo: !!st.demo, speed: st.speed, rpm: st.rpm, stage: st.stage, t: st.carT === undefined ? st.now : st.carT }),
+        car: () => (st.speed === null ? null : { demo: !!st.demo, speed: st.speed, rpm: st.rpm, stage: st.stage, t: st.carT === undefined ? st.now : st.carT, rpmT: st.rpmT }),
         record: { get: () => st.record, set: (r) => { st.record = r; st.saves.push(r); } },
         onFire: (r) => st.fired.push(r), onChange: () => { st.changes++; } });
     return { xd, st, vals, settings, link };
@@ -252,6 +252,33 @@ test('a write refused as not in this session: the extended session 10 03, then o
     assert.strictEqual(sessions, 1);
     assert.deepStrictEqual(r.st.writes, [0, 0]);
     assert.ok(res.ok, res.text);
+});
+
+test('F260: an old rpm next to a fresh speed is no engine off, nothing is written', async () => {
+    const r = rig({ on: true, index: '0F2510', rpm: 0 });
+    r.st.rpmT = -5000;
+    await run(r, 500);
+    await hold(r, 4500);
+    await r.xd.confirmOff();
+    assert.strictEqual(r.st.writes.length, 0);
+    const eng = r.xd.checks().filter((c) => /engine off/i.test(c.label))[0];
+    assert.ok(eng && eng.ok === false);
+    r.st.rpmT = r.st.now;
+    assert.strictEqual(r.xd.checks().filter((c) => /engine off/i.test(c.label))[0].ok, true, 'fresh again');
+});
+
+test('F260: out of P before the session request, the write is not sent again', async () => {
+    const r = rig({ on: true, index: '0F2510', rpm: 0, writeReply: [0x7F, 0x2E, 0x7F] });
+    let sessions = 0;
+    r.link.session = () => { sessions++; return Promise.resolve([0x50, 0x03, 0, 0x32, 0x01, 0xF4]); };
+    const w = r.link.write;
+    r.link.write = (on) => { r.st.stage = 'D'; return w(on); };
+    await run(r, 500);
+    await hold(r, 4500);
+    const res = await r.xd.confirmOff();
+    assert.strictEqual(sessions, 0);
+    assert.deepStrictEqual(r.st.writes, [0]);
+    assert.ok(!res.ok && /not sent again/.test(res.text), res.text);
 });
 
 test('not in P, no selector value, rolling or stale values: nothing is written, also at the confirmation', async () => {

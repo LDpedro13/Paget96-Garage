@@ -218,7 +218,9 @@ mgu.run({
             car: () => {
                 if (m.isDemo() || !car) return null;
                 const d = car.data();
-                return { demo: !!d.demo, speed: L.speed, rpm: L.rpm, stage: d.stage, t: L.speedT };
+                // each value with when it came (F260): a sample brought by the speed does not make an old rpm fresh
+                const at = car.at || {};
+                return { demo: !!d.demo, speed: L.speed, rpm: L.rpm, stage: d.stage, t: L.speedT, speedT: at.speed, rpmT: at.rpm };
             },
             // what this app did to xDrive, kept across starts: { off, index }
             record: {
