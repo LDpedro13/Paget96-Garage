@@ -8,23 +8,38 @@
  * several askers: the ambient colours, the search for the lights, a show, Lamps now, the coding read. Each on its own was
  * fine; together they refused each other, so a read came back empty and a show stopped at its first lamp.
  *
+ *   allInTurn(require('./kit/diag').Diag);              once at the start: every link of this app in the one turn
  *   const diag = turns(await new Diag(...).init());     diag.physical(...) and diag.functional(...) as before, in turn
+ *
+ * allInTurn puts every link made in this app in the one turn, also those the library makes on its own: lib/ui.js reads the
+ * car's paint code a few seconds after the start through a link of its own, and that read met Lights' reads of the body
+ * controller (F192). turns() alone covers only the link it is given; on a link already in turn it changes nothing.
  *
  * A request's own time starts when its turn comes. A request that fails lets the next one go.
  */
-function turns(diag) {
-    let last = Promise.resolve();
-    const inTurn = (name) => {
-        const own = diag[name];
-        if (typeof own !== 'function') return;
-        diag[name] = function () {
-            const args = arguments, p = last.then(() => own.apply(diag, args));
-            last = p.catch(() => {});
-            return p;
-        };
+let last = Promise.resolve();                 // one queue for the whole app
+const MARK = '__p96InTurn';
+
+function wrap(target, name) {
+    const own = target[name];
+    if (typeof own !== 'function' || own[MARK]) return;
+    const inTurn = function () {
+        const args = arguments, self = this, p = last.then(() => own.apply(self, args));
+        last = p.catch(() => {});
+        return p;
     };
-    inTurn('physical'); inTurn('functional');
+    inTurn[MARK] = true;
+    target[name] = inTurn;
+}
+
+function turns(diag) {
+    wrap(diag, 'physical'); wrap(diag, 'functional');
     return diag;
 }
 
-module.exports = { turns };
+/** Every link of this kind made in this app (Diag, and so ReadOnlyDiag, which sends through one) in the one turn. */
+function allInTurn(Diag) {
+    if (Diag && Diag.prototype) turns(Diag.prototype);
+}
+
+module.exports = { turns, allInTurn };

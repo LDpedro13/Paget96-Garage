@@ -28,7 +28,9 @@ const CH = require('./charge');
 const { Search } = require('./search');
 const CO = require('./comfort');
 const DR = require('./door');
-const { turns } = require('./turns');
+const { turns, allInTurn } = require('./turns');
+// every link to the car in this app in one turn, the library's paint read too (F192)
+try { allInTurn(require('./kit/diag').Diag); } catch (e) { /* no kit here (previews): nothing is sent */ }
 const AMB = (function () { try { return require('./garage_ambient'); } catch (e) { return require('../../lib/ambient'); } })();
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
