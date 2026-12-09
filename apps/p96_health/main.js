@@ -31,6 +31,7 @@ const fs = require('fs');
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();   // what the car pushes by itself
 const path = require('path');
 const mgu = require('./kit/mgu');
+const Sleep = require('./kit/sleep');
 const { ScaledCanvas } = require('./kit/canvas');
 const UI = require('./garage_ui');
 const Report = require('./garage_report');
@@ -109,7 +110,15 @@ mgu.run({
         const gearOil = new GearOil();
         let shown = false, reading = false, version = 0;
         const changed = () => { version++; if (loop) loop.kick(); };
-        const engineStopped = () => live.rpm === 0 && Date.now() - live.rpmAt < 5000 && !(live.speed > 0.5);
+        /*
+         * The engine is off: the car says ignition on without the engine (VehicleCondition 5 or 7), or the last engine speed
+         * was 0. The car sends no new engine speed while the engine stands, so "within 5 s" said "running or not known" to an
+         * engine that was off (owner 2026-12-09 04:33: "motor ugasen, i dalje pokazuje da ugasim motor").
+         */
+        let carState = null;
+        const engineStopped = () => !(live.speed > 0.5) && (carState === 5 || carState === 7 ? !(live.rpm > 0 && Date.now() - live.rpmAt < 3000) : live.rpm === 0);
+        const stateNow = (v) => { const n = Sleep.stateOf(v); if (n !== null) carState = n; };
+        ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', { VehicleCondition: stateNow, vehicleConditionNoCrc: stateNow }, log, { pollMs: 2000 }).catch(() => {});
 
         const link = new HealthLink(ctx.signals, log, { engineStopped: engineStopped });
         let linkReady = null;
@@ -207,7 +216,7 @@ mgu.run({
                 },
             }],
         ];
-        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === TPMS ? { pollMs: 10000 } : undefined)))
+        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === TPMS ? { pollMs: 10000 } : b[0] === CDS ? { pollMs: 2000 } : undefined)))
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 
