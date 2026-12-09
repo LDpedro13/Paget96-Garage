@@ -53,7 +53,9 @@ async function phase(name, n, input, draw) {
     await phase('the same again', 180, round); up();
     await phase('rest', 60);
     await phase('back and forth', 120, (i) => { if (i === 0) turn.down(fx, fy, Date.now()); fx += (Math.floor(i / 30) % 2 ? -1 : 1) * 2 / 0.45; turn.move(fx, fy, Date.now()); }); up();
-    await phase('from above and back', 120, (i) => { if (i === 0) turn.down(fx, fy, Date.now()); fy += (i < 60 ? 1 : -1) * 52 / 60 / 0.3; turn.move(fx, fy, Date.now()); }); up();
+    const flash = (i) => car3d.drawCar(cv, outside, { yaw: i * 2, pitch: 72 }, { lamps: i % 40 < 20 ? { indL: [255, 170, 30, 1] } : {} });
+    await phase('an indicator flashes, a turn', 180, null, flash);
+    await phase('the same again', 180, null, flash);
     if (car3d.hasSet('cab45')) {
         const box = { x: 60, y: 20, w: 1100, h: 480 }, glow = [40, 120, 255, 1];
         const cabin = (yaw, c) => car3d.drawCar(cv, box, { yaw: yaw, elev: 45 }, { cabin: true, lit: { dash: c, frontDoors: c, rearDoors: c }, floor: false, fit: true });

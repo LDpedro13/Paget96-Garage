@@ -103,7 +103,8 @@ never by themselves:
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's
 cylinders, as many as its engine unit lists (3, 4, 6 or 8); a V8's two banks side by side, bank 2's ignition from its
-second engine unit. Petrol: misfires, rough running, ignition angle, knock control, the camshafts, lambda and the rail
+second engine unit. An engine unit that refuses BMW's misfire counters is asked for the standard on-board monitors instead
+(the misfires of this drive). Petrol: misfires, rough running, ignition angle, knock control, the camshafts, lambda and the rail
 pressure. Diesel: rough running and the rail pressure on its own scale (up to about 2 700 bar), glow plugs, fuel
 filter and AdBlue among the service parts, no spark plug interval, the diesel readiness monitors. Plug-in hybrid
 (and start-stop): the Drive check and the warm-up go on through the engine's stops in one drive; a drive ends once

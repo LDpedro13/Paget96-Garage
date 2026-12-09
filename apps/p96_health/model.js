@@ -507,9 +507,12 @@ function misfireNorm(p) {
     const fam = engineFamily(p), n = fam && MISFIRE_NORMS[fam];
     return n ? { family: fam, min: 0, max: n.max, estimate: !!n.estimate } : null;
 }
+/** The misfires of one drive, from the standard monitors (monitors.js): a few each drive are normal. Our own estimate. */
+const DRIVE_NORM = { family: null, min: 0, max: 49, estimate: true, drive: true };
 /** The band in words, "usually 0 to 2 since cleared on a B58", or that it is not known for this engine. */
 function misfireNormWords(norm) {
     if (!norm) return 'normal band not known for this engine';
+    if (norm.drive) return 'this drive; a few each drive are normal';
     return (norm.estimate ? 'usually ' : 'normal ') + norm.min + ' to ' + norm.max + ' since cleared on a ' + norm.family;
 }
 /**
@@ -519,7 +522,7 @@ function misfireNormWords(norm) {
  */
 function cylStatus(kind, v, all, norm) {
     if (v == null) return 'dim';
-    if (kind === 'misfire') return v === 0 || (norm && v <= norm.max) ? 'ok' : v < 20 ? 'warm' : 'bad';
+    if (kind === 'misfire') return v === 0 || (norm && v <= norm.max) ? 'ok' : v < (norm && norm.drive ? 100 : 20) ? 'warm' : 'bad';
     if (kind === 'rough') return Math.abs(v) < 2 ? 'ok' : Math.abs(v) < 5 ? 'warm' : 'bad';
     const nums = Object.keys(all || {}).map((k) => all[k]).filter((x) => typeof x === 'number');
     const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : v;
@@ -769,10 +772,10 @@ function pagesFor(caps, S) {
     if (has(caps, 'oilLevel') || has(caps, 'cc') || has(caps, 'oilTemp') || has(caps, 'coolantTemp')) out.push(5);
     // Engine and Drive check: unless the car has shown it has none of their values (or no engine); until it has
     // answered they stay, and the pages say they are still waiting for the engine unit
-    const engineNo = ENGINE_CAPS.every((k) => caps && caps[k] === false);
+    const engineNo = ENGINE_CAPS.every((k) => caps && caps[k] === false) && !caps.misfireWay;
     if (!engineNo && !(S && S.engine && S.engine.engine === false)) {
         out.push(8, 9);   // Engine, Drive check
-        if (has(caps, 'misfire')) out.push(10);   // Misfires
+        if (has(caps, 'misfire') || (caps && caps.misfireWay)) out.push(10);   // Misfires
     }
     out.push(6, 7);
     return out;
@@ -879,7 +882,7 @@ module.exports = {
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,
     CBS, RESETTABLE, parseWay, parseDue, cbsItems, fmtThousands, distText, resettableNow, resetRequest, OURS, REMIND_KM, ourItems, PARTS, partsFor,
-    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, misfireNormWords, capsForCar, CYL_FMT,
+    CYL_DIDS, ENGINE_DIDS, ENGINE_CAPS, cylinderReads, decodeNum, cylStatus, MISFIRE_NORMS, engineFamily, misfireNorm, DRIVE_NORM, misfireNormWords, capsForCar, CYL_FMT,
     slopePerWeek, WHEELS, WHEEL_NAMES, tyreCheck, score, weekly, ago, dateText, dayMonth, report,
     parseReadiness, readiness, readinessChanges, ENGINE_UNITS, isEngine, clearDefaults, clearWarning, CLEAR_ENGINE_WARNING,
 };

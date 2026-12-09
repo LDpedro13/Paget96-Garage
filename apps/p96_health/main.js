@@ -45,6 +45,7 @@ const GearOil = (function () { try { return require('./garage_gearoil'); } catch
 const Volts = (function () { try { return require('./garage_volts'); } catch (e) { return require('../../lib/volts'); } })();   // the 12 V voltage's source, per car (F136)
 const DC = require('./drivecheck');
 const ML = require('./misfires');
+const MON = require('./monitors');
 const ClusterGear = require('./kit/cluster-gear');
 const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
 const UN = require('./garage_units');
@@ -486,6 +487,23 @@ mgu.run({
             const u = UN.of(settings.get('units'));
             return { temp: (c) => Math.round(u.temp(c)) + ' ' + u.tempU, press: (b) => u.press(b).toFixed(u.pressD) + ' ' + u.pressU };
         };
+        /*
+         * An engine unit that refuses BMW's misfire counters (caps misfire false) is asked for the standard monitors
+         * (monitors.js): the misfires of this drive. The way that worked is kept for this car (caps misfireWay).
+         */
+        let mon = null, monCar = null;
+        async function readMonitors(p) {
+            const c = caps(), el = link.engineLink && link.engineLink();
+            if (c.misfire !== false || p.diesel || p.engine === false || !el || quietNow(0x12)) return null;
+            if (!mon || monCar !== P.carKey) {
+                monCar = P.carKey;
+                mon = new MON.MisfireMonitors({ way: c.misfireWay, onWay: (w) => { caps().misfireWay = w; save(); log.info('misfires: from the standard monitors, ' + w); },
+                    ask: (addr, sid, data, ok) => el.physical(addr, sid, data, 1500, ok).catch(() => null) });
+            }
+            const got = await mon.read(p.cylinders, p.units, Date.now());
+            if (got) got.forEach((v, i) => { if (v !== null) eng.cyl.misfire[i + 1] = v; });
+            return got;
+        }
         const quietNow = (addr) => unitWatch.quiet(addr, Date.now());
         /** Reads the Engine page's values (cylinders sized by this engine, model.js cylinderReads) while it is shown. */
         async function readEngineValues() {
@@ -520,6 +538,7 @@ mgu.run({
                     }
                     if (v != null) { eng[k] = v; if (!c[cap]) found(cap, true); } else if (c[cap] !== true && k !== 'vanosEx' && no) found(cap, false);
                 }
+                await readMonitors(p);
             } catch (e) { log.warn('engine page: ' + e); } finally { readingEngine = false; changed(); }
         }
         /* ---------- the Drive check (T35): while the car drives and Health is open ---------- */
@@ -564,6 +583,8 @@ mgu.run({
                     const v = M.decodeNum(M.CYL_FMT[r.kind], r.did, replyOf(got, r.addr, r.did));
                     if (v != null) { per[r.kind][r.cyl - 1] = v; eng.cyl[r.kind][r.cyl] = v; }
                 }
+                const mons = await readMonitors(p);
+                if (mons) per.misfire = mons;
                 x.misfire = per.misfire; x.rough = per.rough; x.ignition = per.ignition;
                 for (const k of keys) {
                     const d = M.ENGINE_DIDS[k];

@@ -522,7 +522,7 @@ mgu.run({
                     if (P.cabinSlant && P.cabinSlant()) { const c = P.cabinNow(); V.view.yaw = c.yaw; V.view.elev = c.elev; }
                     else V.view.yaw = P.cabinAngle ? P.cabinAngle() : 0;
                 }
-                SPIN.drag = { x: x, y: y, t: t }; SPIN.vy = 0; V.view.free = false;
+                SPIN.drag = { x: x, y: y, t: t, x0: x, y0: y, way: null }; SPIN.vy = 0; V.view.free = false;
                 return true;
             }
             const d = SPIN.drag;
@@ -530,11 +530,13 @@ mgu.run({
             const dt = Math.max(1, t - d.t), dx = x - d.x, dy = y - d.y;
             if (phase === 2 && st.tab === 0 && P.cabinSlant && P.cabinSlant()) {
                 // the slanted cabin: sideways turns it round, up and down looks from higher or lower (30 to 75 degrees, at rest 45, owner 2026-12-01 23:44)
-                V.view.yaw = (V.view.yaw + dx * 0.45) % 360;
+                // one of the two a touch: a finger going sideways never holds its height, and each height is other pictures
+                if (!d.way && Math.hypot(x - d.x0, y - d.y0) >= 14) d.way = Math.abs(y - d.y0) > Math.abs(x - d.x0) * 1.5 ? 'up' : 'round';
+                if (d.way !== 'up') V.view.yaw = (V.view.yaw + dx * 0.45) % 360;
                 const er = P.cabinRange();   // only the heights the car file has (30 to 45 while 60 and 75 still render)
-                V.view.elev = Math.max(er[0], Math.min(er[1], (V.view.elev != null ? V.view.elev : 45) + dy * 0.2));
-                SPIN.vy = SPIN.vy * 0.5 + (dx * 0.45 / dt * 1000) * 0.5;
-                SPIN.drag = { x: x, y: y, t: t };
+                if (d.way === 'up') V.view.elev = Math.max(er[0], Math.min(er[1], (V.view.elev != null ? V.view.elev : 45) + dy * 0.2));
+                SPIN.vy = d.way === 'up' ? 0 : SPIN.vy * 0.5 + (dx * 0.45 / dt * 1000) * 0.5;
+                SPIN.drag = Object.assign(d, { x: x, y: y, t: t });
             } else if (phase === 2 && st.tab === 0) {
                 // Ambient: the cabin seen from above turns in its plane, so it follows the finger round its middle (the
                 // angle the finger moved about the centre; a sideways push turned it back the other way past halfway,

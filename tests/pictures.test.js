@@ -61,6 +61,27 @@ const frame = (draw) => { cv.reset(); draw(); g.client.frame(cv); return new Set
         assert.strictEqual(empty, 0, empty + ' frames without the car');
         assert(seen.size > 20, 'the car does not turn: ' + seen.size + ' pictures');
         assert(g.held.size <= most);
+        // an indicator that flashes, then a cabin whose colour never stands still, on a turning car (owner 2026-12-09 00:51: it blinks)
+        const lamps = (on) => Object.assign({ parkL: [235, 242, 255, 0.8], parkR: [235, 242, 255, 0.8] }, on ? { indL: [255, 170, 30, 1] } : {});
+        const turns = { flash: (i) => car3d.drawCar(cv, box, { yaw: i * 2, pitch: 72 }, { lamps: lamps(i % 20 < 10) }) };
+        if (car3d.hasSet('cab45')) {
+            const col = (i, k) => [(i * 8 + k * 60) % 255, 120, 255 - (i * 8) % 255, 1];
+            turns.show = (i) => car3d.drawCar(cv, box, { yaw: i * 2, elev: 45 }, { cabin: true, lit: { dash: col(i, 0), frontDoors: col(i, 0), rearDoors: col(i, 0) }, floor: false, fit: true });
+            turns.wave = (i) => car3d.drawCar(cv, box, { yaw: i * 2, elev: 45 }, { cabin: true, lit: { dash: col(i, 0), frontDoors: col(i, 1), rearDoors: col(i, 2) }, floor: false, fit: true });
+        }
+        for (const name of Object.keys(turns)) {
+            let far = 0, dark = 0;
+            for (let i = 0; i < 480; i++) {
+                let q;
+                frame(() => { q = turns[name](i); });
+                if (i >= 240) { far = Math.max(far, q.off); if (q.dark) dark++; }
+                await g.rest(16);
+            }
+            assert(far <= 10, name + ': a picture ' + far + ' degrees off');
+            assert.strictEqual(dark, 0, name + ': ' + dark + ' frames without their light');
+        }
+        assert.strictEqual(g.refused, 0); assert.strictEqual(g.missing, 0);
+        console.log('ok   lights that change on a turning car: the right side of it and its light in every frame');
         console.log('ok   a whole turn of the car while the page goes on: ' + seen.size + ' pictures, none refused, none missing');
     } else console.log('skip the car pictures are not here');
     // the app goes to the back: most of the pictures go, those it draws next come again

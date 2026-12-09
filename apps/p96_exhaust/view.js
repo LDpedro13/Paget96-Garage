@@ -342,7 +342,7 @@ function home(cv, S, V, A, t) {
         { key: 'mode', keyOf: (m) => 'mode|' + m, upper: true, size: big ? 21 : 18, h: big ? 64 : 50, minW: big ? 170 : 130, pad: 18, gap: 24 });
     // three values flat on the page, thin lines between
     const tiles = [];
-    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: v.egt == null ? '' : v.egt > 500 ? 'warm, driving' : 'warming up', info: info('egt'), go: () => A.tab(0) });
+    if (has(S, 'egt')) tiles.push({ label: 'Exhaust temperature', icon: 'temp', value: U.temp(v.egt), decimals: 0, unit: U.tempU, sub: v.egt == null ? '' : v.egt > 500 ? 'hot, driving' : v.egt >= 250 ? 'warm' : 'warming up', info: info('egt'), go: () => A.tab(0) });
     if (has(S, 'load')) tiles.push({ label: fname() + ' load', icon: 'filter', value: v.load, decimals: 0, unit: '%', sub: v.load == null ? '' : v.load >= 80 ? 'regeneration soon' : 'no regeneration needed', color: v.load != null && v.load >= 80 ? 'warm' : 'dim', info: info('opfLoad'), go: () => A.tab(3) });
     else if (has(S, 'soot')) tiles.push({ label: fname() + ' soot', icon: 'filter', value: v.soot, decimals: 1, unit: 'g', info: info('opfLoad'), go: () => A.tab(3) });
     if (has(S, 'rpm')) tiles.push({ label: 'Engine', icon: 'gauge', value: v.rpm, decimals: 0, unit: 'rpm', smooth: true, sub: has(S, 'engLoad') && v.engLoad != null ? 'load ' + Math.round(v.engLoad) + ' %' : '', info: info('engine'), go: () => A.tab(0) });
@@ -413,7 +413,7 @@ function rulesCard(cv, S, V, A, x, w, top, hgt) {
     if (onHome) return;
     UI.infoTarget(cv, x, TOP + H - 44, Math.min(320, w / 3), 44, info('rules'));
     cv.text('How rules work', x + 30, TOP + H - 16, 15, C.dim, { literal: true });
-    UI.drawIcon(cv, 'help', x + 10, TOP + H - 21, 16, C.dim);
+    UI.drawIcon(cv, 'help', x + 8, TOP + H - 21, 22, C.dim);
 }
 
 /** The body of the rule dialog: what, above or below what value, and then what the flap does. */

@@ -632,7 +632,9 @@ const CYL_FMT = {
 function quietWords(name) { const s = String(name); return s.charAt(0).toUpperCase() + s.slice(1) + ' stopped answering'; }
 function engine(cv, S, V, A, t) {
     const cp = S.caps, p = S.engine || E.profile({}), ev = S.eng || {}, cyl = ev.cyl || {};
-    const views = CYL_VIEWS.filter((k) => M.has(cp, k[0]) && (k[0] !== 'ignition' || p.ignition));
+    // the standard monitors' counts (monitors.js) where the unit has no counter of BMW's own
+    const byDrive = !!(cp && cp.misfire !== true && cp.misfireWay);
+    const views = CYL_VIEWS.filter((k) => (M.has(cp, k[0]) || (k[0] === 'misfire' && byDrive)) && (k[0] !== 'ignition' || p.ignition));
     const right = [];
     if (M.has(cp, 'knock') && p.knock) right.push({ label: 'Knock control', value: ev.knock, decimals: 1, unit: '° crank', sub: ev.knock == null ? 'not read yet' : Math.abs(ev.knock) < 0.5 ? 'no timing pulled back' : 'timing pulled back, average', color: ev.knock == null ? 'dim' : Math.abs(ev.knock) < 2 ? 'ok' : 'warm', info: 'knock' });
     if (M.has(cp, 'vanos')) right.push({ label: 'VANOS', value: ev.vanosIn, decimals: 1, unit: '° crank', sub: ev.vanosEx == null ? 'intake camshaft' : 'intake; exhaust ' + ev.vanosEx.toFixed(1) + ' °', color: 'ok', info: 'vanos' });
@@ -660,7 +662,7 @@ function engine(cv, S, V, A, t) {
         const cw = (x1 - x0 - gapB) / n, cxOf = (i) => x0 + i * cw + (banks.length > 1 && i >= banks[0].cylinders.length ? gapB : 0) + cw / 2;
         const rank = { dim: 0, ok: 1, warm: 2, bad: 3 }, worst = {}, why = {};
         // what is normal for this engine's misfire counters (I55): an estimate per family, none when the family is not known
-        const norm = M.misfireNorm(p), normOf = (kind) => (kind === 'misfire' ? norm : null);
+        const norm = byDrive ? M.DRIVE_NORM : M.misfireNorm(p), normOf = (kind) => (kind === 'misfire' ? norm : null);
         views.forEach((vw) => {
             const kind = vw[0], vals = cyl[kind] || {};
             nums.forEach((c) => {
@@ -707,7 +709,7 @@ function engine(cv, S, V, A, t) {
                 // the bar: misfires from 0; rough running from even (0); the ignition angle from the others' middle
                 const tw = Math.min(120, cw - 24), ty = y + band / 2 + 8;
                 const others = all.filter((x, j) => j !== nums.indexOf(c)).sort((a, b) => a - b), mid = others.length ? others[Math.floor(others.length / 2)] : v;
-                const lo = kind === 'ignition' ? -8 : f.lo, hi = kind === 'ignition' ? 8 : f.hi, val = kind === 'ignition' && v != null ? v - mid : v;
+                const lo = kind === 'ignition' ? -8 : f.lo, hi = kind === 'ignition' ? 8 : kind === 'misfire' && byDrive ? 120 : f.hi, val = kind === 'ignition' && v != null ? v - mid : v;
                 cv.roundRect(cx - tw / 2, ty, tw, 8, 4, C.track);
                 if (lo < 0) cv.fillRect(Math.round(cx) - 1, ty - 3, 2, 14, UI.ink(60));
                 if (val != null) {

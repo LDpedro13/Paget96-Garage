@@ -507,6 +507,40 @@ test('engine values decode with BMW\'s scalings and the demo has a bar per cylin
     assert.strictEqual(Object.keys(DEMO.engineValues(0, E.demoCar('b57')).cyl.ignition).length, 0);
     assert.ok(DEMO.engineValues(0, E.demoCar('b57')).rail > 1000);
 });
+test('misfires from the standard monitors, where the unit refuses the BMW counters', async () => {
+    const MON = require(path.join(__dirname, '..', 'apps', 'p96_health', 'monitors'));
+    const one = (tid, v) => [tid, 0x24, v >> 8, v & 255, 0, 0, 0xFF, 0xFF];
+    const b = one(0x0B, 3), c = one(0x0C, 260);
+    assert.strictEqual(MON.misfiresOf([0x46, 0xA3].concat(b, [0xA3], c), 0xA3), 260);
+    assert.strictEqual(MON.misfiresOf([0x62, 0xF6, 0xA3].concat(b, c), 0xA3), 260);
+    assert.strictEqual(MON.misfiresOf([0x62, 0xF6, 0xA3].concat(b, [0xA3], c), 0xA3), 260);
+    assert.strictEqual(MON.misfiresOf([0x62, 0xF6, 0xA3, 0xA3].concat(b, [0xA3], c), 0xA3), 260);
+    assert.strictEqual(MON.misfiresOf([0x46, 0xA3].concat(one(0x0C, 0xFFFF)), 0xA3), null, 'no value');
+    assert.strictEqual(MON.misfiresOf([0x46, 0xA3, 0x0C, 0x24, 1], 0xA3), null, 'cut off');
+    assert.strictEqual(MON.misfiresOf([0x7F, 0x06, 0x12], 0xA3), null);
+    const counts = [0, 7, 0, 1], asked = [];
+    const car = (addr, sid, only) => async (a, s, d) => { asked.push(a); if (a !== addr || s !== sid) return only ? null : [0x7F, s, 0x31]; const m = d[d.length - 1]; return (s === 0x22 ? [0x62, 0xF6, m] : [0x46, m]).concat(one(0x0C, counts[m - 0xA2])); };
+    let way = null;
+    const mm = new MON.MisfireMonitors({ ask: car(0x12, 0x06), onWay: (w) => { way = w; } });
+    assert.deepStrictEqual(await mm.read(4, 1, 1e6), counts);
+    assert.strictEqual(way, 'obd12');
+    assert.strictEqual(await mm.read(4, 1, 1e6 + 3000), null, 'not again at once');
+    assert.deepStrictEqual(await mm.read(4, 1, 1e6 + 9000), counts);
+    assert.ok(await mm.read(4, 1, 5), 'the clock set back does not stop it');
+    assert.ok(asked.every((a) => a === 0x12), 'a car with one engine unit: never the second');
+    assert.deepStrictEqual(await new MON.MisfireMonitors({ ask: car(0x13, 0x22) }).read(4, 2, 1), counts);
+    // none at all: three tries, then quiet
+    asked.length = 0;
+    const no = new MON.MisfireMonitors({ ask: car(0, 0) });
+    for (let i = 0; i < 9; i++) assert.strictEqual(await no.read(4, 1, i * 10000 + 1), null);
+    assert.strictEqual(asked.length, 6);
+    // what the pages make of it
+    const caps = Object.assign({}, M.capsForCar(E.demoCar('b48')), { misfire: false });
+    assert.strictEqual(M.pagesFor(caps, {}).indexOf(10), -1);
+    caps.misfireWay = 'obd12';
+    assert.ok(M.pagesFor(caps, {}).indexOf(10) >= 0);
+    assert.deepStrictEqual([3, 49, 50, 100].map((v) => M.cylStatus('misfire', v, {}, M.DRIVE_NORM)), ['ok', 'ok', 'warm', 'bad']);
+});
 test('service parts per engine: glow plugs on a diesel, no engine parts on an EV', () => {
     assert.ok(M.partsFor(E.demoCar('b57')).Engine.indexOf('Glow plugs') >= 0);
     assert.strictEqual(M.partsFor(E.demoCar('ev')).Engine, undefined);

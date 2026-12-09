@@ -332,7 +332,10 @@ A widget an app needs goes into `lib/ui.js` and this table, never into one app.
 
 The whole page follows the colour of the car's FRONT ambient light (the area around the dashboard), so the screen matches the
 cabin: the background, the menu, the cards and the titles are turned from the theme's blue to the light's hue, their brightness
-kept (`look.tintDeg`, `tint()`). **The icons on the home screen keep their own colours** (docs/ICONS.md).
+kept (`look.tintDeg`, `tint()`). The dark page itself is then about half as bright (`TINT_DEEP`) and its second lines nearly white:
+a red page as bright as the blue one glares in the car and pink text drowns on it. What a car stands in is the light's own colour
+(`floorLight()`), not the pale blue turned. `GARAGE_TINT=<degrees>` draws any preview tool in that colour; run `tools/contrast.js`
+in 0, 120 and 280 after a change to the palette. **The icons on the home screen keep their own colours** (docs/ICONS.md).
 
 The colour is the car's own, `ComfortFunctionIuK.statusAmbientLightInteriorColour` (`lib/ambient.js`): a hue from 0 to 4094 round
 the colour wheel, 4095 for none. Most cars leave the hue empty and name only a place in their own colour menu. Which colour a
