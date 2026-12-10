@@ -228,7 +228,7 @@
   "ENGINE ON  ·  battery": "ДВИГАТЕЛЬ ВКЛ. · батарея",
   "CHARGING  (engine / DC-DC running)": "ЗАРЯДКА (двигатель / DC-DC работает)",
   "KWH PER DAY, 14 DAYS": "кВт·ч В ДЕНЬ, 14 ДНЕЙ",
-  "Engine oil": "Масло двигателя",
+  "Engine oil": "Моторное масло",
   "Engine speed": "Обороты двигателя",
   "Gearbox oil": "Масло КПП",
   "Gearbox (EGS)": "КПП (EGS)",
@@ -2251,7 +2251,7 @@
   "Rough running: how evenly each cylinder pulls": "Неровный ход: насколько равномерно тянет каждый цилиндр",
   "Rows": "Строки",
   "Run length": "Длина пробега",
-  "Runs": "Бежит",
+  "Runs": "Заезды",
   "Runs today": "Работает сегодня",
   "SCENE": "СЦЕНА",
   "SELECTOR": "СЕЛЕКТОР",
@@ -2471,5 +2471,13 @@
   "torque lost against the first pull of the drive": "крутящий момент теряется при первом рывке привода",
   "units": "единицы",
   "warm (": "тепло (",
-  "wheel on": "колесо на"
+  "wheel on": "колесо на",
+  "Temps": "Температуры",
+  "Fuel mix": "Топливная смесь",
+  "Log": "Журнал",
+  "How to use": "Инструкция",
+  "Exhaust gas (EGT)": "Выхлопные газы (EGT)",
+  "Cockpit": "Приборы",
+  "Laps": "Круги",
+  "Lap times": "Время круга"
 }
