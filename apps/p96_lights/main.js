@@ -245,7 +245,7 @@ mgu.run({
             if (lights) regions.forEach((k) => lights.overlay('reg|' + k, null));
         };
         ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', { statusFESVehicleDynamicSwitchHMI: (v) => {
-            const raw = v && v.actualValueModeDrivingExperience;
+            const raw = (v && typeof v === 'object' ? v.actualValueModeDrivingExperience : v);
             if (raw === undefined || raw === null || raw === '' || raw === 'SIGNAL_UNBEFUELLT') return;
             if (String(raw) !== String(driveMode.raw)) log.info('lights: drive mode from the car: ' + raw + ' = ' + DM.modeClass(raw));
             driveMode.fromCar(raw, DM.modeClass(raw) !== null); modeColour();

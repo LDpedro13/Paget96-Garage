@@ -149,7 +149,7 @@ mgu.run({
                     max: sc('batteryTemp', e.actualValueTemperatureHighVoltageStorageMaximum) };
             } }],
             [FES, { statusFESVehicleDynamicSwitchHMI: (v) => {
-                const raw = v && v.actualValueModeDrivingExperience;
+                const raw = (v && typeof v === 'object' ? v.actualValueModeDrivingExperience : v);
                 modes.mode(raw, now());      // the switch goes by the car's own mode only, never by M Drive's setting
                 if (M.driveModeOf(raw)) { driveMode.fromCar(raw, true); live.mode = M.driveModeOf(driveMode.now()); }
             } }],
