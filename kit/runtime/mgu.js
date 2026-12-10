@@ -31,6 +31,7 @@ const { SafeBoot, settingNamed } = require('./safeboot');
 const { Panic } = require('./panic');
 const { entryOpener } = require('./entry');
 const kitpages = require('./kitpages');
+const { gcPacer } = require('./gcpace');
 
 const sdkLog = logging.getSDKLogger();
 const SPEC = JSON.parse(fs.readFileSync(path.join(__dirname, 'app-spec.json'), 'utf8'));
@@ -541,6 +542,8 @@ class Widget {
         this._change = [];
         this._tap = [];
         this.timing = { png: 0, push: 0 };
+        this.pushed = 0;                      // pictures really sent to the HMI (the loop collects after every third)
+        this.gpuShown = () => false;          // whether the GPU renderer shows one of our screens now (set by the app's start)
     }
     get ready() { return !!this.comp; }
     /** Placed widgets: [{ spawnId, big, visible }]. */
@@ -617,7 +620,7 @@ class Widget {
             await this.comp.setValue(Number(spawnId), cell, rb.getResourceHandle(file), 'Asset');
             this.timing.png += t1 - t0; this.timing.push += Date.now() - t1; this.pngMs = t1 - t0;
             if (!st.lastPush) log.info('widget ' + spawnId + ': first image in ' + (Date.now() - t0) + ' ms');
-            st.lastPx = Buffer.from(px); st.lastPush = Date.now();
+            st.lastPx = Buffer.from(px); st.lastPush = Date.now(); this.pushed++;
             st.live = st.live.filter((f) => f !== file).concat([file]);
             while (st.live.length > 2) rb.destroyResourceHandles([st.live.shift()]).catch(() => {});
         };
@@ -633,6 +636,7 @@ class Widget {
      */
     loop(fps, draw) {
         let frames = 0;
+        const pace = gcPacer({ gc: typeof global.gc === 'function' ? () => global.gc() : null, shown: () => this.gpuShown() });
         const tick = async () => {
             // every placed widget, shown or not: a visibility event the app missed must not leave one blank
             const list = this.instances();
@@ -640,7 +644,10 @@ class Widget {
                 for (const i of list) {
                     try { const cv = await draw(i); if (cv) this.image(i.spawnId, cv); } catch (e) { log.error('widget draw', e); }
                 }
-                if (++frames % 3 === 0 && typeof global.gc === 'function') { try { global.gc(); } catch (e) { /* ignore */ } }
+                // a PNG frame's buffers are freed lazily on Node 8: collected after every third picture really sent, never
+                // while the GPU renderer shows our screen (gcpace.js, F318)
+                frames++;
+                pace(this.pushed);
                 if (frames % 200 === 0) {
                     log.info('widget loop: png ' + Math.round(this.timing.png / 200) + ' ms, hmi ' + Math.round(this.timing.push / 200) + ' ms per frame');
                     this.timing.png = 0; this.timing.push = 0;
@@ -805,6 +812,7 @@ async function runInner(impl) {
     const ui = new Ui(app);
     const display = new Display(ui, log, SPEC, settings, () => themes.theme(settings.get('theme')));
     ui.display = display;
+    widget.gpuShown = () => display.active();
     display.frontCcu(require('./signals'));
     const ctx = {
         app, ui, settings, log, spec: SPEC, dataDir: DATA_DIR, display, widget, background,
