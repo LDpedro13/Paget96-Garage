@@ -84,6 +84,32 @@ test('the timing does not depend on how often the car sends speed', () => {
     near(a[0].result['0-100'], b[0].result['0-100'], 0.02, '0-100 at 50 Hz vs 8 Hz');
 });
 
+test('a speed that stalls a second during a run does not move the crossing onto the jump (F334)', () => {
+    // 5 m/s², samples every 50 ms; from 3.0 to 4.0 s of the run the car sends rpm but no new speed (the last one carried,
+    // as kit/runtime/car.js does), then the speed jumps to the true value. 60 km/h is passed at 3.33 s, inside the stall.
+    const run = (withAge) => {
+        const done = [], log = new RunLog({ length: () => 402, onDone: (r) => done.push(r) });
+        let t = 100000;
+        for (; t < 102000; t += 50) { log.sample(t, { speed: 0, rpm: 800, speedAt: t }); log.idle(t); }
+        const tl = t;
+        let vAt = t, v = 0;
+        for (; t < tl + 30000; t += 50) {
+            const s = (t - tl) / 1000;
+            if (!(s > 3.0 && s < 4.0)) { v = 5 * s * 3.6; vAt = t; }
+            log.sample(t, withAge ? { speed: v, rpm: 3000 + s * 200, speedAt: vAt } : { speed: v, rpm: 3000 + s * 200 });
+            log.idle(t);
+            if (log.state !== 'run' && s > 1) break;
+        }
+        return done[0];
+    };
+    const r = run(true);
+    near(r.result['60-100'], (40 / 3.6) / 5, 0.02, '60-100 across the stall');
+    near(r.result['0-100'], tSpeed(100, 5), 0.02, '0-100');
+    near(r.result.d402, tDist(M.MILE_4, 5), 0.02, '402 m');
+    const old = run(false);
+    assert(Math.abs(old.result['60-100'] - (40 / 3.6) / 5) > 0.3, 'without the speed\'s age the crossing lands on the jump (the bug)');
+});
+
 test('201 m and 1/2 mile run lengths end where they should', () => {
     const d = [];
     launch(new RunLog({ length: () => 201, onDone: (r) => d.push(r) }), { acc: 5 });

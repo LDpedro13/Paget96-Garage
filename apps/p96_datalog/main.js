@@ -108,7 +108,7 @@ mgu.run({
             if (num(b('boost'))) { L.busBoost = b('boost'); L.busBoostT = Date.now(); }
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal
             L.torque = fresh(L.dmeT) && typeof L.torqueDme === 'number' ? L.torqueDme : d.torque;
-            m.carSample(t, { speed: d.speed, rpm: d.rpm, gear: d.gear, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
+            m.carSample(t, { speed: d.speed, speedAt: car.at.speed, rpm: d.rpm, gear: d.gear, gLong: d.gLong, torque: L.torque, pedal: fresh(L.dmeT) ? L.pedal : undefined });
         });
 
         // tyres: the car's TPMS in the car's own units (lib/bus.js, the same for Health)
