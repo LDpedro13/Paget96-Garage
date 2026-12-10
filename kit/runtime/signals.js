@@ -61,6 +61,10 @@ function loadConfig(iface) {
     throw new Error('no SOME/IP config for ' + iface + ' (add it to app.json "signals")');
 }
 
+const STUCK_MS = 10000;         // an unanswered getValue older than this no longer holds its field's next read
+/** ms on a steady clock (a clock set back must not hold a read, F306). */
+function steady() { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; }
+
 const watched = new Map();      // interface -> this app's watches on it
 /** How many watches this app has on an interface now. */
 const watching = (iface) => watched.get(iface) || 0;
@@ -88,15 +92,35 @@ async function watch(iface, instance, handlers, log, opts) {
         // (the poll stopped too: it went on asking a proxy that was shut down)
         res.shutdown = () => { down = true; uncount(); if (poll) { clearInterval(poll); poll = null; } return Promise.resolve().then(() => p.shutdown && p.shutdown()).catch(() => {}); };
         const fields = Object.keys(handlers || {});
+        // One read per field in flight: a hanging provider stacked a read every pollMs (3 at 1000 ms). The provider
+        // going away starts a new round: an answer from before then is dropped, and a read may go again at once (F324).
+        // A read the binding never settles (its own timeout is 3 s) counts as gone after STUCK_MS, so the field is
+        // never left unread for good; its answer, if it still comes, is dropped.
+        let round = 0;
+        const asking = {};      // field -> { round, at } of its unanswered read
         const fetchAll = () => fields.forEach((f) => {
-            if (cfg.fields && cfg.fields[f] && cfg.fields[f].getter) {
-                p.getValue(f, 3000).then((v) => handlers[f](v)).catch(() => {});
-            }
+            if (down || !(cfg.fields && cfg.fields[f] && cfg.fields[f].getter)) return;
+            const was = asking[f];
+            if (was && was.round === round && steady() - was.at < ((opts && opts.stuckMs) || STUCK_MS)) return;
+            const mine = round, ask = { round: mine, at: steady() };
+            asking[f] = ask;
+            const end = () => { if (asking[f] === ask) delete asking[f]; };
+            p.getValue(f, 3000).then((v) => {
+                const latest = asking[f] === ask;          // a read sent after this one owns the field now
+                end();
+                if (latest && mine === round && !down) handlers[f](v);
+            }).catch(end);
         });
         // on demand, the same re-read: a parked car notifies nothing that does not change (F275)
         res.refresh = () => { if (res.available && !down) setImmediate(fetchAll); };
         await nativeTick(() => {
-            try { return p.subscribeToAvailability((a) => { res.available = !!a; if (a) setImmediate(fetchAll); }); } catch (e) { return null; /* older binding */ }
+            try {
+                return p.subscribeToAvailability((a) => {
+                    if (res.available && !a) round++;
+                    res.available = !!a;
+                    if (a) setImmediate(fetchAll);
+                });
+            } catch (e) { return null; /* older binding */ }
         });
         for (const f of fields) {
             try {
