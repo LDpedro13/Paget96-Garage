@@ -55,6 +55,29 @@ const corners = (s, t0, o) => drive(s, t0, 24, Object.assign({ kmh: 50, r: (t) =
     assert.strictEqual(s.best, sl);
 }));
 
+/** A slow drift on a wet road: the nose 15 degrees in, counter-steered, at sideways g low enough to pass for a corner. */
+const wetDrift = (s, t0, secs, o) => {
+    const v = 30 / 3.6, b = 15, r = 15;
+    const beta = (t) => b * Math.min(1, t), steer = (t) => (Math.atan((-v * Math.tan(beta(t) * RAD) + 1.42 * r * RAD) / v) + r * RAD * v * 0.0062) * RATIO / RAD;
+    return drive(s, t0, secs, Object.assign({ kmh: 30, beta: beta, r: () => r, steer: steer }, o));
+};
+test('a drift does not turn a saved yaw direction round (F300)', () => {
+    const s = new Slide({ saved: { yaw: 1, lat: 1 } });
+    wetDrift(s, 0, 8);
+    assert.strictEqual(s.learned().yaw, 1, 'counter-steer voted the sign round');
+    assert.strictEqual(s.learned().lat, 1);
+    // and ordinary corners afterwards still read as no slide
+    const worst = corners(s, 10000, { check: true });
+    assert(worst < 2.5, 'off by ' + worst); assert.strictEqual(s.list.filter((q) => !q.spin && q.secs > 1).length, 1, 'only the drift itself');
+});
+test('a drift before the directions are known does not teach them backwards (F300)', () => {
+    const s = new Slide();
+    wetDrift(s, 0, 8);
+    assert.notStrictEqual(s.learned().yaw, -1, 'counter-steer taught the wrong sign');
+    corners(s, 10000, {});
+    assert.strictEqual(s.learned().yaw, 1);
+});
+
 test('the yaw sensor\'s own error is learned while standing', () => {
     const s = new Slide({ saved: { yaw: 1, lat: 1 } });
     for (let t = 0; t < 10000; t += 50) s.feed(t, { speed: 0, yaw: 1.2, gLat: 0.01, steer: 0 });

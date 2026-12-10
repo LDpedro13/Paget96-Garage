@@ -58,7 +58,9 @@ class Direction {
     add(a, b) {
         const p = a * b;
         this.sum += p; this.all += Math.abs(p); this.n++;
-        if (this.n >= 60 && Math.abs(this.sum) > 0.8 * this.all) this.sign = this.sum > 0 ? 1 : -1;
+        // a sign already known (or saved) is turned round only by many more samples than it took to learn one
+        const way = this.sum > 0 ? 1 : -1, need = this.sign && way !== this.sign ? 600 : 60;
+        if (this.n >= need && Math.abs(this.sum) > 0.8 * this.all) this.sign = way;
         if (this.n >= 2000) { this.sum /= 2; this.all /= 2; this.n /= 2; }
     }
 }
@@ -98,10 +100,14 @@ class Slide {
         // a little sideways g while standing is the road's slope; 0.15 g and more is the sensor (some cars read 0.6 g)
         const yaw = d.yaw - this.bias;
         if (Math.abs(this.latOff) > 0.15) d = Object.assign({}, d, { gLat: d.gLat - this.latOff });
-        // ordinary corners teach the directions
-        if (d.speed > 15 && Math.abs(d.steer) > 20 && Math.abs(d.steer) < 220 && Math.abs(d.gLat) < 0.45 && Math.abs(yaw) > 3) {
+        // ordinary corners teach the directions: gentle ones (0.5 to 2.5 m/s² sideways), steered about as much as a car
+        // that grips needs for its turn rate, and never in a slide, where counter-steer points the other way (F300)
+        const v0 = d.speed / 3.6, gripSteer = Math.abs(yaw) * (BASE + UNDER * v0 * v0) / Math.max(1, v0) * RATIO, steerK = Math.abs(d.steer) / Math.max(1e-6, gripSteer);
+        const sliding = !!this.live || (this.now && Math.abs(this.now.angle) >= OFF_DEG);
+        if (d.speed > 15 && Math.abs(d.steer) > 20 && Math.abs(d.steer) < 220 && Math.abs(d.gLat) > 0.05 && Math.abs(d.gLat) < 0.255 && Math.abs(yaw) > 3
+            && steerK > 0.6 && steerK < 1.8 && !sliding) {
             this.yawDir.add(d.steer, yaw);
-            if (Math.abs(d.gLat) > 0.05) this.latDir.add(yaw, d.gLat);
+            this.latDir.add(yaw, d.gLat);
         }
         if (!this.ready) { this.now = null; return; }
         // a gap in the samples: start again from a car without a slide
