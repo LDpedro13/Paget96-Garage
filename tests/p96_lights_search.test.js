@@ -85,7 +85,10 @@ const KNOWN = [{ bus: 0, nad: 5, name: 'Driver front door line', part: 'upper', 
 test('with no cabin colour on, the open door goes on blinking, one write a frame, only its line', async () => {
     const c = pretend(20), l = new Lights({ diag: c.diag, log, known: KNOWN });
     l.overlay('door', (x) => DR.lightsOf(l.lights, 'statusDoorSwitchDRD', false).indexOf(x) >= 0, DR.blink);
-    await rest(400); l.stop();
+    // six writes take about 400 ms; a busy PC may need longer, so wait for them up to 5 s (F359: failed once in a full run)
+    const until = Date.now() + 5000;
+    do { await rest(100); } while (c.w.length < 6 && Date.now() < until);
+    l.stop();
     assert.ok(c.w.length >= 6, c.w.length + ' writes');
     c.w.forEach((w, i) => { assert.strictEqual(w.nad, 5); if (i) assert.notStrictEqual(w.bright, c.w[i - 1].bright, 'on, off, on'); });
 });

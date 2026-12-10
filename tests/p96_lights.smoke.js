@@ -219,7 +219,8 @@ const ok = (s) => console.log('ok   ' + s);
 
     // a colour by hand is for now: the next mode has its own, and the colours set for the modes stay as they were
     await tap('lreg|all'); await tap('lcol|2'); await until('by hand', () => vals().every((c) => is(c, B)));
-    drive('COMFORT'); await until('the colour of the next mode', () => vals().every((c) => is(c, M.comfort)));
+    // every light fades over and each write waits for its unit: on a busy PC that took over 8 s once (F359)
+    drive('COMFORT'); await until('the colour of the next mode', () => vals().every((c) => is(c, M.comfort)), 20000);
     assert.ok(!store.modeColours || store.modeColours.eco === undefined || store.modeColours.eco.join() === M.eco.join(), 'Eco Pro keeps its colour');
     ok('a colour picked by hand stays until the next change of mode');
 
