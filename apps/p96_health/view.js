@@ -423,7 +423,9 @@ function clearDialog(units, ticked, h, mem) {
             if (cv.target) cv.target(x, yy, lw, 40, () => h.tick(u.addr), 'tick|' + u.addr, 14);
         });
         sc.end();
-        cv.text('Only with the engine off and the ignition on. Never while driving.', x, y + hh - 4, 15, C.amber, { literal: true });
+        // kept under the unit list: it ran on under the engine warning box (UI pass 2026-12-10); the last line on the foot
+        const safe = UI.wrap(cv, 'Only with the engine off and the ignition on. Never while driving.', 15, lw);
+        safe.forEach((ln, i) => cv.text(ln, x, y + hh - 4 - (safe.length - 1 - i) * 19, 15, C.amber, { literal: true }));
         // right: what happens, and the engine warning while the engine unit is ticked
         const rx = x + lw + 36, rw = w - lw - 36;
         UI.wrap(cv, info ? 'Health saves the full report first (Share keeps it). Only the info memory of the ticked units is cleared: notes the units keep for their makers, not faults. Many come back after a few drives; that is normal. A unit that has no way to clear it says so.'

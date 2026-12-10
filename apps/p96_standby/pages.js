@@ -199,7 +199,7 @@ function bigTime(cv, st, now, size, base, col, small, off) {
 /** The quiet night clock: the time, and under it what Settings says, in the app's colour on black. */
 function pageNight(cv, v, st, now, p) {
     const s = st.settings, ground = M.mixColour(bgAt(300), '#000000', nightDark(st)), k = Math.min(1, (p - 0.5) * 2);
-    const full = M.nightFigure(hex(C.accent), s.bright), col = M.mixColour(ground, full, k), sub = M.mixColour(ground, full, k * 0.75);
+    const full = M.nightFigure(hex(C.accent), s.bright), col = M.mixColour(ground, full, k), sub = col;   // the values under the time as bright as the time: smaller text is never also dimmer (contrast pass 2026-12-10)
     const cx = bigTime(cv, st, now, QUIET_SIZE, QUIET_BASE, col, sub, M.mixColour(ground, full, k * 0.18));
     const items = M.nightLine(s.under, v.has).map((q) => (q === 'speed' ? f(U.speed(v.speed)) + ' ' + U.speedU : deg(v.outside)));
     items.forEach((q, i) => cv.text(q, cx + (i - (items.length - 1) / 2) * 260, QUIET_BASE + 92 + clockDy, 40, sub, { align: 'center', literal: true }));

@@ -2,7 +2,7 @@
   "id": "p96_lights",
   "title": "Lights",
   "description": "The car's lights: any colour on the ambient light, light sequences and high beam flashes while parked",
-  "version": "0.6.102",
+  "version": "0.6.103",
   "vendor": "custom",
   "loggingId": "PGL1",
   "iconGlyph": "lights",
@@ -19,8 +19,9 @@
       "statusDayNightChangeOver": "rs"
     },
     "de.bmw.infotainment.vehicle.Vehicle2": {
-      "_optional": "the car's speed: sequences and flashes only while it stands still",
-      "statusCarSpeed2": "rs"
+      "_optional": "the car's speed: sequences and flashes only while it stands still; the high beam stalk for Flashes from the stalk",
+      "statusCarSpeed2": "rs",
+      "statusLightStatus": "rs"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car locked and left: nothing is sent",
@@ -145,6 +146,7 @@
       ]
     },
     {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
+    {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2 pulls"], ["3", "3 pulls"], ["4", "4 pulls"], ["5", "5 pulls"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
   ]
 }

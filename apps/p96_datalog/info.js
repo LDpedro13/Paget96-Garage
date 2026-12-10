@@ -334,12 +334,10 @@ const INFO = {
         note: 'When the corrected times are closer than the raw ones, the air made the difference.' },
     ethanol: {
         label: 'Ethanol in the tank', title: 'How much ethanol the fuel holds', draw: FM.fuelArt,
-        text: 'Some engines have an ethanol sensor in the fuel line and report the share through the standard OBD read ' +
-            '(PID 52). Where that is not listed, Datalog asks for the engine unit\'s own value, which some flex fuel kits ' +
-            'fill in.\n\nWith an MHD map, turn on Settings, Fuel mix, Ethanol from an MHD map: Datalog then reads the share the ' +
-            'flex fuel sensor reports and the share the map uses, through a temporary read block it sets up in the engine unit ' +
-            'and clears when you leave. Otherwise Datalog shows -- and never guesses a share: set what is in the ' +
-            'tank in the calculator instead.',
+        text: 'Some engines report the ethanol share of a fuel line sensor through the standard OBD read (PID 52); else ' +
+            'Datalog asks the engine unit\'s own value, which some flex fuel kits fill in.\n\nWith an MHD map, turn on Settings, Fuel mix, Ethanol from an MHD map: Datalog then reads the share the ' +
+            'flex fuel sensor reports and the share the map uses, through a read block it sets up in the engine unit ' +
+            'and clears when you leave. Otherwise Datalog shows -- and never guesses: set the tank\'s share in the calculator.',
         note: 'Pump petrol is E5 or E10; E85 is 70 to 85 % ethanol, depending on the season and the station.',
     },
     blend: {

@@ -313,7 +313,9 @@ ART.driveCheck = function (cv, x, y, w, h, t) {
         cv.circle(xx, yy, 4, [255, 110, 100, Math.round(230 * a)]);
         cv.text(String(k + 1), xx, yy + 30, 15, a >= 1 ? C.red : UI.withAlpha(C.red, a), { font: 'label', align: 'center', literal: true });
     });
-    cv.text('grey: what the engine unit asks.   green: what the car does.   red: out of step', x + w / 2, y + h - 54, 14, K.DIM, { align: 'center', literal: true });
+    // one line in the art's width (it wrapped, and its last words sat on the line under it; UI pass 2026-12-10)
+    cv.text('grey: what the engine unit asks.  green: what the car does.', x + w / 2, y + h - 74, 14, K.DIM, { align: 'center', literal: true });
+    cv.text('red: out of step', x + w / 2, y + h - 54, 14, K.DIM, { align: 'center', literal: true });
     if (prog >= DIPS[2]) cv.text('the third time it comes back, it is a finding', x + w / 2, y + h - 28, 15, C.amber, { align: 'center', literal: true });
 };const BY_INFO = {
     driveCheck: 'driveCheck', driveFound: 'driveCheck',

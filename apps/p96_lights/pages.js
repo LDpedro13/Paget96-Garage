@@ -42,6 +42,9 @@ const APP_ROWS = [
     // the charge light (charge.js, D43): off by default
     { key: 'chargeLight', label: 'Charge light', hint: 'While a hybrid or electric car charges, the cabin fills to the charge level for a few seconds at each 10 %. Needs the Electric app', type: 'choice', default: 'off',
         options: [['off', 'Off'], ['on', 'On']] },
+    // the high beam flashes from the stalk (stalk.js): off until a number of pulls is set
+    { key: 'stalkFlash', label: 'Flashes from the stalk', hint: 'Parked: this many quick pulls of the high beam stalk start the Flash show you played last. Hold the stalk 2 s to stop it', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['2', '2 pulls'], ['3', '3 pulls'], ['4', '4 pulls'], ['5', '5 pulls']] },
     // the one Units choice of every Garage app (lib/units.js, T52): the headlights' temperature in the Strobe notes
     UNITS.ROW,
 ];

@@ -642,7 +642,10 @@ function runTable(cv, m, x, y, w, runs, opts) {
             // a tap on the pill says what heat soak is, drawn (the row's own tap opens the run)
             // where the air column leaves no room, the short word (the tap still explains it)
             const roomy = cols[5] - 20 - cols[4] >= 190;
-            UI.pill(cv, roomy ? cols[5] - 20 : cols[5] + 30, ry - 24, roomy ? 'heat soak  i' : 'soak i', 'warm');
+            // the info mark drawn as the app's own (i), not a letter that read as part of the word ("soaki", UI pass 2026-12-10)
+            const px = roomy ? cols[5] - 20 : cols[5] + 30, pw = UI.pill(cv, px, ry - 24, roomy ? 'heat soak' : 'soak', 'warm');
+            cv.arc(px + pw + 16, ry - 9, 10, 11.5, 0, 360, C.amber);
+            cv.text('i', px + pw + 16, ry - 3.5, 15, C.amber, { font: 'label', align: 'center', literal: true });
             if (cv.target) cv.target(cols[5] - 30, ry - 32, 140, 46, () => UI.openInfo(INFO.heatSoak), 'dlsoak|' + r.at, 18);
         }
         if (ab) {

@@ -493,6 +493,8 @@ mgu.run({
                 const p = presets[V.preset], from = V.paused || 0;
                 if (!p || V.playAt != null) return;
                 V.playAt = now() - from * PF.msOf(p, store); V.paused = null; V.note = null;
+                // the stalk starts the Flash show played last (stalk.js)
+                if (V.group === 'Flash') try { settings.set('stalkPreset', p.name, 'app'); } catch (e) { /* not kept */ }
                 if (armed()) runShow(p, from);
             },
             stop: () => stopShow(),
@@ -502,8 +504,8 @@ mgu.run({
          * "ended" while the run was still opening its session, so a show's cabin colour never came on and the cabin went dark
          * after it. The cabin's colour goes out with the beat's lamps, on the same link (lights.js step()).
          */
-        async function runShow(p, from) {
-            const run = { from: from, ms: PF.msOf(p, store) };
+        async function runShow(p, from, byStalk) {
+            const run = { from: from, ms: PF.msOf(p, store), stalk: !!byStalk };
             V.run = run;
             const mine = () => V.run === run, say = (t) => { if (mine()) V.note = t; };
             let cabin = null;
@@ -534,6 +536,38 @@ mgu.run({
         }
         // safeguards beside Stop all: leaving the app stops a show, and so does the car moving (lamps.js also stops a run
         // after 30 s by itself, and the car switches each flash off on its own). The ambient colour stays on.
+        /*
+         * The high beam flashes from the stalk (stalk.js; owner yes 2026-12-08, Q21 item 2): off until a number of pulls is set.
+         * N quick pulls while parked start the Flash show last played (else the first); the stalk held 2 s stops it. Read
+         * every 100 ms, only once the setting is on; the same gates as a show from the page (allowed: parked, not left).
+         */
+        const { Stalk } = require('./stalk');
+        let stalk = null, stalkWatch = false;
+        const stalkPulls = () => { const n = Number(settings.get('stalkFlash')); return n >= 2 && n <= 5 ? n : 0; };
+        const flasherOn = (v) => { const x = v && v.statusMainBeam_headlightFlasher, y = x && typeof x === 'object' ? (x.name !== undefined ? x.name : x.value) : x; return y === 1 || y === 'EIN' || y === true; };
+        function stalkSay(r) {
+            if (r === 'stop') { if (V.run && V.run.stalk) { stopShow('the stalk was held'); stalk.running(false, now()); } return; }
+            if (r !== 'start' || V.run || V.playAt != null || !armed()) return;
+            const why = allowed('lamps');
+            if (why) { log.info('lights: stalk pulls seen, not started: ' + why); return; }
+            const flash = listOf('Flash'), name = settings.get('stalkPreset'), p = flash.filter((q) => q.name === name)[0] || flash[0];
+            if (!p) return;
+            log.info('lights: ' + stalk.pulls + ' pulls of the stalk: ' + p.name);
+            V.playAt = now(); V.paused = null; stalk.running(true, now());
+            runShow(p, 0, true).then(() => stalk.running(false, now()));
+        }
+        function stalkSetup() {
+            const n = stalkPulls();
+            if (!n) { stalk = null; return; }
+            if (!stalk || stalk.pulls !== n) stalk = new Stalk({ pulls: n });
+            if (stalkWatch) return;
+            stalkWatch = true;
+            ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
+                statusLightStatus: (v) => { if (stalk && stalkPulls()) stalkSay(stalk.feed(flasherOn(v), now())); },
+            }, log, { pollMs: 100 }).catch((e) => { stalkWatch = false; log.warn('stalk: ' + e); });
+        }
+        stalkSetup();
+        settings.onChange(() => stalkSetup());
         ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (on) { frontSoon(500); if (armed()) link(); } if (!on) stopShow('the app left the screen'); });
         setInterval(() => { if (V.run && moving()) stopShow('the car moves'); }, 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));

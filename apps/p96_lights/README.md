@@ -56,6 +56,8 @@ ambient light and says so, instead of both writing over each other. It only look
 
 None of these is tried on a car yet.
 
+**Flashes from the stalk** (Settings, off by default): parked, 2 to 5 quick pulls of the high beam stalk (as set) start the Flash show you played last; holding the stalk 2 s while it flashes stops it. It reads the car's own flasher status every 100 ms only while it is on, and starts nothing while the car moves or is locked and left.
+
 **Charge light** (Settings, off by default): while a plug-in hybrid or an electric car charges, the cabin's ambient
 light fills front to back up to the charge level for about six seconds, once when charging starts and again at each
 10 %, amber when low and green near full, then every light goes back to the car. It reads the charge from the Electric
