@@ -16,10 +16,9 @@
  */
 const fs = require('fs');
 const path = require('path');
-const dns = require('dns');
-const net = require('net');
 const tls = require('tls');
 const https = require('https');
+const Uplink = (function () { try { return require('./garage_uplink'); } catch (e) { return require('../../lib/uplink'); } })();   // the DNS lookup (F354, F340)
 const zlib = require('zlib');
 const crypto = require('crypto');
 const urlm = require('url');
@@ -36,37 +35,15 @@ function lease(dataDir) {
         if (!f) continue;
         try {
             const l = JSON.parse(fs.readFileSync(f, 'utf8'));
-            const d = (Array.isArray(l.dns) ? l.dns : []).filter((s) => typeof s === 'string' && net.isIP(s));
+            const d = (Array.isArray(l.dns) ? l.dns : []).filter(Uplink.dnsServer);   // an address, or one with a port (F340)
             if (d.length) return { dns: d };
         } catch (e) { /* not there: offline */ }
     }
     return null;
 }
 
-/*
- * Names are looked up through the uplink's DNS servers (the lease's: the phone's), then through public ones over the same
- * uplink: a phone's tethering DNS may refuse (owner 2026-12-09 22:00, "ECONNREFUSED" with the phone connected). An error
- * says which step failed, so a person can tell the name lookup from the server: e.step = 'name' or 'server'.
- */
-const PUBLIC_DNS = ['1.1.1.1', '8.8.8.8'];
-function lookupVia(servers) {
-    const lists = [servers.slice()].concat(PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0).length ? [PUBLIC_DNS.filter((x) => servers.indexOf(x) < 0)] : []);
-    return (host, o, cb) => {
-        if (typeof o === 'function') { cb = o; o = {}; }
-        let i = 0, first = null;
-        const next = () => {
-            if (i >= lists.length) { const e = first || new Error('no address'); e.step = 'name'; return cb(e); }
-            const r = new dns.Resolver();
-            try { r.setServers(lists[i++]); } catch (e) { first = first || e; return next(); }
-            r.resolve4(host, (e, a) => {
-                if (e || !a || !a.length) { first = first || e || new Error('no address'); return next(); }
-                // (newer Node asks for every address at once: all)
-                if (o && o.all) cb(null, a.map((x) => ({ address: x, family: 4 }))); else cb(null, a[0], 4);
-            });
-        };
-        next();
-    };
-}
+/* Names are looked up through the lease's DNS servers, then public ones: lib/uplink.js lookupVia (F354). */
+const lookupVia = Uplink.lookupVia;
 /** Why a request failed, in words: the name lookup or the server, with the code. */
 function failWords(e) {
     const code = String((e && (e.code || e.message)) || e);

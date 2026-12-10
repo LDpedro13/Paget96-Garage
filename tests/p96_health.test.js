@@ -505,7 +505,7 @@ test('fault words: a refusing phone DNS falls back to public DNS; a failure says
     try {
         const a = await new Promise((res) => O.lookupVia(['192.168.42.129'])('paget96.github.io', {}, (e, ip) => res(e || ip)));
         assert.strictEqual(a, '185.199.108.153');
-        assert.deepStrictEqual(asked, ['192.168.42.129', '1.1.1.1,8.8.8.8']);
+        assert.deepStrictEqual(asked, ['192.168.42.129', '1.1.1.1'], 'one server at a time, the next at once after a refusal');
         P.resolve4 = function (h, cb) { const e = new Error('refused'); e.code = 'ECONNREFUSED'; cb(e); };
         const f = await new Promise((res) => O.lookupVia(['192.168.42.129'])('x', { all: true }, (e) => res(e)));
         assert.strictEqual(O.failWords(f), 'the name could not be looked up (ECONNREFUSED)');

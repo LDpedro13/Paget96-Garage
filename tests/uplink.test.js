@@ -65,4 +65,45 @@ assert.ok(/not on its list/.test(U.why(put({ state: 'online' })).text));
     const r3 = await U.install({ sock: path.join(dir, 'missing.sock'), waitMs: 500 });
     assert.ok(!r3.ok && /did not answer/.test(r3.text));
     console.log('ok   uplink: words from status.json, install through the updater');
+
+    // the name lookup (F354): a silent server is passed by after a step, a refusal at once, "no such name" is final
+    const dns = require('dns'), P = dns.Resolver.prototype, was = [P.setServers, P.resolve4, P.cancel];
+    const look = (servers, how, o) => new Promise((res) => {
+        const asked = [], t0 = Date.now();
+        P.setServers = function (s) { this._s = s.join(); };
+        P.cancel = function () { this._gone = true; };
+        P.resolve4 = function (h, cb) { asked.push(this._s); how(this._s, (e, a) => { if (!this._gone) cb(e, a); }); };
+        U.lookupVia(servers, o)('paget96.github.io', {}, (e, ip) => res({ e: e, ip: ip, asked: asked, ms: Date.now() - t0 }));
+    });
+    const err = (code) => { const e = new Error(code); e.code = code; return e; };
+    try {
+        // the phone's DNS stays silent: the first public one answers after one step, well inside the 15 s request limit
+        let r = await look(['192.168.42.129'], (s, cb) => { if (s === '1.1.1.1') cb(null, ['185.199.108.153']); }, { stepMs: 50, allMs: 2000 });
+        assert.strictEqual(r.ip, '185.199.108.153');
+        assert.deepStrictEqual(r.asked, ['192.168.42.129', '1.1.1.1']);
+        assert.ok(r.ms >= 40 && r.ms < 1000, r.ms);
+        // the silent one answers late, but still first: it wins
+        r = await look(['192.168.42.129'], (s, cb) => { if (s === '192.168.42.129') setTimeout(() => cb(null, ['185.199.109.153']), 80); }, { stepMs: 50, allMs: 2000 });
+        assert.strictEqual(r.ip, '185.199.109.153');
+        // every one silent: the lookup ends after allMs with a name step error
+        r = await look(['192.168.42.129'], () => {}, { stepMs: 20, allMs: 200 });
+        assert.strictEqual(r.e.step, 'name');
+        assert.strictEqual(r.e.code, 'ETIMEOUT');
+        assert.deepStrictEqual(r.asked, ['192.168.42.129', '1.1.1.1', '8.8.8.8']);
+        // refused everywhere: the first error, without waiting for the steps
+        r = await look(['192.168.42.129'], (s, cb) => cb(err('ECONNREFUSED')), { stepMs: 5000, allMs: 10000 });
+        assert.strictEqual(r.e.code, 'ECONNREFUSED');
+        assert.ok(r.ms < 1000, r.ms);
+        // no such name is final: the public servers are not asked
+        r = await look(['192.168.42.129'], (s, cb) => cb(err('ENOTFOUND')), { stepMs: 5000, allMs: 10000 });
+        assert.strictEqual(r.e.code, 'ENOTFOUND');
+        assert.deepStrictEqual(r.asked, ['192.168.42.129']);
+    } finally { P.setServers = was[0]; P.resolve4 = was[1]; P.cancel = was[2]; }
+    // the defaults: 1.5 s a step, 6 s in all, under the apps' 15 s request limit
+    assert.strictEqual(U.DNS_STEP_MS, 1500);
+    assert.strictEqual(U.DNS_ALL_MS, 6000);
+    // a lease's server may carry a port (F340); anything else is no server
+    assert.deepStrictEqual(['127.0.0.1:5354', '[::1]:53', '192.168.42.129', 'fe80::1', '127.0.0.1:0', '127.0.0.1:70000', 'phone', '1.2.3:53', null].map(U.dnsServer),
+        [true, true, true, true, false, false, false, false, false]);
+    console.log('ok   uplink: the name lookup passes a silent or refusing DNS by, a lease server with a port counts');
 })().catch((e) => { console.error(e); process.exit(1); });
