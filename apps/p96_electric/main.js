@@ -169,7 +169,8 @@ mgu.run({
                 VehicleCondition: carState, vehicleConditionNoCrc: carState,
             }],
         ];
-        const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000, Efficiencytainment2: 30000 };
+        // Vehicle2: the car sends its speed only when it changes, so at a steady speed the km went uncounted (F315)
+        const POLL = { Vehicle2: 1000, Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000, Efficiencytainment2: 30000 };
         const subs = [];
         watches.forEach((w) => {
             const short = w[0].split('.').pop();

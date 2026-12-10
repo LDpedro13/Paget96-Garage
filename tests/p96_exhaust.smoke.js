@@ -79,8 +79,9 @@ function reply(target, sid, data) {
     }
     return [0x7F, sid, 0x11];
 }
+const pollOf = {};            // interface -> the re-read the app asked for (kit signals.js opts.pollMs)
 const signals = {
-    watch(iface, inst, handlers) { watchers[iface] = Object.assign(watchers[iface] || {}, handlers); return Promise.resolve({ iface: iface, available: true }); },
+    watch(iface, inst, handlers, log, opts) { if (opts && opts.pollMs) pollOf[iface] = opts.pollMs; watchers[iface] = Object.assign(watchers[iface] || {}, handlers); return Promise.resolve({ iface: iface, available: true }); },
     proxy() { return Promise.resolve({ fake: true }); },
     on(p, name, fn) { tasuHandlers.push(fn); return Promise.resolve(); },
     onAvailable(p, fn) { setTimeout(() => fn(true), 10); return Promise.resolve(); },
@@ -139,6 +140,9 @@ const asks = (s, did) => new RegExp('^12 22(?: [0-9A-F]{2} [0-9A-F]{2})* (?:' + 
     require(path.join(dir, 'main.js'));
     app = global.__p96app;
     await app.start(ctx);
+    // the car sends its speed only when it changes: without a re-read a steady speed adds no km (F315)
+    await sleep(50);
+    assert.ok(pollOf['de.bmw.infotainment.vehicle.Vehicle2'] <= 1000, 'speed not re-read every second: ' + pollOf['de.bmw.infotainment.vehicle.Vehicle2']);
     // the car is on and driving; the screen is not shown yet
     for (let i = 0; i < 8; i++) { drive(3500); await sleep(100); }
     assert.ok(!sent.some((s) => asks(s, '57 74|55 8C|57 9B')), 'exhaust values read with the screen hidden');

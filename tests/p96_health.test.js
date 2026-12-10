@@ -65,6 +65,14 @@ test('fault replies: a unit that ignores the mask lists every code it knows; onl
     const r = M.parseDtcReply([0x59, 0x02, 0xFF, 1, 2, 3, 0x50, 1, 2, 4, 0x40, 1, 2, 5, 0x2F, 1, 2, 6, 0x08], [0x02, 0x0D], 'fault');
     assert.deepStrictEqual(r.dtcs.map((d) => d.code), ['010205', '010206']);
 });
+test('km: the speed is re-read every second, the car sends it only when it changes (F315)', () => {
+    // main.js needs the head unit to start, so its watch options are read from the source
+    const src = fs.readFileSync(path.join(APP, 'main.js'), 'utf8');
+    const m = /POLL\[VEH\] = (\d+)/.exec(src);
+    assert.ok(m && +m[1] <= 1000, 'Vehicle2 not re-read every second');
+    assert.ok(/watch\(b\[0\], '1', b\[1\], log, POLL\[b\[0\]\] \? \{ pollMs: POLL\[b\[0\]\] \}/.test(src), 'the POLL table is not passed to the watch');
+});
+
 test('fault replies: a status bit outside the availability mask means nothing (F346)', () => {
     // the unit supports only bits 2 and 3 (0x0C): bit 0 set on a stored fault is not "failing now"
     const r = M.parseDtcReply([0x59, 0x02, 0x0C, 1, 2, 3, 0x09, 1, 2, 4, 0x01], [0x02, 0x0D], 'fault');

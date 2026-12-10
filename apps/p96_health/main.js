@@ -8,7 +8,7 @@
  * Where the values come from:
  *   broadcast (always, also in the background, nothing is sent to the car):
  *     CDS statusEngineSpeed2, statusEngineTemperature, statusBattery2 (12 V charge %); Vehicle2 statusCarSpeed2 (the
- *     km Health counts itself); TPMS statusTyrePressure (read every 10 s, as BMW's own x_call does)
+ *     km Health counts itself, also read every second); TPMS statusTyrePressure (read every 10 s, as BMW's own x_call does)
  *   broadcast, only while the screen is shown (watching the cluster unasked disturbed other apps upstream):
  *     KombiInterface_2 cbsDataServiceList (service items), ccList / newCCMessage (Check Control names);
  *     CheckControlMaster basicList (the messages on now)
@@ -243,7 +243,9 @@ mgu.run({
                 },
             }],
         ];
-        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === TPMS ? { pollMs: 10000 } : b[0] === CDS ? { pollMs: 2000 } : undefined)))
+        // re-read as often: the car sends its speed only when it changes, so at a steady speed the km went uncounted (F315)
+        const POLL = {}; POLL[TPMS] = 10000; POLL[CDS] = 2000; POLL[VEH] = 1000;
+        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, POLL[b[0]] ? { pollMs: POLL[b[0]] } : undefined)))
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 

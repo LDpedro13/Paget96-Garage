@@ -59,9 +59,11 @@ function reply(target, sid, data) {
     const did = (data[0] << 8) | data[1], f = SME[did];
     return f ? [0x62, data[0], data[1]].concat(f()) : [0x7F, 0x22, 0x31];
 }
+const pollOf = {};        // interface -> the re-read the app asked for (kit signals.js opts.pollMs)
 const signals = {
     // every watch keeps its own handlers, as on the head unit (the app and lib/ui.js both watch VehicleCondition)
-    watch(iface, inst, handlers) {
+    watch(iface, inst, handlers, log, opts) {
+        if (opts && opts.pollMs) pollOf[iface] = opts.pollMs;
         const w = watchers[iface] = watchers[iface] || {};
         Object.keys(handlers).forEach((f) => { (w[f] = w[f] || []).push(handlers[f]); });
         return Promise.resolve({ iface: iface, available: true, proxy: { of: iface } });
@@ -107,6 +109,8 @@ async function tap(key) {
     require(path.join(dir, 'main.js'));
     await global.__p96app.start(ctx);
     visible('MAIN', true);
+    // the car sends its speed only when it changes: without a re-read a steady speed adds no km (F315)
+    assert.ok(pollOf['de.bmw.infotainment.vehicle.Vehicle2'] <= 1000, 'speed not re-read every second: ' + pollOf['de.bmw.infotainment.vehicle.Vehicle2']);
     for (let i = 0; i < 20; i++) { car(50, 0); await sleep(100); }
     assert.ok(sent.some((s) => /^07 22 DD BC/.test(s)), 'the charge was not asked');
     let data = JSON.parse(fs.readFileSync(path.join(dir, 'data', 'electric.json'), 'utf8') || '{}');

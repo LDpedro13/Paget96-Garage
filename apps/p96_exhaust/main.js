@@ -10,7 +10,7 @@
  *
  * Where the values come from:
  *   broadcast (always, nothing is sent to the car): CDS statusEngineSpeed2, statusEngineTemperature (coolant);
- *     Vehicle2 statusCarSpeed2 (the km Exhaust counts itself); VehicleInformation statusGearboxDrive / DataPowerTrain2
+ *     Vehicle2 statusCarSpeed2 (the km Exhaust counts itself, also read every second); VehicleInformation statusGearboxDrive / DataPowerTrain2
  *     (gear); FES statusFESVehicleDynamicSwitchHMI and, on M cars, MDrive controlDisplayMSystems (drive mode,
  *     lib/drivemode.js); EnvironmentalInformation ExteriorTemperature
  *   the engine unit, 22 <DID> (several in one request, lib/reads.js) through the kit's read-only link, while the screen is shown (exlink.js):
@@ -225,7 +225,8 @@ mgu.run({
                 },
             }],
         ];
-        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log)))
+        // the speed re-read every second: the car sends it only when it changes, so at a steady speed the km went uncounted (F315)
+        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === VEH ? { pollMs: 1000 } : undefined)))
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 
