@@ -30,6 +30,7 @@ const { CarSign } = require('./carsign');
 const { Limit } = require('./limit');
 const { MapGet } = require('./mapget');
 const { Panel } = require('./panel');
+const { Guard } = require('./guard');
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();
 const { DriveMode, modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
@@ -42,6 +43,8 @@ mgu.run({
         const now = () => Date.now(), t0 = now();
         const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear', 'accel', 'torque']);
         const usingDemo = () => UI.demoOn(val('demo'));
+        // the timers below, guarded (F286): an error in one would end the app, and a crash wipes its data folder
+        const guard = new Guard(log);
         // the speed as the dashboard shows it (setting Speed): a car without the signal keeps the true speed
         const dash = new ShownSpeed();
         // the car's own speed limit and cruise speed: logged only, until a drive shows what they mean (I405)
@@ -60,7 +63,7 @@ mgu.run({
         // the region's map, fetched once over the Store's uplink when the car is where no map in the car reaches (mapget.js)
         const mapget = new MapGet({ dataDir: ctx.dataDir, log });
         const limit = new Limit({ dirs: [path.join(__dirname, 'maps'), path.join(ctx.dataDir, 'maps')], log,
-            onMissing: (lat, lon) => { mapget.need(lat, lon).then((f) => { if (f) limit.rescan(); }); } });
+            onMissing: (lat, lon) => { mapget.need(lat, lon).then((f) => { if (f) limit.rescan(); }).catch((e) => guard.fail('speed limit map', e)); } });
         const mapLine = () => {
             const m = limit.map(), g = mapget.view();
             if (g.step === 'download') return [g.text + (g.pct !== null ? ', ' + g.pct + ' %' : ''), 'info'];
@@ -74,12 +77,12 @@ mgu.run({
             currentLocation: (v) => { if (limitOn() && v && v.coordinatesValid !== false) limit.fix(v.latitude, v.longitude, v.heading); },
         }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
         let limitWas = false;
-        setInterval(() => {
+        setInterval(guard.wrap('speed limit', () => {
             const on = limitOn();
             if (!on) { if (limitWas) limit.reset(); limitWas = false; return; }
             limitWas = true;
             if (car.carPresent()) limit.step(car.data().speed);
-        }, 500);
+        }), 500);
 
         /* ---------- the engine, found once (read only), for the rev scale: never a setting (owner 2026-12-02) ---------- */
         const engineStore = E.fileStore(fs, path.join(ctx.dataDir, 'engine.json'));
@@ -151,8 +154,11 @@ mgu.run({
         const call = new Call(log);
         ctx.signals.watch(CALL_IFACE, '1', { aggregatedCallState: (v) => call.feed(v) }, log)
             .catch((e) => log.warn('call state: ' + (e && e.message || e)));
-        setInterval(() => {
+        setInterval(guard.wrap('glass', () => {
             const t = now(), live = car.carPresent() && !usingDemo();
+            // stopped after repeated errors (F286): off until the driver turns Show on the HUD off and on
+            if (val('hudOn') === 'off') guard.reset();
+            if (guard.tripped()) { if (glass.mode !== 'off') glass.show('off'); return; }
             const wanted = val('hudOn') === 'test' ? 'test' : val('hudOn') === 'on' && (live || usingDemo()) ? 'on' : 'off';
             const mode = gate.step(wanted !== 'off') ? wanted : 'off';
             // nothing on the HUD: no frame made at all (D36)
@@ -162,15 +168,15 @@ mgu.run({
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
             const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv ? 'turn' : val('hudLayout') });
-            try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f); } catch (e) { log.warn('hud: ' + e); }
-        }, 33);
+            glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f);
+        }, true), 33);
 
         // the demo ends by itself when the car drives (F209): the windscreen then shows the car's own values again
         const moving = D.moveWatch();
-        setInterval(() => {
+        setInterval(guard.wrap('demo', () => {
             if (!usingDemo() || !car.carPresent()) { moving.step(null, now()); return; }
             if (moving.step(car.data().speed, now())) { log.info('demo: off, the car drives'); settings.set('demo', 'off', 'user'); }
-        }, 500);
+        }), 500);
 
         /* ---------- our picture on the instrument cluster (panel.js, I96 and I276, D71): off until the driver turns it on ---------- */
         // the drive mode (theme only in Sport), the outside temperature and the tyres, listened to only
@@ -214,10 +220,10 @@ mgu.run({
             // the theme only in Sport unless the driver wants it always (Comfort and Eco Pro give BMW's back)
             return val('clusterWhen') === 'always' || modeClass(driveMode.now()) === 'sport';
         };
-        setInterval(() => {
-            const on = panelOn();
-            try { panel.show(on, on ? panelFrame(now()) : null); } catch (e) { log.warn('cluster: ' + e); }
-        }, 1000 / 15);
+        setInterval(guard.wrap('cluster', () => {
+            const on = !guard.tripped() && panelOn();
+            panel.show(on, on ? panelFrame(now()) : null);
+        }, true), 1000 / 15);
 
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
         st.report = Report.forApp(ctx);
@@ -251,7 +257,7 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = gate.holds() ? 'held: ' + gate.holds() : glass.mode === 'away' ? 'held: call' : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : glass.mode === 'away' ? 'held: call' : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
