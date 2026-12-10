@@ -362,6 +362,10 @@ function mono() { const t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; }
 function Tracker() {
     const route = { state: null, provider: null, carplay: false, aa: false, since: null, sureSince: -Infinity, resetAt: -Infinity, sureSeen: false };
     let turn = null, turnAt = 0, dart = null, dartAt = 0, lanes = null, lanesAt = -Infinity, lastErr = null;
+    // whose lanes show (F345): BMW's guidance and the phone's both send rows into the car, and an old row from one could
+    // win over the other's. Guidance wins once it has sent a row this route (Apple Maps fills it on a G21); the phone's
+    // rows count only until then. A source's empty row clears only its own lanes.
+    let laneSrc = null;
     // the last readable turn (giving way counts from it), the last reply of any kind, the current turn's identity
     let lastTurnAt = -Infinity, lastDataAt = -Infinity, turnKey = '';
     // given way for this route; when the directions were last asked for (coming back on after a pause restarts the count)
@@ -396,7 +400,7 @@ function Tracker() {
     };
     /** Showing needs a route: once CarPlay / Android Auto / BMW said for certain, that; else the provider will do. */
     const routing = () => (route.sureSeen ? routeSure(route) : routingOf(route));
-    const reset = (now) => { turn = null; dart = null; lanes = null; turnKey = ''; route.resetAt = now; };
+    const reset = (now) => { turn = null; dart = null; lanes = null; laneSrc = null; turnKey = ''; route.resetAt = now; };
     const self = {
         /** A field of one of the sources (navlog.js's names): guidance / phone / carplay / androidauto; 'available'. */
         field(src, name, v, now) {
@@ -413,7 +417,13 @@ function Tracker() {
             else if (name === 'projectedGuidanceActive') route[src === 'carplay' ? 'carplay' : 'aa'] = v === true;
             else if (name === 'projectedGuidanceMetadataAvailable') meta[src === 'carplay' ? 'carplay' : 'androidauto'] = v === true ? true : v === false ? false : null;
             else if (name === 'conclusiveDart') { dart = decodeDart(v); dartAt = now; seen(dart, now); }
-            else if (name === 'currentLaneGuiding') { lanes = decodeLanes(v); lanesAt = now; }
+            else if (name === 'currentLaneGuiding') {
+                const row = decodeLanes(v);
+                if (row ? src === 'guidance' || laneSrc !== 'guidance' : laneSrc === null || laneSrc === src) {
+                    lanes = row; lanesAt = now;
+                    if (row) laneSrc = src;
+                }
+            }
             if (routeSure(route)) route.sureSeen = true;
             // the phone named as the provider says it isn't guiding (CarPlay can stay the provider after a cancel,
             // also when Redline starts after it): its flag counts from now on, the provider alone no longer does
@@ -629,10 +639,15 @@ class Nav {
     }
     start() {
         if (this.p) return;
-        const T = this.T;
+        const T = this.T, laneSaid = {};
         const tap = (src, name, v, askedAt) => {
             const now = mono();
             if (src === 'events') { if (name === 'reply') T.events(v, now, askedAt); else if (name === 'error') T.failed(v); return; }
+            // both lane sources in the log, each when its row changes, for a drive to show which one the car fills (F345)
+            if (name === 'currentLaneGuiding') {
+                const row = decodeLanes(v), said = row ? row.lanes.map((l) => (l.hi ? '*' : '') + l.follow).join(',') + ' rec ' + row.rec : 'none';
+                if (laneSaid[src] !== said) { laneSaid[src] = said; this.log.info('nav: lanes from ' + src + ': ' + said); }
+            }
             T.field(src, name, v, now);
         };
         this.p = probe(this.ctx, this.log, tap, { wanted: this.opts.wanted, routing: () => T.routing() });

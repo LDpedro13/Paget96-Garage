@@ -273,6 +273,27 @@ const drive = (T, from, to, mode) => { let v = null; for (let t = from; t <= to;
     ok(drive(T, t0 + 54400, t0 + 54400).show.lanes !== null, 'lanes sent after it: shown');
     T.field('guidance', 'currentLaneGuiding', { rows: [], carPositionLaneIndex: 255 }, t0 + 54600);
     ok(drive(T, t0 + 54600, t0 + 54600).show.lanes === null, 'rows: [] clears the lanes');
+    // one lane source wins (F345): guidance sent a row this route, so a phone's row never replaces it, nor its empty row
+    const oneLane = { rows: [{ lanes: [{ directionToFollow: 'LEFT', isHighlighted: true }] }] };
+    T.field('guidance', 'currentLaneGuiding', laneRows[0].v, t0 + 54650);
+    T.field('phone', 'currentLaneGuiding', oneLane, t0 + 54660);
+    ok(drive(T, t0 + 54670, t0 + 54670).show.lanes.lanes.length === 3, 'a phone row does not win over guidance');
+    T.field('phone', 'currentLaneGuiding', { rows: [] }, t0 + 54680);
+    ok(drive(T, t0 + 54690, t0 + 54690).show.lanes.lanes.length === 3, 'a phone empty row does not clear guidance lanes');
+    T.field('guidance', 'currentLaneGuiding', { rows: [] }, t0 + 54700);
+    ok(drive(T, t0 + 54710, t0 + 54710).show.lanes === null, 'guidance empty row clears its own lanes');
+    T.field('phone', 'currentLaneGuiding', oneLane, t0 + 54720);
+    ok(drive(T, t0 + 54730, t0 + 54730).show.lanes === null, 'guidance keeps the lanes for this route: no phone row after it');
+    {
+        // a route where only the phone sends rows: they show, and its own empty row clears them
+        const Q = Nav.Tracker();
+        Q.field('guidance', 'guidanceState', 'ACTIVE', t0);
+        Q.events(replies[0].v, t0 + 100, t0);
+        Q.field('phone', 'currentLaneGuiding', oneLane, t0 + 100);
+        ok(drive(Q, t0 + 200, t0 + 200).show.lanes.lanes.length === 1, 'phone rows show while guidance sends none');
+        Q.field('phone', 'currentLaneGuiding', { rows: [] }, t0 + 300);
+        ok(drive(Q, t0 + 400, t0 + 400).show.lanes === null, 'phone empty row clears its lanes');
+    }
     // "Near turns": lanes always show
     T.events(replies[0].v, t0 + 55000, t0 + 54900);
     T.field('guidance', 'currentLaneGuiding', laneRows[0].v, t0 + 55000);
