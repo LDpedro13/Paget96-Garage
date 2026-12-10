@@ -293,6 +293,48 @@ test('get: old, then gone', async () => {
     r.stop();
 });
 
+// another reader's shared read of the same unit that starts with our id: 62 58 00 <data> 44 44 09 (F360)
+const theirs = (d) => [0x62, 0x58, 0x00].concat(d, [0x44, 0x44, 0x09]);
+
+test('F360: a length learned from another reader\'s shared reply is set right, and no value takes the next one\'s bytes', async () => {
+    const A = 0x5800, B = 0x5801, link = car({ 0x12: { ids: { [A]: [1, 2], [B]: [3] } } }), own = link.read;
+    let first = true;
+    link.read = (unit, id) => { if (id === A && first) { first = false; link.sent.push({ unit: unit, ids: [id] }); return later(theirs([1, 2])); } return own.call(link, unit, id); };
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    await r.read(0x12, [A, B]);
+    let got = await r.read(0x12, [A, B]);
+    assert.deepStrictEqual(got[A], [0x62, 0x58, 0x00, 1, 2], 'A took B\'s bytes: ' + got[A]);
+    assert.deepStrictEqual(got[B], [0x62, 0x58, 0x01, 3]);
+    link.sent.length = 0;
+    got = await r.read(0x12, [A, B]);
+    assert.deepStrictEqual(link.sent, [{ unit: 0x12, ids: [A, B] }], 'then shared again');
+    assert.deepStrictEqual(got[A], [0x62, 0x58, 0x00, 1, 2]);
+    assert.deepStrictEqual(got[B], [0x62, 0x58, 0x01, 3]);
+    r.stop();
+});
+
+test('F360: a known length holds against a longer reply to a read of its own', async () => {
+    const A = 0x5800, link = car({ 0x12: { ids: { [A]: [1, 2] } } }), own = link.read;
+    let n = 0;
+    link.read = (unit, id) => (++n === 2 ? later(theirs([5, 6])) : own.call(link, unit, id));
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    await r.read(0x12, [A]);
+    const got = await r.read(0x12, [A]);
+    assert.deepStrictEqual(got[A], [0x62, 0x58, 0x00, 5, 6], 'the value cut at its own length');
+    assert.deepStrictEqual(r.get(0x12, A).bytes, [5, 6]);
+    r.stop();
+});
+
+test('F360: a unit that leaves an id out costs no extra read of the others', async () => {
+    const list = ids(3), link = car({ 0x12: { ids: data(list), omit: [0x5801] } });
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    await r.read(0x12, list);
+    link.sent.length = 0;
+    await r.read(0x12, list);
+    assert.deepStrictEqual(link.sent, [{ unit: 0x12, ids: list }, { unit: 0x12, ids: [0x5801] }]);
+    r.stop();
+});
+
 test('a read cancelled in the kit (undefined) is answered with null and counts as no miss', async () => {
     const list = ids(2), link = car({ 0x12: { ids: data(list) } });
     link.read = () => later(undefined);
