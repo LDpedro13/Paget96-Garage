@@ -580,7 +580,8 @@ test('Warm-up: the shared model (lib/warmup.js), its page only for a car that re
     const r0 = new Recorder(1920, 720), drawn0 = [], text0 = r0.text;
     r0.text = function (s) { drawn0.push(String(s)); return text0.apply(this, arguments); };
     P.draw(r0, m, 1);
-    assert(drawn0.join(' ').indexOf('COLD OIL') >= 0, 'the page shows the word (' + drawn0.filter((w) => /shift/.test(w)) + ')');
+    // the word, or the reason line above the shift line that says the same (one line each inside the ring, owner 2026-12-10)
+    assert(drawn0.join(' ').indexOf('COLD OIL') >= 0 || drawn0.indexOf('held by the engine oil') >= 0, 'the page shows the word (' + drawn0.filter((w) => /shift|held/.test(w)) + ')');
     m.v.oil = 100; m.v.coolant = 95; m.v.gearbox = 70;
     const warm = m.warmup();
     assert(warm.warm && warm.rpm === warm.redline, 'warm: the full revs');

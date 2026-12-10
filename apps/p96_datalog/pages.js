@@ -1093,6 +1093,7 @@ const WARM_NAME = { oil: 'Engine oil', coolant: 'Coolant', gearbox: 'Gearbox oil
 const HOLDS = { oil: 'the engine oil', gearbox: 'the gearbox oil', coolant: 'the coolant (no oil value)' };
 /** The minutes words: 0 warm, a number "in about N min", null not warming yet. */
 const etaWords = (e) => (e === 0 ? 'warm' : isNum(e) ? 'warm in about ' + e + ' min' : 'not warming yet');
+let lastWhy = '';         // the reason line as it fades out
 function pageWarmup(cv, m, t) {
     const U = units(m), st = m.warmup(), W = M.W, eta = st.eta || {}, parts = st.parts;
     const hh = UI.hh(), RP = 48, rr = Math.min(150, Math.round(hh * 0.3)), cx = L + RP + rr - 22, cy = T + Math.round(hh / 2), x0 = L + 2 * (RP + rr);
@@ -1102,15 +1103,27 @@ function pageWarmup(cv, m, t) {
     for (let v = 0; v <= top - 400; v += 1000) scale.push(v);
     scale.push(top);
     const sv = UI.glide('dlwu|red', st.rpm, null, 16), a = (v) => -135 + 270 * Math.max(0, Math.min(1, v / top));
-    UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: top, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
-        color: st.cold ? 'warm' : 'ok', scale: scale, info: INFO.warmLimit });
-    if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
+    /* the lines under the number stay inside the ring (owner 2026-12-10 01:32: "held by the engine oil" ran into the ring's
+       ends): with the reason line shown the number and its unit slide up 52 px, with the shift line alone 24 px, and the
+       reason fades in as they go; hidden, all slides back down. k eases 0 to 1 in 450 ms (UI.anim). */
     const why = st.known === false ? 'no temperature yet' : st.by ? 'held by ' + HOLDS[st.by] : st.cold ? '' : 'everything warm';
-    if (why) UI.fitText(cv, why, cx, cy + 76, 18, st.cold ? C.amber : C.green, { font: 'bold', align: 'center', literal: true }, 2 * rr - 30);
+    if (why) lastWhy = why;
+    const k = UI.anim('dlwu|why', why ? 1 : 0, 450), lift = 24 + 28 * k;
+    UI.ring(cv, cx, cy, rr, { value: st.rpm, min: 0, max: top, decimals: 0, text: rpmText(sv), unit: 'rpm', label: 'Safe limit now',
+        color: st.cold ? 'warm' : 'ok', scale: scale, info: INFO.warmLimit, lift: lift });
+    if (sv < st.redline - 25) cv.arc(cx, cy, rr - 7, rr + 7, a(sv), a(st.redline), UI.withAlpha(C.red, 0.55), { round: true });
+    const wy = cy + 76 - lift;
+    // one line each, never wrapped (a second line ran into the ring); the page's type has a least size, so room is made by the lift
+    const line = (str, y, size, col) => cv.text(str, cx, y, size, col, { font: 'bold', align: 'center', literal: true });
+    if (k > 0.01 && lastWhy) {
+        if (k < 0.999 && cv.alpha) cv.alpha(k);
+        line(lastWhy, wy + 8 * (1 - k), 17, st.cold || !why ? C.amber : C.green);
+        if (k < 0.999 && cv.alpha) cv.alpha(1);
+    }
     // the shift point now, lowered while the oil is cold, and why in a word: the HUD's shift cue shows the same (I54)
-    const sh = st.shift || { rpm: st.redline, cold: false, word: null };
-    UI.fitText(cv, 'shift ' + rpmText(sh.rpm) + ' rpm' + (sh.cold && sh.word ? '  ' + sh.word : ''), cx, cy + 100, 16, sh.cold ? C.amber : C.soft,
-        { font: 'bold', align: 'center', literal: true }, 2 * rr - 40);
+    const sh = st.shift || { rpm: st.redline, cold: false, word: null }, sy = wy + 24 * k;
+    // (the word, COLD GEARBOX, only when the reason line above does not already say it)
+    line('shift ' + rpmText(sh.rpm) + ' rpm' + (sh.cold && sh.word && !(why && st.by) ? '  ' + sh.word : ''), sy, 16, sh.cold ? C.amber : C.soft);
     cv.text('redline ' + rpmText(st.redline) + ' rpm', cx, Math.min(cy + rr + 46, T + hh - 6), 15, C.dim, { align: 'center', literal: true });
     /* one card for each part this car reports */
     const gap = 18, ks = ['oil', 'coolant', 'gearbox'].filter((k) => parts[k]), th = Math.floor((hh - 14) * 0.56), bh = hh - 14 - th;
