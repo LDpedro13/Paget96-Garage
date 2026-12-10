@@ -122,10 +122,11 @@ test('menu: stays for the delay, fades out, never with 0', () => {
 /* ---------- doors ---------- */
 test('doors: open switches named, closed list empty, no door field null', () => {
     assert.deepStrictEqual(M.doorsOf({ statusDoorSwitchDRD: 0, statusDoorSwitchPSD: 0, statusDoorSwitchDRDR: 0, statusDoorSwitchPSDR: 0 }), []);
-    assert.deepStrictEqual(M.doorsOf({ statusDoorSwitchDRD: 'TUER_OFFEN', statusDoorSwitchPSD: 'TUER_GESCHLOSSEN', statusDoorSwitchPSDR: 1 }), ['driver', 'rear right']);
+    assert.deepStrictEqual(M.doorsOf({ statusDoorSwitchDRD: 'TUER_OFFEN', statusDoorSwitchPSD: 'TUER_GESCHLOSSEN', statusDoorSwitchPSDR: 1 }), ['driver', 'passenger rear'], 'the rear doors by side, right hand drive too (F356)');
     assert.strictEqual(M.doorsOf({ other: 1 }), null);
     assert.strictEqual(M.windowsOf({ statusDoorSwitchDRD: 0 }), null);
     assert.deepStrictEqual(M.windowsOf({ positionWindowDR: 0, positionWindowPS: 40 }), { open: 1, of: 2 });
+    assert.deepStrictEqual(M.windowsOf({ statusWindowDR: 'FENSTER_GESCHLOSSEN', statusWindowPS: 'FENSTER_ZWISCHENSTELLUNG', statusWindowDRR: 'FENSTER_OFFEN' }), { open: 2, of: 3 }, 'a window part way down is open (F357)');
     assert.strictEqual(M.lockOf({ statusCentralLocking: 'VERRIEGELT' }), true);
     assert.strictEqual(M.lockOf({ statusCentralLocking: 'ENTRIEGELT' }), false);
     assert.strictEqual(M.lockOf({ statusDoorSwitchDRD: 0 }), null);

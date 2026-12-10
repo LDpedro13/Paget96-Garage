@@ -148,9 +148,12 @@ function iceRisk(t) {
 /* DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus: each door's switch is 1 or ..._OFFEN when open (as
  * upstream's Ambient config reads it). The windows are found by name (any field with Window in it) and only shown once
  * the car has sent one (unsure); the lock and the lids below. */
-const DOORS = { statusDoorSwitchDRD: 'driver', statusDoorSwitchPSD: 'passenger', statusDoorSwitchDRDR: 'rear left', statusDoorSwitchPSDR: 'rear right' };
+const DOORS = { statusDoorSwitchDRD: 'driver', statusDoorSwitchPSD: 'passenger', statusDoorSwitchDRDR: 'driver rear', statusDoorSwitchPSDR: 'passenger rear' };
+// DRDR and PSDR are the driver's and the passenger's side, not left and right: a right hand drive car has them the other way (F356)
 const OPEN = /(^|_)(OFFEN|GEOEFFNET|OPEN|OPENED|AUF)$/;
 const isOpen = (x) => x === 1 || x === true || OPEN.test(String(x));
+// a window part way down (FENSTER_ZWISCHENSTELLUNG, I125) is open too (F357)
+const PART_OPEN = /(^|_)(ZWISCHENSTELLUNG|PARTLY_OPEN|PARTIAL|INTERMEDIATE)$/;
 /** The doors as a list of the open ones, or null when the struct has no door field. */
 function doorsOf(v) {
     if (!v || typeof v !== 'object') return null;
@@ -164,7 +167,7 @@ function windowsOf(v) {
     const keys = Object.keys(v).filter((k) => /window/i.test(k) && (typeof v[k] === 'number' || typeof v[k] === 'string'));
     if (!keys.length) return null;
     // a position (0 closed, more is open) or an open / closed name
-    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 && x < 255 : isOpen(x); });
+    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 && x < 255 : isOpen(x) || PART_OPEN.test(String(x)); });
     return { open: open.length, of: keys.length };
 }
 const LOCKED = /(VERRIEGELT|GESICHERT|LOCKED|SECURED)$/, UNLOCKED = /(ENTRIEGELT|UNLOCKED|UNSECURED)$/;

@@ -166,7 +166,7 @@ function carState(cv, cx, cy, k, st) {
     st = st || {};
     const side = 63 * 0.84 * k, open = st.doors || [];
     UI.carTop(cv, cx, cy, k);
-    [['driver', -1, -52], ['passenger', 1, -52], ['rear left', -1, 8], ['rear right', 1, 8]].forEach((d) => {
+    [['driver', -1, -52], ['passenger', 1, -52], ['driver rear', -1, 8], ['passenger rear', 1, 8]].forEach((d) => {
         const o = open.indexOf(d[0]) >= 0, ang = o ? 0.9 : 0, hx = cx + d[1] * side, hy = cy + d[2] * k, L = 56 * k;
         cv.line(hx, hy, hx + d[1] * L * Math.sin(ang), hy + L * Math.cos(ang), 5, o ? C.amber : C.green);
     });
