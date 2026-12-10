@@ -129,6 +129,18 @@ For development only: build a package on a PC (see [Building](#building)) and in
 [publishing guide](https://github.com/robertnisipeanu/mgu-store/blob/main/docs/PUBLISHING.md)
 describes.
 
+When you copy an app's `app.js` by hand, also delete its `data/app.js.bytecode`: the head unit's Node reuses the cached
+code of any bundle of the same length, so the old app would keep running (the Store does this for you).
+
+### If an app does not install or start
+
+- **No app starts and installs are refused.** A head unit whose coding is missing or set back to the default never
+  starts the app manager. This happens most often after enabling SSH or after a flash; code the head unit again.
+- **A tile is missing.** The MGU Store's `install.sh status` prints the state of every tile and changes nothing. Its
+  output is the most useful thing to add to a [report](#send-a-report) or an issue.
+- **After a factory reset.** A reset wipes the installed apps and their data (`/var/opt/public` and
+  `/var/opt/personal`), so install them again from the Store; tools installed with root under `/var/opt/<tool>` stay.
+
 ## The apps
 
 | | App | What it does |
