@@ -183,6 +183,25 @@ test('map download: a file that does not match its sha256 is thrown away; offlin
     assert.strictEqual(off.view().step, 'offline');
 });
 
+test('map download: a pack that failed is the one tried again after 10 minutes, not a larger one (F347)', async () => {
+    const data = fs.mkdtempSync(path.join(os.tmpdir(), 'p96hud-'));
+    const srv = served(fs.readFileSync(path.join(dir, 'RS.p96l')));
+    let t = 0, cut = true;
+    const get = (url, d, onData) => {
+        if (cut && /\/rs\.p96l\.gz$/.test(url)) { srv.asked.push(url); return Promise.reject(new Error('the connection was cut')); }
+        return srv.get(url, d, onData);
+    };
+    const g = new MG.MapGet({ dataDir: data, get: get, lease: () => ({ dns: ['1.1.1.1'] }), now: () => t });
+    assert.strictEqual(await g.need(44.8, 20.4), null);
+    assert.strictEqual(g.view().step, 'error');
+    cut = false;
+    t += 11 * 60000;
+    const f = await g.need(44.8, 20.4);
+    assert.ok(f && /rs\.p96l$/.test(f), 'Serbia again, not Europe or no map: ' + f);
+    assert.ok(!srv.asked.some((u) => /\/eu\.p96l\.gz$/.test(u)), 'Europe was fetched in place of Serbia');
+    assert.strictEqual(g.view().step, 'done');
+});
+
 test('map download: only https to GitHub release hosts', async () => {
     for (const u of ['http://github.com/x', 'https://example.com/maps.json', 'https://github.com.evil.io/x']) {
         let err = null;

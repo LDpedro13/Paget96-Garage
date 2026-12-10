@@ -116,7 +116,7 @@ class MapGet {
         this.state = { step: 'idle', text: null, pct: null };
         this.failT = null;
         this.list = null;
-        this.tried = {};          // pack ids fetched in this run (once each)
+        this.tried = {};          // pack ids fetched in this run (once each; one that failed is tried again)
     }
     /** For the screen: { step: idle | list | download | done | offline | none | error, text, pct }. */
     view() { return this.state; }
@@ -130,6 +130,7 @@ class MapGet {
         const l = this.o.lease ? this.o.lease() : lease(this.o.dataDir);
         if (!l) { this._set('offline', 'The map for this region needs the internet once: connect a phone (How to use).'); return null; }
         this.busy = true;
+        let p = null;
         try {
             if (!this.list) {
                 this._set('list', 'Looking for the map of this region');
@@ -137,11 +138,13 @@ class MapGet {
                 await this.get(LIST, l.dns, (b) => parts.push(b), LIST_MAX);
                 this.list = packsOf(Buffer.concat(parts).toString('utf8'));
             }
-            const p = packsAt(this.list, lat, lon).filter((x) => !this.tried[x.id])[0];
+            p = packsAt(this.list, lat, lon).filter((x) => !this.tried[x.id])[0];
             if (!p) { this._set('none', 'No map for this region yet.'); this.failT = this.now(); return null; }
             this.tried[p.id] = true;
             return await this._fetch(p, l);
         } catch (e) {
+            // a pack that failed is the one tried again in 10 minutes, not skipped for a larger one or "no map" (F347)
+            if (p) delete this.tried[p.id];
             this.failT = this.now();
             this.log.warn('speed limit map: ' + (e && e.message || e));
             this._set('error', 'The map could not be fetched: ' + failWords(e) + '. It tries again in 10 minutes.');
