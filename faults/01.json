@@ -1,0 +1,3262 @@
+{
+"010000": [
+"COMBO2x_RSC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010001": [
+"COMBO2x_RSC: acceleration out of range",
+"Airbag (ACSM), info: the acceleration reading is out of range. Internal crash sensor note."
+],
+"010002": [
+"COMBO2x_RSC: start-up self-test failed",
+"Airbag (ACSM), info: the sensor failed its self-test at start-up. Internal crash sensor note."
+],
+"010003": [
+"COMBO2z_ISC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010004": [
+"COMBO2z_ISC: X acceleration out of range",
+"Airbag (ACSM), info: the X acceleration reading is out of range. Internal crash sensor note."
+],
+"010005": [
+"COMBO2z_ISC: Y acceleration out of range",
+"Airbag (ACSM), info: the Y acceleration reading is out of range. Internal crash sensor note."
+],
+"010006": [
+"COMBO2y_PSC: start-up self-test failed",
+"Airbag (ACSM), info: the sensor failed its self-test at start-up. Internal crash sensor note."
+],
+"010007": [
+"COMBO2z_RISC: temperature signal fault",
+"Airbag (ACSM), info: the sensor temperature signal is faulty. Internal crash sensor note."
+],
+"010008": [
+"COMBO2z_RISC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"010009": [
+"COMBO2y_PSC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01000A": [
+"COMBO2x_RSC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01000D": [
+"COMBO2z_RISC: start-up self-test failed",
+"Airbag (ACSM), info: the sensor failed its self-test at start-up. Internal crash sensor note."
+],
+"01000F": [
+"LIN bus: response error",
+"Airbag (ACSM), info: the LIN bus (seat occupancy sensor line) returned a wrong response."
+],
+"010010": [
+"LIN bus: no response",
+"Airbag (ACSM), info: a LIN bus device did not answer (no response)."
+],
+"010011": [
+"LIN bus: timeout",
+"Airbag (ACSM), info: a LIN bus device did not answer in time."
+],
+"010012": [
+"Fault memory locked",
+"Airbag (ACSM), info: the diagnosis master has locked the fault memory."
+],
+"010013": [
+"PIA: input/output error",
+"Airbag (ACSM), info: an internal input/output error was logged (PIA_E_IO_ERROR)."
+],
+"010014": [
+"Park master software ended with error",
+"Airbag (ACSM), info: the park master software component ended with an error."
+],
+"010015": [
+"Pre-crash software ended with error",
+"Airbag (ACSM), info: the pre-crash software component ended with an error."
+],
+"010016": [
+"Seat belt reminder software ended with error",
+"Airbag (ACSM), info: the seat belt reminder software component ended with an error."
+],
+"010017": [
+"Driver awareness software ended with error",
+"Airbag (ACSM), info: the driver awareness condition software component ended with an error."
+],
+"010018": [
+"BAC software ended with error",
+"Airbag (ACSM), info: the BAC software component ended with an error."
+],
+"010019": [
+"FGS/HV: safing sensor arming missing",
+"Airbag (ACSM), info: the safing sensor arming is missing for the FGS/HV satellite (crash sensor)."
+],
+"01001A": [
+"FGS/HV: safing path blocked",
+"Airbag (ACSM), info: the FGS/HV safing path is blocked."
+],
+"01001B": [
+"FGS/HV: near deployment outside speed window",
+"Airbag (ACSM), info: an FGS/HV near deployment happened outside the allowed speed window."
+],
+"01001C": [
+"PTS: speed message missing during alert",
+"Airbag (ACSM), info: the pedestrian protection (PTS) algorithm did not get the vehicle speed in time during an alert."
+],
+"01001D": [
+"FGS/HV: temperature information missing",
+"Airbag (ACSM), info: the FGS/HV temperature information is not available."
+],
+"01001E": [
+"COMBO2z_ISC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"01001F": [
+"COMBO2z_ISC: acceleration out of range",
+"Airbag (ACSM), info: the acceleration reading is out of range. Internal crash sensor note."
+],
+"010020": [
+"Speed signal faulty",
+"Airbag (ACSM), info: the vehicle speed signal is faulty."
+],
+"010021": [
+"COMBO2z_ISC: sensor voltage fault",
+"Airbag (ACSM), info: a sensor supply voltage fault. Internal crash sensor note."
+],
+"010022": [
+"COMBO2y_PSC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010023": [
+"COMBO2z_RISC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010024": [
+"COMBO2z_RISC: Y acceleration out of range",
+"Airbag (ACSM), info: the Y acceleration reading is out of range. Internal crash sensor note."
+],
+"010025": [
+"COMBO2y_PSC: temperature signal fault",
+"Airbag (ACSM), info: the sensor temperature signal is faulty. Internal crash sensor note."
+],
+"010026": [
+"COMBO2x_RSC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010027": [
+"COMBO2x_RSC: Z acceleration out of range",
+"Airbag (ACSM), info: the Z acceleration reading is out of range. Internal crash sensor note."
+],
+"010028": [
+"COMBO2x_RSC: temperature signal fault",
+"Airbag (ACSM), info: the sensor temperature signal is faulty. Internal crash sensor note."
+],
+"010029": [
+"Crash algorithm: alert threshold reached",
+"Airbag (ACSM), info: the crash algorithm alert threshold was reached."
+],
+"01002A": [
+"PTS pressure tube: alert threshold reached",
+"Airbag (ACSM), info: the pedestrian protection (PTS, pressure tube system) alert threshold was reached."
+],
+"01002B": [
+"Front/rear crash: speed missing during alert",
+"Airbag (ACSM), info: the front/rear crash algorithm did not get the vehicle speed in time during an alert."
+],
+"01002C": [
+"COMBO2z_ISC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01002D": [
+"COMBO2z_ISC: start-up self-test failed",
+"Airbag (ACSM), info: the sensor failed its self-test at start-up. Internal crash sensor note."
+],
+"01002E": [
+"COMBO2z_ISC: temperature signal fault",
+"Airbag (ACSM), info: the sensor temperature signal is faulty. Internal crash sensor note."
+],
+"01002F": [
+"COMBO2z_RISC: acceleration out of range",
+"Airbag (ACSM), info: the acceleration reading is out of range. Internal crash sensor note."
+],
+"010030": [
+"COMBO2z_RISC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010031": [
+"COMBO2y_PSC: rotation rate out of range",
+"Airbag (ACSM), info: the rotation rate reading is out of range. Internal crash sensor note."
+],
+"010032": [
+"Park master software ended with error",
+"Airbag (ACSM), info: the park master software component ended with an error."
+],
+"010033": [
+"Rollover e-call triggered",
+"Airbag (ACSM), info: a rollover emergency call trigger was logged."
+],
+"010034": [
+"Rollover e-call near deployment",
+"Airbag (ACSM), info: a rollover emergency call near deployment was logged."
+],
+"010036": [
+"EKP deactivation signal",
+"Airbag (ACSM), info: an EKP deactivation signal was logged."
+],
+"010037": [
+"Software: DMA activity check failed, core 0",
+"Airbag (ACSM), info: the DMA activity check failed on processor core 0."
+],
+"010038": [
+"Software: DMA activity check failed, core 1",
+"Airbag (ACSM), info: the DMA activity check failed on processor core 1."
+],
+"011002": [
+"FlexRay: transceiver error",
+"Airbag (ACSM), info: the FlexRay transceiver reported an error."
+],
+"011004": [
+"Software: all run requests cancelled",
+"Airbag (ACSM), info: the software cancelled all run requests (ECUM_E_ALL_RUN_REQUESTS_KILLED)."
+],
+"011009": [
+"Memory: write queue overflow",
+"Airbag (ACSM), info: the non-volatile memory (NVM) write queue overflowed."
+],
+"01100A": [
+"Memory: write protected",
+"Airbag (ACSM), info: the non-volatile memory (NVM) is write protected."
+],
+"01100B": [
+"Memory: request failed",
+"Airbag (ACSM), info: a non-volatile memory (NVM) request failed."
+],
+"01100C": [
+"Memory: integrity check failed",
+"Airbag (ACSM), info: a non-volatile memory (NVM) integrity check failed."
+],
+"01100D": [
+"Memory: wrong block ID",
+"Airbag (ACSM), info: the non-volatile memory (NVM) returned a wrong block ID."
+],
+"01100E": [
+"Memory: redundancy lost",
+"Airbag (ACSM), info: the non-volatile memory (NVM) lost its redundancy."
+],
+"01100F": [
+"Memory: verify failed",
+"Airbag (ACSM), info: a non-volatile memory (NVM) verify check failed."
+],
+"011011": [
+"Processor: clock failure",
+"Airbag (ACSM), info: the microcontroller reports a clock failure."
+],
+"011012": [
+"Processor: mode change timeout",
+"Airbag (ACSM), info: the microcontroller timed out during a mode change."
+],
+"011013": [
+"Processor: quartz failure",
+"Airbag (ACSM), info: the microcontroller reports a quartz (crystal) failure."
+],
+"011014": [
+"Processor: clock lock failure",
+"Airbag (ACSM), info: the microcontroller clock failed to lock."
+],
+"011019": [
+"Processor: software exception",
+"Airbag (ACSM), info: the microcontroller software hit an exception."
+],
+"01101B": [
+"Processor: software reset",
+"Airbag (ACSM), info: the microcontroller software was reset."
+],
+"01101C": [
+"Processor: ROM ECC failure",
+"Airbag (ACSM), info: the microcontroller program memory (ROM) has an ECC error."
+],
+"01101D": [
+"Processor: RAM ECC failure",
+"Airbag (ACSM), info: the microcontroller working memory (RAM) has an ECC error."
+],
+"01101E": [
+"Processor: ROM checksum failure",
+"Airbag (ACSM), info: the microcontroller program memory (ROM) has a wrong checksum."
+],
+"01101F": [
+"Processor: RAM checksum failure",
+"Airbag (ACSM), info: the microcontroller working memory (RAM) has a wrong checksum."
+],
+"011022": [
+"ATIC155: internal voltage fault",
+"Airbag (ACSM), info: the igniter driver chip reports an internal voltage fault."
+],
+"011023": [
+"ATIC155: reference igniter fault",
+"Airbag (ACSM), info: the igniter driver chip reports a reference igniter (squib) fault."
+],
+"011024": [
+"ATIC155: VZ voltage too low",
+"Airbag (ACSM), info: the igniter driver chip reports the VZ supply voltage as too low."
+],
+"011025": [
+"ATIC129_1: internal voltage fault",
+"Airbag (ACSM), info: the igniter driver chip reports an internal voltage fault."
+],
+"011026": [
+"ATIC129_1: reference igniter fault",
+"Airbag (ACSM), info: the igniter driver chip reports a reference igniter (squib) fault."
+],
+"011027": [
+"ATIC129_1: VZ voltage too low",
+"Airbag (ACSM), info: the igniter driver chip reports the VZ supply voltage as too low."
+],
+"011028": [
+"ATIC129_2: internal voltage fault",
+"Airbag (ACSM), info: the igniter driver chip reports an internal voltage fault."
+],
+"011029": [
+"ATIC129_2: reference igniter fault",
+"Airbag (ACSM), info: the igniter driver chip reports a reference igniter (squib) fault."
+],
+"01102A": [
+"ATIC129_2: VZ voltage too low",
+"Airbag (ACSM), info: the igniter driver chip reports the VZ supply voltage as too low."
+],
+"01102B": [
+"ATIC129_3: internal voltage fault",
+"Airbag (ACSM), info: the igniter driver chip reports an internal voltage fault."
+],
+"01102C": [
+"ATIC129_3: reference igniter fault",
+"Airbag (ACSM), info: the igniter driver chip reports a reference igniter (squib) fault."
+],
+"01102D": [
+"ATIC129_3: VZ voltage too low",
+"Airbag (ACSM), info: the igniter driver chip reports the VZ supply voltage as too low."
+],
+"01102E": [
+"Processor: core voltage (VCORE) fault",
+"Airbag (ACSM), info: the microcontroller core voltage (VCORE) is faulty."
+],
+"01102F": [
+"Energy reserve: capacitor measurement fault",
+"Airbag (ACSM), info: the energy reserve capacitor capacity measurement failed."
+],
+"011030": [
+"Energy reserve: backup time fault",
+"Airbag (ACSM), info: the energy reserve could not keep the unit running long enough on its own (autarky time)."
+],
+"011031": [
+"Memory: checksum failure",
+"Airbag (ACSM), info: the non-volatile memory (NvM) has a wrong checksum."
+],
+"011032": [
+"Memory: config limits checksum failure",
+"Airbag (ACSM), info: the non-volatile memory (NvM) configuration limits have a wrong checksum."
+],
+"011036": [
+"IASG: reference fault (SWI_REF_FAULT_SYC)",
+"Airbag (ACSM), info: the IASG self-test reported SWI_REF_FAULT_SYC."
+],
+"011037": [
+"IASG: multiplexer fault",
+"Airbag (ACSM), info: the IASG self-test reported a multiplexer fault (HAL_IASG_MUX_FAULT)."
+],
+"011039": [
+"COMBO2x_RSC: roll rate safing error",
+"Airbag (ACSM), info: the roll rate safing check reported an error. Internal crash sensor note."
+],
+"01103B": [
+"COMBO2x_RSC: sensor configuration fault",
+"Airbag (ACSM), info: the sensor is configured wrongly (ID, sensor type or operating mode). Internal crash sensor note."
+],
+"01103C": [
+"COMBO2x_RSC: sensor communication error",
+"Airbag (ACSM), info: communication error with the sensor (checksum or command error). Internal crash sensor note."
+],
+"01103D": [
+"COMBO2x_RSC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01103E": [
+"COMBO2x: roll rate signal integrity",
+"Airbag (ACSM), info: the roll rate signal failed its integrity check. Internal crash sensor note."
+],
+"01103F": [
+"COMBO2x: vertical acceleration signal integrity",
+"Airbag (ACSM), info: the vertical acceleration signal failed its integrity check. Internal crash sensor note."
+],
+"011040": [
+"COMBO2x: side acceleration signal integrity",
+"Airbag (ACSM), info: the side acceleration signal failed its integrity check. Internal crash sensor note."
+],
+"011041": [
+"COMBO2z_ISC: side acceleration signal integrity",
+"Airbag (ACSM), info: the side acceleration signal failed its integrity check. Internal crash sensor note."
+],
+"011042": [
+"Processor: permanent abort (PERM_ABORT_DL)",
+"Airbag (ACSM), info: the microcontroller software logged PERM_ABORT_DL, a permanent abort."
+],
+"011043": [
+"ASG42: sensor config error",
+"Airbag (ACSM), info: the ASG42 sensor reports a configuration error."
+],
+"011044": [
+"ASG42: channel X integrity fault",
+"Airbag (ACSM), info: the ASG42 sensor channel X signal failed its integrity check."
+],
+"011045": [
+"ASG42: channel Y integrity fault",
+"Airbag (ACSM), info: the ASG42 sensor channel Y signal failed its integrity check."
+],
+"011046": [
+"ASG42: configuration mismatch",
+"Airbag (ACSM), info: the ASG42 sensor configuration does not match."
+],
+"011047": [
+"ASG42: initialization fault",
+"Airbag (ACSM), info: the ASG42 sensor failed to initialize."
+],
+"011048": [
+"ASG42: communication fault",
+"Airbag (ACSM), info: communication fault with the ASG42 sensor."
+],
+"01104A": [
+"ASG42: channel 0 test fault",
+"Airbag (ACSM), info: the ASG42 sensor channel 0 test failed."
+],
+"01104B": [
+"ASG42: channel 1 test fault",
+"Airbag (ACSM), info: the ASG42 sensor channel 1 test failed."
+],
+"01104C": [
+"ASG42: safing path fault",
+"Airbag (ACSM), info: the ASG42 sensor safing path reported a fault."
+],
+"01104F": [
+"ATIC155: igniter configuration fault",
+"Airbag (ACSM), info: the igniter driver chip reports an igniter (squib) configuration fault."
+],
+"011050": [
+"ATIC129_1: igniter configuration fault",
+"Airbag (ACSM), info: the igniter driver chip reports an igniter (squib) configuration fault."
+],
+"011051": [
+"ATIC129_2: igniter configuration fault",
+"Airbag (ACSM), info: the igniter driver chip reports an igniter (squib) configuration fault."
+],
+"011052": [
+"ATIC129_3: igniter configuration fault",
+"Airbag (ACSM), info: the igniter driver chip reports an igniter (squib) configuration fault."
+],
+"011053": [
+"ATIC155: safing VSGC fault",
+"Airbag (ACSM), info: the igniter driver chip reports a safing VSGC fault."
+],
+"011054": [
+"ATIC155: safing VZ3 sink fault",
+"Airbag (ACSM), info: the igniter driver chip reports a safing VZ3 sink fault."
+],
+"011055": [
+"Safing transistor fault",
+"Airbag (ACSM), info: the safing transistor reported a fault."
+],
+"011056": [
+"Safing: ARMQ_SAT_FAULT",
+"Airbag (ACSM), info: the safing check reported ARMQ_SAT_FAULT."
+],
+"011057": [
+"ATIC155: safing HSENx fault",
+"Airbag (ACSM), info: the igniter driver chip reports a safing HSENx fault."
+],
+"011058": [
+"Processor: safing LSENQ fault",
+"Airbag (ACSM), info: the microcontroller safing check reported an LSENQ fault."
+],
+"011059": [
+"Processor: safing ARMX fault",
+"Airbag (ACSM), info: the microcontroller safing check reported an ARMX fault."
+],
+"01105A": [
+"ATIC155: safing TESTMQ fault",
+"Airbag (ACSM), info: the igniter driver chip reports a safing TESTMQ fault."
+],
+"01105B": [
+"Processor: port cross-coupling",
+"Airbag (ACSM), info: the microcontroller ports are cross-coupled (crosstalk between port lines)."
+],
+"01105C": [
+"Memory: NvM failure",
+"Airbag (ACSM), info: a non-volatile memory (NvM) failure was logged."
+],
+"012000": [
+"COMBO2z_ISC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"012001": [
+"COMBO2z_ISC: sensor configuration fault",
+"Airbag (ACSM), info: the sensor is configured wrongly (ID, sensor type or operating mode). Internal crash sensor note."
+],
+"012002": [
+"COMBO2z_ISC: sensor communication error",
+"Airbag (ACSM), info: communication error with the sensor (checksum or command error). Internal crash sensor note."
+],
+"012007": [
+"COMBO2z_ISC: sensor voltage fault",
+"Airbag (ACSM), info: a sensor supply voltage fault. Internal crash sensor note."
+],
+"012009": [
+"COMBO2y_PSC: sensor configuration fault",
+"Airbag (ACSM), info: the sensor is configured wrongly (ID, sensor type or operating mode). Internal crash sensor note."
+],
+"01200A": [
+"COMBO2y_PSC: sensor communication error",
+"Airbag (ACSM), info: communication error with the sensor (checksum or command error). Internal crash sensor note."
+],
+"01200B": [
+"COMBO2y_PSC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01200E": [
+"COMBO2z_RISC: sensor component fault",
+"Airbag (ACSM), info: a sensor component fault or an unintended sensor reset. Internal crash sensor note."
+],
+"01200F": [
+"COMBO2z_RISC: sensor configuration fault",
+"Airbag (ACSM), info: the sensor is configured wrongly (ID, sensor type or operating mode). Internal crash sensor note."
+],
+"012010": [
+"COMBO2z_RISC: sensor communication error",
+"Airbag (ACSM), info: communication error with the sensor (checksum or command error). Internal crash sensor note."
+],
+"020100": [
+"Energy saving mode active",
+"Airbag (ACSM): The unit is in energy saving mode. This is normally harmless and passes once the car is awake again."
+],
+"020108": [
+"Airbag unit not coded",
+"Airbag (ACSM): The unit has no coding, so it cannot work as fitted."
+],
+"020109": [
+"Airbag coding transfer failed",
+"Airbag (ACSM): An error happened while the coding data was being written to the unit."
+],
+"02010A": [
+"Airbag coding signature invalid",
+"Airbag (ACSM): The signature of the coding data is not valid, so the unit may refuse the coding."
+],
+"02010B": [
+"Airbag coding does not fit the car",
+"Airbag (ACSM): The coding data does not match this vehicle."
+],
+"02010C": [
+"Airbag coding data not plausible",
+"Airbag (ACSM): The coding data looked implausible while it was being written."
+],
+"02010D": [
+"Airbag coding not qualified",
+"Airbag (ACSM): The coding data has not been qualified (approved), so it is not accepted."
+],
+"02FF01": [
+"Test-only dummy fault entry",
+"Airbag (ACSM): This is a dummy entry that exists only for testing the fault memory. It is not a real fault."
+],
+"031C00": [
+"Damage algorithm: event detected",
+"Airbag (ACSM), info: the damage algorithm detected an event (such as an impact)."
+],
+"481700": [
+"Left belt retractor: internal unit fault",
+"Airbag (ACSM): The left belt retractor control (REMA) reports an internal unit fault."
+],
+"481702": [
+"Left belt retractor: temporary fault",
+"Airbag (ACSM): The left belt retractor control (REMA) reported a temporary malfunction."
+],
+"481703": [
+"REMA row 1 left: hardware degraded",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: its hardware is running in a degraded state."
+],
+"481704": [
+"REMA row 1 left: software degraded",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: its software is running in a degraded state."
+],
+"481705": [
+"REMA row 1 left: function degraded",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: its function is running in a degraded state."
+],
+"481706": [
+"REMA row 1 left: overvoltage",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: overvoltage was detected."
+],
+"481707": [
+"REMA row 1 left: undervoltage",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: undervoltage was detected."
+],
+"481708": [
+"REMA row 1 left: overtemperature",
+"Airbag (ACSM), info: the REMA unit of the front left seat row: overtemperature was detected."
+],
+"481716": [
+"Left belt retractor: max tightenings reached",
+"Airbag (ACSM): The left REMA belt retractor has reached its maximum number of tightenings and needs checking or replacing."
+],
+"481900": [
+"Right belt retractor: internal unit fault",
+"Airbag (ACSM): The right belt retractor control (REMA) reports an internal unit fault."
+],
+"481902": [
+"Right belt retractor: temporary fault",
+"Airbag (ACSM): The right belt retractor control (REMA) reported a temporary malfunction."
+],
+"481903": [
+"REMA row 1 right: hardware degraded",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: its hardware is running in a degraded state."
+],
+"481904": [
+"REMA row 1 right: software degraded",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: its software is running in a degraded state."
+],
+"481905": [
+"REMA row 1 right: function degraded",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: its function is running in a degraded state."
+],
+"481906": [
+"REMA row 1 right: overvoltage",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: overvoltage was detected."
+],
+"481907": [
+"REMA row 1 right: undervoltage",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: undervoltage was detected."
+],
+"481908": [
+"REMA row 1 right: overtemperature",
+"Airbag (ACSM), info: the REMA unit of the front right seat row: overtemperature was detected."
+],
+"481916": [
+"Right belt retractor: max tightenings reached",
+"Airbag (ACSM): The right REMA belt retractor has reached its maximum number of tightenings and needs checking or replacing."
+],
+"803180": [
+"CTA cannot be activated",
+"Airbag (ACSM), info: cross traffic alert (CTA) cannot be activated."
+],
+"803181": [
+"CTA active without activation",
+"Airbag (ACSM), info: cross traffic alert (CTA) became active without being activated."
+],
+"803182": [
+"RCP cannot be activated",
+"Airbag (ACSM), info: RCP cannot be activated."
+],
+"803185": [
+"Auto PDC activation failed: bus fault",
+"Airbag (ACSM): Automatic park distance control could not be switched on because of a communication error on the bus."
+],
+"803186": [
+"Parking functions cannot be activated",
+"Airbag (ACSM): Parking functions could not be switched on because a sub-network was not available."
+],
+"803280": [
+"PDC cannot be activated",
+"Airbag (ACSM), info: park distance control (PDC) cannot be activated."
+],
+"803281": [
+"Top view camera cannot be activated",
+"Airbag (ACSM), info: the top view camera (TVC) cannot be activated."
+],
+"803282": [
+"Rear view camera cannot be activated",
+"Airbag (ACSM), info: the rear view camera (RVC) cannot be activated."
+],
+"803283": [
+"PMA cannot be activated",
+"Airbag (ACSM), info: the PMA function cannot be activated."
+],
+"803284": [
+"Parking button reports a fault",
+"Airbag (ACSM), info: the parking button reports a fault."
+],
+"803285": [
+"Active PDC cannot be activated",
+"Airbag (ACSM), info: active park distance control (aPDC) cannot be activated."
+],
+"803294": [
+"PDC active without activation",
+"Airbag (ACSM), info: park distance control (PDC) became active without being activated."
+],
+"803295": [
+"Top view camera active without activation",
+"Airbag (ACSM), info: the top view camera (TVC) became active without being activated."
+],
+"803296": [
+"Rear view camera active without activation",
+"Airbag (ACSM), info: the rear view camera (RVC) became active without being activated."
+],
+"803297": [
+"PMA active without activation",
+"Airbag (ACSM), info: the PMA function became active without being activated."
+],
+"803298": [
+"HMI: no valid parking display data",
+"Airbag (ACSM), info: the HMI received no valid parking display data."
+],
+"803299": [
+"Active PDC active without activation",
+"Airbag (ACSM), info: active park distance control (aPDC) became active without being activated."
+],
+"930901": [
+"Driver airbag stage 1: short to ground",
+"Airbag (ACSM): Driver airbag stage 1 igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930902": [
+"Driver airbag stage 1: short to battery",
+"Airbag (ACSM): Driver airbag stage 1 igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930903": [
+"Driver airbag stage 1: resistance too low",
+"Airbag (ACSM): Driver airbag stage 1 igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930904": [
+"Driver airbag stage 1: resistance too high",
+"Airbag (ACSM): Driver airbag stage 1 igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930905": [
+"Driver airbag stage 1: shorted to other wire",
+"Airbag (ACSM): Driver airbag stage 1 igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930907": [
+"Driver airbag stage 2: short to ground",
+"Airbag (ACSM): Driver airbag stage 2 igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930908": [
+"Driver airbag stage 2: short to battery",
+"Airbag (ACSM): Driver airbag stage 2 igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930909": [
+"Driver airbag stage 2: resistance too low",
+"Airbag (ACSM): Driver airbag stage 2 igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93090A": [
+"Driver airbag stage 2: resistance too high",
+"Airbag (ACSM): Driver airbag stage 2 igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93090B": [
+"Driver airbag stage 2: shorted to other wire",
+"Airbag (ACSM): Driver airbag stage 2 igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93090D": [
+"Driver airbag valve: short to ground",
+"Airbag (ACSM): Driver airbag valve circuit has a short to ground. Check the connector and wiring to it."
+],
+"93090E": [
+"Driver airbag valve: short to battery",
+"Airbag (ACSM): Driver airbag valve circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93090F": [
+"Driver airbag valve: resistance too low",
+"Airbag (ACSM): Driver airbag valve circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930910": [
+"Driver airbag valve: resistance too high",
+"Airbag (ACSM): Driver airbag valve circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930911": [
+"Driver airbag valve: shorted to other wire",
+"Airbag (ACSM): Driver airbag valve circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930913": [
+"Passenger airbag stage 1: short to ground",
+"Airbag (ACSM): Passenger airbag stage 1 igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930914": [
+"Passenger airbag stage 1: short to battery",
+"Airbag (ACSM): Passenger airbag stage 1 igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930915": [
+"Passenger airbag stage 1: resistance too low",
+"Airbag (ACSM): Passenger airbag stage 1 igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930916": [
+"Passenger airbag stage 1: resistance too high",
+"Airbag (ACSM): Passenger airbag stage 1 igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930917": [
+"Passenger airbag stage 1: shorted to other wire",
+"Airbag (ACSM): Passenger airbag stage 1 igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930919": [
+"Passenger airbag stage 2: short to ground",
+"Airbag (ACSM): Passenger airbag stage 2 igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93091A": [
+"Passenger airbag stage 2: short to battery",
+"Airbag (ACSM): Passenger airbag stage 2 igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93091B": [
+"Passenger airbag stage 2: resistance too low",
+"Airbag (ACSM): Passenger airbag stage 2 igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93091C": [
+"Passenger airbag stage 2: resistance too high",
+"Airbag (ACSM): Passenger airbag stage 2 igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93091D": [
+"Passenger airbag stage 2: shorted to other wire",
+"Airbag (ACSM): Passenger airbag stage 2 igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93091F": [
+"Passenger airbag valve: short to ground",
+"Airbag (ACSM): Passenger airbag valve circuit has a short to ground. Check the connector and wiring to it."
+],
+"930920": [
+"Passenger airbag valve: short to battery",
+"Airbag (ACSM): Passenger airbag valve circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930921": [
+"Passenger airbag valve: resistance too low",
+"Airbag (ACSM): Passenger airbag valve circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930922": [
+"Passenger airbag valve: resistance too high",
+"Airbag (ACSM): Passenger airbag valve circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930923": [
+"Passenger airbag valve: shorted to other wire",
+"Airbag (ACSM): Passenger airbag valve circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930925": [
+"Driver belt pretensioner: short to ground",
+"Airbag (ACSM): Driver belt pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930926": [
+"Driver belt pretensioner: short to battery",
+"Airbag (ACSM): Driver belt pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930927": [
+"Driver belt pretensioner: resistance too low",
+"Airbag (ACSM): Driver belt pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930928": [
+"Driver belt pretensioner: resistance too high",
+"Airbag (ACSM): Driver belt pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930929": [
+"Driver belt pretensioner: shorted to other wire",
+"Airbag (ACSM): Driver belt pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93092B": [
+"Driver end pretensioner: short to ground",
+"Airbag (ACSM): Driver end pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93092C": [
+"Driver end pretensioner: short to battery",
+"Airbag (ACSM): Driver end pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93092D": [
+"Driver end pretensioner: resistance too low",
+"Airbag (ACSM): Driver end pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93092E": [
+"Driver end pretensioner: resistance too high",
+"Airbag (ACSM): Driver end pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93092F": [
+"Driver end pretensioner: shorted to other wire",
+"Airbag (ACSM): Driver end pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930931": [
+"Driver belt force limiter: short to ground",
+"Airbag (ACSM): Driver belt force limiter igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930932": [
+"Driver belt force limiter: short to battery",
+"Airbag (ACSM): Driver belt force limiter igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930933": [
+"Driver belt force limiter: resistance too low",
+"Airbag (ACSM): Driver belt force limiter igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930934": [
+"Driver belt force limiter: resistance too high",
+"Airbag (ACSM): Driver belt force limiter igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930935": [
+"Driver belt force limiter: shorted to other wire",
+"Airbag (ACSM): Driver belt force limiter igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930937": [
+"Passenger belt pretensioner: short to ground",
+"Airbag (ACSM): Passenger belt pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930938": [
+"Passenger belt pretensioner: short to battery",
+"Airbag (ACSM): Passenger belt pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930939": [
+"Passenger belt pretensioner: resistance too low",
+"Airbag (ACSM): Passenger belt pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93093A": [
+"Passenger belt pretensioner: resistance too high",
+"Airbag (ACSM): Passenger belt pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93093B": [
+"Passenger belt pretensioner: shorted to other wire",
+"Airbag (ACSM): Passenger belt pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93093D": [
+"Passenger end pretensioner: short to ground",
+"Airbag (ACSM): Passenger end pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93093E": [
+"Passenger end pretensioner: short to battery",
+"Airbag (ACSM): Passenger end pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93093F": [
+"Passenger end pretensioner: resistance too low",
+"Airbag (ACSM): Passenger end pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930940": [
+"Passenger end pretensioner: resistance too high",
+"Airbag (ACSM): Passenger end pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930941": [
+"Passenger end pretensioner: shorted to other wire",
+"Airbag (ACSM): Passenger end pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930943": [
+"Passenger belt force limiter: short to ground",
+"Airbag (ACSM): Passenger belt force limiter igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930944": [
+"Passenger belt force limiter: short to battery",
+"Airbag (ACSM): Passenger belt force limiter igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930945": [
+"Passenger belt force limiter: resistance too low",
+"Airbag (ACSM): Passenger belt force limiter igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930946": [
+"Passenger belt force limiter: resistance too high",
+"Airbag (ACSM): Passenger belt force limiter igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930947": [
+"Passenger belt force limiter: shorted to other wire",
+"Airbag (ACSM): Passenger belt force limiter igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930949": [
+"Driver knee airbag: short to ground",
+"Airbag (ACSM): Driver knee airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93094A": [
+"Driver knee airbag: short to battery",
+"Airbag (ACSM): Driver knee airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93094B": [
+"Driver knee airbag: resistance too low",
+"Airbag (ACSM): Driver knee airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93094C": [
+"Driver knee airbag: resistance too high",
+"Airbag (ACSM): Driver knee airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93094D": [
+"Driver knee airbag: shorted to other wire",
+"Airbag (ACSM): Driver knee airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93094F": [
+"Passenger knee airbag: short to ground",
+"Airbag (ACSM): Passenger knee airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930950": [
+"Passenger knee airbag: short to battery",
+"Airbag (ACSM): Passenger knee airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930951": [
+"Passenger knee airbag: resistance too low",
+"Airbag (ACSM): Passenger knee airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930952": [
+"Passenger knee airbag: resistance too high",
+"Airbag (ACSM): Passenger knee airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930953": [
+"Passenger knee airbag: shorted to other wire",
+"Airbag (ACSM): Passenger knee airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930955": [
+"Driver active head restraint: short to ground",
+"Airbag (ACSM): Driver active head restraint igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930956": [
+"Driver active head restraint: short to battery",
+"Airbag (ACSM): Driver active head restraint igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930957": [
+"Driver active head restraint: resistance too low",
+"Airbag (ACSM): Driver active head restraint igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930958": [
+"Driver active head restraint: resistance too high",
+"Airbag (ACSM): Driver active head restraint igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930959": [
+"Driver active head restraint: shorted to other wire",
+"Airbag (ACSM): Driver active head restraint igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93095B": [
+"Passenger active head restraint: short to ground",
+"Airbag (ACSM): Passenger active head restraint igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93095C": [
+"Passenger active head restraint: short to battery",
+"Airbag (ACSM): Passenger active head restraint igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93095D": [
+"Passenger active head restraint: resistance too low",
+"Airbag (ACSM): Passenger active head restraint igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93095E": [
+"Passenger active head restraint: resistance too high",
+"Airbag (ACSM): Passenger active head restraint igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93095F": [
+"Passenger active head restraint: shorted to other wire",
+"Airbag (ACSM): Passenger active head restraint igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930961": [
+"Rear left belt pretensioner: short to ground",
+"Airbag (ACSM): Rear left belt pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930962": [
+"Rear left belt pretensioner: short to battery",
+"Airbag (ACSM): Rear left belt pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930963": [
+"Rear left belt pretensioner: resistance too low",
+"Airbag (ACSM): Rear left belt pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930964": [
+"Rear left belt pretensioner: resistance too high",
+"Airbag (ACSM): Rear left belt pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930965": [
+"Rear left belt pretensioner: shorted to other wire",
+"Airbag (ACSM): Rear left belt pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930967": [
+"Rear right belt pretensioner: short to ground",
+"Airbag (ACSM): Rear right belt pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930968": [
+"Rear right belt pretensioner: short to battery",
+"Airbag (ACSM): Rear right belt pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930969": [
+"Rear right belt pretensioner: resistance too low",
+"Airbag (ACSM): Rear right belt pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93096A": [
+"Rear right belt pretensioner: resistance too high",
+"Airbag (ACSM): Rear right belt pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93096B": [
+"Rear right belt pretensioner: shorted to other wire",
+"Airbag (ACSM): Rear right belt pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93096D": [
+"Driver side airbag valve: short to ground",
+"Airbag (ACSM): Driver side airbag valve circuit has a short to ground. Check the connector and wiring to it."
+],
+"93096E": [
+"Driver side airbag valve: short to battery",
+"Airbag (ACSM): Driver side airbag valve circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93096F": [
+"Driver side airbag valve: resistance too low",
+"Airbag (ACSM): Driver side airbag valve circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930970": [
+"Driver side airbag valve: resistance too high",
+"Airbag (ACSM): Driver side airbag valve circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930971": [
+"Driver side airbag valve: shorted to other wire",
+"Airbag (ACSM): Driver side airbag valve circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930973": [
+"Passenger side airbag valve: short to ground",
+"Airbag (ACSM): Passenger side airbag valve circuit has a short to ground. Check the connector and wiring to it."
+],
+"930974": [
+"Passenger side airbag valve: short to battery",
+"Airbag (ACSM): Passenger side airbag valve circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930975": [
+"Passenger side airbag valve: resistance too low",
+"Airbag (ACSM): Passenger side airbag valve circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930976": [
+"Passenger side airbag valve: resistance too high",
+"Airbag (ACSM): Passenger side airbag valve circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930977": [
+"Passenger side airbag valve: shorted to other wire",
+"Airbag (ACSM): Passenger side airbag valve circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930979": [
+"Driver side airbag: short to ground",
+"Airbag (ACSM): Driver side airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93097A": [
+"Driver side airbag: short to battery",
+"Airbag (ACSM): Driver side airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93097B": [
+"Driver side airbag: resistance too low",
+"Airbag (ACSM): Driver side airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93097C": [
+"Driver side airbag: resistance too high",
+"Airbag (ACSM): Driver side airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93097D": [
+"Driver side airbag: shorted to other wire",
+"Airbag (ACSM): Driver side airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93097F": [
+"Passenger side airbag: short to ground",
+"Airbag (ACSM): Passenger side airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930980": [
+"Passenger side airbag: short to battery",
+"Airbag (ACSM): Passenger side airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930981": [
+"Passenger side airbag: resistance too low",
+"Airbag (ACSM): Passenger side airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930982": [
+"Passenger side airbag: resistance too high",
+"Airbag (ACSM): Passenger side airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930983": [
+"Passenger side airbag: shorted to other wire",
+"Airbag (ACSM): Passenger side airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930985": [
+"Left head airbag: short to ground",
+"Airbag (ACSM): Left head (curtain) airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930986": [
+"Left head airbag: short to battery",
+"Airbag (ACSM): Left head (curtain) airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930987": [
+"Left head airbag: resistance too low",
+"Airbag (ACSM): Left head (curtain) airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930988": [
+"Left head airbag: resistance too high",
+"Airbag (ACSM): Left head (curtain) airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930989": [
+"Left head airbag: shorted to other wire",
+"Airbag (ACSM): Left head (curtain) airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"93098B": [
+"Right head airbag: short to ground",
+"Airbag (ACSM): Right head (curtain) airbag igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"93098C": [
+"Right head airbag: short to battery",
+"Airbag (ACSM): Right head (curtain) airbag igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"93098D": [
+"Right head airbag: resistance too low",
+"Airbag (ACSM): Right head (curtain) airbag igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"93098E": [
+"Right head airbag: resistance too high",
+"Airbag (ACSM): Right head (curtain) airbag igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"93098F": [
+"Right head airbag: shorted to other wire",
+"Airbag (ACSM): Right head (curtain) airbag igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930991": [
+"Battery safety terminal: short to ground",
+"Airbag (ACSM): Battery safety terminal igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930992": [
+"Battery safety terminal: short to battery",
+"Airbag (ACSM): Battery safety terminal igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930993": [
+"Battery safety terminal: resistance too low",
+"Airbag (ACSM): Battery safety terminal igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930994": [
+"Battery safety terminal: resistance too high",
+"Airbag (ACSM): Battery safety terminal igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930995": [
+"Battery safety terminal: shorted to other wire",
+"Airbag (ACSM): Battery safety terminal igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"9309A9": [
+"Pedestrian airbag front left: short to ground",
+"Airbag (ACSM): Front left pedestrian protection igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"9309AA": [
+"Pedestrian airbag front left: short to battery",
+"Airbag (ACSM): Front left pedestrian protection igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"9309AB": [
+"Pedestrian airbag front left: resistance too low",
+"Airbag (ACSM): Front left pedestrian protection igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"9309AC": [
+"Pedestrian airbag front left: resistance too high",
+"Airbag (ACSM): Front left pedestrian protection igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"9309AD": [
+"Pedestrian airbag front left: shorted to other wire",
+"Airbag (ACSM): Front left pedestrian protection igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"9309AF": [
+"Pedestrian airbag front right: short to ground",
+"Airbag (ACSM): Front right pedestrian protection igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"9309B0": [
+"Pedestrian airbag front right: short to battery",
+"Airbag (ACSM): Front right pedestrian protection igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"9309B1": [
+"Pedestrian airbag front right: resistance too low",
+"Airbag (ACSM): Front right pedestrian protection igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"9309B2": [
+"Pedestrian airbag front right: resistance too high",
+"Airbag (ACSM): Front right pedestrian protection igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"9309B3": [
+"Pedestrian airbag front right: shorted to other wire",
+"Airbag (ACSM): Front right pedestrian protection igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"9309B5": [
+"Pedestrian airbag rear left: short to ground",
+"Airbag (ACSM): Rear left pedestrian protection igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"9309B6": [
+"Pedestrian airbag rear left: short to battery",
+"Airbag (ACSM): Rear left pedestrian protection igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"9309B7": [
+"Pedestrian airbag rear left: resistance too low",
+"Airbag (ACSM): Rear left pedestrian protection igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"9309B8": [
+"Pedestrian airbag rear left: resistance too high",
+"Airbag (ACSM): Rear left pedestrian protection igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"9309B9": [
+"Pedestrian airbag rear left: shorted to other wire",
+"Airbag (ACSM): Rear left pedestrian protection igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"9309BB": [
+"Pedestrian airbag rear right: short to ground",
+"Airbag (ACSM): Rear right pedestrian protection igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"9309BC": [
+"Pedestrian airbag rear right: short to battery",
+"Airbag (ACSM): Rear right pedestrian protection igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"9309BD": [
+"Pedestrian airbag rear right: resistance too low",
+"Airbag (ACSM): Rear right pedestrian protection igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"9309BE": [
+"Pedestrian airbag rear right: resistance too high",
+"Airbag (ACSM): Rear right pedestrian protection igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"9309BF": [
+"Pedestrian airbag rear right: shorted to other wire",
+"Airbag (ACSM): Rear right pedestrian protection igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"9309C0": [
+"Driver belt buckle switch: coding mismatch",
+"Airbag (ACSM): Driver seat belt buckle switch has coding that does not match the fitted equipment. Check the belt buckle and its connector under the seat."
+],
+"9309C1": [
+"Driver belt buckle switch: reading out of range",
+"Airbag (ACSM): Driver seat belt buckle switch gives a value outside the allowed range. Check the belt buckle and its connector under the seat."
+],
+"9309C2": [
+"Driver belt buckle switch: short to ground",
+"Airbag (ACSM): Driver seat belt buckle switch has a short to ground. Check the belt buckle and its connector under the seat."
+],
+"9309C3": [
+"Driver belt buckle switch: short to battery",
+"Airbag (ACSM): Driver seat belt buckle switch has a short to battery voltage. Check the belt buckle and its connector under the seat."
+],
+"9309C4": [
+"Driver belt buckle switch: open circuit",
+"Airbag (ACSM): Driver seat belt buckle switch has an open circuit. Check the belt buckle and its connector under the seat."
+],
+"9309C5": [
+"Driver belt buckle switch: shorted to other wire",
+"Airbag (ACSM): Driver seat belt buckle switch has its wire shorted to another line. Check the belt buckle and its connector under the seat."
+],
+"9309C6": [
+"Passenger belt buckle switch: coding mismatch",
+"Airbag (ACSM): Passenger seat belt buckle switch has coding that does not match the fitted equipment. Check the belt buckle and its connector under the seat."
+],
+"9309C7": [
+"Passenger belt buckle switch: reading out of range",
+"Airbag (ACSM): Passenger seat belt buckle switch gives a value outside the allowed range. Check the belt buckle and its connector under the seat."
+],
+"9309C8": [
+"Passenger belt buckle switch: short to ground",
+"Airbag (ACSM): Passenger seat belt buckle switch has a short to ground. Check the belt buckle and its connector under the seat."
+],
+"9309C9": [
+"Passenger belt buckle switch: short to battery",
+"Airbag (ACSM): Passenger seat belt buckle switch has a short to battery voltage. Check the belt buckle and its connector under the seat."
+],
+"9309CA": [
+"Passenger belt buckle switch: open circuit",
+"Airbag (ACSM): Passenger seat belt buckle switch has an open circuit. Check the belt buckle and its connector under the seat."
+],
+"9309CB": [
+"Passenger belt buckle switch: shorted to other wire",
+"Airbag (ACSM): Passenger seat belt buckle switch has its wire shorted to another line. Check the belt buckle and its connector under the seat."
+],
+"9309CC": [
+"Rear left belt buckle switch: coding mismatch",
+"Airbag (ACSM): Rear left seat belt buckle switch has coding that does not match the fitted equipment. Check the belt buckle and its connector under the seat."
+],
+"9309CD": [
+"Rear left belt buckle switch: reading out of range",
+"Airbag (ACSM): Rear left seat belt buckle switch gives a value outside the allowed range. Check the belt buckle and its connector under the seat."
+],
+"9309CE": [
+"Rear left belt buckle switch: short to ground",
+"Airbag (ACSM): Rear left seat belt buckle switch has a short to ground. Check the belt buckle and its connector under the seat."
+],
+"9309CF": [
+"Rear left belt buckle switch: short to battery",
+"Airbag (ACSM): Rear left seat belt buckle switch has a short to battery voltage. Check the belt buckle and its connector under the seat."
+],
+"9309D0": [
+"Rear left belt buckle switch: open circuit",
+"Airbag (ACSM): Rear left seat belt buckle switch has an open circuit. Check the belt buckle and its connector under the seat."
+],
+"9309D1": [
+"Rear left belt buckle switch: shorted to other wire",
+"Airbag (ACSM): Rear left seat belt buckle switch has its wire shorted to another line. Check the belt buckle and its connector under the seat."
+],
+"9309D2": [
+"Rear right belt buckle switch: coding mismatch",
+"Airbag (ACSM): Rear right seat belt buckle switch has coding that does not match the fitted equipment. Check the belt buckle and its connector under the seat."
+],
+"9309D3": [
+"Rear right belt buckle switch: reading out of range",
+"Airbag (ACSM): Rear right seat belt buckle switch gives a value outside the allowed range. Check the belt buckle and its connector under the seat."
+],
+"9309D4": [
+"Rear right belt buckle switch: short to ground",
+"Airbag (ACSM): Rear right seat belt buckle switch has a short to ground. Check the belt buckle and its connector under the seat."
+],
+"9309D5": [
+"Rear right belt buckle switch: short to battery",
+"Airbag (ACSM): Rear right seat belt buckle switch has a short to battery voltage. Check the belt buckle and its connector under the seat."
+],
+"9309D6": [
+"Rear right belt buckle switch: open circuit",
+"Airbag (ACSM): Rear right seat belt buckle switch has an open circuit. Check the belt buckle and its connector under the seat."
+],
+"9309D7": [
+"Rear right belt buckle switch: shorted to other wire",
+"Airbag (ACSM): Rear right seat belt buckle switch has its wire shorted to another line. Check the belt buckle and its connector under the seat."
+],
+"9309D8": [
+"Rear middle belt buckle switch: coding mismatch",
+"Airbag (ACSM): Rear middle seat belt buckle switch has coding that does not match the fitted equipment. Check the belt buckle and its connector under the seat."
+],
+"9309D9": [
+"Rear middle belt buckle switch: reading out of range",
+"Airbag (ACSM): Rear middle seat belt buckle switch gives a value outside the allowed range. Check the belt buckle and its connector under the seat."
+],
+"9309DA": [
+"Rear middle belt buckle switch: short to ground",
+"Airbag (ACSM): Rear middle seat belt buckle switch has a short to ground. Check the belt buckle and its connector under the seat."
+],
+"9309DB": [
+"Rear middle belt buckle switch: short to battery",
+"Airbag (ACSM): Rear middle seat belt buckle switch has a short to battery voltage. Check the belt buckle and its connector under the seat."
+],
+"9309DC": [
+"Rear middle belt buckle switch: open circuit",
+"Airbag (ACSM): Rear middle seat belt buckle switch has an open circuit. Check the belt buckle and its connector under the seat."
+],
+"9309DD": [
+"Rear middle belt buckle switch: shorted to other wire",
+"Airbag (ACSM): Rear middle seat belt buckle switch has its wire shorted to another line. Check the belt buckle and its connector under the seat."
+],
+"9309DE": [
+"Passenger airbag off switch: coding mismatch",
+"Airbag (ACSM): Passenger airbag off switch (POS) has coding that does not match the fitted equipment. Check the switch and its wiring."
+],
+"9309DF": [
+"Passenger airbag off switch: reading out of range",
+"Airbag (ACSM): Passenger airbag off switch (POS) gives a value outside the allowed range. Check the switch and its wiring."
+],
+"9309E0": [
+"Passenger airbag off switch: short to ground",
+"Airbag (ACSM): Passenger airbag off switch (POS) has a short to ground. Check the switch and its wiring."
+],
+"9309E1": [
+"Passenger airbag off switch: short to battery",
+"Airbag (ACSM): Passenger airbag off switch (POS) has a short to battery voltage. Check the switch and its wiring."
+],
+"9309E2": [
+"Passenger airbag off switch: open circuit",
+"Airbag (ACSM): Passenger airbag off switch (POS) has an open circuit. Check the switch and its wiring."
+],
+"9309E3": [
+"Passenger airbag off switch: shorted to other wire",
+"Airbag (ACSM): Passenger airbag off switch (POS) has its wire shorted to another line. Check the switch and its wiring."
+],
+"9309E4": [
+"Driver seat position sensor: coding mismatch",
+"Airbag (ACSM): Driver seat position sensor has coding that does not match the fitted equipment. Check the switch and its wiring."
+],
+"9309E5": [
+"Driver seat position sensor: reading out of range",
+"Airbag (ACSM): Driver seat position sensor gives a value outside the allowed range. Check the switch and its wiring."
+],
+"9309E6": [
+"Driver seat position sensor: short to ground",
+"Airbag (ACSM): Driver seat position sensor has a short to ground. Check the switch and its wiring."
+],
+"9309E7": [
+"Driver seat position sensor: short to battery",
+"Airbag (ACSM): Driver seat position sensor has a short to battery voltage. Check the switch and its wiring."
+],
+"9309E8": [
+"Driver seat position sensor: open circuit",
+"Airbag (ACSM): Driver seat position sensor has an open circuit. Check the switch and its wiring."
+],
+"9309E9": [
+"Driver seat position sensor: shorted to other wire",
+"Airbag (ACSM): Driver seat position sensor has its wire shorted to another line. Check the switch and its wiring."
+],
+"9309ED": [
+"Passenger seat mat not released yet",
+"Airbag (ACSM): The passenger seat occupancy mat (ODS) has not been released yet, so occupancy detection is not enabled."
+],
+"9309FB": [
+"Left front crash sensor: short to battery/open",
+"Airbag (ACSM): Left front (upfront) crash sensor has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A02": [
+"Right front crash sensor: short to battery/open",
+"Airbag (ACSM): Right front (upfront) crash sensor has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A06": [
+"Passenger seat mat: coding mismatch",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) has coding that does not match the fitted equipment. Check the seat mat and its connector under the seat."
+],
+"930A07": [
+"Passenger seat mat: signal invalid",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) gives an invalid signal. Check the seat mat and its connector under the seat."
+],
+"930A08": [
+"Passenger seat mat: reports sensor short",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a sensor short circuit. Check the seat mat and its connector under the seat."
+],
+"930A09": [
+"Passenger seat mat: access failed",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) could not be accessed. Check the seat mat and its connector under the seat."
+],
+"930A0A": [
+"Right B-pillar crash sensor: short to battery/open",
+"Airbag (ACSM): Right B-pillar crash sensor (x-y direction) has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A0B": [
+"Front left door crash sensor: short to battery/open",
+"Airbag (ACSM): Front left door crash sensor has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A11": [
+"PTS plausibility sensor: short to battery/open",
+"Airbag (ACSM): PTS plausibility sensor has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A13": [
+"Passenger seat mat: data memory full",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports that its data memory is full. Check the seat mat and its connector under the seat."
+],
+"930A14": [
+"Passenger seat mat: communication fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) has a communication fault. Check the seat mat and its connector under the seat."
+],
+"930A15": [
+"Passenger seat mat: mat swapped illegally",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) was swapped with another car's mat, which is not allowed. Check the seat mat and its connector under the seat."
+],
+"930A16": [
+"Passenger seat mat: new part needs coding",
+"Airbag (ACSM): The passenger seat occupancy mat (ODS) is a replacement part and needs coding. Check the seat mat and its connector under the seat."
+],
+"930A1B": [
+"Passenger seat mat: reports sensor open",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an open circuit in its sensor. Check the seat mat and its connector under the seat."
+],
+"930A1C": [
+"Passenger seat mat: reports moisture",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a sensor fault caused by moisture, so check for a wet seat. Check the seat mat and its connector under the seat."
+],
+"930A1D": [
+"Passenger seat mat: implausible readings",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) sends implausible readings. Check the seat mat and its connector under the seat."
+],
+"930A1E": [
+"Left B-pillar crash sensor: short to battery/open",
+"Airbag (ACSM): Left B-pillar crash sensor (x-y direction) has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A21": [
+"Passenger seat mat: seat pan ground fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a ground fault at the seat pan. Check the seat mat and its connector under the seat."
+],
+"930A22": [
+"Passenger seat mat: implausible heater wire",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) sends implausible heater wire readings. Check the seat mat and its connector under the seat."
+],
+"930A23": [
+"Passenger seat mat: release failed",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports that its release failed. Check the seat mat and its connector under the seat."
+],
+"930A24": [
+"Left front crash sensor: wrong sensor type",
+"Airbag (ACSM): Left front (upfront) crash sensor is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A26": [
+"Left front crash sensor: coding mismatch",
+"Airbag (ACSM): Left front (upfront) crash sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A27": [
+"Left front crash sensor: reports a fault",
+"Airbag (ACSM): Left front (upfront) crash sensor reports a fault. Check the sensor, its connector and wiring."
+],
+"930A28": [
+"Left front crash sensor: communication fault",
+"Airbag (ACSM): Left front (upfront) crash sensor has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A2A": [
+"Left front crash sensor: short to ground",
+"Airbag (ACSM): Left front (upfront) crash sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A2E": [
+"Right front crash sensor: wrong sensor type",
+"Airbag (ACSM): Right front (upfront) crash sensor is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A30": [
+"Right front crash sensor: coding mismatch",
+"Airbag (ACSM): Right front (upfront) crash sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A31": [
+"Right front crash sensor: reports a fault",
+"Airbag (ACSM): Right front (upfront) crash sensor reports a fault. Check the sensor, its connector and wiring."
+],
+"930A32": [
+"Right front crash sensor: communication fault",
+"Airbag (ACSM): Right front (upfront) crash sensor has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A34": [
+"Right front crash sensor: short to ground",
+"Airbag (ACSM): Right front (upfront) crash sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A38": [
+"Left B-pillar crash sensor: coding mismatch",
+"Airbag (ACSM): Left B-pillar crash sensor (x-y direction) has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A39": [
+"Left B-pillar crash sensor: communication fault",
+"Airbag (ACSM): Left B-pillar crash sensor (x-y direction) has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A3B": [
+"Left B-pillar crash sensor: short to ground",
+"Airbag (ACSM): Left B-pillar crash sensor (x-y direction) has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A3F": [
+"Left B-pillar sensor (x): wrong sensor type",
+"Airbag (ACSM): Left B-pillar crash sensor (x direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A41": [
+"Left B-pillar sensor (x): reports a fault",
+"Airbag (ACSM): Left B-pillar crash sensor (x direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930A42": [
+"Left B-pillar sensor (y): wrong sensor type",
+"Airbag (ACSM): Left B-pillar crash sensor (y direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A44": [
+"Left B-pillar sensor (y): reports a fault",
+"Airbag (ACSM): Left B-pillar crash sensor (y direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930A45": [
+"Right B-pillar crash sensor: coding mismatch",
+"Airbag (ACSM): Right B-pillar crash sensor (x-y direction) has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A46": [
+"Right B-pillar crash sensor: communication fault",
+"Airbag (ACSM): Right B-pillar crash sensor (x-y direction) has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A48": [
+"Right B-pillar crash sensor: short to ground",
+"Airbag (ACSM): Right B-pillar crash sensor (x-y direction) has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A4C": [
+"Right B-pillar sensor (x): wrong sensor type",
+"Airbag (ACSM): Right B-pillar crash sensor (x direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A4E": [
+"Right B-pillar sensor (x): reports a fault",
+"Airbag (ACSM): Right B-pillar crash sensor (x direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930A4F": [
+"Right B-pillar sensor (y): wrong sensor type",
+"Airbag (ACSM): Right B-pillar crash sensor (y direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A51": [
+"Right B-pillar sensor (y): reports a fault",
+"Airbag (ACSM): Right B-pillar crash sensor (y direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930A52": [
+"Front left door crash sensor: wrong sensor type",
+"Airbag (ACSM): Front left door crash sensor is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A53": [
+"Front left door crash sensor: pressure above limit",
+"Airbag (ACSM): Front left door crash sensor shows a pressure value above the limit. Check the sensor, its connector and wiring."
+],
+"930A54": [
+"Front left door crash sensor: coding mismatch",
+"Airbag (ACSM): Front left door crash sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A55": [
+"Front left door crash sensor: reports a fault",
+"Airbag (ACSM): Front left door crash sensor reports a fault. Check the sensor, its connector and wiring."
+],
+"930A56": [
+"Front left door crash sensor: readings stuck high",
+"Airbag (ACSM): Front left door crash sensor has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930A57": [
+"Front left door crash sensor: communication fault",
+"Airbag (ACSM): Front left door crash sensor has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A59": [
+"Front left door crash sensor: short to ground",
+"Airbag (ACSM): Front left door crash sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A5C": [
+"Front right door crash sensor: wrong sensor type",
+"Airbag (ACSM): Front right door crash sensor is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A5D": [
+"Front right door crash sensor: pressure above limit",
+"Airbag (ACSM): Front right door crash sensor shows a pressure value above the limit. Check the sensor, its connector and wiring."
+],
+"930A5E": [
+"Front right door crash sensor: coding mismatch",
+"Airbag (ACSM): Front right door crash sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A5F": [
+"Front right door crash sensor: reports a fault",
+"Airbag (ACSM): Front right door crash sensor reports a fault. Check the sensor, its connector and wiring."
+],
+"930A60": [
+"Passenger seat mat: seat wet",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a wet seat. Check the seat mat and its connector under the seat."
+],
+"930A61": [
+"Front right door crash sensor: communication fault",
+"Airbag (ACSM): Front right door crash sensor has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A63": [
+"Front right door crash sensor: short to ground",
+"Airbag (ACSM): Front right door crash sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A64": [
+"Front right door crash sensor: short to battery/open",
+"Airbag (ACSM): Front right door crash sensor has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A70": [
+"Pedestrian sensor front left: coding mismatch",
+"Airbag (ACSM): Pedestrian protection sensor, front left has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A71": [
+"Pedestrian sensor front left: communication fault",
+"Airbag (ACSM): Pedestrian protection sensor, front left has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A72": [
+"Pedestrian sensor front left: short to ground",
+"Airbag (ACSM): Pedestrian protection sensor, front left has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A73": [
+"Pedestrian sensor front left: short to battery/open",
+"Airbag (ACSM): Pedestrian protection sensor, front left has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A74": [
+"Pedestrian sensor front left: shorted to other wire",
+"Airbag (ACSM): Pedestrian protection sensor, front left has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930A75": [
+"Pedestrian sensor front left: reports a fault",
+"Airbag (ACSM): Pedestrian protection sensor, front left reports a fault. Check the sensor, its connector and wiring."
+],
+"930A76": [
+"Pedestrian sensor front left: wrong sensor type",
+"Airbag (ACSM): Pedestrian protection sensor, front left is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A77": [
+"Pedestrian sensor front left: readings stuck high",
+"Airbag (ACSM): Pedestrian protection sensor, front left has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930A78": [
+"Pedestrian sensor front middle: coding mismatch",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A79": [
+"Pedestrian sensor front middle: communication fault",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A7A": [
+"Pedestrian sensor front middle: short to ground",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A7B": [
+"Pedestrian sensor front middle: short to battery/open",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A7C": [
+"Pedestrian sensor front middle: shorted to other wire",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930A7D": [
+"Pedestrian sensor front middle: reports a fault",
+"Airbag (ACSM): Pedestrian protection sensor, front middle reports a fault. Check the sensor, its connector and wiring."
+],
+"930A7E": [
+"Pedestrian sensor front middle: wrong sensor type",
+"Airbag (ACSM): Pedestrian protection sensor, front middle is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A7F": [
+"Pedestrian sensor front middle: readings stuck high",
+"Airbag (ACSM): Pedestrian protection sensor, front middle has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930A80": [
+"Pedestrian sensor front right: coding mismatch",
+"Airbag (ACSM): Pedestrian protection sensor, front right has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A81": [
+"Pedestrian sensor front right: communication fault",
+"Airbag (ACSM): Pedestrian protection sensor, front right has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A82": [
+"Pedestrian sensor front right: short to ground",
+"Airbag (ACSM): Pedestrian protection sensor, front right has a short to ground. Check the sensor, its connector and wiring."
+],
+"930A83": [
+"Pedestrian sensor front right: short to battery/open",
+"Airbag (ACSM): Pedestrian protection sensor, front right has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930A84": [
+"Pedestrian sensor front right: shorted to other wire",
+"Airbag (ACSM): Pedestrian protection sensor, front right has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930A85": [
+"Pedestrian sensor front right: reports a fault",
+"Airbag (ACSM): Pedestrian protection sensor, front right reports a fault. Check the sensor, its connector and wiring."
+],
+"930A86": [
+"Pedestrian sensor front right: wrong sensor type",
+"Airbag (ACSM): Pedestrian protection sensor, front right is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A87": [
+"Pedestrian sensor front right: readings stuck high",
+"Airbag (ACSM): Pedestrian protection sensor, front right has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930A8D": [
+"PTS plausibility sensor: shorted to other wire",
+"Airbag (ACSM): PTS plausibility sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930A8E": [
+"PTS plausibility sensor: coding mismatch",
+"Airbag (ACSM): PTS plausibility sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930A8F": [
+"PTS plausibility sensor: reports a fault",
+"Airbag (ACSM): PTS plausibility sensor reports a fault. Check the sensor, its connector and wiring."
+],
+"930A90": [
+"PTS plausibility sensor: wrong sensor type",
+"Airbag (ACSM): PTS plausibility sensor is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930A91": [
+"PTS plausibility sensor: communication fault",
+"Airbag (ACSM): PTS plausibility sensor has a communication fault. Check the sensor, its connector and wiring."
+],
+"930A93": [
+"PTS plausibility sensor: short to ground",
+"Airbag (ACSM): PTS plausibility sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930AA1": [
+"Supply voltage too low",
+"Airbag (ACSM): The unit's supply voltage was too low. Check the battery and its terminals."
+],
+"930AA2": [
+"Supply voltage too high",
+"Airbag (ACSM): The unit's supply voltage was too high. Check the charging system and battery."
+],
+"930AA3": [
+"Low voltage seen in PDC self-test",
+"Airbag (ACSM): Too low a supply voltage was found during the PDC self-test. Check the battery and its terminals."
+],
+"930AA4": [
+"High voltage seen in PDC self-test",
+"Airbag (ACSM): Too high a supply voltage was found during the PDC self-test. Check the charging system and battery."
+],
+"930AA5": [
+"Passenger seat mat: internal EEPROM fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an internal electronics fault (EEPROM). Check the seat mat and its connector under the seat."
+],
+"930AA8": [
+"Passenger seat mat: internal COMP fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an internal electronics fault (COMP). Check the seat mat and its connector under the seat."
+],
+"930AAE": [
+"Passenger seat mat: internal memory fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an internal electronics memory fault. Check the seat mat and its connector under the seat."
+],
+"930AB1": [
+"Airbag off light: coding mismatch",
+"Airbag (ACSM): The coding for the passenger airbag off warning light (POL) does not match the fitted equipment."
+],
+"930AB2": [
+"Airbag off light: short to ground or open",
+"Airbag (ACSM): The passenger airbag off warning light (POL) circuit has a short to ground or an open circuit. Check the bulb and wiring."
+],
+"930AB3": [
+"Airbag off light: short to battery",
+"Airbag (ACSM): The passenger airbag off warning light (POL) circuit has a short to battery voltage. Check the wiring."
+],
+"930AB6": [
+"Crash message stored",
+"Airbag (ACSM): A crash message has been stored in the unit, so a crash was recorded."
+],
+"930AB7": [
+"Crash message memory full",
+"Airbag (ACSM): The maximum number of stored crash messages has been reached."
+],
+"930AB9": [
+"Recycling ignition was carried out",
+"Airbag (ACSM): The airbag unit has been deliberately fired for recycling (disposal). It cannot be used again."
+],
+"930ABC": [
+"Airbag unit not locked",
+"Airbag (ACSM): The unit is not locked, which is usual after a new unit is fitted and not yet locked to the car."
+],
+"930ABE": [
+"Airbag software function fault",
+"Airbag (ACSM): The unit's software reports a function fault."
+],
+"930ABF": [
+"Passenger seat mat: coding data fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a fault in its own coding data. Check the seat mat and its connector under the seat."
+],
+"930AC0": [
+"Passenger seat mat: algorithm fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an algorithm fault. Check the seat mat and its connector under the seat."
+],
+"930AC9": [
+"Passenger seat mat: internal comparator fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an internal electronics fault (external comparator). Check the seat mat and its connector under the seat."
+],
+"930ACA": [
+"Passenger seat mat: internal capacity fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports an internal electronics fault (capacitance). Check the seat mat and its connector under the seat."
+],
+"930ACB": [
+"Pedestrian protection crash message stored",
+"Airbag (ACSM): The pedestrian protection system has stored a crash message, so it was triggered or detected an impact."
+],
+"930AD7": [
+"Passenger seat mat: supply voltage fault",
+"Airbag (ACSM): Passenger seat occupancy mat (ODS) reports a supply voltage fault. Check the seat mat and its connector under the seat."
+],
+"930AD9": [
+"Left rollover bar (pyro): short to ground",
+"Airbag (ACSM): Left rollover bar pyrotechnic igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930ADA": [
+"Left rollover bar (pyro): short to battery",
+"Airbag (ACSM): Left rollover bar pyrotechnic igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930ADB": [
+"Left rollover bar (pyro): resistance too low",
+"Airbag (ACSM): Left rollover bar pyrotechnic igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930ADC": [
+"Left rollover bar (pyro): resistance too high",
+"Airbag (ACSM): Left rollover bar pyrotechnic igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930ADD": [
+"Left rollover bar (pyro): shorted to other wire",
+"Airbag (ACSM): Left rollover bar pyrotechnic igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930ADF": [
+"Right rollover bar (pyro): short to ground",
+"Airbag (ACSM): Right rollover bar pyrotechnic igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930AE0": [
+"Right rollover bar (pyro): short to battery",
+"Airbag (ACSM): Right rollover bar pyrotechnic igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930AE1": [
+"Right rollover bar (pyro): resistance too low",
+"Airbag (ACSM): Right rollover bar pyrotechnic igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930AE2": [
+"Right rollover bar (pyro): resistance too high",
+"Airbag (ACSM): Right rollover bar pyrotechnic igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930AE3": [
+"Right rollover bar (pyro): shorted to other wire",
+"Airbag (ACSM): Right rollover bar pyrotechnic igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930AF5": [
+"Left front crash sensor: readings stuck high",
+"Airbag (ACSM): Left front (upfront) crash sensor has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AF6": [
+"Right front crash sensor: readings stuck high",
+"Airbag (ACSM): Right front (upfront) crash sensor has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AF7": [
+"Left B-pillar sensor (x): readings stuck high",
+"Airbag (ACSM): Left B-pillar crash sensor (x direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AF8": [
+"Left B-pillar sensor (y): readings stuck high",
+"Airbag (ACSM): Left B-pillar crash sensor (y direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AF9": [
+"Right B-pillar sensor (x): readings stuck high",
+"Airbag (ACSM): Right B-pillar crash sensor (x direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AFA": [
+"Right B-pillar sensor (y): readings stuck high",
+"Airbag (ACSM): Right B-pillar crash sensor (y direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930AFB": [
+"Front right door crash sensor: readings stuck high",
+"Airbag (ACSM): Front right door crash sensor has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930B02": [
+"PTS plausibility sensor: readings stuck high",
+"Airbag (ACSM): PTS plausibility sensor has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930B05": [
+"Driver retractor pretensioner: short to ground",
+"Airbag (ACSM): Driver retractor pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930B06": [
+"Driver retractor pretensioner: short to battery",
+"Airbag (ACSM): Driver retractor pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930B07": [
+"Driver retractor pretensioner: resistance too low",
+"Airbag (ACSM): Driver retractor pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930B08": [
+"Driver retractor pretensioner: resistance too high",
+"Airbag (ACSM): Driver retractor pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930B09": [
+"Driver retractor pretensioner: shorted to other wire",
+"Airbag (ACSM): Driver retractor pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930B0B": [
+"Passenger retractor pretensioner: short to ground",
+"Airbag (ACSM): Passenger retractor pretensioner igniter circuit has a short to ground. Check the connector and wiring to it."
+],
+"930B0C": [
+"Passenger retractor pretensioner: short to battery",
+"Airbag (ACSM): Passenger retractor pretensioner igniter circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930B0D": [
+"Passenger retractor pretensioner: resistance too low",
+"Airbag (ACSM): Passenger retractor pretensioner igniter circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930B0E": [
+"Passenger retractor pretensioner: resistance too high",
+"Airbag (ACSM): Passenger retractor pretensioner igniter circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930B0F": [
+"Passenger retractor pretensioner: shorted to other wire",
+"Airbag (ACSM): Passenger retractor pretensioner igniter circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930B1B": [
+"Passenger seat position sensor: coding mismatch",
+"Airbag (ACSM): Passenger seat position sensor has coding that does not match the fitted equipment. Check the switch and its wiring."
+],
+"930B1C": [
+"Passenger seat position sensor: reading out of range",
+"Airbag (ACSM): Passenger seat position sensor gives a value outside the allowed range. Check the switch and its wiring."
+],
+"930B1D": [
+"Passenger seat position sensor: short to ground",
+"Airbag (ACSM): Passenger seat position sensor has a short to ground. Check the switch and its wiring."
+],
+"930B1E": [
+"Passenger seat position sensor: short to battery",
+"Airbag (ACSM): Passenger seat position sensor has a short to battery voltage. Check the switch and its wiring."
+],
+"930B1F": [
+"Passenger seat position sensor: open circuit",
+"Airbag (ACSM): Passenger seat position sensor has an open circuit. Check the switch and its wiring."
+],
+"930B20": [
+"Passenger seat position sensor: shorted to other wire",
+"Airbag (ACSM): Passenger seat position sensor has its wire shorted to another line. Check the switch and its wiring."
+],
+"930B21": [
+"Left C-pillar crash sensor: wrong sensor type",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930B22": [
+"Left C-pillar crash sensor: coding mismatch",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930B23": [
+"Left C-pillar crash sensor: reports a fault",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930B24": [
+"Left C-pillar crash sensor: communication fault",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has a communication fault. Check the sensor, its connector and wiring."
+],
+"930B25": [
+"Left C-pillar crash sensor: short to ground",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has a short to ground. Check the sensor, its connector and wiring."
+],
+"930B27": [
+"Left C-pillar crash sensor: short to battery/open",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930B2A": [
+"Left C-pillar crash sensor: readings stuck high",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930B2B": [
+"Right C-pillar crash sensor: wrong sensor type",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930B2C": [
+"Right C-pillar crash sensor: coding mismatch",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930B2D": [
+"Right C-pillar crash sensor: reports a fault",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) reports a fault. Check the sensor, its connector and wiring."
+],
+"930B2E": [
+"Right C-pillar crash sensor: communication fault",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has a communication fault. Check the sensor, its connector and wiring."
+],
+"930B2F": [
+"Right C-pillar crash sensor: short to ground",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has a short to ground. Check the sensor, its connector and wiring."
+],
+"930B31": [
+"Right C-pillar crash sensor: short to battery/open",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930B34": [
+"Right C-pillar crash sensor: readings stuck high",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930B50": [
+"Left rollover bar (magnetic): short to ground",
+"Airbag (ACSM): Left rollover bar magnet circuit has a short to ground. Check the connector and wiring to it."
+],
+"930B51": [
+"Left rollover bar (magnetic): short to battery",
+"Airbag (ACSM): Left rollover bar magnet circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930B52": [
+"Left rollover bar (magnetic): resistance too low",
+"Airbag (ACSM): Left rollover bar magnet circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930B53": [
+"Left rollover bar (magnetic): resistance too high",
+"Airbag (ACSM): Left rollover bar magnet circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930B54": [
+"Left rollover bar (magnetic): shorted to other wire",
+"Airbag (ACSM): Left rollover bar magnet circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930B56": [
+"Right rollover bar (magnetic): short to ground",
+"Airbag (ACSM): Right rollover bar magnet circuit has a short to ground. Check the connector and wiring to it."
+],
+"930B57": [
+"Right rollover bar (magnetic): short to battery",
+"Airbag (ACSM): Right rollover bar magnet circuit has a short to battery voltage. Check the connector and wiring to it."
+],
+"930B58": [
+"Right rollover bar (magnetic): resistance too low",
+"Airbag (ACSM): Right rollover bar magnet circuit has a resistance that is too low. Check the connector and wiring to it."
+],
+"930B59": [
+"Right rollover bar (magnetic): resistance too high",
+"Airbag (ACSM): Right rollover bar magnet circuit has a resistance that is too high. Check the connector and wiring to it."
+],
+"930B5A": [
+"Right rollover bar (magnetic): shorted to other wire",
+"Airbag (ACSM): Right rollover bar magnet circuit has its wire shorted to another line. Check the connector and wiring to it."
+],
+"930B8A": [
+"Passenger airbag off switch: short circuit",
+"Airbag (ACSM): The passenger airbag off switch (POS) circuit has a short circuit. Check the switch and its wiring."
+],
+"930B8B": [
+"Passenger seat mat SBR sensor: coding mismatch",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930B8C": [
+"Passenger seat mat SBR sensor: reading out of range",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor gives a value outside the allowed range. Check the sensor, its connector and wiring."
+],
+"930B8D": [
+"Passenger seat mat SBR sensor: short to ground",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor has a short to ground. Check the sensor, its connector and wiring."
+],
+"930B8E": [
+"Passenger seat mat SBR sensor: short to battery",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor has a short to battery voltage. Check the sensor, its connector and wiring."
+],
+"930B8F": [
+"Passenger seat mat SBR sensor: open circuit",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor has an open circuit. Check the sensor, its connector and wiring."
+],
+"930B9B": [
+"Seat mat power switch: short to ground",
+"Airbag (ACSM): The high side power switch for the seat mat has a short to ground. Check the seat mat wiring."
+],
+"930B9C": [
+"Seat mat power switch: short to battery",
+"Airbag (ACSM): The high side power switch for the seat mat has a short to battery voltage. Check the seat mat wiring."
+],
+"930BA4": [
+"Airbag unit internal fault",
+"Airbag (ACSM): The unit reports an internal fault. It usually has to be replaced."
+],
+"930BA6": [
+"Left B-pillar crash sensor: shorted to other wire",
+"Airbag (ACSM): Left B-pillar crash sensor (x-y direction) has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BA7": [
+"Right B-pillar crash sensor: shorted to other wire",
+"Airbag (ACSM): Right B-pillar crash sensor (x-y direction) has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BA8": [
+"Front left door crash sensor: shorted to other wire",
+"Airbag (ACSM): Front left door crash sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BA9": [
+"Front right door crash sensor: shorted to other wire",
+"Airbag (ACSM): Front right door crash sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BAF": [
+"Left front crash sensor: shorted to other wire",
+"Airbag (ACSM): Left front (upfront) crash sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BB1": [
+"Right front crash sensor: shorted to other wire",
+"Airbag (ACSM): Right front (upfront) crash sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BB3": [
+"Left C-pillar crash sensor: shorted to other wire",
+"Airbag (ACSM): Left C-pillar crash sensor (y direction) has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BB4": [
+"Right C-pillar crash sensor: shorted to other wire",
+"Airbag (ACSM): Right C-pillar crash sensor (y direction) has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BB6": [
+"Coding data consistency fault",
+"Airbag (ACSM): The coding data is inconsistent (data error)."
+],
+"930BBA": [
+"Rollover bar release sequence active",
+"Airbag (ACSM): The sequence that deploys the rollover bars is active."
+],
+"930BBC": [
+"Passenger seat mat SBR sensor: shorted to other wire",
+"Airbag (ACSM): Passenger seat occupancy mat SBR sensor has its wire shorted to another line. Check the sensor, its connector and wiring."
+],
+"930BC7": [
+"PTS sensor left: wrong sensor type",
+"Airbag (ACSM): PTS sensor, left is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930BC8": [
+"PTS sensor left: pressure above limit",
+"Airbag (ACSM): PTS sensor, left shows a pressure value above the limit. Check the sensor, its connector and wiring."
+],
+"930BC9": [
+"PTS sensor left: coding mismatch",
+"Airbag (ACSM): PTS sensor, left has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930BCA": [
+"PTS sensor left: reports a fault",
+"Airbag (ACSM): PTS sensor, left reports a fault. Check the sensor, its connector and wiring."
+],
+"930BCB": [
+"PTS sensor left: readings stuck high",
+"Airbag (ACSM): PTS sensor, left has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930BCC": [
+"PTS sensor left: communication fault",
+"Airbag (ACSM): PTS sensor, left has a communication fault. Check the sensor, its connector and wiring."
+],
+"930BCD": [
+"PTS sensor left: short to ground",
+"Airbag (ACSM): PTS sensor, left has a short to ground. Check the sensor, its connector and wiring."
+],
+"930BCE": [
+"PTS sensor left: short to battery/open",
+"Airbag (ACSM): PTS sensor, left has a short to battery voltage or an open circuit. Check the sensor, its connector and wiring."
+],
+"930BD0": [
+"PTS sensor right: wrong sensor type",
+"Airbag (ACSM): PTS sensor, right is reporting the wrong sensor type. Check the sensor, its connector and wiring."
+],
+"930BD1": [
+"PTS sensor right: pressure above limit",
+"Airbag (ACSM): PTS sensor, right shows a pressure value above the limit. Check the sensor, its connector and wiring."
+],
+"930BD2": [
+"PTS sensor right: coding mismatch",
+"Airbag (ACSM): PTS sensor, right has coding that does not match the fitted equipment. Check the sensor, its connector and wiring."
+],
+"930BD3": [
+"PTS sensor right: reports a fault",
+"Airbag (ACSM): PTS sensor, right reports a fault. Check the sensor, its connector and wiring."
+],
+"930BD4": [
+"PTS sensor right: readings stuck high",
+"Airbag (ACSM): PTS sensor, right has readings that stay permanently above the offset value. Check the sensor, its connector and wiring."
+],
+"930BD5": [
+"PTS sensor right: communication fault",
+"Airbag (ACSM): PTS sensor, right has a communication fault. Check the sensor, its connector and wiring."
+],
+"930BD6": [
+"PTS sensor right: short to ground",
+"Airbag (ACSM): PTS sensor, right has a short to ground. Check the sensor, its connector and wiring."
+],
+"930BD7": [
+"Pedestrian sensor (PTS) right: short to battery or open",
+"Airbag (ACSM): The right pedestrian protection sensor (PTS): it is shorted to battery voltage or open. Check the sensor, its wiring and connector."
+],
+"930BD9": [
+"Pedestrian sensor (PTS) left: line coupled",
+"Airbag (ACSM): The left pedestrian protection sensor (PTS): the line is coupled to another line. Check the sensor, its wiring and connector."
+],
+"930BDA": [
+"Pedestrian sensor (PTS) right: line coupled",
+"Airbag (ACSM): The right pedestrian protection sensor (PTS): the line is coupled to another line. Check the sensor, its wiring and connector."
+],
+"930BE0": [
+"High-voltage cut-off igniter 1: short to ground",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 1: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930BE1": [
+"High-voltage cut-off igniter 1: short to battery",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 1: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930BE2": [
+"High-voltage cut-off igniter 1: resistance too low",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 1: resistance too low. Check the wiring and connector to the igniter."
+],
+"930BE3": [
+"High-voltage cut-off igniter 1: resistance too high",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 1: resistance too high. Check the wiring and connector to the igniter."
+],
+"930BE4": [
+"High-voltage cut-off igniter 1: line coupled",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 1: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930BE5": [
+"High-voltage cut-off igniter 2: short to ground",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 2: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930BE6": [
+"High-voltage cut-off igniter 2: short to battery",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 2: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930BE7": [
+"High-voltage cut-off igniter 2: resistance too low",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 2: resistance too low. Check the wiring and connector to the igniter."
+],
+"930BE8": [
+"High-voltage cut-off igniter 2: resistance too high",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 2: resistance too high. Check the wiring and connector to the igniter."
+],
+"930BE9": [
+"High-voltage cut-off igniter 2: line coupled",
+"Airbag (ACSM): The high-voltage cut-off igniter circuit 2: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C18": [
+"High-voltage cut-off: crash message stored",
+"Airbag (ACSM): a crash message was stored for the high-voltage cut-off, so the high-voltage system was switched off after a crash event."
+],
+"930C1D": [
+"Pre-crash function stopped: camera failed",
+"Airbag (ACSM): the pre-crash (PMA) function was stopped because the camera failed. Check the camera."
+],
+"930C1E": [
+"Unit fault: sensor cluster (emissions relevant)",
+"Airbag (ACSM): internal unit fault: general sensor cluster fault, marked as emissions (OBD) relevant. The unit may need replacing."
+],
+"930C1F": [
+"Unexpected igniter circuits found",
+"Airbag (ACSM): one or more igniter circuits were found that the unit did not expect. Check the coding and the wiring to the igniters."
+],
+"930C20": [
+"Unit fault: sensor cluster",
+"Airbag (ACSM): internal unit fault: general sensor cluster fault. The unit may need replacing."
+],
+"930C22": [
+"Coding: equipment not plausible",
+"Airbag (ACSM): the coding lists equipment that does not make sense together. Check and redo the coding."
+],
+"930C28": [
+"Unit fault: sensor cluster communication",
+"Airbag (ACSM): internal unit fault: the sensor cluster has a communication fault. The unit may need replacing."
+],
+"930C29": [
+"Unit fault: sensor cluster power supply",
+"Airbag (ACSM): internal unit fault: the sensor cluster has a power supply fault. Check the supply voltage, otherwise the unit may need replacing."
+],
+"930C2D": [
+"Unit fault: yaw rate sensor briefly failed",
+"Airbag (ACSM): internal unit fault: the yaw rate (rotation rate) sensor in the sensor cluster failed for a short time."
+],
+"930C30": [
+"Window airbag igniter: short to ground",
+"Airbag (ACSM): The window airbag igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C31": [
+"Window airbag igniter: short to battery",
+"Airbag (ACSM): The window airbag igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C32": [
+"Window airbag igniter: resistance too low",
+"Airbag (ACSM): The window airbag igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C33": [
+"Window airbag igniter: resistance too high",
+"Airbag (ACSM): The window airbag igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C34": [
+"Window airbag igniter: line coupled",
+"Airbag (ACSM): The window airbag igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C35": [
+"Window airbag retractor 1 igniter: short to ground",
+"Airbag (ACSM): The window airbag retractor 1 igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C36": [
+"Window airbag retractor 1 igniter: short to battery",
+"Airbag (ACSM): The window airbag retractor 1 igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C37": [
+"Window airbag retractor 1 igniter: resistance too low",
+"Airbag (ACSM): The window airbag retractor 1 igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C38": [
+"Window airbag retractor 1 igniter: resistance too high",
+"Airbag (ACSM): The window airbag retractor 1 igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C39": [
+"Window airbag retractor 1 igniter: line coupled",
+"Airbag (ACSM): The window airbag retractor 1 igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C3A": [
+"Window airbag valve 2 igniter: short to ground",
+"Airbag (ACSM): The window airbag valve 2 igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C3B": [
+"Window airbag valve 2 igniter: short to battery",
+"Airbag (ACSM): The window airbag valve 2 igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C3C": [
+"Window airbag valve 2 igniter: resistance too low",
+"Airbag (ACSM): The window airbag valve 2 igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C3D": [
+"Window airbag valve 2 igniter: resistance too high",
+"Airbag (ACSM): The window airbag valve 2 igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C3E": [
+"Window airbag valve 2 igniter: line coupled",
+"Airbag (ACSM): The window airbag valve 2 igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C3F": [
+"Window airbag valve igniter: short to ground",
+"Airbag (ACSM): The window airbag valve igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C40": [
+"Window airbag valve igniter: short to battery",
+"Airbag (ACSM): The window airbag valve igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C41": [
+"Window airbag valve igniter: resistance too low",
+"Airbag (ACSM): The window airbag valve igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C42": [
+"Window airbag valve igniter: resistance too high",
+"Airbag (ACSM): The window airbag valve igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C43": [
+"Window airbag valve igniter: line coupled",
+"Airbag (ACSM): The window airbag valve igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C48": [
+"Window airbag retractor 2 igniter: short to ground",
+"Airbag (ACSM): The window airbag retractor 2 igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C49": [
+"Window airbag retractor 2 igniter: short to battery",
+"Airbag (ACSM): The window airbag retractor 2 igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C4A": [
+"Window airbag retractor 2 igniter: line coupled",
+"Airbag (ACSM): The window airbag retractor 2 igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C4B": [
+"Window airbag retractor 2 igniter: resistance too high",
+"Airbag (ACSM): The window airbag retractor 2 igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C4C": [
+"Window airbag retractor 2 igniter: resistance too low",
+"Airbag (ACSM): The window airbag retractor 2 igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C50": [
+"Third row left buckle contact: coding mismatch",
+"Airbag (ACSM): The third row left seat belt buckle contact: the coding does not match the fitted equipment. Check the belt buckle contact and its connector under the seat."
+],
+"930C51": [
+"Third row left buckle contact: out of range",
+"Airbag (ACSM): The third row left seat belt buckle contact: the value is outside the allowed range. Check the belt buckle contact and its connector under the seat."
+],
+"930C52": [
+"Third row left buckle contact: short to ground",
+"Airbag (ACSM): The third row left seat belt buckle contact: shorted to ground. Check the belt buckle contact and its connector under the seat."
+],
+"930C53": [
+"Third row left buckle contact: short to battery",
+"Airbag (ACSM): The third row left seat belt buckle contact: shorted to battery voltage. Check the belt buckle contact and its connector under the seat."
+],
+"930C54": [
+"Third row left buckle contact: open circuit",
+"Airbag (ACSM): The third row left seat belt buckle contact: open circuit. Check the belt buckle contact and its connector under the seat."
+],
+"930C55": [
+"Third row left buckle contact: line coupled",
+"Airbag (ACSM): The third row left seat belt buckle contact: the line is coupled to another line. Check the belt buckle contact and its connector under the seat."
+],
+"930C56": [
+"Third row right buckle contact: coding mismatch",
+"Airbag (ACSM): The third row right seat belt buckle contact: the coding does not match the fitted equipment. Check the belt buckle contact and its connector under the seat."
+],
+"930C57": [
+"Third row right buckle contact: out of range",
+"Airbag (ACSM): The third row right seat belt buckle contact: the value is outside the allowed range. Check the belt buckle contact and its connector under the seat."
+],
+"930C58": [
+"Third row right buckle contact: short to ground",
+"Airbag (ACSM): The third row right seat belt buckle contact: shorted to ground. Check the belt buckle contact and its connector under the seat."
+],
+"930C59": [
+"Third row right buckle contact: short to battery",
+"Airbag (ACSM): The third row right seat belt buckle contact: shorted to battery voltage. Check the belt buckle contact and its connector under the seat."
+],
+"930C5A": [
+"Third row right buckle contact: open circuit",
+"Airbag (ACSM): The third row right seat belt buckle contact: open circuit. Check the belt buckle contact and its connector under the seat."
+],
+"930C5B": [
+"Third row right buckle contact: line coupled",
+"Airbag (ACSM): The third row right seat belt buckle contact: the line is coupled to another line. Check the belt buckle contact and its connector under the seat."
+],
+"930C5C": [
+"Third row center buckle contact: coding mismatch",
+"Airbag (ACSM): The third row center seat belt buckle contact: the coding does not match the fitted equipment. Check the belt buckle contact and its connector under the seat."
+],
+"930C5D": [
+"Third row center buckle contact: out of range",
+"Airbag (ACSM): The third row center seat belt buckle contact: the value is outside the allowed range. Check the belt buckle contact and its connector under the seat."
+],
+"930C5E": [
+"Third row center buckle contact: short to ground",
+"Airbag (ACSM): The third row center seat belt buckle contact: shorted to ground. Check the belt buckle contact and its connector under the seat."
+],
+"930C5F": [
+"Third row center buckle contact: short to battery",
+"Airbag (ACSM): The third row center seat belt buckle contact: shorted to battery voltage. Check the belt buckle contact and its connector under the seat."
+],
+"930C60": [
+"Third row center buckle contact: open circuit",
+"Airbag (ACSM): The third row center seat belt buckle contact: open circuit. Check the belt buckle contact and its connector under the seat."
+],
+"930C61": [
+"Third row center buckle contact: line coupled",
+"Airbag (ACSM): The third row center seat belt buckle contact: the line is coupled to another line. Check the belt buckle contact and its connector under the seat."
+],
+"930C63": [
+"Rear left buckle pretensioner: short to ground",
+"Airbag (ACSM): The rear left belt buckle-end pretensioner igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C64": [
+"Rear left buckle pretensioner: short to battery",
+"Airbag (ACSM): The rear left belt buckle-end pretensioner igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C65": [
+"Rear left buckle pretensioner: resistance too low",
+"Airbag (ACSM): The rear left belt buckle-end pretensioner igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C66": [
+"Rear left buckle pretensioner: resistance too high",
+"Airbag (ACSM): The rear left belt buckle-end pretensioner igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C67": [
+"Rear left buckle pretensioner: line coupled",
+"Airbag (ACSM): The rear left belt buckle-end pretensioner igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C69": [
+"Rear right buckle pretensioner: short to ground",
+"Airbag (ACSM): The rear right belt buckle-end pretensioner igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C6A": [
+"Rear right buckle pretensioner: short to battery",
+"Airbag (ACSM): The rear right belt buckle-end pretensioner igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C6B": [
+"Rear right buckle pretensioner: resistance too low",
+"Airbag (ACSM): The rear right belt buckle-end pretensioner igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C6C": [
+"Rear right buckle pretensioner: resistance too high",
+"Airbag (ACSM): The rear right belt buckle-end pretensioner igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C6D": [
+"Rear right buckle pretensioner: line coupled",
+"Airbag (ACSM): The rear right belt buckle-end pretensioner igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C70": [
+"Passenger airbag light (POL): coding mismatch",
+"Airbag (ACSM): The passenger airbag status warning light (POL): the coding does not match the fitted equipment. Check the light, its wiring and connector."
+],
+"930C71": [
+"Passenger airbag light (POL): short to ground or open",
+"Airbag (ACSM): The passenger airbag status warning light (POL): it is shorted to ground or open. Check the light, its wiring and connector."
+],
+"930C72": [
+"Passenger airbag light (POL): short to battery",
+"Airbag (ACSM): The passenger airbag status warning light (POL): shorted to battery voltage. Check the light, its wiring and connector."
+],
+"930C74": [
+"Rear left retractor pretensioner: short to ground",
+"Airbag (ACSM): The rear left belt retractor pretensioner igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C75": [
+"Rear left retractor pretensioner: short to battery",
+"Airbag (ACSM): The rear left belt retractor pretensioner igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C76": [
+"Rear left retractor pretensioner: resistance too low",
+"Airbag (ACSM): The rear left belt retractor pretensioner igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C77": [
+"Rear left retractor pretensioner: resistance too high",
+"Airbag (ACSM): The rear left belt retractor pretensioner igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C78": [
+"Rear left retractor pretensioner: line coupled",
+"Airbag (ACSM): The rear left belt retractor pretensioner igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C7A": [
+"Rear right retractor pretensioner: short to ground",
+"Airbag (ACSM): The rear right belt retractor pretensioner igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C7B": [
+"Rear right retractor pretensioner: short to battery",
+"Airbag (ACSM): The rear right belt retractor pretensioner igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C7C": [
+"Rear right retractor pretensioner: resistance too low",
+"Airbag (ACSM): The rear right belt retractor pretensioner igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C7D": [
+"Rear right retractor pretensioner: resistance too high",
+"Airbag (ACSM): The rear right belt retractor pretensioner igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C7E": [
+"Rear right retractor pretensioner: line coupled",
+"Airbag (ACSM): The rear right belt retractor pretensioner igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C80": [
+"Rear left side airbag: short to ground",
+"Airbag (ACSM): The rear left side airbag igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C81": [
+"Rear left side airbag: short to battery",
+"Airbag (ACSM): The rear left side airbag igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C82": [
+"Rear left side airbag: resistance too low",
+"Airbag (ACSM): The rear left side airbag igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C83": [
+"Rear left side airbag: resistance too high",
+"Airbag (ACSM): The rear left side airbag igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C84": [
+"Rear left side airbag: line coupled",
+"Airbag (ACSM): The rear left side airbag igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C85": [
+"Rear right side airbag: short to ground",
+"Airbag (ACSM): The rear right side airbag igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C86": [
+"Rear right side airbag: short to battery",
+"Airbag (ACSM): The rear right side airbag igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C87": [
+"Rear right side airbag: resistance too low",
+"Airbag (ACSM): The rear right side airbag igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C88": [
+"Rear right side airbag: resistance too high",
+"Airbag (ACSM): The rear right side airbag igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C89": [
+"Rear right side airbag: line coupled",
+"Airbag (ACSM): The rear right side airbag igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C90": [
+"Rear left curtain airbag: short to ground",
+"Airbag (ACSM): The rear left curtain (head) airbag igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C91": [
+"Rear left curtain airbag: short to battery",
+"Airbag (ACSM): The rear left curtain (head) airbag igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C92": [
+"Rear left curtain airbag: resistance too low",
+"Airbag (ACSM): The rear left curtain (head) airbag igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C93": [
+"Rear left curtain airbag: resistance too high",
+"Airbag (ACSM): The rear left curtain (head) airbag igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C94": [
+"Rear left curtain airbag: line coupled",
+"Airbag (ACSM): The rear left curtain (head) airbag igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930C95": [
+"Rear right curtain airbag: short to ground",
+"Airbag (ACSM): The rear right curtain (head) airbag igniter circuit: shorted to ground. Check the wiring and connector to the igniter."
+],
+"930C96": [
+"Rear right curtain airbag: short to battery",
+"Airbag (ACSM): The rear right curtain (head) airbag igniter circuit: shorted to battery voltage. Check the wiring and connector to the igniter."
+],
+"930C97": [
+"Rear right curtain airbag: resistance too low",
+"Airbag (ACSM): The rear right curtain (head) airbag igniter circuit: resistance too low. Check the wiring and connector to the igniter."
+],
+"930C98": [
+"Rear right curtain airbag: resistance too high",
+"Airbag (ACSM): The rear right curtain (head) airbag igniter circuit: resistance too high. Check the wiring and connector to the igniter."
+],
+"930C99": [
+"Rear right curtain airbag: line coupled",
+"Airbag (ACSM): The rear right curtain (head) airbag igniter circuit: the line is coupled to another line. Check the wiring and connector to the igniter."
+],
+"930CA2": [
+"Rear left seat occupancy mat: short to battery",
+"Airbag (ACSM): The rear left seat occupancy mat (SBR sensor): shorted to battery voltage. Check the seat mat and its connector under the seat."
+],
+"930CA3": [
+"Rear left seat occupancy mat: open circuit",
+"Airbag (ACSM): The rear left seat occupancy mat (SBR sensor): open circuit. Check the seat mat and its connector under the seat."
+],
+"930CA4": [
+"Rear left seat occupancy mat: line coupled",
+"Airbag (ACSM): The rear left seat occupancy mat (SBR sensor): the line is coupled to another line. Check the seat mat and its connector under the seat."
+],
+"930CA7": [
+"Rear center seat occupancy mat: short to battery",
+"Airbag (ACSM): The rear center seat occupancy mat (SBR sensor): shorted to battery voltage. Check the seat mat and its connector under the seat."
+],
+"930CA8": [
+"Rear center seat occupancy mat: open circuit",
+"Airbag (ACSM): The rear center seat occupancy mat (SBR sensor): open circuit. Check the seat mat and its connector under the seat."
+],
+"930CA9": [
+"Rear center seat occupancy mat: line coupled",
+"Airbag (ACSM): The rear center seat occupancy mat (SBR sensor): the line is coupled to another line. Check the seat mat and its connector under the seat."
+],
+"930CAC": [
+"Rear right seat occupancy mat: short to battery",
+"Airbag (ACSM): The rear right seat occupancy mat (SBR sensor): shorted to battery voltage. Check the seat mat and its connector under the seat."
+],
+"930CAD": [
+"Rear right seat occupancy mat: open circuit",
+"Airbag (ACSM): The rear right seat occupancy mat (SBR sensor): open circuit. Check the seat mat and its connector under the seat."
+],
+"930CAE": [
+"Rear right seat occupancy mat: line coupled",
+"Airbag (ACSM): The rear right seat occupancy mat (SBR sensor): the line is coupled to another line. Check the seat mat and its connector under the seat."
+],
+"930CD0": [
+"Rear left seat occupancy mat: coding mismatch",
+"Airbag (ACSM): The rear left seat occupancy mat (SBR sensor): the coding does not match the fitted equipment. Check the seat mat and its connector under the seat."
+],
+"930CD1": [
+"Rear center seat occupancy mat: coding mismatch",
+"Airbag (ACSM): The rear center seat occupancy mat (SBR sensor): the coding does not match the fitted equipment. Check the seat mat and its connector under the seat."
+],
+"930CD2": [
+"Rear right seat occupancy mat: coding mismatch",
+"Airbag (ACSM): The rear right seat occupancy mat (SBR sensor): the coding does not match the fitted equipment. Check the seat mat and its connector under the seat."
+],
+"930D50": [
+"Center front airbag sensor: short to battery or open",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): it is shorted to battery voltage or open. Check the sensor, its wiring and connector."
+],
+"930D51": [
+"Center front airbag sensor: wrong sensor type",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): wrong sensor type. Check the sensor, its wiring and connector."
+],
+"930D52": [
+"Center front airbag sensor: coding mismatch",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): the coding does not match the fitted equipment. Check the sensor, its wiring and connector."
+],
+"930D53": [
+"Center front airbag sensor: sensor reports a fault",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): the sensor reports a fault itself. Check the sensor, its wiring and connector."
+],
+"930D54": [
+"Center front airbag sensor: communication fault",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): communication fault. Check the sensor, its wiring and connector."
+],
+"930D55": [
+"Center front airbag sensor: short to ground",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): shorted to ground. Check the sensor, its wiring and connector."
+],
+"930D56": [
+"Center front airbag sensor: readings above offset",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): sensor readings stay above the offset value. Check the sensor, its wiring and connector."
+],
+"930D57": [
+"Center front airbag sensor: line coupled",
+"Airbag (ACSM): The center front airbag crash sensor (UpFront): the line is coupled to another line. Check the sensor, its wiring and connector."
+],
+"C9441F": [
+"FlexRay: physical bus fault",
+"Airbag (ACSM): physical fault on the FlexRay data bus. Check the bus wiring and connectors."
+],
+"C94420": [
+"FlexRay: controller error",
+"Airbag (ACSM): the FlexRay controller in the unit reports an error on the data bus."
+],
+"C94487": [
+"FlexRay: start-up failed",
+"Airbag (ACSM): the FlexRay data bus failed to start up. Check the bus wiring and connectors."
+],
+"C94BFF": [
+"Test entry only",
+"Airbag (ACSM): a dummy fault memory entry in the network fault area, used for tests only."
+],
+"C94D00": [
+"SafetyCAN: physical bus fault",
+"Airbag (ACSM): physical fault on the safety CAN data bus. Check the bus wiring and connectors."
+],
+"C94D01": [
+"REMA left: communication fault",
+"Airbag (ACSM): communication fault with the left REMA unit. Check its wiring and connector."
+],
+"C94D02": [
+"REMA right: communication fault",
+"Airbag (ACSM): communication fault with the right REMA unit. Check its wiring and connector."
+],
+"C94D03": [
+"REMA row 1 left: message counter frozen",
+"Airbag (ACSM), info: communication fault with the REMA unit of the front left seat row: its message counter is frozen."
+],
+"C94D04": [
+"REMA row 1 left: message missing",
+"Airbag (ACSM), info: communication fault with the REMA unit of the front left seat row: its message did not arrive in time, or a runtime environment (RTE) error."
+],
+"C94D05": [
+"REMA row 1 right: message counter frozen",
+"Airbag (ACSM), info: communication fault with the REMA unit of the front right seat row: its message counter is frozen."
+],
+"C94D06": [
+"REMA row 1 right: message missing",
+"Airbag (ACSM), info: communication fault with the REMA unit of the front right seat row: its message did not arrive in time, or a runtime environment (RTE) error."
+],
+"C94D1F": [
+"Passenger seat occupancy LIN: comm fault",
+"Airbag (ACSM): communication fault on the LIN bus to the passenger seat occupancy sensor. Check the seat mat, wiring and connector under the seat."
+],
+"C95400": [
+"Outside temperature: comms fault",
+"Airbag (ACSM): communication fault on the outside temperature message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95401": [
+"Steering angle: message missing",
+"Airbag (ACSM): the steering angle message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95402": [
+"Wheel speed: message missing",
+"Airbag (ACSM): the wheel speed message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95403": [
+"Wiper speed: message missing",
+"Airbag (ACSM): the wiper speed message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95404": [
+"Display brightness: comms fault",
+"Airbag (ACSM): communication fault on the display brightness message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95405": [
+"Headlight status: message missing",
+"Airbag (ACSM): the headlight status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95406": [
+"Relative time: message missing",
+"Airbag (ACSM): the relative time message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95407": [
+"Time and date: message missing",
+"Airbag (ACSM): the time and date message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95408": [
+"Parking assistant display: message missing",
+"Airbag (ACSM): the parking assistant display message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95409": [
+"Drivetrain data 2: comms fault",
+"Airbag (ACSM): communication fault on the drivetrain data 2 message from the car network. Usually a fault in another control unit or the bus."
+],
+"C9540A": [
+"Distance driven: message missing",
+"Airbag (ACSM): the distance driven message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9540B": [
+"Parking longitudinal control: message missing",
+"Airbag (ACSM): the parking longitudinal control message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9540C": [
+"Top/rear view camera status: message missing",
+"Airbag (ACSM): the top/rear view camera status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9540D": [
+"Parking button: message missing",
+"Airbag (ACSM): the parking button message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9540E": [
+"Parking button (held): message missing",
+"Airbag (ACSM): the parking button (held) message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9540F": [
+"Active PDC status: message missing",
+"Airbag (ACSM): the active pdc status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95410": [
+"Front axle steering angle: comms fault",
+"Airbag (ACSM): communication fault on the front axle steering angle message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95411": [
+"PDC status: message missing",
+"Airbag (ACSM): the PDC status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95412": [
+"Parking assistant status: message missing",
+"Airbag (ACSM): the parking assistant status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95413": [
+"Inductive charging status: comms fault",
+"Airbag (ACSM): communication fault on the inductive charging status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95414": [
+"Inductive charging status: message missing",
+"Airbag (ACSM): the inductive charging status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95415": [
+"Parking activation request: message missing",
+"Airbag (ACSM): the parking activation request message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95416": [
+"Driving experience switch setting: message missing",
+"Airbag (ACSM): the driving experience switch setting message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95417": [
+"DSC stability status: message missing",
+"Airbag (ACSM): the DSC stability status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95418": [
+"Lateral/longitudinal acceleration: message missing",
+"Airbag (ACSM): the lateral/longitudinal acceleration message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9541B": [
+"Engine torque and pedal angle: message missing",
+"Airbag (ACSM): the engine torque and pedal angle message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9541C": [
+"Pre-crash front camera: message missing",
+"Airbag (ACSM): the pre-crash front camera message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9541D": [
+"Pre-crash front radar: message missing",
+"Airbag (ACSM): the pre-crash front radar message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9541E": [
+"Pre-crash warning brake: message missing",
+"Airbag (ACSM): the pre-crash warning brake message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9541F": [
+"Yaw rate: message missing",
+"Airbag (ACSM): the yaw rate message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95420": [
+"Locking and door/flap status: message missing",
+"Airbag (ACSM): the locking and door/flap status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95421": [
+"Turn signal: message missing",
+"Airbag (ACSM): the turn signal message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95422": [
+"Outside temperature: message missing",
+"Airbag (ACSM): the outside temperature message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95423": [
+"IBrake setup status: comms fault",
+"Airbag (ACSM): communication fault on the IBrake setup status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95424": [
+"IBrake setup and brake torque: message missing",
+"Airbag (ACSM): the IBrake setup and brake torque message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95425": [
+"Drivetrain data 2: message missing",
+"Airbag (ACSM): the drivetrain data 2 message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95426": [
+"Vehicle dynamics model data: comms fault",
+"Airbag (ACSM): communication fault on the vehicle dynamics model data message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95427": [
+"Vehicle dynamics model data: message missing",
+"Airbag (ACSM): the vehicle dynamics model data message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95428": [
+"Engine torque: comms fault",
+"Airbag (ACSM): communication fault on the engine torque message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95429": [
+"Estimated vehicle dynamics: message missing",
+"Airbag (ACSM): the estimated vehicle dynamics message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9542A": [
+"Vehicle speed: message missing",
+"Airbag (ACSM): the vehicle speed message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9542B": [
+"Ignition terminal status: comms fault",
+"Airbag (ACSM): communication fault on the ignition terminal status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C9542C": [
+"Ignition terminal status: message missing",
+"Airbag (ACSM): the ignition terminal status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9542D": [
+"Road incline and steering angle: message missing",
+"Airbag (ACSM): the road incline and steering angle message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95430": [
+"Driver seat back lock: invalid signal",
+"Airbag (ACSM): the driver seat module (seat back lock) sent an invalid seat back lock status. Check the driver seat module and its wiring."
+],
+"C95431": [
+"Passenger seat back lock: invalid signal",
+"Airbag (ACSM): the passenger seat module (seat back lock) sent an invalid seat back lock status. Check the passenger seat module and its wiring."
+],
+"C95432": [
+"Driver seat memory: calibration needed",
+"Airbag (ACSM): the driver seat module (seat memory) reports its seat back lock status needs calibration (normalization)."
+],
+"C95433": [
+"Passenger seat memory: calibration needed",
+"Airbag (ACSM): the passenger seat module (seat memory) reports its seat back lock status needs calibration (normalization)."
+],
+"C95434": [
+"Driver seat memory: calibration advised",
+"Airbag (ACSM): the driver seat module (seat memory) reports its seat back lock status should be calibrated (normalization)."
+],
+"C95435": [
+"Passenger seat memory: calibration advised",
+"Airbag (ACSM): the passenger seat module (seat memory) reports its seat back lock status should be calibrated (normalization)."
+],
+"C95436": [
+"Pre-crash rear radar: comms fault",
+"Airbag (ACSM): communication fault on the pre-crash rear radar message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95437": [
+"Pre-crash rear radar: message missing",
+"Airbag (ACSM): the pre-crash rear radar message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95438": [
+"Cross traffic alert display: comms fault",
+"Airbag (ACSM): communication fault on the cross traffic alert display message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95439": [
+"Cross traffic alert display: message missing",
+"Airbag (ACSM): the cross traffic alert display message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9543A": [
+"RCP status: comms fault",
+"Airbag (ACSM): communication fault on the RCP status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C9543B": [
+"RCP status: message missing",
+"Airbag (ACSM): the RCP status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9543C": [
+"Instrument cluster display status: comms fault",
+"Airbag (ACSM): communication fault on the instrument cluster display status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C9543D": [
+"Instrument cluster display status: message missing",
+"Airbag (ACSM): the instrument cluster display status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C9543E": [
+"Mileage and range: comms fault",
+"Airbag (ACSM): communication fault on the mileage and range message from the car network. Usually a fault in another control unit or the bus."
+],
+"C9543F": [
+"Mileage and range: message missing",
+"Airbag (ACSM): the mileage and range message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95440": [
+"Engine OBD diagnosis: comms fault",
+"Airbag (ACSM): communication fault on the engine obd diagnosis message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95441": [
+"Engine OBD diagnosis: message missing",
+"Airbag (ACSM): the engine obd diagnosis message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95442": [
+"Driver seat module: message missing",
+"Airbag (ACSM): the driver seat module (seat position, seat back lock) message did not arrive in time. Check the seat module and its wiring."
+],
+"C95443": [
+"Passenger seat module: message missing",
+"Airbag (ACSM): the passenger seat module (seat position, seat back lock) message did not arrive in time. Check the seat module and its wiring."
+],
+"C95444": [
+"Dynamics OBD diagnosis control: comms fault",
+"Airbag (ACSM): communication fault on the dynamics obd diagnosis control message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95445": [
+"Dynamics OBD diagnosis control: message missing",
+"Airbag (ACSM): the dynamics obd diagnosis control message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95448": [
+"Display brightness: message missing",
+"Airbag (ACSM): the display brightness message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95450": [
+"Rear seat row status: comms fault",
+"Airbag (ACSM): communication fault on the rear seat row status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95451": [
+"Rear seat row status: message missing",
+"Airbag (ACSM): the rear seat row status message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95460": [
+"Estimated vehicle dynamics: comms fault",
+"Airbag (ACSM): communication fault on the estimated vehicle dynamics message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95461": [
+"Vehicle speed: comms fault",
+"Airbag (ACSM): communication fault on the vehicle speed message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95462": [
+"Driver seat module: bus communication fault",
+"Airbag (ACSM): communication fault with the driver seat module (seat position, seat back lock). Check the seat module and its wiring."
+],
+"C95463": [
+"Passenger seat module: bus communication fault",
+"Airbag (ACSM): communication fault with the passenger seat module (seat position, seat back lock). Check the seat module and its wiring."
+],
+"C95500": [
+"Lateral acceleration: comms fault",
+"Airbag (ACSM): communication fault on the lateral acceleration message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95501": [
+"Longitudinal acceleration: comms fault",
+"Airbag (ACSM): communication fault on the longitudinal acceleration message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95502": [
+"Total brake torque: comms fault",
+"Airbag (ACSM): communication fault on the total brake torque message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95503": [
+"Accelerator pedal angle: comms fault",
+"Airbag (ACSM): communication fault on the accelerator pedal angle message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95504": [
+"Pre-crash front camera: comms fault",
+"Airbag (ACSM): communication fault on the pre-crash front camera message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95505": [
+"Pre-crash front radar: comms fault",
+"Airbag (ACSM): communication fault on the pre-crash front radar message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95506": [
+"Pre-crash warning brake: comms fault",
+"Airbag (ACSM): communication fault on the pre-crash warning brake message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95507": [
+"Yaw rate: comms fault",
+"Airbag (ACSM): communication fault on the yaw rate message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95508": [
+"Driving experience switch setting: comms fault",
+"Airbag (ACSM): communication fault on the driving experience switch setting message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95509": [
+"DSC stability status: comms fault",
+"Airbag (ACSM): communication fault on the DSC stability status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95510": [
+"Locking and door/flap status: comms fault",
+"Airbag (ACSM): communication fault on the locking and door/flap status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95511": [
+"Turn signal: comms fault",
+"Airbag (ACSM): communication fault on the turn signal message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95512": [
+"Steering angle: comms fault",
+"Airbag (ACSM): communication fault on the steering angle message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95513": [
+"Wheel speed: comms fault",
+"Airbag (ACSM): communication fault on the wheel speed message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95514": [
+"Wiper speed: comms fault",
+"Airbag (ACSM): communication fault on the wiper speed message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95515": [
+"Headlight status: comms fault",
+"Airbag (ACSM): communication fault on the headlight status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95516": [
+"Relative time: comms fault",
+"Airbag (ACSM): communication fault on the relative time message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95517": [
+"Time and date: comms fault",
+"Airbag (ACSM): communication fault on the time and date message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95518": [
+"Parking assistant display: comms fault",
+"Airbag (ACSM): communication fault on the parking assistant display message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95519": [
+"Distance driven: comms fault",
+"Airbag (ACSM): communication fault on the distance driven message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95520": [
+"Parking longitudinal control: comms fault",
+"Airbag (ACSM): communication fault on the parking longitudinal control message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95521": [
+"Parking button: comms fault",
+"Airbag (ACSM): communication fault on the parking button message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95522": [
+"Parking button (held): comms fault",
+"Airbag (ACSM): communication fault on the parking button (held) message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95523": [
+"Active PDC status: comms fault",
+"Airbag (ACSM): communication fault on the active pdc status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95524": [
+"PDC status: comms fault",
+"Airbag (ACSM): communication fault on the PDC status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95525": [
+"Parking assistant status: comms fault",
+"Airbag (ACSM): communication fault on the parking assistant status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95526": [
+"Rear view camera status: comms fault",
+"Airbag (ACSM): communication fault on the rear view camera status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95527": [
+"Top view camera status: comms fault",
+"Airbag (ACSM): communication fault on the top view camera status message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95529": [
+"Parking activation request: comms fault",
+"Airbag (ACSM): communication fault on the parking activation request message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95540": [
+"Target drive vector: comms fault",
+"Airbag (ACSM): communication fault on the target drive vector message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95541": [
+"Target drive vector: message missing",
+"Airbag (ACSM): the target drive vector message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"C95600": [
+"Vehicle mass: comms fault",
+"Airbag (ACSM): communication fault on the vehicle mass message from the car network. Usually a fault in another control unit or the bus."
+],
+"C95601": [
+"Vehicle mass: message missing",
+"Airbag (ACSM): the vehicle mass message from the car network did not arrive in time. Usually a fault in another control unit or the bus, not the airbag itself."
+],
+"FFFFFF": [
+"Unknown fault place",
+"Airbag (ACSM): an unknown fault place"
+]
+}
