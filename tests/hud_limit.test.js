@@ -67,6 +67,10 @@ test('driving: the pack the car is in is loaded, the sign shows 50, red only ove
     assert.strictEqual(r.s.view(60, 10).over, true);
     assert.strictEqual(r.s.view(54, 5).over, false);
     assert.strictEqual(r.s.view(55, 5).over, true);
+    // F309: a variable limit (a condition on it) is not certain, so its number never turns red
+    r.s.shown = Object.assign({}, r.s.shown, { variable: true, inferred: true });
+    const w = r.s.view(90, 5);
+    assert.strictEqual(w.limit, 50); assert.strictEqual(w.variable, true); assert.strictEqual(w.over, false);
 });
 
 test('parked: nothing is matched; never more than twice a second', () => {

@@ -128,7 +128,8 @@ function gear(cv, x, y, f) {
 }
 /**
  * The speed limit sign (limit.js), light on the glass like everything else: a ring and the number. A mapped limit has
- * the red ring; the country's usual limit for that road, because nothing is mapped, a grey one (I286). Over the limit
+ * the red ring; the country's usual limit for that road, because nothing is mapped, or a limit with a condition, a
+ * grey one (I286, F309). Over the limit
  * by the driver's margin the number turns red too. No limit (a German motorway): the ring with a slash.
  */
 function sign(cv, x, y, r, s) {

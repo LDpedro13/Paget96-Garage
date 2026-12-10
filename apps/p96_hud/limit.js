@@ -112,7 +112,7 @@ class Limit {
     view(speed, margin) {
         const v = this.shown;
         if (!v || !v.limit) return null;
-        return { limit: v.limit, inferred: !!v.inferred, variable: !!v.variable, over: S.over(speed, v.limit, margin),
+        return { limit: v.limit, inferred: !!v.inferred, variable: !!v.variable, over: !v.variable && S.over(speed, v.limit, margin),
             attribution: (this.matcher && this.matcher.pack.meta.attribution) || '(c) OpenStreetMap contributors, ODbL' };
     }
     /** A new pack arrived: the folders are read again on the next step. */

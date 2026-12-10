@@ -20,7 +20,7 @@ ROADS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary
          'tertiary', 'tertiary_link', 'unclassified', 'residential', 'living_street', 'service'}
 RADIUS = {'city': 3000, 'town': 1500, 'village': 600, 'suburb': 700, 'quarter': 400, 'neighbourhood': 300, 'hamlet': 250}
 KEEP = ('highway', 'maxspeed', 'maxspeed:forward', 'maxspeed:backward', 'maxspeed:type', 'zone:maxspeed', 'source:maxspeed',
-        'oneway', 'junction', 'tunnel', 'bridge', 'motorroad', 'area')
+        'maxspeed:conditional', 'maxspeed:forward:conditional', 'maxspeed:backward:conditional', 'oneway', 'junction', 'tunnel', 'bridge', 'motorroad', 'area')
 
 
 class Roads(osmium.SimpleHandler):

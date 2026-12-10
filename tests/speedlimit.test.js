@@ -177,6 +177,25 @@ test('the PC builder: maxspeed tags, one way, urban by a village, cut and simpli
     assert.strictEqual(r.limit, 60);
 });
 
+test('F309: a conditional limit (school street, night) makes the piece variable, shown as not certain', () => {
+    const B = require('../tools/speedpack.js');
+    let nodes = '', refs = '';
+    for (let i = 0; i < 10; i++) { const f = fix(0, i * 30, 0, 0); nodes += '<node id="' + (i + 1) + '" lat="' + f.lat + '" lon="' + f.lon + '"/>'; refs += '<nd ref="' + (i + 1) + '"/>'; }
+    const way = (extra) => '<osm>' + nodes + '<way id="9">' + refs + '<tag k="highway" v="residential"/><tag k="maxspeed" v="50"/>' + extra + '</way></osm>';
+    const cond = B.pieces(B.parse(way('<tag k="maxspeed:conditional" v="30 @ (Mo-Fr 07:00-17:00)"/>')), {});
+    assert.ok(cond.length > 0);
+    assert.ok(cond.every((p) => p.fwd === 50 && p.srcFwd === S.SRC.variable && p.srcBack === S.SRC.variable), 'both ways variable, the base kept');
+    const one = B.pieces(B.parse(way('<tag k="maxspeed:forward:conditional" v="30 @ (22:00-06:00)"/>')), {});
+    assert.ok(one.every((p) => p.srcFwd === S.SRC.variable && p.srcBack === S.SRC.number), 'only the tagged way');
+    const plain = B.pieces(B.parse(way('')), {});
+    assert.ok(plain.every((p) => p.srcFwd === S.SRC.number), 'no condition: a number as before');
+    const at = (list) => { const m = new S.Matcher(new S.Pack(S.build(list, meta))); let v, t = 0; for (let e = 10; e <= 200; e += 15) v = m.update(fix(t += 500, e, 1, 60, 90)); return v; };
+    const v = at(cond);
+    assert.strictEqual(v.limit, 50); assert.strictEqual(v.variable, true); assert.strictEqual(v.inferred, true, 'grey ring, not the mapped red one');
+    const p = at(plain);
+    assert.strictEqual(p.variable, false); assert.strictEqual(p.inferred, false);
+});
+
 test('I286: a ramp never takes the motorway or expressway default, a trunk outside town takes the trunk one', () => {
     const B = require('../tools/speedpack.js');
     const d = B.COUNTRIES.RO;

@@ -42,7 +42,8 @@ Instrument cluster (settings, off by default; D71): our own picture on the clust
 Speed limit (settings, off by default): a round sign with the limit of the road you are on, in Drive, Turn and Minimal. It
 comes from an OpenStreetMap map pack stored in the car (`lib/speedlimit.js`, built on a PC with `tools/speedpack.js`), matched
 to the car's own position from its navigation. A red ring is a mapped limit; a grey ring is the country's usual limit for that
-kind of road where none is mapped; the number turns red over the limit by the margin you choose (5 to 20 km/h). No speed
+kind of road where none is mapped, or a mapped limit that changes with the time or the weather (a school street, a night
+limit), whose number never turns red; otherwise the number turns red over the limit by the margin you choose (5 to 20 km/h). No speed
 cameras. Nothing is sent anywhere: the position stays in memory, is never logged and never in a report, and nothing is
 matched while the car stands. The map of a region is fetched once, the first time the car is there with the MGU Store's
 Internet uplink on, from this repository's release `maps` (one pack per region, rebuilt every month from Geofabrik's
@@ -90,7 +91,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/speed-limit.gif" width="400" alt="Speed limit"></td>
-<td><b>9. Speed limit</b><br><br>With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.<br><br>The map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.<br><br>A red ring is a limit someone mapped. A grey ring is the country's usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).<br><br>Map limits can be wrong or out of date. The signs on the road always come first.<br><br>Map data (c) OpenStreetMap contributors, ODbL.<br><br><b>Off until you turn it on. No speed cameras.</b></td>
+<td><b>9. Speed limit</b><br><br>With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.<br><br>The map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.<br><br>A red ring is a limit someone mapped. A grey ring is the country's usual limit for that kind of road, because nobody mapped one, or a limit that changes with the time or the weather. The number turns red when you are over it by the margin you set (Limit in red over).<br><br>Map limits can be wrong or out of date. The signs on the road always come first.<br><br>Map data (c) OpenStreetMap contributors, ODbL.<br><br><b>Off until you turn it on. No speed cameras.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/instrument-cluster.gif" width="400" alt="Instrument cluster"></td>
