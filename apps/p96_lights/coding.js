@@ -12,7 +12,7 @@
  * What it reads, with UDS 22 (ReadDataByIdentifier) only, never anything that writes:
  *   - SVK (F101): the unit's software, the coding version (CAFD) included, so the records can be matched later
  *   - the coding records 3000 to 3FFF: every identifier that answers (most of the range answers "out of range")
- * from the body controller (40) and the left and right headlight units (43, 44).
+ * from the body controller (40), the left and right headlight units (43, 44) and the engine unit (12).
  *
  * Every read is kept: saveDump() writes it to the app's data folder as coding/<date time>.json and never overwrites
  * or deletes one. That file is the backup every later change must start from (a write, when it comes, reads the coding
@@ -27,7 +27,9 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const UNITS = [[0x40, 'Body controller'], [0x43, 'Left headlight'], [0x44, 'Right headlight']];
+// the engine unit too (owner 2026-12-10): start-stop and its memory live in its coding (BimmerCode's two options); its
+// place is found by a read before and after the owner changes it in a coding app (diffDumps), never guessed
+const UNITS = [[0x40, 'Body controller'], [0x43, 'Left headlight'], [0x44, 'Right headlight'], [0x12, 'Engine unit']];
 const FIRST = 0x3000, LAST = 0x3FFF, SVK = 0xF101;
 const FAILED = { failed: true };
 const hex = (n, w) => ('0000' + n.toString(16).toUpperCase()).slice(-(w || 2));
@@ -294,6 +296,39 @@ function listDumps(dir) {
     } catch (e) { return []; }
 }
 
+/**
+ * What changed between two reads: [{ unit, name, did, bytes: [{ at, from, to }] }] for each record both have and that
+ * differs (at: the byte's place, from 0). A record only one of them has is not a change. To find where a setting lives:
+ * read, change it with a coding app, read again.
+ */
+function diffDumps(before, after) {
+    const out = [];
+    if (!before || !after) return out;
+    Object.keys(after.units || {}).forEach((k) => {
+        const a = (before.units || {})[k], b = after.units[k];
+        if (!a || !b || (a.svk && b.svk && a.svk !== b.svk)) return;
+        Object.keys(b.records || {}).sort().forEach((did) => {
+            const x = (a.records || {})[did], y = b.records[did];
+            if (x == null || x === y) return;
+            const bytes = [];
+            for (let i = 0; i * 2 < Math.max(x.length, y.length); i++) {
+                const f = x.substr(i * 2, 2), t = y.substr(i * 2, 2);
+                if (f !== t) bytes.push({ at: i, from: f || '--', to: t || '--' });
+            }
+            out.push({ unit: k, name: b.name, did: did, bytes: bytes });
+        });
+    });
+    return out;
+}
+/** A change in one line: "Engine unit 3010, byte 4: 01 to 00" (more bytes: "bytes 4, 5"). */
+function changeLine(c) {
+    const b = c.bytes.slice(0, 3);
+    return c.name + ' ' + c.did + (b.length === 1 ? ', byte ' + b[0].at + ': ' + b[0].from + ' to ' + b[0].to
+        : ', bytes ' + b.map((x) => x.at + ' (' + x.from + ' to ' + x.to + ')').join(', ') + (c.bytes.length > 3 ? ' and ' + (c.bytes.length - 3) + ' more' : ''));
+}
+/** A read kept in the app, by its file. */
+function loadDump(file) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return null; } }
+
 /** The read as text lines: "<unit> SVK <hex>", "<unit> <did> <hex>". */
 function textOf(dump) {
     const lines = ['P96 coding read ' + dump.at + (dump.complete ? '' : ' (stopped)')];
@@ -329,4 +364,4 @@ function codesOf(dump, room) {
     return out;
 }
 
-module.exports = { loadMap, saveMap, MAP, unitLines, UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32 };
+module.exports = { loadMap, saveMap, MAP, unitLines, UNITS, FIRST, LAST, SVK, reader, saveDump, listDumps, textOf, codesOf, crc32, diffDumps, changeLine, loadDump };

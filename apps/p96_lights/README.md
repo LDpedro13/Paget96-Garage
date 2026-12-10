@@ -64,12 +64,12 @@ yet.
 
 ## Reading the coding
 
-Outside, **Read coding** reads the coding of the body controller and both headlight units with UDS
+Outside, **Read coding** reads the coding of the body controller, both headlight units and the engine unit with UDS
 ReadDataByIdentifier only (their SVK, F101, and every record from 3000 to 3FFF that answers): nothing in the car
 changes. Every read is kept in the app's folder (`coding/<time>.json`) and never overwritten or deleted: it is the
 backup a change to the coding starts from, and an undo goes back to it. What was found once is
 remembered (`coding-map.json`): the next read asks only that and goes on where the search stopped, also after Stop, after the
-ignition went off or the car was locked. It waits for the ignition and goes on by itself; a unit that did not answer because the car was off is never shown as read. **Full search** goes over everything from the beginning. **Show as QR codes** puts the newest read on
+ignition went off or the car was locked. It waits for the ignition and goes on by itself; a unit that did not answer because the car was off is never shown as read. After a read the places that changed since the read before are listed, byte by byte: read, change a setting with a coding app (start-stop and its memory in the engine unit, as BimmerCode names them), read again, and its place is known for this car's software. **Full search** goes over everything from the beginning. **Show as QR codes** puts the newest read on
 the screen as codes to photograph; `python tools/coding_decode.py <photos> --out read.txt` joins them again.
 
 <!-- howto -->
@@ -88,7 +88,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/outside-lights.gif" width="400" alt="Outside lights"></td>
-<td><b>3. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.</td>
+<td><b>3. Outside lights</b><br><br>Outside: the car's own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL's brightness.<br><br>Writing needs the car's coding read first; each change then gets a backup and an undo.<br><br>To find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_lights/howto/it-works-at-once.gif" width="400" alt="It works at once"></td>

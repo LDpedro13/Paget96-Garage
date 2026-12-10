@@ -46,6 +46,10 @@ shot('outside', { tab: 2 });
 // the coding read (coding.js): reading, then the codes to photograph
 v.coding = { state: { running: true, unit: 'Body controller', done: 1700, total: 12291, found: 38 }, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }] };
 shot('coding', { page: 'coding', tab: 2 });
+v.coding = { state: { running: false, found: 512, dump: { complete: true, units: { 40: { name: 'Body controller', records: {} }, 12: { name: 'Engine unit', records: {} } } } }, saved: 'x',
+    list: [{ at: '2026-12-10T08:12:40Z', found: 512 }, { at: '2026-12-10T08:05:02Z', found: 512 }, { at: '2026-12-01T16:40:12Z', found: 214 }],
+    changes: [{ unit: '12', name: 'Engine unit', did: '3010', bytes: [{ at: 4, from: '01', to: '00' }] }] };
+shot('coding-changes', { page: 'coding', tab: 2 });
 v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], ask: true };
 shot('coding-full', { page: 'coding', tab: 2 });
 v.coding = { state: null, list: [{ at: '2026-12-01T16:40:12Z', found: 214 }], codes: require('../apps/p96_lights/coding').codesOf({ at: '2026-12-01T16:40:12Z', complete: true, units: { 40: { svk: '0102', records: Object.assign({}, ...Array.from({ length: 200 }, (_, i) => ({ [(0x3000 + i).toString(16).toUpperCase()]: require('crypto').createHash('sha256').update(String(i)).digest('hex').repeat(3) }))) } } }, P.QR_ROOM), page: 0 };

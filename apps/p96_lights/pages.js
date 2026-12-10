@@ -482,7 +482,7 @@ function pageCoding(cv, v, st, t, act) {
     if (c.ask && !run) {
         // the full search has its own screen: what it does, then Start
         UI.card(cv, L, T, R - L, hh, 'Full search');
-        UI.wrap(cv, 'Searches everything from the beginning: every place in the body controller and both headlight units, also the ones that were searched before.', 20, R - L - 60)
+        UI.wrap(cv, 'Searches everything from the beginning: every place in the body controller, both headlight units and the engine unit, also the ones that were searched before.', 20, R - L - 60)
             .forEach((ln, i) => cv.text(ln, L + 20, T + 84 + i * 28, 20, C.text, lit));
         UI.wrap(cv, 'It is the slow one. Use it when something seems to be missing, or after the car was coded or updated. Read now is enough otherwise: it reads what is known already and goes on where the search stopped.', 17, R - L - 60)
             .forEach((ln, i) => cv.text(ln, L + 20, T + 164 + i * 24, 17, C.dim, lit));
@@ -494,7 +494,7 @@ function pageCoding(cv, v, st, t, act) {
         return;
     }
     UI.card(cv, L, T, lw, hh, run && s.full ? 'Full search: everything from the beginning' : 'Read the coding');
-    UI.wrap(cv, 'Reads the coding of the body controller and both headlight units, reads only: nothing in the car changes. Stay parked with the ignition on. What was found once is remembered: the next read skips the search and goes on where it stopped.', 17, lw - 40)
+    UI.wrap(cv, 'Reads the coding of the body controller, both headlight units and the engine unit, reads only: nothing in the car changes. Stay parked with the ignition on. What was found once is remembered: the next read skips the search and goes on where it stopped.', 17, lw - 40)
         .forEach((ln, i) => cv.text(ln, L + 20, T + 70 + i * 24, 17, C.text, lit));
     UI.wrap(cv, 'Every read is kept in the app as a backup: a change to the coding, when it comes, starts from it and can always go back to it.', 16, lw - 40)
         .forEach((ln, i) => cv.text(ln, L + 20, T + 166 + i * 22, 16, C.dim, lit));
@@ -504,12 +504,12 @@ function pageCoding(cv, v, st, t, act) {
         cv.roundRect(L + 20, T + 266, bw, 8, 4, C.track);
         cv.roundRect(L + 20, T + 266, Math.max(8, bw * f), 8, 4, C.accent);
     } else if (s && s.dump) {
-        cv.text((s.dump.complete === false ? 'So far: ' : 'Done: ') + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 250, 17, s.found ? C.green : C.amber, lit);
+        cv.text((s.dump.complete === false ? 'So far: ' : 'Done: ') + s.found + ' records read' + (c.saved ? ', kept in the app' : ''), L + 20, T + 240, 17, s.found ? C.green : C.amber, lit);
         // how each unit answered, so a read that found little says why
-        require('./coding').unitLines(s.dump).slice(0, 3).forEach((ln, i) => cv.text(ln, L + 20, T + 280 + i * 22, 15, C.dim, lit));
+        require('./coding').unitLines(s.dump).slice(0, 4).forEach((ln, i) => UI.fitText(cv, ln, L + 20, T + 266 + i * 20, 15, C.dim, lit, lw - 40));
     }
     const note = c.note || (s && s.note);
-    if (note) cv.text(note, L + 20, T + (s && s.dump && !s.running ? 350 : run ? 304 : 260), 16, C.amber, lit);
+    if (note) UI.fitText(cv, note, L + 20, T + (s && s.dump && !s.running ? 214 : run ? 304 : 260), 16, C.amber, lit, lw - 40);
     const by = T + hh - 64;
     if ((s && s.running) || c.waiting) UI.button(cv, L + 20, by, c.waiting ? 'Cancel' : 'Stop', act.codingStop, { key: 'lcstop' });
     else {
@@ -520,7 +520,16 @@ function pageCoding(cv, v, st, t, act) {
     UI.button(cv, L + lw - 20 - cw, by, 'Back', act.codingClose, { key: 'lcback' });
     // right: the reads kept, newest first, and the codes to send the newest
     UI.card(cv, x, T, w, hh, 'Kept in the app');
-    const list = (c.list || []).slice(0, 7);
+    // what changed since the read before: how a setting's place is found (read, change it with a coding app, read again)
+    const ch = c.changes, nList = ch ? 3 : 7;
+    const list = (c.list || []).slice(0, nList);
+    if (ch && !(s && s.running)) {
+        const cy = T + 80 + nList * 34 + 6;
+        cv.fillRect(x + 20, cy - 22, w - 40, 1, C.line);
+        cv.text(ch.length ? 'Changed since the read before' : 'Nothing changed since the read before', x + 20, cy, 16, ch.length ? C.green : C.dim, { font: 'bold', literal: true });
+        ch.slice(0, 4).forEach((cc, i) => UI.fitText(cv, require('./coding').changeLine(cc), x + 20, cy + 28 + i * 26, 15, C.text, lit, w - 40));
+        if (ch.length > 4) cv.text('and ' + (ch.length - 4) + ' more, in the app\'s log', x + 20, cy + 28 + 4 * 26, 14, C.dim, lit);
+    }
     if (!list.length) cv.text('No read yet', x + 20, T + 96, 17, C.dim, lit);
     list.forEach((d, i) => {
         const y = T + 80 + i * 34;
@@ -607,7 +616,7 @@ const TOPICS = [
         if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 35 + t * 20, pitch: 72 }, { lamps: { drl: [255, 250, 235, 1], parkL: [255, 245, 230, 1], parkR: [255, 245, 230, 1] }, fit: true });
         cv.text('the car\'s own light settings', x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
-        text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.' },
+        text: 'Outside: the car\'s own light settings, as a coding tool sets them: rear fog lights, indicator flashes on a tap, lights fully off, rear lights with the DRL, the DRL\'s brightness.\n\nWriting needs the car\'s coding read first; each change then gets a backup and an undo.\n\nTo find where a setting lives (start-stop in the engine unit, for one): Read coding, change it with a coding app, Read coding again. The places that changed show beside the reads.' },
     { title: 'It works at once', draw: (cv, x, y, w, h, t) => {
         // a colour is tapped and the cabin has it; the last one gives the lights back to the car
         const C3 = car3d(), cols = [[255, 60, 40], [40, 200, 255], [150, 70, 255], null], p = t % 10, i = Math.min(3, Math.floor(p / 2.5)), own = [255, 190, 120];

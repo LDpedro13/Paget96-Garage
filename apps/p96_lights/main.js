@@ -401,6 +401,9 @@ mgu.run({
             if (!CV.saved) CV.note = 'Read, but the copy could not be saved in the app\'s folder';
             CV.list = CODING.listDumps(ctx.dataDir);
             CV.dump = dump;
+            // what changed since the read before (owner 2026-12-10, start-stop: read, change it in a coding app, read again)
+            CV.changes = CV.list.length > 1 ? CODING.diffDumps(CODING.loadDump(CV.list[1].file), dump) : null;
+            if (CV.changes && CV.changes.length) log.info('coding read: changed since the read before: ' + CV.changes.map(CODING.changeLine).join('; '));
         }
         const act = {
             tab: (i) => go(i),
@@ -555,7 +558,7 @@ mgu.run({
                 armed: armed(), moving: usingDemo() ? false : moving(), presets: presets, preset: V.preset, beatF: beatF, smoothOf: (q) => PF.smoothOf(q, store), msOf: (q) => PF.msOf(q, store), group: V.group, edit: V.edit, mineCount: store.mine.length, playing: V.playAt != null, beat: beat, flash: V.flash,
                 ambient: { state: lights ? lights.state : null, n: lights ? lights.lights.length : 0, lights: lights ? lights.lights : [], scene: V.scene, ours: !!V.ours && armed(), error: V.ours && lights ? lights.error : null, hung: !V.ours && !!settings.get('frontHung'), looking: !!(search && search.busy), comfort: comfort && armed() },
                 carAmbient: carAmbient, modes: V.modes, modesOpen: !!V.modesOpen, mode: modeNow(), modeRaw: driveMode.now(), view: V.view, region: V.region, regionColours: V.regionColours, paused: V.paused, outsideWant: V.outsideWant, outside: {}, live: V.live, outTab: V.outTab || 0, outView: OUT.view(t),
-                coding: { state: CV.read ? CV.read.state : null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
+                coding: { state: CV.read ? CV.read.state : null, changes: CV.changes || null, note: CV.note, waiting: !!CV.waiting, saved: CV.saved, list: CV.list, codes: CV.codes, page: CV.page, ask: !!CV.ask },
                 lamps: { kind: lamps ? lamps.kind : null, running: (lamps && lamps.running) || (V.run ? 'sequence' : null), note: V.note || (lamps ? lamps.note : null), noteType: V.note ? 'warn' : lamps ? lamps.noteType : null },
             };
         }

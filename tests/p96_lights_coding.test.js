@@ -17,7 +17,7 @@ function fakeDiag(asked) {
         async physical(addr, sid, data) {
             asked.push([addr, sid]);
             const did = (data[0] << 8) | data[1];
-            if (addr === 0x44) throw new Error('no answer');
+            if (addr === 0x44 || addr === 0x12) throw new Error('no answer');   // a car without them
             if (data.length > 2) return [0x7F, 0x22, 0x13];        // one identifier at a time only
             if (did === 0xF101) return [0x62, 0xF1, 0x01, 0x01, 0x02, 0x03];
             const have = addr === 0x40 ? [0x3000, 0x3105, 0x37FE] : addr === 0x43 ? [0x3010] : [];
@@ -98,7 +98,8 @@ test('the next read asks only what was found, with its values of now', async () 
     await C.reader(manyDiag([], HAVE), null, opts(dir)).run();
     const d = await C.reader(manyDiag(log, HAVE), null, opts(dir)).run();
     assert.strictEqual(found(d).length, 5); assert.strictEqual(d.complete, true);
-    assert.ok(log.filter((a) => a[0] === 0x40).length <= 8, 'asked ' + log.length);
+    // (one more for each unit that is silent: the body controller's SVK asked to tell a missing unit from a car asleep)
+    assert.ok(log.filter((a) => a[0] === 0x40).length <= 9, 'asked ' + log.length);
 });
 test('a read stopped halfway goes on where it stopped', async () => {
     const dir = folder(), log = []; let r;
@@ -174,4 +175,15 @@ test('other software in the unit: searched anew', async () => {
     await C.reader(manyDiag([], HAVE), null, opts(dir)).run();
     const d = await C.reader(manyDiag(log, [0x3020], { version: 2 }), null, opts(dir)).run();
     assert.deepStrictEqual(found(d), ['3020']);
+});
+
+test('what changed between two reads: the place a coding app changed, byte by byte (owner 2026-12-10, start-stop)', () => {
+    const r = (eng) => ({ units: { 40: { name: 'Body controller', svk: 'A', records: { 3000: 'AABB' } }, 12: { name: 'Engine unit', svk: 'B', records: { 3010: eng, 3011: '00' } } } });
+    const ch = C.diffDumps(r('0102030401'), r('0102030400'));
+    assert.deepStrictEqual(ch, [{ unit: '12', name: 'Engine unit', did: '3010', bytes: [{ at: 4, from: '01', to: '00' }] }]);
+    assert.strictEqual(C.changeLine(ch[0]), 'Engine unit 3010, byte 4: 01 to 00');
+    assert.deepStrictEqual(C.diffDumps(r('01'), r('01')), [], 'nothing changed');
+    const other = r('02'); other.units[12].svk = 'C';
+    assert.deepStrictEqual(C.diffDumps(r('01'), other), [], 'other software: not compared');
+    assert.ok(C.UNITS.some((u) => u[0] === 0x12), 'the engine unit is read');
 });
