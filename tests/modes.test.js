@@ -67,6 +67,14 @@ test('Sport at a low charge: at the level, from Hybrid or Electric, once', () =>
     const old = rig({ set: LOW }).drive(17); old.s.charge(10, old.t - 120000); assert.deepStrictEqual(old.run(30).sent, [], 'an old charge does not count');
     const pl = rig({ set: { start: false, low: 'sportPlus', at: 30 } }).drive(17).run(5, 28); assert.deepStrictEqual(pl.sent, ['PHEV_SPORT_PLUS']);
 });
+test('the driver picked Electric during the drive: no Sport at the low charge after it (F313)', () => {
+    const r = rig({ set: LOW }).drive(17).run(120, 60);
+    r.mode(20).run(60, 50);
+    r.run(600, 15);
+    assert.deepStrictEqual(r.sent, [], 'the driver\'s Electric was switched to Sport');
+    const q = rig({ set: LOW }).drive(20).run(60, 50); q.run(5, 20);
+    assert.deepStrictEqual(q.sent, ['PHEV_SPORT_STANDARD'], 'a drive started in Electric still gets it');
+});
 test('both on: Battery Control keeps the charge, Sport stays out of it', () => {
     const r = rig({ set: { start: true, low: 'sport', at: 20 } }).drive().run(4, 15);
     assert.deepStrictEqual(r.sent, ['PHEV_BATTERYCONTROL']);
