@@ -140,6 +140,19 @@ test('F111: a refusal counts only after REFUSE_CONFIRM in a row', async () => {
     r.stop();
 });
 
+test('F343: a gateway with no reply from the unit (7F 22 25, another tester on the port) is busy, never a refusal', async () => {
+    const link = car({ 0x12: { ids: { 0x5800: [1, 2] } } });
+    let busy = 6;
+    const read = link.read;
+    link.read = (unit, id) => (busy-- > 0 ? later([0x7F, 0x22, 0x25]) : read.call(link, unit, id));
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
+    for (let i = 0; i < 6; i++) await r.read(0x12, [0x5800]);
+    assert.strictEqual(r.refused(0x12, 0x5800), false, 'six busy answers parked the value as refused');
+    const got = await r.read(0x12, [0x5800]);
+    assert.deepStrictEqual(got[0x5800], [0x62, 0x58, 0x00, 1, 2]);
+    r.stop();
+});
+
 test('a unit that refuses several in one request is read one at a time', async () => {
     const list = ids(5), link = car({ 0x12: { ids: data(list), multi: false } });
     const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0 });
