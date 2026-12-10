@@ -533,6 +533,9 @@ test('fault words from our pages: only on a tap, nothing about the car sent, kep
     assert.ok(/^Fault 120408/.test(T2.faultText('120408', 'Engine', false, 0x12)), 'a demo text is not a real text');
     assert.strictEqual(T2.faultShort('120408', true), 'Charge air pressure');
     T2.setOnline({});
+    assert.ok(T2.known('B7F87B', 0x63) && T2.known('B7F500', 0x63), 'the head unit faults after a flash have words');
+    assert.strictEqual(T2.faultShort('B7F87B', false, 0x63), 'Audio coding mismatch');
+    assert.ok(/microphone calibration/.test(T2.faultText('b7f500', 'Head unit', false, 0x63)));
 });
 test('fault words: a refusing phone DNS falls back to public DNS; a failure says which step, and a shared lease only', async () => {
     const O = require('../apps/p96_health/online');

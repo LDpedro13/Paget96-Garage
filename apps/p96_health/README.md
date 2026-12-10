@@ -111,6 +111,10 @@ never by themselves:
 - Units (Metric, Metric with psi, Mph with °C, Imperial) are shared with the other Garage apps (`lib/units.js`): tyre pressures and
   temperatures, the oil temperature, the warm-up chart and every distance (service items, your intervals, where a fault
   was seen, the report) follow the choice. The interval steppers in a service item's dialog stay in km (500 km steps).
+- After a head unit flash or a partial coding restore the head unit can report B7F87B (its audio coding does not
+  match the amplifier) and B7F500 (the microphone calibration is lost); Health names both, and a clear does not cure
+  them. Others report that a flash also wipes the head unit's coding and deletes Digital Key pairings, and that a
+  restore of the saved coding (NCD) with E-Sys is more reliable than a partial restore. Health never flashes or codes.
 - Tested on the PC preview with demo data only. iDrive 7 and iDrive 8 (iDrive 8 is not tried on a car yet).
 
 **Works with.** Every BMW with the MGU Store on an iDrive 7 or iDrive 8 head unit. The Engine page has one bar for each of the car's

@@ -18,6 +18,9 @@ const FAULTS = {
     // on a car with the Store: the head unit notes that it is open, and its restarts
     'B7F8E5': ['Head unit open', 'Head unit: debug mode is on (SSH open). Normal with the Store, harmless, comes back after a clear'],
     'B7F8F9': ['Head unit restarted', 'Head unit: it restarted'],
+    // seen after a head unit flash or a partial coding restore; a clear does not cure them
+    'B7F87B': ['Audio coding mismatch', 'Head unit: its audio system coding does not match the amplifier fitted (for example a Bowers & Wilkins coding on a Harman Kardon car). Comes back after a clear until the coding is put right'],
+    'B7F500': ['Microphone not calibrated', 'Head unit: the microphone calibration is lost, usually after a flash or a partial restore. Comes back after a clear until a workshop runs the microphone calibration'],
     'CDBA3B': ['Fuel level message', 'Bus message missing: fuel level and range'],
     'D16DEC': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
     'D16E01': ['Bus message missing', 'Bus message missing: driver assistance or chassis'],
