@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.101",
+  "version": "0.1.102",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -27,7 +27,7 @@
       "_broadcasts": ["sendTasuResponse"]
     },
     "de.bmw.infrastructure.VehicleCondition": {
-      "_optional": "the car parked and left: nothing is sent to it, so it can sleep",
+      "_optional": "the car parked and left: nothing is sent to it, so it can sleep; the HUD picture comes down at switch-off and waits while the car starts",
       "VehicleCondition": "s",
       "vehicleConditionNoCrc": "s"
     },

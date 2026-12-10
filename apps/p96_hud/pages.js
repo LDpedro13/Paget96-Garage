@@ -119,6 +119,8 @@ function pageHud(cv, f, st, act) {
     const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
         : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
         : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
+        : g === 'held: switching off' ? ['Off while the car switches off', C.dim]
+        : g === 'held: starting' ? ['Waiting for the car to be ready to drive', C.amber]
         : /^refused: /.test(g) ? ['Cluster renderer will not draw: ' + g.slice(9), C.red]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
         : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]

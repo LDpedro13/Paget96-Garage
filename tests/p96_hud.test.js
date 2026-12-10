@@ -350,3 +350,61 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(d.of(null, 3000), null);
     console.log('ok   p96_hud dashboard speed');
 }
+// the car's own state (F193): down at switch-off, none up while it starts or ends, up after 1.2 s wanted, 8 s after a take-down
+{
+    const { DriveGate, stateOf, WANT_MS, BACK_MS, UNKNOWN } = require('../apps/p96_hud/drive');
+    assert.strictEqual(stateOf({ statusConditionVehicle: 'FAHREN' }), 10);
+    assert.strictEqual(stateOf({ statusConditionVehicle: 12 }), 12);
+    assert.strictEqual(stateOf({ statusConditionVehicle: 15 }), UNKNOWN);
+    assert.strictEqual(stateOf({ statusConditionVehicle: 'SOMETHING_NEW' }), UNKNOWN);
+    assert.strictEqual(stateOf({}), null);
+    // a car that never says its state: up after WANT_MS, never held back further
+    const n = new DriveGate();
+    assert.strictEqual(n.step(true, 0), false);
+    assert.strictEqual(n.step(true, WANT_MS - 1), false);
+    assert.strictEqual(n.step(true, WANT_MS), true);
+    // a break in wanting starts the wait again
+    const b = new DriveGate();
+    b.step(true, 0); b.step(false, 600);
+    assert.strictEqual(b.step(true, WANT_MS + 100), false, 'wanted again: waits its own 1.2 s');
+    assert.strictEqual(b.step(true, 2 * WANT_MS + 100), true);
+    // ready to drive: up; drive readiness ends: down at once and the page says why; parked: stays down
+    const g = new DriveGate();
+    g.feed({ statusConditionVehicle: 'FAHREN' });
+    g.step(true, 0);
+    assert.strictEqual(g.step(true, WANT_MS), true);
+    g.feed({ statusConditionVehicle: 'FAHRBEREITSCHAFT_BEENDEN' });
+    assert.strictEqual(g.step(true, 5000), false, 'drive ended: taken down');
+    assert.strictEqual(g.holds(), 'switching off');
+    g.feed({ statusConditionVehicle: 5 });
+    assert.strictEqual(g.step(true, 6000), false, 'ignition off: stays down');
+    // getting ready: none put up, also once wanted long enough
+    g.feed({ statusConditionVehicle: 8 });
+    assert.strictEqual(g.step(true, 7000), false);
+    assert.strictEqual(g.step(true, 9000), false);
+    assert.strictEqual(g.holds(), 'starting');
+    // ready again: 1.2 s wanted and BACK_MS after the take-down
+    g.feed({ statusConditionVehicle: 10 });
+    assert.strictEqual(g.step(true, 9100), false);
+    assert.strictEqual(g.step(true, 9100 + WANT_MS), false, 'still within 8 s of the take-down');
+    assert.strictEqual(g.holds(), 'starting');
+    assert.strictEqual(g.step(true, 5000 + BACK_MS), true);
+    assert.strictEqual(g.holds(), '');
+    // a picture already up stays while the car says an unknown state or gets ready; ignition on (7) may put one up
+    g.feed({ statusConditionVehicle: 15 });
+    assert.strictEqual(g.step(true, 20000), true);
+    g.feed({ statusConditionVehicle: 'FAHRBEREITSCHAFT_HERSTELLEN' });
+    assert.strictEqual(g.step(true, 20100), true);
+    const s = new DriveGate();
+    s.feed({ statusConditionVehicle: 'PRUEFEN_ANALYSE_DIAGNOSE' });
+    s.step(true, 0);
+    assert.strictEqual(s.step(true, WANT_MS), true);
+    const u = new DriveGate();
+    u.feed({ statusConditionVehicle: 15 });
+    u.step(true, 0);
+    assert.strictEqual(u.step(true, 10000), false, 'unknown state: none put up');
+    // not wanted: nothing held, nothing said
+    assert.strictEqual(u.step(false, 10100), false);
+    assert.strictEqual(u.holds(), '');
+    console.log('ok   p96_hud drive gate (F193)');
+}
