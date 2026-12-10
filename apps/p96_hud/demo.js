@@ -18,4 +18,23 @@ function frameAt(tMs, rev) {
         turn: { dir: 'RIGHT', dist: String(left - left % 10), unit: 'm', road: 'Kralja Petra I', eta: '17:42' },
     };
 }
-module.exports = { frameAt };
+/*
+ * The demo ends by itself once the car drives (F209, T171): a demo drive on the windscreen while the car moves would put
+ * numbers that are not the car's in front of the driver. Over MOVE_KMH for MOVE_MS in a row it ends; a single high sample
+ * does not. A speed not known (no car) keeps it.
+ */
+const MOVE_KMH = 5, MOVE_MS = 2000;
+/** A watcher: step(speed km/h or null, now ms) -> true once the demo must end. */
+function moveWatch() {
+    let since = 0;
+    return {
+        step(kmh, t) {
+            if (typeof kmh !== 'number' || !isFinite(kmh) || kmh <= MOVE_KMH) { since = 0; return false; }
+            if (!since) since = t;
+            if (t - since < MOVE_MS) return false;
+            since = 0;
+            return true;
+        },
+    };
+}
+module.exports = { frameAt, moveWatch, MOVE_KMH, MOVE_MS };

@@ -143,6 +143,13 @@ mgu.run({
             try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f); } catch (e) { log.warn('hud: ' + e); }
         }, 33);
 
+        // the demo ends by itself when the car drives (F209): the windscreen then shows the car's own values again
+        const moving = D.moveWatch();
+        setInterval(() => {
+            if (!usingDemo() || !car.carPresent()) { moving.step(null, now()); return; }
+            if (moving.step(car.data().speed, now())) { log.info('demo: off, the car drives'); settings.set('demo', 'off', 'user'); }
+        }, 500);
+
         /* ---------- our picture on the instrument cluster (panel.js, I96 and I276, D71): off until the driver turns it on ---------- */
         // the drive mode (theme only in Sport), the outside temperature and the tyres, listened to only
         const driveMode = new DriveMode(), outer = { outside: null, tyres: { p: null, target: null } };

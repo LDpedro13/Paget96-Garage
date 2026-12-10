@@ -208,6 +208,23 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(G.changedBoxes(a.d, a.d, H.IW, H.IH).length, 0);
     console.log('ok   p96_hud changed boxes: ' + px + ' px of ' + H.IW * H.IH);
 }
+// the demo ends by itself once the car drives (F209): over 5 km/h for 2 s in a row; a single sample, a crawl or no speed keeps it
+{
+    const D3 = require('../apps/p96_hud/demo');
+    const w = D3.moveWatch();
+    assert.strictEqual(w.step(30, 0), false, 'one sample is not a drive');
+    assert.strictEqual(w.step(4, 500), false);
+    assert.strictEqual(w.step(30, 1000), false);
+    assert.strictEqual(w.step(30, 2500), false, 'under 2 s');
+    assert.strictEqual(w.step(30, 3000), true, '2 s over 5 km/h: the demo ends');
+    const s = D3.moveWatch();
+    [0, 1000, 2000, 3000, 9000].forEach((t) => assert.strictEqual(s.step(5, t), false, 'at 5 km/h it stays'));
+    [0, 3000].forEach((t) => assert.strictEqual(s.step(null, t), false, 'no speed: it stays'));
+    // main.js ends it through the same setting the DEMO pill turns off
+    const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'apps', 'p96_hud', 'main.js'), 'utf8');
+    assert.ok(/moving\.step\(car\.data\(\)\.speed[\s\S]{0,120}settings\.set\('demo', 'off'/.test(src), 'main.js does not end the demo');
+    console.log('ok   p96_hud demo ends when the car drives');
+}
 // cold oil: the red zone and the cues start at the one warm-up model's safe limit (D34), warm the scale is untouched
 {
     const C = require('../apps/p96_hud/cold');
