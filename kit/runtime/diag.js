@@ -153,14 +153,22 @@ class Diag extends EventEmitter {
         // taken: the transport has taken this request. A refusal (7F <sid> <nrc>) names no identifier, so one that comes
         // before then is another request's (another app reading the same unit) and is never this one's answer: taken as
         // ours, it made a value the unit has look refused, and the apps hid it as "not on this car" (F111)
+        // A transport rejection or error after it took this request ends the wait at once with no answer, instead of
+        // waiting out the whole timeout (F297). Neither names its request, so one from before then is not this one's.
         if (this._asleep()) return null;
-        let t, hardTimer, onFrame, finish, done = false, taken = false;
+        let t, hardTimer, onFrame, onRefuse, finish, done = false, taken = false;
         const got = new Promise((resolve) => {
             finish = (v) => {
                 if (done) return;
                 done = true;
                 clearTimeout(t); clearTimeout(hardTimer);
-                this.removeListener('frame', onFrame); resolve(v);
+                this.removeListener('frame', onFrame); this.removeListener('tasReject', onRefuse); this.removeListener('tasError', onRefuse);
+                resolve(v);
+            };
+            onRefuse = (code) => {
+                if (!taken) return;
+                if (!this.quiet) this.log.info('UDS ' + hex(target) + ': transport gave up on ' + hex(sid) + ' (' + (typeof code === 'number' ? hex(code) : code) + ')');
+                finish(null);
             };
             onFrame = (f) => {
                 if (f.ecu !== target) return;
@@ -175,7 +183,7 @@ class Diag extends EventEmitter {
                 if (!taken && f.uds[0] === 0x7F) return;
                 finish(f.uds);
             };
-            this.on('frame', onFrame);
+            this.on('frame', onFrame); this.on('tasReject', onRefuse); this.on('tasError', onRefuse);
             if (opts && opts.hardTimeoutMs) hardTimer = setTimeout(() => finish(null), opts.hardTimeoutMs);
         });
         try { this._check(await this.send(target, sid, data, opts)); } catch (e) { finish(null); throw e; }
