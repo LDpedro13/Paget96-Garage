@@ -468,7 +468,7 @@ const DRIVE_DIDS = {
     chargeAir: { did: 0x59D4, t: 'u16', k: 0.0234375, min: -40, max: 250, off: -273.15 },
     manifold: { did: 0x4A2D, t: 'u16', k: 0.078125 / 1000, min: 0.2, max: 4 },
     ambient: { did: 0x4201, t: 'u16', k: 0.0390625 / 1000, min: 0.5, max: 1.2 },
-    boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4 },
+    boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4, invalid: 0xFFFF },   // FFFF: the ceiling, no value (F308)
     vanosInTarget: { did: 0x452B, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
     vanosExTarget: { did: 0x452A, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
     lambdaTarget: { did: 0x5816, t: 'u16', k: 0.000244140625, min: 0.5, max: 2.5, needs: 'lambda' },
@@ -491,12 +491,16 @@ function cylinderReads(p) {
     }
     return out;
 }
-/** The value in a 22 reply (62 <did> <data>) with fmt, or null. */
+/** The value in a 22 reply (62 <did> <data>) with fmt, or null (also when the raw bytes, unsigned, are fmt.invalid). */
 function decodeNum(fmt, did, r) {
     if (!r || r[0] !== 0x62 || ((r[1] << 8) | r[2]) !== did || r.length < 4) return null;
     let raw;
-    if (fmt.t === 'u8' || fmt.t === 's8') { raw = r[3]; if (fmt.t === 's8' && raw & 0x80) raw -= 0x100; }
-    else { if (r.length < 5) return null; raw = (r[3] << 8) | r[4]; if (fmt.t === 's16' && raw & 0x8000) raw -= 0x10000; }
+    const wide = !(fmt.t === 'u8' || fmt.t === 's8');
+    if (wide && r.length < 5) return null;
+    raw = wide ? (r[3] << 8) | r[4] : r[3];
+    if (fmt.invalid != null && raw === fmt.invalid) return null;
+    if (fmt.t === 's8' && raw & 0x80) raw -= 0x100;
+    if (fmt.t === 's16' && raw & 0x8000) raw -= 0x10000;
     const v = raw * fmt.k + (fmt.off || 0);
     return v < fmt.min || v > fmt.max ? null : v;
 }

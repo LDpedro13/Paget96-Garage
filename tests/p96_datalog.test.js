@@ -163,6 +163,9 @@ test('one reply with several identifiers', () => {
     assert(!('5896' in v), 'a cut off value is left out');
     assert.deepStrictEqual(M.parseMulti([0x7F, 0x22, 0x31], DIDS), {}, 'a refusal');
     near(M.parseMulti([0x62, 0x58, 0x91, 0xFF, 0x38], DIDS)['5891'], -100, 1e-9, 'signed torque');
+    // F308: the boost target at its ceiling (FFFF, 2.56 bar abs) is no value; one below it is
+    assert(!('4AB0' in M.parseMulti([0x62, 0x4A, 0xB0, 0xFF, 0xFF], DIDS)), 'boost target FFFF is no value');
+    near(M.parseMulti([0x62, 0x4A, 0xB0, 0xFF, 0xFE], DIDS)['4AB0'], 0xFFFE * 0.0390625 / 1000, 1e-9, 'boost target FFFE');
 });
 
 /** A fake ReadOnlyDiag: answers with fixed replies, checks every request with the kit's own read only check. */

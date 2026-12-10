@@ -139,6 +139,10 @@ test('the target identifiers decode as the engine unit sends them', () => {
     near(M.decodeNum(D.railTarget, 0x5837, [0x62, 0x58, 0x37, 0x9C, 0x40]), 200);
     near(M.decodeNum(D.intakeAir, 0x580F, [0x62, 0x58, 0x0F, 84]), 15);
     assert.strictEqual(M.decodeNum(D.lambdaTarget, 0x5816, [0x62, 0x58, 0x16, 0xFF, 0xFF]), null);   // no value
+    // F308: the boost target at its ceiling (FFFF reads 2.56 bar abs, inside the range) is no value
+    assert.strictEqual(M.decodeNum(D.boostTargetAbs, 0x4AB0, [0x62, 0x4A, 0xB0, 0xFF, 0xFF]), null);
+    near(M.decodeNum(D.boostTargetAbs, 0x4AB0, [0x62, 0x4A, 0xB0, 0xFF, 0xFE]), 0xFFFE * 0.0390625 / 1000);
+    near(M.decodeNum(D.vanosExTarget, 0x452A, [0x62, 0x45, 0x2A, 0xFF, 0xFF]), -0.1);   // a signed value without invalid keeps FFFF
 });
 test('conditions: idle, bands', () => {
     assert.strictEqual(condition({ rpm: 750, load: 15 }), 'idle');
