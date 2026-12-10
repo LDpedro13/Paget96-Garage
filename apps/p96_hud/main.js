@@ -26,6 +26,7 @@ const Nav = require('./nav');
 const Limiter = require('./limiter');
 const Cold = require('./cold');
 const { ShownSpeed } = require('./shownspeed');
+const { CarSign } = require('./carsign');
 const { Limit } = require('./limit');
 const { MapGet } = require('./mapget');
 const { Panel } = require('./panel');
@@ -43,9 +44,16 @@ mgu.run({
         const usingDemo = () => UI.demoOn(val('demo'));
         // the speed as the dashboard shows it (setting Speed): a car without the signal keeps the true speed
         const dash = new ShownSpeed();
+        // the car's own speed limit and cruise speed: logged only, until a drive shows what they mean (I405)
+        const sign = new CarSign(log);
         ctx.signals.watch('de.bmw.infotainment.displaydataserver.DisplayDataServer', '1', {
-            functionalLibraryData: (v) => { if (car.carPresent()) dash.feed(v, car.data().speed, now()); },
+            functionalLibraryData: (v) => { sign.feed('display', v); if (car.carPresent()) dash.feed(v, car.data().speed, now()); },
         }, log).catch((e) => log.warn('dashboard speed: ' + (e && e.message || e)));
+        ctx.signals.watch('de.bmw.dass.TrafficSignRecognition', '1', {
+            presentClassLimitSpeed: (v) => sign.feed('presentClassLimitSpeed', v),
+            nextClassLimitSpeed: (v) => sign.feed('nextClassLimitSpeed', v),
+            recognitionNoPassing: (v) => sign.feed('recognitionNoPassing', v),
+        }, log).catch((e) => log.warn('sign recognition: ' + (e && e.message || e)));
 
         /* ---------- the speed limit sign (limit.js, T303): off until Speed limit is on; no cameras ---------- */
         // the navigation's own position: only kept while the setting is on, in memory, never logged or reported

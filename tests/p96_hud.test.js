@@ -449,3 +449,20 @@ console.log('ok   p96_hud glass');
     assert.ok(g.layer > 0, 'back at once after');
     console.log('ok   p96_hud gives way to a ringing call (F201)');
 }
+// the car's own limit and cruise speed (I405): logged as they came, only when they change, never more than the cap
+{
+    const { CarSign, pick, MAX_LINES } = require('../apps/p96_hud/carsign');
+    const lines = [];
+    const s = new CarSign({ info: (x) => lines.push(x), warn() {} });
+    const msg = { speed: { kmH: 52 }, xSpeedLimitAssist: { vSLISpeedValue: 50, countryCode: 7 }, cruise: { cruiseCtrlSpeedHUD: 120, ldmSym: 'ACC' } };
+    assert.deepStrictEqual(Object.keys(pick(msg)), ['xSpeedLimitAssist', 'vSLISpeedValue', 'countryCode', 'cruiseCtrlSpeedHUD', 'ldmSym']);
+    assert.strictEqual(pick({ speed: { kmH: 50 } }), null, 'only the speed: nothing to log');
+    assert.strictEqual(s.feed('display', msg), true);
+    assert.strictEqual(s.feed('display', Object.assign({}, msg, { speed: { kmH: 60 } })), false, 'the speed alone changed: not logged again');
+    assert.strictEqual(s.feed('presentClassLimitSpeed', 10), true);
+    assert.strictEqual(s.feed('presentClassLimitSpeed', 10), false);
+    assert.ok(/^car sign: presentClassLimitSpeed 10$/.test(lines[1]), lines[1]);
+    for (let i = 0; i < MAX_LINES + 20; i++) s.feed('nextClassLimitSpeed', i);
+    assert.strictEqual(lines.length, MAX_LINES, 'capped');
+    console.log('ok   p96_hud logs the car\'s own limit and cruise speed (I405)');
+}
