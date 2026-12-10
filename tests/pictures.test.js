@@ -19,6 +19,21 @@ const { gpu } = require('../tools/bench_gpu');
 const OLD = process.argv[2] === 'old', g = gpu(ROOT, KIT, OLD), cv = new REC.Recorder(1600, 520);
 const picture = (id) => { REC.setImage(id, 16, 16, Buffer.alloc(16 * 16 * 4, 255)); return id; };
 const frame = (draw) => { cv.reset(); draw(); g.client.frame(cv); return new Set(cv.images); };
+/*
+ * The time between two frames of a turning car, in which the pictures are made beside them: 16 ms of this process's own
+ * CPU time, not of the clock (at most a second of it), and no more once nothing is left to make. On a machine busy with
+ * other work 16 ms of the clock made a quarter of the pictures or less, and the car was 12 to 54 degrees off before and
+ * after 7848e0f alike; given four times that it was 2 to 4 off. What a frame gets done is then the same on every machine.
+ */
+const between = async () => {
+    const c0 = process.cpuUsage(), until = Date.now() + 1000;
+    await g.rest(16);
+    for (;;) {
+        const c = process.cpuUsage(c0);
+        if (c.user + c.system >= 16000 || Date.now() >= until || !car3d.bake.waiting()) return;
+        await g.rest(1);
+    }
+};
 
 (async function () {
     frame(() => {});
@@ -55,7 +70,7 @@ const frame = (draw) => { cv.reset(); draw(); g.client.frame(cv); return new Set
             const ids = frame(() => car3d.drawCar(cv, box, { yaw: i * 2, elev: 14 }, {}));
             if (i > 60 && !ids.size) empty++;
             ids.forEach((x) => seen.add(x));
-            await g.rest(16);
+            await between();
         }
         assert.strictEqual(g.refused, 0); assert.strictEqual(g.missing, 0);
         assert.strictEqual(empty, 0, empty + ' frames without the car');
@@ -75,7 +90,7 @@ const frame = (draw) => { cv.reset(); draw(); g.client.frame(cv); return new Set
                 let q;
                 frame(() => { q = turns[name](i); });
                 if (i >= 240) { far = Math.max(far, q.off); if (q.dark) dark++; }
-                await g.rest(16);
+                await between();
             }
             assert(far <= 10, name + ': a picture ' + far + ' degrees off');
             assert.strictEqual(dark, 0, name + ': ' + dark + ' frames without their light');
