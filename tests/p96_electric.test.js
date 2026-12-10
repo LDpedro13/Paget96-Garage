@@ -235,6 +235,28 @@ test('drives: an engine run that stops before the oil is warm is counted (I69), 
     assert.strictEqual(d.st.list[0].unwarm, 2);
     assert.strictEqual(d.since(0).unwarm, 2);
 });
+test('drives: the drive under way is saved and closed or taken up at the next start; a wrong clock year is not its date (F204)', () => {
+    const T0 = Date.UTC(2026, 5, 1, 8), st = {}, d = new M.Drives(st);
+    let t = T0;
+    for (let i = 0; i < 600; i++) { t += 100; d.feed(t, { speed: 60, rpm: null, bev: true }); }
+    assert.ok(st.open && st.open.km > 0.9, 'kept in what is saved');
+    const saved = JSON.parse(JSON.stringify(st));                     // switched off: no exit, the last minute save is all
+    const a = new M.Drives(JSON.parse(JSON.stringify(saved)));
+    a.feed(t + 3600000, { speed: 0 });                               // an hour later
+    assert.strictEqual(a.st.list.length, 1, 'closed at the next start'); assert.ok(!a.st.open);
+    near(a.st.list[0].km, 1, 0.05);
+    const b = new M.Drives(JSON.parse(JSON.stringify(saved)));
+    let u = t + 30000;
+    for (let i = 0; i < 600; i++) { u += 100; b.feed(u, { speed: 60, rpm: null, bev: true }); }
+    assert.strictEqual(b.st.list.length, 0, 'a restart while driving goes on with the same drive');
+    near(b.latest().km, 2, 0.05);
+    const c = new M.Drives({});
+    let w = Date.UTC(2023, 7, 1);                                     // the build date, then the clock is set
+    for (let i = 0; i < 50; i++) { w += 100; c.feed(w, { speed: 60 }); }
+    for (let i = 0; i < 50; i++) { w = i ? w + 100 : T0; c.feed(w, { speed: 60 }); }
+    assert.strictEqual(c.latest().start, T0);
+    assert.ok(c.latest().km < 0.2, 'the clock step adds no km');
+});
 test('drives: a petrol car, an EV', () => {
     const d = new M.Drives({});
     let t = 0;
