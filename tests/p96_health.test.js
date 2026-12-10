@@ -516,6 +516,23 @@ test('fault words: a refusing phone DNS falls back to public DNS; a failure says
     const r = await O.fetchTexts(dir, [0x40], { lease: { dns: ['1.1.1.1'], own: false }, get: async () => { throw c; } });
     assert.ok(/not let Health out yet: restart the head unit once/.test(r.error), r.error);
 });
+test('a clear the unit answers busy (7F 14 21) is sent once more after a short wait, not reported refused (F333)', async () => {
+    const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true), call: async () => 'NO_ERROR' };
+    const link = new HealthLink(fake, { info() {}, warn() {}, error() {} }, { engineStopped: () => true });
+    await link.init();
+    link.setShown(true);
+    const answers = { 0x40: [[0x7F, 0x14, 0x21], [0x54]], 0x18: [[0x7F, 0x14, 0x21], [0x7F, 0x14, 0x21], [0x7F, 0x14, 0x21], [0x7F, 0x14, 0x21]] };
+    const sent = [];
+    link._send = async (kind, a, sid) => { sent.push([a, sid, Date.now()]); return answers[a].shift() || null; };
+    const g = link.grant('clear', { confirmed: true, reportSaved: true });
+    const res = await link.clearFaults(g, [0x40, 0x18]);
+    assert.deepStrictEqual(res.cleared, [0x40], JSON.stringify(res));
+    assert.deepStrictEqual(res.failed, [{ addr: 0x18, why: 'busy, try again' }]);
+    const at40 = sent.filter((q) => q[0] === 0x40);
+    assert.strictEqual(at40.length, 2, 'the busy unit asked twice');
+    assert.ok(at40[1][2] - at40[0][2] >= 300, 'after a short wait');
+    assert.ok(sent.every((q) => q[1] === 0x14), 'no session change for busy');
+});
 test('the info memory is cleared with 31 01 0F 06, only on the ticked units', async () => {
     const sent = [];
     const fake = { proxy: async () => ({}), on: async () => {}, onAvailable: async (p, fn) => fn(true),
