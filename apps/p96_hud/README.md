@@ -79,7 +79,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/calls-come-first.gif" width="400" alt="Calls come first"></td>
-<td><b>6. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
+<td><b>6. Calls come first</b><br><br>Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.<br><br>While The next turn is on, our picture stays during a route; off, the car's or the phone's own turn card has the HUD.<br><br>iDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/where-it-sits.gif" width="400" alt="Where it sits"></td>
@@ -87,7 +87,7 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/after-the-car-starts.gif" width="400" alt="After the car starts"></td>
-<td><b>8. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
+<td><b>8. After the car starts</b><br><br>The picture comes about half a minute after the car's display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.<br><br>If that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.</td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_hud/howto/speed-limit.gif" width="400" alt="Speed limit"></td>

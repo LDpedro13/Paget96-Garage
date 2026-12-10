@@ -408,3 +408,44 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(u.holds(), '');
     console.log('ok   p96_hud drive gate (F193)');
 }
+// a call ringing (F201): away while it rings, back 2 s after, let go after 90 s; other call states keep the picture
+{
+    const { Call, stateOf, BACK_MS, MAX_RING_MS } = require('../apps/p96_hud/call');
+    const quiet = { info() {}, warn() {} };
+    assert.strictEqual(stateOf('INCOMING'), 1);
+    assert.strictEqual(stateOf(2), 2);
+    assert.strictEqual(stateOf({ aggregatedCallState: 'DISCONNECTED' }), 0);
+    assert.strictEqual(stateOf({ a: 1, b: 2 }), null);
+    assert.strictEqual(stateOf('LOUD'), null);
+    const c = new Call(quiet);
+    assert.strictEqual(c.away(0), false, 'never told: the picture stays');
+    c.feed('DIALING', 0);
+    assert.strictEqual(c.away(10), false, 'an outgoing call keeps the picture');
+    c.feed('INCOMING', 1000);
+    assert.strictEqual(c.away(1500), true);
+    c.feed({ aggregatedCallState: 'ACTIVE' }, 5000);
+    assert.strictEqual(c.away(5000 + BACK_MS - 1), true, 'answered: the card goes first');
+    assert.strictEqual(c.away(5000 + BACK_MS), false);
+    c.feed(1, 10000);
+    assert.strictEqual(c.away(10000 + MAX_RING_MS), true);
+    assert.strictEqual(c.away(10001 + MAX_RING_MS), false, 'a ring that never ends is let go');
+    // the glass gives way without leaving cluster-render: the layer goes, the link stays, back at once after
+    const EventEmitter = require('events');
+    const cr = new EventEmitter();
+    let made = 0, dropped = 0, closed = 0;
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() { closed++; }, set() {}, status() {}, pixels: () => true,
+        image: () => ++made, drop() { dropped++; } });
+    const g = new G.Glass(quiet);
+    g._client = () => cr;
+    g.ready.state = () => 'ok'; g.ready.due = () => false;
+    g.show('on', {}, { layout: 'race' }, 1000);
+    cr.targets = 'hud:800x480'; cr.ready = true; cr.emit('ready');
+    g.show('on', {}, { layout: 'race' }, 1100);
+    assert.ok(g.layer, 'a layer is up');
+    g.show('away', {}, null, 1200);
+    assert.strictEqual(g.layer, 0, 'the layer goes for the call');
+    assert.ok(dropped >= 1 && closed === 0 && g.cr === cr, 'the link stays');
+    g.show('on', {}, { layout: 'race' }, 1300);
+    assert.ok(g.layer > 0, 'back at once after');
+    console.log('ok   p96_hud gives way to a ringing call (F201)');
+}

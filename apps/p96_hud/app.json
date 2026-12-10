@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.102",
+  "version": "0.1.103",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -25,6 +25,10 @@
       "_instances": "SystemFunctionsInternalTasuInst1",
       "_methods": ["sendTasuRequest"],
       "_broadcasts": ["sendTasuResponse"]
+    },
+    "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
+      "_optional": "a call ringing: the HUD picture gives way to BMW's call card until 2 s after it stops",
+      "aggregatedCallState": "rs"
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car parked and left: nothing is sent to it, so it can sleep; the HUD picture comes down at switch-off and waits while the car starts",

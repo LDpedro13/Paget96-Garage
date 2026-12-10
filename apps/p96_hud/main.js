@@ -21,6 +21,7 @@ const P = require('./pages');
 const D = require('./demo');
 const { Glass, roomOf } = require('./glass');
 const { DriveGate } = require('./drive');
+const { Call, IFACE: CALL_IFACE } = require('./call');
 const Nav = require('./nav');
 const Limiter = require('./limiter');
 const Cold = require('./cold');
@@ -138,12 +139,17 @@ mgu.run({
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
             VehicleCondition: (v) => gate.feed(v), vehicleConditionNoCrc: (v) => gate.feed(v),
         }, log).catch((e) => log.warn('vehicle state: ' + (e && e.message || e)));
+        // a call ringing (F201): BMW's call card on the HUD can outlast the renderer's wait for pop-ups
+        const call = new Call(log);
+        ctx.signals.watch(CALL_IFACE, '1', { aggregatedCallState: (v) => call.feed(v) }, log)
+            .catch((e) => log.warn('call state: ' + (e && e.message || e)));
         setInterval(() => {
             const t = now(), live = car.carPresent() && !usingDemo();
             const wanted = val('hudOn') === 'test' ? 'test' : val('hudOn') === 'on' && (live || usingDemo()) ? 'on' : 'off';
             const mode = gate.step(wanted !== 'off') ? wanted : 'off';
             // nothing on the HUD: no frame made at all (D36)
             if (mode === 'off') { if (glass.mode !== 'off') glass.show('off'); return; }
+            if (mode === 'on' && call.away()) { glass.show('away'); return; }
             // while a route runs and its turn can be read, the Turn layout (setting: the next turn while a route runs)
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
@@ -237,7 +243,7 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = gate.holds() ? 'held: ' + gate.holds() : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = gate.holds() ? 'held: ' + gate.holds() : glass.mode === 'away' ? 'held: call' : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)

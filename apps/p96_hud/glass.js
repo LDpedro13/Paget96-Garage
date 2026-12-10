@@ -23,7 +23,8 @@
  * Before the first picture: the car's display has to be up for a while, and the renderer must not have turned the HUD off
  * (ready.js, T81).
  *
- *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test'; place { size, x, y, keep: before turn cards }
+ *   const g = new Glass(log); g.show(mode, place, canvas)   mode 'off' | 'on' | 'test' | 'away' (no layer, still linked);
+ *                                                            place { size, x, y, keep: before turn cards }
  *   g.close()
  */
 const { ClusterRender } = require('./cluster_render_client.js');
@@ -189,9 +190,11 @@ class Glass {
      * now: only for the tests, else the clock that is never set. */
     show(mode, place, f, now) {
         if (now === undefined) now = clock();
-        if (mode !== 'on' && mode !== 'test') { if (this.cr) this.close(); this.mode = mode; return; }
+        if (mode !== 'on' && mode !== 'test' && mode !== 'away') { if (this.cr) this.close(); this.mode = mode; return; }
         this.now = now;
         this._connect();
+        // giving way (a call ringing): the layer goes, the link stays, so the picture is back at once after
+        if (mode === 'away') { if (this.layer) this._drop(); this.mode = mode; return; }
         const r = rectOf(place, this.scene), rk = r.x + ',' + r.y + ',' + r.w + ',' + r.h;
         if (mode !== this.mode || (this.rect && this.rect !== rk && mode === 'test')) this._drop();
         this.mode = mode;
