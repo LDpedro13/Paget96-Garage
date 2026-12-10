@@ -580,7 +580,7 @@ const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 const WHEEL_NAMES = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 'Rear right' };
 /**
  * Tyres: which one is low now (warn bar below the average of the others) and which one loses air over the weeks
- * while the others hold. cold: { FL: [[t, bar]] ... } daily cold pressures. Returns
+ * faster than the other three (the weather moves all four alike). cold: { FL: [[t, bar]] ... } daily cold pressures. Returns
  * { low: wheel | null, lowBy, leak: wheel | null, perWeek, slopes, color, text, hint }.
  */
 function tyreCheck(now, cold, warn) {
@@ -597,18 +597,22 @@ function tyreCheck(now, cold, warn) {
         if (by >= warn - 1e-9) { out.low = worst; out.lowBy = Math.round(by * 100) / 100; }
     }
     WHEELS.forEach((w) => { out.slopes[w] = slopePerWeek(cold && cold[w]); });
+    // each wheel against the other three (F329): colder weather lowers all four alike, so a wheel counts as leaking
+    // when it falls 0.02 bar a week or more faster than the middle of the others, and those three move together
     let leak = null, rate = 0;
     WHEELS.forEach((w) => {
         const s = out.slopes[w];
-        if (s == null || s > -0.02) return;
-        const others = WHEELS.filter((x) => x !== w).map((x) => out.slopes[x]).filter((x) => x != null);
-        if (others.length && others.every((x) => x > -0.01) && s < rate) { rate = s; leak = w; }
+        if (s == null) return;
+        const others = WHEELS.filter((x) => x !== w).map((x) => out.slopes[x]).filter((x) => x != null).sort((a, b) => a - b);
+        if (!others.length || others[others.length - 1] - others[0] > 0.01) return;
+        const rel = s - others[Math.floor(others.length / 2)];
+        if (rel <= -0.02 && rel < rate) { rate = rel; leak = w; }
     });
     if (leak) { out.leak = leak; out.perWeek = Math.round(-rate * 100) / 100; }
     if (!have.length) return out;
     if (out.leak) {
         out.color = 'warm';
-        out.text = 'Losing about ' + out.perWeek.toFixed(2) + ' bar a week while the others hold.';
+        out.text = 'Losing about ' + out.perWeek.toFixed(2) + ' bar a week more than the others.';
         out.hint = 'A slow leak is likely: check the valve and tread for a nail.';
     } else if (out.low) {
         out.color = 'warm';

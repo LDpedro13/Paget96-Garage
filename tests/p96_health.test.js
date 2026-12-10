@@ -231,6 +231,23 @@ test('tyres: a slow leak in one while the others hold, and a low one', () => {
     assert.strictEqual(even.color, 'ok');
     assert.strictEqual(M.tyreCheck({}, {}).color, 'dim');
 });
+test('F329: a slow leak is still found when the weather cools all four tyres', () => {
+    const DAYMS = 86400000, t0 = Date.UTC(2026, 9, 1);
+    // 28 daily readings; the cold lowers every tyre 0.025 bar a week, the rear left loses 0.03 a week more
+    const series = (perWeek) => { const a = []; for (let d = 0; d < 28; d++) a.push([t0 + d * DAYMS, 2.4 + perWeek * d / 7 + (d % 3 ? 0.002 : -0.002)]); return a; };
+    const cold = { FL: series(-0.025), FR: series(-0.025), RL: series(-0.055), RR: series(-0.025) };
+    const now = { FL: 2.3, FR: 2.3, RL: 2.18, RR: 2.3 };
+    const ty = M.tyreCheck(now, cold, 0.2);
+    assert.strictEqual(ty.leak, 'RL', 'the leak is not hidden by the cold');
+    assert.ok(ty.perWeek >= 0.025 && ty.perWeek <= 0.035, 'judged against the others: ' + ty.perWeek);
+    assert.ok(/more than the others/.test(ty.text), ty.text);
+    // the cold alone: all four drop alike, no leak
+    const allCold = M.tyreCheck(now, { FL: series(-0.03), FR: series(-0.03), RL: series(-0.03), RR: series(-0.03) }, 0.2);
+    assert.strictEqual(allCold.leak, null);
+    // the others do not move together (two wheels falling): no single wheel is named
+    const two = M.tyreCheck(now, { FL: series(0), FR: series(-0.03), RL: series(-0.05), RR: series(0) }, 0.2);
+    assert.strictEqual(two.leak, null);
+});
 
 /* ---------- score ---------- */
 test('score: the demo car is 89, good', () => {
