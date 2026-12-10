@@ -7,8 +7,14 @@
   "autostart": true,
   "loggingId": "PGS1",
   "iconGlyph": "clock",
-  "mguHmi": ["ID7", "ID8"],
-  "requires": { "p96-renderd": "0.3.7", "idrive7-renderd": "2.1.18", "mgu-inputgate": "1.1.0" },
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
+  "requires": {
+    "idrive7-renderd": "2.1.18",
+    "mgu-inputgate": "1.1.0"
+  },
   "signals": {
     "de.bmw.infotainment.drivingexcitement.FES": {
       "_optional": "the drive mode: it can change the ambient light's colour",
@@ -94,44 +100,513 @@
       "settings": true,
       "title": "Standby",
       "buttons": [
-        ["BTN_PAGE", "Next page"],
-        ["BTN_PREV", "Previous page"],
-        ["BTN_SETTINGS", "Settings"]
+        [
+          "BTN_PAGE",
+          "Next page"
+        ],
+        [
+          "BTN_PREV",
+          "Previous page"
+        ],
+        [
+          "BTN_SETTINGS",
+          "Settings"
+        ]
       ]
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
-    {"key": "fps", "label": "Frame rate", "type": "choice", "default": "auto",
-     "options": [["auto", "Auto"], [15, "15"], [30, "30"], [60, "60 fps"]]},
-    {"key": "followAmbient", "label": "Follow ambient lighting", "type": "bool", "default": true},
-    {"key": "demo", "label": "Demo data", "type": "choice", "default": "off",
-     "options": [["off", "Off"], ["on", "On"]], "aliases": {"auto": "off"}},
-    {"key": "timeZone", "label": "Time zone", "type": "choice", "default": "auto", "options": [["auto", "Auto"], ["cet", "Central Europe"], ["wet", "UK, Ireland, Portugal"], ["eet", "Eastern Europe"], ["msk", "Moscow, Turkey"], ["gulf", "Gulf, UTC+4"], ["india", "India, UTC+5:30"], ["china", "China, UTC+8"], ["japan", "Japan, Korea"], ["useast", "US Eastern"], ["uscentral", "US Central"], ["usmountain", "US Mountain"], ["arizona", "Arizona"], ["uspacific", "US Pacific"], ["system", "Head unit"], ["utc-12", "UTC-12"], ["utc-11", "UTC-11"], ["utc-10", "UTC-10"], ["utc-9", "UTC-9"], ["utc-8", "UTC-8"], ["utc-7", "UTC-7"], ["utc-6", "UTC-6"], ["utc-5", "UTC-5"], ["utc-4", "UTC-4"], ["utc-3", "UTC-3"], ["utc-2", "UTC-2"], ["utc-1", "UTC-1"], ["utc", "UTC"], ["utc+1", "UTC+1"], ["utc+2", "UTC+2"], ["utc+3", "UTC+3"], ["utc+4", "UTC+4"], ["utc+5", "UTC+5"], ["utc+6", "UTC+6"], ["utc+7", "UTC+7"], ["utc+8", "UTC+8"], ["utc+9", "UTC+9"], ["utc+10", "UTC+10"], ["utc+11", "UTC+11"], ["utc+12", "UTC+12"], ["utc+13", "UTC+13"], ["utc+14", "UTC+14"]]},
-    {"key": "demoCar", "label": "Demo car", "type": "choice", "default": "b48",
-     "options": [["b48", "B48"], ["b58", "B58"], ["s58", "S58"], ["s63", "S63 V8"], ["b57", "B57 diesel"], ["phev", "PHEV"], ["ev", "EV"]]},
-    {"key": "clock", "label": "Clock", "type": "choice", "default": "24",
-     "options": [["24", "24 h"], ["12", "12 h"]]},
-    {"key": "night", "label": "Night dimming", "type": "choice", "default": "auto",
-     "options": [["auto", "Auto"], ["on", "On"], ["off", "Off"]]},
-    {"key": "nightLook", "label": "Clock at night", "type": "choice", "default": "quiet",
-     "options": [["quiet", "Quiet"], ["full", "As by day"]]},
-    {"key": "bright", "label": "Brightness at night", "type": "choice", "default": 40,
-     "options": [[15, "15 %"], [25, "25 %"], [40, "40 %"], [60, "60 %"], [100, "100 %"]]},
-    {"key": "under", "label": "Under the night clock", "type": "choice", "default": "outside",
-     "options": [["outside", "Outside"], ["speed", "Speed"], ["both", "Both"], ["none", "Nothing"]]},
-    {"key": "secs", "label": "Seconds", "type": "choice", "default": "none",
-     "options": [["none", "None"], ["colon", "Colon"], ["secs", "Seconds"]]},
-    {"key": "menuDelay", "label": "Hide the menu after", "type": "choice", "default": 10,
-     "options": [[5, "5 s"], [10, "10 s"], [30, "30 s"], [0, "Never"]]},
-    {"key": "trips", "label": "Trip book", "type": "bool", "default": true},
-    {"key": "openWheel", "label": "When Standby opens", "type": "choice", "default": "none", "options": [["none", "Nothing"], ["toggle", "Wheel heating on / off"], ["on", "Wheel heating on"]]},
-    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "aliases": {
+        "garage": "auto"
+      },
+      "options": [
+        [
+          "auto",
+          "Garage GPU"
+        ],
+        [
+          "store",
+          "Store GPU"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
+    },
+    {
+      "key": "fps",
+      "label": "Frame rate",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          15,
+          "15"
+        ],
+        [
+          30,
+          "30"
+        ],
+        [
+          60,
+          "60 fps"
+        ]
+      ]
+    },
+    {
+      "key": "followAmbient",
+      "label": "Follow ambient lighting",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "demo",
+      "label": "Demo data",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On"
+        ]
+      ],
+      "aliases": {
+        "auto": "off"
+      }
+    },
+    {
+      "key": "timeZone",
+      "label": "Time zone",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "cet",
+          "Central Europe"
+        ],
+        [
+          "wet",
+          "UK, Ireland, Portugal"
+        ],
+        [
+          "eet",
+          "Eastern Europe"
+        ],
+        [
+          "msk",
+          "Moscow, Turkey"
+        ],
+        [
+          "gulf",
+          "Gulf, UTC+4"
+        ],
+        [
+          "india",
+          "India, UTC+5:30"
+        ],
+        [
+          "china",
+          "China, UTC+8"
+        ],
+        [
+          "japan",
+          "Japan, Korea"
+        ],
+        [
+          "useast",
+          "US Eastern"
+        ],
+        [
+          "uscentral",
+          "US Central"
+        ],
+        [
+          "usmountain",
+          "US Mountain"
+        ],
+        [
+          "arizona",
+          "Arizona"
+        ],
+        [
+          "uspacific",
+          "US Pacific"
+        ],
+        [
+          "system",
+          "Head unit"
+        ],
+        [
+          "utc-12",
+          "UTC-12"
+        ],
+        [
+          "utc-11",
+          "UTC-11"
+        ],
+        [
+          "utc-10",
+          "UTC-10"
+        ],
+        [
+          "utc-9",
+          "UTC-9"
+        ],
+        [
+          "utc-8",
+          "UTC-8"
+        ],
+        [
+          "utc-7",
+          "UTC-7"
+        ],
+        [
+          "utc-6",
+          "UTC-6"
+        ],
+        [
+          "utc-5",
+          "UTC-5"
+        ],
+        [
+          "utc-4",
+          "UTC-4"
+        ],
+        [
+          "utc-3",
+          "UTC-3"
+        ],
+        [
+          "utc-2",
+          "UTC-2"
+        ],
+        [
+          "utc-1",
+          "UTC-1"
+        ],
+        [
+          "utc",
+          "UTC"
+        ],
+        [
+          "utc+1",
+          "UTC+1"
+        ],
+        [
+          "utc+2",
+          "UTC+2"
+        ],
+        [
+          "utc+3",
+          "UTC+3"
+        ],
+        [
+          "utc+4",
+          "UTC+4"
+        ],
+        [
+          "utc+5",
+          "UTC+5"
+        ],
+        [
+          "utc+6",
+          "UTC+6"
+        ],
+        [
+          "utc+7",
+          "UTC+7"
+        ],
+        [
+          "utc+8",
+          "UTC+8"
+        ],
+        [
+          "utc+9",
+          "UTC+9"
+        ],
+        [
+          "utc+10",
+          "UTC+10"
+        ],
+        [
+          "utc+11",
+          "UTC+11"
+        ],
+        [
+          "utc+12",
+          "UTC+12"
+        ],
+        [
+          "utc+13",
+          "UTC+13"
+        ],
+        [
+          "utc+14",
+          "UTC+14"
+        ]
+      ]
+    },
+    {
+      "key": "demoCar",
+      "label": "Demo car",
+      "type": "choice",
+      "default": "b48",
+      "options": [
+        [
+          "b48",
+          "B48"
+        ],
+        [
+          "b58",
+          "B58"
+        ],
+        [
+          "s58",
+          "S58"
+        ],
+        [
+          "s63",
+          "S63 V8"
+        ],
+        [
+          "b57",
+          "B57 diesel"
+        ],
+        [
+          "phev",
+          "PHEV"
+        ],
+        [
+          "ev",
+          "EV"
+        ]
+      ]
+    },
+    {
+      "key": "clock",
+      "label": "Clock",
+      "type": "choice",
+      "default": "24",
+      "options": [
+        [
+          "24",
+          "24 h"
+        ],
+        [
+          "12",
+          "12 h"
+        ]
+      ]
+    },
+    {
+      "key": "night",
+      "label": "Night dimming",
+      "type": "choice",
+      "default": "auto",
+      "options": [
+        [
+          "auto",
+          "Auto"
+        ],
+        [
+          "on",
+          "On"
+        ],
+        [
+          "off",
+          "Off"
+        ]
+      ]
+    },
+    {
+      "key": "nightLook",
+      "label": "Clock at night",
+      "type": "choice",
+      "default": "quiet",
+      "options": [
+        [
+          "quiet",
+          "Quiet"
+        ],
+        [
+          "full",
+          "As by day"
+        ]
+      ]
+    },
+    {
+      "key": "bright",
+      "label": "Brightness at night",
+      "type": "choice",
+      "default": 40,
+      "options": [
+        [
+          15,
+          "15 %"
+        ],
+        [
+          25,
+          "25 %"
+        ],
+        [
+          40,
+          "40 %"
+        ],
+        [
+          60,
+          "60 %"
+        ],
+        [
+          100,
+          "100 %"
+        ]
+      ]
+    },
+    {
+      "key": "under",
+      "label": "Under the night clock",
+      "type": "choice",
+      "default": "outside",
+      "options": [
+        [
+          "outside",
+          "Outside"
+        ],
+        [
+          "speed",
+          "Speed"
+        ],
+        [
+          "both",
+          "Both"
+        ],
+        [
+          "none",
+          "Nothing"
+        ]
+      ]
+    },
+    {
+      "key": "secs",
+      "label": "Seconds",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "None"
+        ],
+        [
+          "colon",
+          "Colon"
+        ],
+        [
+          "secs",
+          "Seconds"
+        ]
+      ]
+    },
+    {
+      "key": "menuDelay",
+      "label": "Hide the menu after",
+      "type": "choice",
+      "default": 10,
+      "options": [
+        [
+          5,
+          "5 s"
+        ],
+        [
+          10,
+          "10 s"
+        ],
+        [
+          30,
+          "30 s"
+        ],
+        [
+          0,
+          "Never"
+        ]
+      ]
+    },
+    {
+      "key": "trips",
+      "label": "Trip book",
+      "type": "bool",
+      "default": true
+    },
+    {
+      "key": "openWheel",
+      "label": "When Standby opens",
+      "type": "choice",
+      "default": "none",
+      "options": [
+        [
+          "none",
+          "Nothing"
+        ],
+        [
+          "toggle",
+          "Wheel heating on / off"
+        ],
+        [
+          "on",
+          "Wheel heating on"
+        ]
+      ]
+    },
+    {
+      "key": "units",
+      "label": "Units",
+      "type": "choice",
+      "default": "metric",
+      "options": [
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "metric_psi",
+          "Metric, psi"
+        ],
+        [
+          "uk",
+          "Mph, \u00b0C"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
+      ]
+    }
   ],
   "config": {
     "comment": "raw -> value * factor + offset, BMW's own scalings as in upstream's apps.",
     "scaling": {
-      "ambient": {"factor": 0.5, "offset": -40, "invalid": 255}
+      "ambient": {
+        "factor": 0.5,
+        "offset": -40,
+        "invalid": 255
+      }
     }
   }
 }

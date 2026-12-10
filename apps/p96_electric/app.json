@@ -7,9 +7,11 @@
   "autostart": true,
   "loggingId": "PGV1",
   "iconGlyph": "electric",
-  "mguHmi": ["ID7", "ID8"],
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
   "requires": {
-    "p96-renderd": "0.3.7",
     "idrive7-renderd": "2.1.18"
   },
   "signals": {
@@ -111,7 +113,29 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "aliases": {
+        "garage": "auto"
+      },
+      "options": [
+        [
+          "auto",
+          "Garage GPU"
+        ],
+        [
+          "store",
+          "Store GPU"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
+    },
     {
       "key": "fps",
       "label": "Frame rate",
@@ -250,7 +274,7 @@
     },
     {
       "key": "range20",
-      "label": "Range when full at 20 °C",
+      "label": "Range when full at 20 \u00b0C",
       "type": "number",
       "unit": "km",
       "default": 50,
@@ -305,9 +329,52 @@
         ]
       ]
     },
-    {"key": "bcStart", "label": "Battery Control at every start", "type": "bool", "default": false},
-    {"key": "lowMode", "label": "Sport at a low charge", "type": "choice", "default": "off", "options": [["off", "Off"], ["sport", "Sport"], ["sportInd", "Individual"], ["sportPlus", "Sport+"]]},
-    {"key": "lowAt", "label": "Low charge is", "type": "number", "unit": "%", "default": 20, "steps": [10, 15, 20, 25, 30, 40, 50]},
+    {
+      "key": "bcStart",
+      "label": "Battery Control at every start",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "lowMode",
+      "label": "Sport at a low charge",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "sport",
+          "Sport"
+        ],
+        [
+          "sportInd",
+          "Individual"
+        ],
+        [
+          "sportPlus",
+          "Sport+"
+        ]
+      ]
+    },
+    {
+      "key": "lowAt",
+      "label": "Low charge is",
+      "type": "number",
+      "unit": "%",
+      "default": 20,
+      "steps": [
+        10,
+        15,
+        20,
+        25,
+        30,
+        40,
+        50
+      ]
+    },
     {
       "key": "evReserve",
       "label": "Electric range counts to",
@@ -415,7 +482,24 @@
       "label": "Units",
       "type": "choice",
       "default": "metric",
-      "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]
+      "options": [
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "metric_psi",
+          "Metric, psi"
+        ],
+        [
+          "uk",
+          "Mph, \u00b0C"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
+      ]
     }
   ],
   "config": {

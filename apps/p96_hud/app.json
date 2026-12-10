@@ -9,9 +9,11 @@
   "_internet": "only while Speed limit is on: the speed limit map of the region the car is in, fetched once from the Garage's own releases through the MGU Store uplink; nothing about the car is sent",
   "iconGlyph": "eye",
   "autostart": true,
-  "mguHmi": ["ID7", "ID8"],
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
   "requires": {
-    "p96-renderd": "0.3.7",
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0"
   },
@@ -23,8 +25,12 @@
     "com.harman.infotainment.systemfunctions.tasu.tasu.InternalTasu": {
       "_optional": "which engine the car has (read once)",
       "_instances": "SystemFunctionsInternalTasuInst1",
-      "_methods": ["sendTasuRequest"],
-      "_broadcasts": ["sendTasuResponse"]
+      "_methods": [
+        "sendTasuRequest"
+      ],
+      "_broadcasts": [
+        "sendTasuResponse"
+      ]
     },
     "de.bmw.infrastructure.VehicleCondition": {
       "_optional": "the car parked and left: nothing is sent to it, so it can sleep",
@@ -139,7 +145,29 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "aliases": {
+        "garage": "auto"
+      },
+      "options": [
+        [
+          "auto",
+          "Garage GPU"
+        ],
+        [
+          "store",
+          "Store GPU"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
+    },
     {
       "key": "fps",
       "label": "Frame rate",
@@ -257,12 +285,112 @@
       "type": "number",
       "default": 0
     },
-    {"key": "speedAs", "label": "Speed", "type": "choice", "default": "true", "options": [["true", "True speed"], ["dash", "As the dashboard"]]},
-    {"key": "clusterLook", "label": "Instrument cluster", "type": "choice", "default": "off", "options": [["off", "BMW's own"], ["theme", "Our dials"], ["tiles", "Six values"]]},
-    {"key": "clusterWhen", "label": "Cluster picture in", "type": "choice", "default": "sport", "options": [["sport", "Sport only"], ["always", "Every mode"]]},
-    {"key": "speedLimit", "label": "Speed limit", "type": "bool", "default": false},
-    {"key": "limitOver", "label": "Limit in red over", "type": "choice", "default": 10, "options": [[5, "5 km/h"], [10, "10 km/h"], [15, "15 km/h"], [20, "20 km/h"]]},
-    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
+    {
+      "key": "speedAs",
+      "label": "Speed",
+      "type": "choice",
+      "default": "true",
+      "options": [
+        [
+          "true",
+          "True speed"
+        ],
+        [
+          "dash",
+          "As the dashboard"
+        ]
+      ]
+    },
+    {
+      "key": "clusterLook",
+      "label": "Instrument cluster",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "BMW's own"
+        ],
+        [
+          "theme",
+          "Our dials"
+        ],
+        [
+          "tiles",
+          "Six values"
+        ]
+      ]
+    },
+    {
+      "key": "clusterWhen",
+      "label": "Cluster picture in",
+      "type": "choice",
+      "default": "sport",
+      "options": [
+        [
+          "sport",
+          "Sport only"
+        ],
+        [
+          "always",
+          "Every mode"
+        ]
+      ]
+    },
+    {
+      "key": "speedLimit",
+      "label": "Speed limit",
+      "type": "bool",
+      "default": false
+    },
+    {
+      "key": "limitOver",
+      "label": "Limit in red over",
+      "type": "choice",
+      "default": 10,
+      "options": [
+        [
+          5,
+          "5 km/h"
+        ],
+        [
+          10,
+          "10 km/h"
+        ],
+        [
+          15,
+          "15 km/h"
+        ],
+        [
+          20,
+          "20 km/h"
+        ]
+      ]
+    },
+    {
+      "key": "units",
+      "label": "Units",
+      "type": "choice",
+      "default": "metric",
+      "options": [
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "metric_psi",
+          "Metric, psi"
+        ],
+        [
+          "uk",
+          "Mph, \u00b0C"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
+      ]
+    }
   ],
   "config": {
     "comment": "The engine is found once with the kit's read-only link (lib/engine.js Detector: fuel, SGBD index, cylinders, and on a V8 whose index does not say the VIN maker code only), only while the app is shown and not in the demo; the rev scale follows from it (lib/engine.js revScale), the B48's until it is known."

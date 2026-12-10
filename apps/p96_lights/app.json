@@ -7,9 +7,11 @@
   "loggingId": "PGL1",
   "iconGlyph": "lights",
   "autostart": true,
-  "mguHmi": ["ID7", "ID8"],
+  "mguHmi": [
+    "ID7",
+    "ID8"
+  ],
   "requires": {
-    "p96-renderd": "0.3.7",
     "idrive7-renderd": "2.1.18",
     "mgu-inputgate": "1.1.0"
   },
@@ -79,7 +81,29 @@
     }
   ],
   "settings": [
-    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto", "aliases": {"garage": "auto"}, "options": [["auto", "Garage GPU"], ["store", "Store GPU"], ["software", "Software"]]},
+    {
+      "key": "renderer",
+      "label": "Renderer",
+      "type": "choice",
+      "default": "auto",
+      "aliases": {
+        "garage": "auto"
+      },
+      "options": [
+        [
+          "auto",
+          "Garage GPU"
+        ],
+        [
+          "store",
+          "Store GPU"
+        ],
+        [
+          "software",
+          "Software"
+        ]
+      ]
+    },
     {
       "key": "fps",
       "label": "Frame rate",
@@ -145,8 +169,73 @@
         ]
       ]
     },
-    {"key": "chargeLight", "label": "Charge light", "type": "choice", "default": "off", "options": [["off", "Off"], ["on", "On"]]},
-    {"key": "stalkFlash", "label": "Flashes from the stalk", "type": "choice", "default": "off", "options": [["off", "Off"], ["2", "2 pulls"], ["3", "3 pulls"], ["4", "4 pulls"], ["5", "5 pulls"]]},
-    {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}
+    {
+      "key": "chargeLight",
+      "label": "Charge light",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "on",
+          "On"
+        ]
+      ]
+    },
+    {
+      "key": "stalkFlash",
+      "label": "Flashes from the stalk",
+      "type": "choice",
+      "default": "off",
+      "options": [
+        [
+          "off",
+          "Off"
+        ],
+        [
+          "2",
+          "2 pulls"
+        ],
+        [
+          "3",
+          "3 pulls"
+        ],
+        [
+          "4",
+          "4 pulls"
+        ],
+        [
+          "5",
+          "5 pulls"
+        ]
+      ]
+    },
+    {
+      "key": "units",
+      "label": "Units",
+      "type": "choice",
+      "default": "metric",
+      "options": [
+        [
+          "metric",
+          "Metric"
+        ],
+        [
+          "metric_psi",
+          "Metric, psi"
+        ],
+        [
+          "uk",
+          "Mph, \u00b0C"
+        ],
+        [
+          "imperial",
+          "Imperial"
+        ]
+      ]
+    }
   ]
 }
