@@ -90,7 +90,10 @@ read only diagnostic link) and only while Datalog's screen is shown: the intake 
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
 on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) when the engine unit lists that PID as supported, else from the unit's own value (22 55 0D), which some flex fuel kits fill in and where 0 % counts as no reading; most engines have neither, and then the page says so and offers the E85 blend calculator, for a full tank or a level you set (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
-the bus; runs are still timed from the broadcasts.
+the bus; runs are still timed from the broadcasts. While the engine unit is not read, the pedal tile shows the
+car's own accelerator pedal broadcast, scaled as raw x 0.025 %; that scaling is not confirmed on a car (one car
+showed 60 to 96 % at a light touch), so the tile is a guide only; Dyno and Bottleneck use the engine unit's pedal
+alone.
 
 **xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
 asked and nothing is sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is
