@@ -118,8 +118,9 @@ mgu.run({
             } }],
             ['de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: (v) => {
                 const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
-                if (typeof o === 'number' && o !== 255) live.oil = o - 48;
-                if (typeof c === 'number' && c !== 255) live.coolant12 = c - 48;
+                const oc = E.engineTemp(o, 'oil'), cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
+                if (oc !== null) live.oil = oc;
+                if (cc !== null) live.coolant12 = cc;
             }, statusEngineSpeed2: (v) => {
                 if (kind() === 'bev') { live.rpm = null; return; }
                 const r = sc('rpm', v && v.actualValueRPMEngineCrankshaft);

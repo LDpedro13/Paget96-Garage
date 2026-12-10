@@ -188,8 +188,9 @@ mgu.run({
                 },
                 statusEngineTemperature: (v) => {
                     const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
-                    if (typeof o === 'number' && o !== 255) { live.oil = o - 48; if (!caps().oilTemp) found('oilTemp', true); }
-                    if (typeof c === 'number' && c !== 255) { live.coolant = c - 48; if (!caps().coolantTemp) found('coolantTemp', true); }
+                    const oc = E.engineTemp(o, 'oil'), cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
+                    if (oc !== null) { live.oil = oc; if (!caps().oilTemp) found('oilTemp', true); }
+                    if (cc !== null) { live.coolant = cc; if (!caps().coolantTemp) found('coolantTemp', true); }
                 },
                 statusBattery2: (v) => {
                     const c = v && v.conditionBatteryChargingCondition;

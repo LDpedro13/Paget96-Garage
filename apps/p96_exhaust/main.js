@@ -166,7 +166,8 @@ mgu.run({
                 },
                 statusEngineTemperature: (x) => {
                     const c = x && x.temperatureEngineDrive;
-                    if (typeof c === 'number' && c !== 255) { put('coolant', c - 48); if (!caps().coolant) found('coolant', true); }
+                    const cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
+                    if (cc !== null) { put('coolant', cc); if (!caps().coolant) found('coolant', true); }
                 },
             }],
             [VEH, {

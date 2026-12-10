@@ -188,6 +188,21 @@ test('the per-cylinder card fits 3, 4, 6, 8 and 12 cylinders inside its card', (
     });
 });
 
+test('engineTemp: raw minus 48, out of range is no value (F307)', () => {
+    assert.strictEqual(E.engineTemp(138, 'coolant'), 90);
+    assert.strictEqual(E.engineTemp(8, 'coolant'), -40);
+    assert.strictEqual(E.engineTemp(208, 'coolant'), 160);
+    assert.strictEqual(E.engineTemp(209, 'coolant'), null);
+    assert.strictEqual(E.engineTemp(218, 'oil'), 170);
+    assert.strictEqual(E.engineTemp(219, 'oil'), null);
+    assert.strictEqual(E.engineTemp(254, 'coolant'), null, 'raw 254 is not 206 C');
+    assert.strictEqual(E.engineTemp(254, 'oil'), null);
+    assert.strictEqual(E.engineTemp(255, 'oil'), null);
+    assert.strictEqual(E.engineTemp(0, 'coolant'), null);
+    assert.strictEqual(E.engineTemp(undefined, 'oil'), null);
+    assert.strictEqual(E.engineTemp(NaN, 'oil'), null);
+});
+
 (async function () {
     let failed = 0;
     for (const [name, fn] of tests) {
