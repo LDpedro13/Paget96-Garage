@@ -196,6 +196,37 @@ test('drives: gaps in the data are not counted, a roll is no drive, yesterday dr
     assert.strictEqual(f.day(at(20, 0).getTime()).n, 3);
     assert.strictEqual(f.day(at(20, 0).getTime() + 86400000).n, 0);
 });
+test('drives: a clock not yet set or set while driving (F204)', () => {
+    const t0 = at(10, 0).getTime(), OLD = new Date(2023, 7, 1, 9, 0).getTime();
+    assert.strictEqual(M.sane(t0), true);
+    assert.strictEqual(M.sane(OLD), false);
+    // saved: a drive the head unit did not see to its end stays, a roll that never ended and a drive dated 2023 go
+    const kept = { start: t0, end: t0 + 600000, km: 9, track: [[t0, 0]] };
+    const s = new M.Drives({ list: [kept, { start: t0 + 700000, end: t0 + 701000, km: 0.01, track: [] }, { start: OLD, end: OLD + 60000, km: 3, track: [] }] });
+    assert.deepStrictEqual(s.list, [kept]);
+    // a cold start with the clock at the firmware's build time: today's drives are not dropped
+    assert.strictEqual(s.today(OLD).length, 1);
+    assert.strictEqual(s.list.length, 1);
+    // the drive starts on the old clock, the clock is set 5 s later: the drive moves with it and keeps its 10 minutes
+    const d = new M.Drives();
+    let t = OLD;
+    for (; t < OLD + 5000; t += 1000) d.feed(t, 60, null, null);
+    const shift = t0 - t;
+    for (t = t0; t <= t0 + 600000; t += 1000) d.feed(t, 60, null, null);
+    assert.ok(M.sane(d.cur.start) && Math.abs(d.cur.start - (OLD + shift)) < 2000, 'dated by the set clock');
+    assert.ok(Math.abs(d.summary(t).min - 10.1) < 0.1, String(d.summary(t).min));
+    assert.ok(d.cur.track.every((q) => M.sane(q[0])));
+    // the clock steps back an hour mid-drive: the time stays what went by
+    const b = new M.Drives();
+    for (t = t0; t <= t0 + 300000; t += 1000) b.feed(t, 60, null, null);
+    for (t = t0 - 3600000 + 301000; t <= t0 - 3600000 + 600000; t += 1000) b.feed(t, 60, null, null);
+    assert.ok(Math.abs(b.summary(t).min - 10) < 0.1, String(b.summary(t).min));
+    // a drive the clock never dated is not kept at its end
+    const n = new M.Drives();
+    for (t = OLD; t <= OLD + 120000; t += 1000) n.feed(t, 60, null, null);
+    n.finish();
+    assert.strictEqual(n.list.length, 0);
+});
 
 /* ---------- the pages draw ---------- */
 const ACT = { tab() {}, help() {}, settings() {}, back() {}, topic() {}, set() {}, wake() {} };

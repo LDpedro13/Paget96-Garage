@@ -69,6 +69,9 @@ A card, a row or a small value appears only once your car has sent its value.
 - Range comes from the car in km; with Units on Imperial it is shown in miles.
 - The info texts and their drawings still say km and °C.
 - Last drive keeps today's drives, Trips the newest 400 and two years of months, both in the app's data folder.
+- The head unit sends no word before it switches off, so a drive is saved every minute and the last minute can be missing;
+  such a drive goes into Trips at the next start. The head unit's clock can be wrong for a few seconds after a start: a drive
+  moves with the clock when it is set, and nothing is dated by a clock before 2025.
 
 ## Works with
 
