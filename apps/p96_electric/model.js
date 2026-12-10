@@ -406,14 +406,19 @@ function dataOf(reply, did) {
     if (!reply || reply[0] !== 0x62 || ((reply[1] << 8) | reply[2]) !== d) return null;
     return reply.slice(3);
 }
-/** A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max } } } on one reply: { name: value or null }. */
+/**
+ * A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max, long } } } on one reply: { name: value or
+ * null }. long { from, at }: a reply of at least `from` data bytes carries the value at `at` instead (F344: 6335's four
+ * byte answer has the health in its fourth byte).
+ */
 function decodeFields(reply, c) {
     const data = dataOf(reply, c.did);
     if (!data) return null;
     const out = {};
     let any = false;
     Object.keys(c.fields || {}).forEach((k) => {
-        const f = c.fields[k], raw = rawAt(data, f.at || 0, f.bytes || 1, f.signed);
+        const f = c.fields[k], at = f.long && data.length >= f.long.from ? f.long.at : f.at || 0;
+        const raw = rawAt(data, at, f.bytes || 1, f.signed);
         const v = raw === null ? null : raw * (f.factor == null ? 1 : f.factor) + (f.offset || 0);
         out[k] = v === null || (f.min != null && v < f.min) || (f.max != null && v > f.max) ? null : v;
         if (out[k] !== null) any = true;

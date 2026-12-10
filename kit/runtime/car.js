@@ -27,7 +27,10 @@ const SCALE = {
     rpm: { factor: 0.25, offset: 0, invalid: 65535 },
     speed: { factor: 0.015625, offset: 0, invalid: 65535 },
     accel: { factor: 0.002, offset: -65, invalid: 65535 },
-    temp: { factor: 1, offset: -48, invalid: 255 },
+    // raw minus 48 °C; a reading outside -40 to 160 °C (oil 170) is no value, so a raw 0 (-48) or 254 (206) never shows
+    // (F285, F307; the same range as lib/engine.js ENGINE_TEMP_RANGE)
+    temp: { factor: 1, offset: -48, invalid: 255, min: -40, max: 160 },
+    oilTemp: { factor: 1, offset: -48, invalid: 255, min: -40, max: 170 },
     // 12 bit, 0.5 Nm per bit with 0 Nm at raw 2047 (negative = engine braking), 4095 = 'no value'
     torque: { factor: 0.5, offset: -1023.5, invalid: 65535, invalidFrom: 4095 },
 };
@@ -120,7 +123,8 @@ class Car {
         const sc = (k, raw) => {
             const c = this.S[k];
             if (!c || raw === undefined || raw === null || raw === c.invalid || (c.invalidFrom !== undefined && raw >= c.invalidFrom)) return null;
-            return raw * c.factor + (c.offset || 0);
+            const v = raw * c.factor + (c.offset || 0);
+            return (c.min !== undefined && v < c.min) || (c.max !== undefined && v > c.max) ? null : v;
         };
         const put = (k, v, tick) => {
             if (v === null || v === undefined || (typeof v === 'number' && !isFinite(v))) return;
@@ -133,7 +137,7 @@ class Car {
         const watches = {};
         const add = (iface, field, fn) => { (watches[iface] = watches[iface] || {})[field] = fn; };
         if (groups.includes('rpm')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineSpeed2', (v) => put('rpm', engineRpm(sc('rpm', v.actualValueRPMEngineCrankshaft)), true));
-        if (groups.includes('temps')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', (v) => { put('coolant', sc('temp', v.temperatureEngineDrive)); put('oil', sc('temp', v.temperatureEngineOilDrive)); });
+        if (groups.includes('temps')) add('de.bmw.infotainment.vehicle.CDS', 'statusEngineTemperature', (v) => { put('coolant', sc('temp', v.temperatureEngineDrive)); put('oil', sc('oilTemp', v.temperatureEngineOilDrive)); });
         if (groups.includes('speed')) add('de.bmw.infotainment.vehicle.Vehicle2', 'statusCarSpeed2', (v) => put('speed', sc('speed', v.speedVehicleCentreOfGravity), true));
         if (groups.includes('accel')) {
             add('de.bmw.infotainment.vehicle.CDS2', 'statusLongitudinalAccelerationMassCenter', (v) => { const a = sc('accel', v.longitudinalAccelerationCentreOfGravity); put('gLong', a === null ? null : a / 9.80665, true); });

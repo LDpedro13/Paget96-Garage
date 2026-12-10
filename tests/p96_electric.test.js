@@ -294,6 +294,17 @@ test('decode: fields of one reply, signed, scaled, out of range dropped', () => 
     assert.strictEqual(M.decodeFields([0x7F, 0x22, 0x31], c), null);
     assert.strictEqual(M.decodeFields([0x62, 0xDD, 0xC1, 0, 0], c), null, 'another DID');
 });
+test('decode: battery health from 6335 takes the fourth byte of a long reply (F344)', () => {
+    const soh = require(path.join(APP, 'app.json')).config.soh, c = soh.filter((x) => x.did === '6335')[0];
+    const one = (reply) => { const x = M.decodeFields(reply, { did: c.did, fields: { v: c } }); return x ? x.v : null; };
+    assert.strictEqual(one([0x62, 0x63, 0x35, 0x5A, 0x00, 0x00, 0x5C]), 92, 'four bytes: the fourth, not the first (90)');
+    assert.strictEqual(one([0x62, 0x63, 0x35, 0x5C, 0x01, 0x02, 0x5C, 0x07]), 92, 'longer still: the fourth');
+    assert.strictEqual(one([0x62, 0x63, 0x35, 0x5C]), 92, 'one byte: that byte');
+    assert.strictEqual(one([0x62, 0x63, 0x35, 0x5C, 0x00, 0x14]), 92, 'three bytes: the first, as before');
+    assert.strictEqual(one([0x62, 0x63, 0x35, 0x5C, 0x00, 0x00, 0x14]), null, 'a fourth byte out of range is no value');
+    const dd7b = soh.filter((x) => x.did === 'DD7B')[0];
+    assert.strictEqual(M.decodeFields([0x62, 0xDD, 0x7B, 0x5C, 0, 0, 0x14], { did: dd7b.did, fields: { v: dd7b } }).v, 92, 'DD7B keeps its first byte');
+});
 test('decode: an array of cells ends at 7FFF', () => {
     const c = { did: 'E554', array: { bytes: 2, factor: 0.001, min: 2.5, max: 4.4 } };
     const r = M.decodeArray([0x62, 0xE5, 0x54, 0x0E, 0x88, 0x0E, 0x92, 0x7F, 0xFF, 0, 0], c);
