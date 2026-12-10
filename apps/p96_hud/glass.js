@@ -119,7 +119,7 @@ class Glass {
         this.cr = null; this.layer = 0; this.mode = 'off'; this.rect = null; this.sentKey = ''; this.lastAt = 0; this.capKb = null; this.sentLog = [];
         this.scene = SCENE;            // cluster-render says it at every connect
         this.state = 'off';            // what the target says: shown, waiting, yielded (giving way), ...
-        this.ready = new Ready(); this.may = ''; this.now = 0;
+        this.ready = new Ready(); this.may = ''; this.now = 0; this.why = '';
         this.parkedAt = null; this.shownAt = null; this.backAt = null; this.tries = 0;
         this.cv = new Canvas(H.IW, H.IH); this.prev = new Canvas(H.IW, H.IH); this.whole = true;
     }
@@ -129,7 +129,7 @@ class Glass {
         this.cr = this._client();
         // the client makes its old layer again by itself at a reconnect: it is dropped for a new one of the HUD's size now,
         // else the last picture before a restart stays on the glass under the new one
-        this.cr.on('ready', () => { this._drop(); this.ready.reset(this.now); this.scene = sceneOf(this.cr.targets); this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
+        this.cr.on('ready', () => { this.why = ''; this._drop(); this.ready.reset(this.now); this.scene = sceneOf(this.cr.targets); this.log.info('hud: connected to cluster-render (' + this.cr.targets + ')'); });
         this.cr.on('disconnected', () => { this.log.warn('hud: cluster-render went away, reconnecting'); });
         this.cr.on('target', (name, state, holder, reason) => {
             if (name !== 'hud') return;
@@ -138,7 +138,16 @@ class Glass {
             if (s !== this.state) { this.state = s; this.log.info('hud: ' + s); }
         });
         this.cr.on('status', (text) => this.ready.heard(text, this.now));
-        this.cr.on('refused', (op, ref, reason) => this.log.warn('hud: refused ' + op + ': ' + reason));
+        // why it will not draw (F350): a car the service cannot identify answers the hello with an error and its reason and
+        // never says hello, and a layer can end in error; the page shows that reason, not "waiting for cluster-render"
+        this.cr.on('refused', (op, ref, reason) => {
+            this.log.warn('hud: refused ' + op + ': ' + reason);
+            if (op === 'hello' || !this.cr.ready || (ref && ref === this.layer)) this.why = String(reason || op || 'no reason given');
+        });
+        this.cr.on('layer', (ref, state, reason) => {
+            if (!ref || ref !== this.layer) return;
+            if (state === 'error') { this.why = String(reason || 'layer error'); this.log.warn('hud: layer error: ' + this.why); } else this.why = '';
+        });
         // the service's own cap on picture bytes a second (a busy cluster); pictures over it wait for the next frame
         this.cr.on('budget', (capKb, maxKb, reason) => {
             this.capKb = capKb > 0 ? capKb : null;
@@ -146,7 +155,7 @@ class Glass {
         });
         this.cr.connect();
     }
-    _drop() { if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; }
+    _drop() { if (this.cr && this.cr.ready) this.why = ''; if (this.cr && this.layer) this.cr.drop(this.layer); this.layer = 0; this.sentKey = ''; this.whole = true; this.backAt = null; this.parkedAt = null; }
     _seen(state) {
         if (state === 'shown') { if (this.shownAt === null) this.shownAt = this.now; } else {
             // it stayed for a while: the next time it goes is a new story
@@ -166,9 +175,9 @@ class Glass {
             this.cr.set(this.layer, { visible: false });
         }
     }
-    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; }
-    /** What the page says: the renderer's word for the HUD, or why nothing is put there. */
-    says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.state; }
+    close() { this._drop(); if (this.cr) { this.cr.removeAllListeners(); this.cr.close(); this.cr = null; } this.state = 'off'; this.may = ''; this.why = ''; }
+    /** What the page says: the renderer's word for the HUD, or why nothing is put there ('refused: <its reason>'). */
+    says() { return this.may === 'wait' || this.may === 'blocked' ? this.may : this.why ? 'refused: ' + this.why : this.state; }
 
     /** Each frame: mode, where it sits, and the frame f to draw (hud-draw.js). Sends only what changed, at most FPS.
      * now: only for the tests, else the clock that is never set. */

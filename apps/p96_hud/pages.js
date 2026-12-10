@@ -119,11 +119,12 @@ function pageHud(cv, f, st, act) {
     const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
         : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
         : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
+        : /^refused: /.test(g) ? ['Cluster renderer will not draw: ' + g.slice(9), C.red]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
         : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
         : ['HUD: ' + g, C.amber];
-    cv.text(on[0], L + 20, T + hh - 20, 14, on[1], lit);
+    UI.fitText(cv, on[0], L + 20, T + hh - 20, 14, on[1], lit, lw - 40);
     // what the cluster says now (panel.js), while Instrument cluster is on
     if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
         const p = String(st.panel || 'off');

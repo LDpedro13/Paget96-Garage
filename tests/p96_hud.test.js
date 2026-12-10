@@ -80,6 +80,35 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(live.size, 0);
     console.log('ok   p96_hud comes back after a restart');
 }
+// F350: the renderer says why it will not draw (a car it cannot identify answers the hello with an error, a layer ends in
+// error): the page shows that reason, not "waiting for cluster-render"; a hello or a working layer clears it
+{
+    const EventEmitter = require('events');
+    const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter();
+    let ref = 0;
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, status() {}, pixels: () => true,
+        image() { return ++ref; }, drop() {} });
+    g._client = () => cr;
+    const f = Object.assign(D.frameAt(1000), { layout: 'drive' });
+    g.show('on', {}, f, 1000);
+    assert.strictEqual(g.says(), 'off');
+    cr.emit('refused', 'hello', undefined, 'unknown vehicle');
+    assert.strictEqual(g.says(), 'refused: unknown vehicle');
+    cr.targets = 'hud:800x480'; cr.ready = true; cr.emit('ready');
+    assert.strictEqual(g.says(), 'off', 'a hello clears it');
+    g.layer = 5;
+    cr.emit('refused', 'set', 99, 'not our layer');
+    assert.strictEqual(g.says(), 'off', 'once connected, a refusal of another layer is no reason');
+    cr.emit('layer', 4, 'error', 'other layer');
+    assert.strictEqual(g.says(), 'off');
+    cr.emit('layer', 5, 'error', 'shader failed');
+    assert.strictEqual(g.says(), 'refused: shader failed');
+    cr.emit('layer', 5, 'shown');
+    assert.strictEqual(g.says(), 'off');
+    g.show('off');
+    assert.strictEqual(g.says(), 'off');
+    console.log('ok   p96_hud says why the renderer will not draw');
+}
 // T81: nothing on the HUD until the car's display is up for a while; the renderer turned it off: said, nothing sent
 {
     const R = require('../apps/p96_hud/ready'), EventEmitter = require('events');
