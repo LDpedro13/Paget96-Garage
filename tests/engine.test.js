@@ -88,9 +88,44 @@ test('AdBlue level from OBD 01 85', () => {
     assert.strictEqual(E.parseFilterDp([0x41, 0x7B, 0x01, 0x00, 0xC8], 0x7A), null);
     assert.strictEqual(E.parseCatTemp([0x41, 0x3C, 0x1B, 0x58], 0x3C), 660);
 });
+const vinReply = (vin) => [0x62, 0xF1, 0x90].concat(vin.split('').map((c) => c.charCodeAt(0)));
+test('a V8\'s redline (F210): N63 6500, M 7200, from the index or the VIN maker code; only the code is kept', async () => {
+    assert.strictEqual(E.parseMaker(vinReply('WBS83CH0X0CE12345')), 'WBS');
+    assert.strictEqual(E.parseMaker([0x62, 0xF1, 0x90, 0x57, 0x42, 0x53]), null);
+    assert.strictEqual(E.parseMaker([0x7F, 0x22, 0x31]), null);
+    const red = (f) => E.revScale(E.profile(f)).redline;
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F1A20' }), 6500);   // N63TU
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F1A10' }), 7200);   // S63TU
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F242C', maker: 'WBA' }), 6500);
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F242C', maker: 'WBS' }), 7200);
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F242C', maker: '5YM' }), 7200);   // not known: as before
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F242C' }), 7200);
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 6, units: 1, index: '0F2850', maker: 'WBA' }), 7000);   // not a V8: no change
+    assert.strictEqual(E.limits(E.profile({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F242C', maker: 'WBA' })).redline, 6500);
+    assert.strictEqual(red({ fuel: 'petrol', cylinders: 8, units: 2, index: '0F1A20', redline: 7000 }), 7000);   // a figure given wins
+    // the detector asks the VIN only on a V8 whose index does not say, and keeps only its maker code
+    const asked = [];
+    const answers = { '01 51': [0x41, 0x51, 1], '22 F1 50': [0x62, 0xF1, 0x50, 0x0F, 0x24, 0x2C], '22 F6 A0': cylReply(8), '22 F1 90': vinReply('WBA21EF0X0CF12345') };
+    const link = { physical: (addr, sid, data) => { const k = [sid].concat(data).map((b) => ('0' + b.toString(16).toUpperCase()).slice(-2)).join(' '); asked.push(addr.toString(16) + ' ' + k); return Promise.resolve(answers[k] || null); } };
+    let kept = null;
+    const p = await new E.Detector(link, { get: () => null, set: (f) => { kept = JSON.parse(JSON.stringify(f)); } }).run();
+    assert.deepStrictEqual(asked, ['12 01 51', '12 22 F1 50', '12 22 F6 A0', '12 22 F1 90']);
+    assert.strictEqual(kept.maker, 'WBA'); assert.ok(JSON.stringify(kept).indexOf('F12345') < 0, 'the VIN is kept');
+    assert.strictEqual(E.revScale(p).redline, 6500);
+    asked.length = 0;
+    await new E.Detector(link, { get: () => kept, set: () => {} }).run();
+    assert.deepStrictEqual(asked, []);
+    // the N63TU's own index: no VIN asked; a six: no VIN asked
+    asked.length = 0; answers['22 F1 50'] = [0x62, 0xF1, 0x50, 0x0F, 0x1A, 0x20];
+    await new E.Detector(link, null).run();
+    assert.ok(asked.indexOf('12 22 F1 90') < 0);
+    asked.length = 0; answers['22 F1 50'] = [0x62, 0xF1, 0x50, 0x0F, 0x28, 0x50]; answers['22 F6 A0'] = cylReply(6);
+    await new E.Detector(link, null).run();
+    assert.ok(asked.indexOf('12 22 F1 90') < 0);
+});
 test('the detector asks fuel, index and cylinders once, keeps them, and reads nothing else', async () => {
     const asked = [];
-    const answers = { '01 51': [0x41, 0x51, 1], '22 F1 50': [0x62, 0xF1, 0x50, 0x0F, 0x24, 0x2C], '22 F6 A0': cylReply(8) };
+    const answers = { '01 51': [0x41, 0x51, 1], '22 F1 50': [0x62, 0xF1, 0x50, 0x0F, 0x1A, 0x10], '22 F6 A0': cylReply(8) };
     const link = { physical: (addr, sid, data) => { const k = [sid].concat(data).map((b) => ('0' + b.toString(16).toUpperCase()).slice(-2)).join(' '); asked.push(addr.toString(16) + ' ' + k); return Promise.resolve(answers[k] || null); } };
     let kept = null;
     const d = new E.Detector(link, { get: () => null, set: (f) => { kept = JSON.parse(JSON.stringify(f)); } });

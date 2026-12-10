@@ -24,9 +24,11 @@ Two things are worth naming:
   road you are on in an OpenStreetMap map stored in the car; it is kept in memory only. Your position is never
   written to the log, never put in a report and never sent anywhere. The HUD shows the turns of the route your car
   or phone is already guiding, and keeps nothing of it.
-- **The VIN.** Only Health reads it, to tell one car from another when the same head unit sees more than one. It
+- **The VIN.** Only Health keeps it, to tell one car from another when the same head unit sees more than one. It
   stays on the head unit. A report includes it only if you tick "Add the VIN", and a VIN in a log line is
-  replaced by `<VIN>`.
+  replaced by `<VIN>`. On a V8 whose engine unit does not say which engine it is, the other apps read the VIN once
+  and keep only its first three letters, the maker code (WBS means BMW M GmbH), to know an M car's rev limit from
+  the others; the rest is dropped at once.
 
 No app asks for your BMW account, your phone's contacts, calls or messages.
 
