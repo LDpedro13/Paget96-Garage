@@ -169,6 +169,26 @@ test('a unit that refuses several in one request is read one at a time', async (
     r.stop();
 });
 
+test('F349: an identifier that stays silent while its neighbours answer is left out for SILENT_MS, then tried once', async () => {
+    const link = car({ 0x12: { ids: { 0x5800: [1, 2] } } });
+    let t = 0;
+    const read = link.read;
+    // 5801 never answers: each try costs the whole timeout
+    link.read = (unit, id) => { if (id === 0x5801) { link.sent.push({ unit: unit, ids: [id] }); t += 1500; return later(null); } return read.call(link, unit, id); };
+    link.readMany = (unit, x) => { link.sent.push({ unit: unit, ids: x }); return later(null); };
+    const r = new Reads.Reader(link, { gapMs: 0, periodMs: 0, now: () => t });
+    const asked = () => link.sent.filter((s) => s.ids.indexOf(0x5801) >= 0).length;
+    for (let i = 0; i < 10; i++) { const got = await r.read(0x12, [0x5800, 0x5801]); assert.deepStrictEqual(got[0x5800], [0x62, 0x58, 0x00, 1, 2]); assert.strictEqual(got[0x5801], null); }
+    assert.ok(asked() <= Reads.SILENT_MISSES + 1, 'the silent one was asked ' + asked() + ' times in 10 rounds');
+    const before = asked();
+    t += Reads.SILENT_MS + 1;
+    await r.read(0x12, [0x5800, 0x5801]);
+    assert.strictEqual(asked(), before + 1, 'tried once again after SILENT_MS');
+    await r.read(0x12, [0x5800, 0x5801]);
+    assert.strictEqual(asked(), before + 1, 'still silent: left out again at once');
+    r.stop();
+});
+
 test('a unit that stops answering is held back and woken before it is tried again', async () => {
     const list = ids(2), link = car({ 0x12: { ids: data(list) } });
     let t = 0;
