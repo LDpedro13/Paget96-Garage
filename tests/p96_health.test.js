@@ -65,6 +65,18 @@ test('fault replies: a unit that ignores the mask lists every code it knows; onl
     const r = M.parseDtcReply([0x59, 0x02, 0xFF, 1, 2, 3, 0x50, 1, 2, 4, 0x40, 1, 2, 5, 0x2F, 1, 2, 6, 0x08], [0x02, 0x0D], 'fault');
     assert.deepStrictEqual(r.dtcs.map((d) => d.code), ['010205', '010206']);
 });
+test('fault replies: a status bit outside the availability mask means nothing (F346)', () => {
+    // the unit supports only bits 2 and 3 (0x0C): bit 0 set on a stored fault is not "failing now"
+    const r = M.parseDtcReply([0x59, 0x02, 0x0C, 1, 2, 3, 0x09, 1, 2, 4, 0x01], [0x02, 0x0D], 'fault');
+    assert.deepStrictEqual(r.dtcs, [{ code: '010203', status: 0x08, mem: 'fault' }]);
+    assert.strictEqual(M.faultState(r.dtcs[0].status), 'stored');
+    // info memory: the mask sits after the memory selection byte
+    const i = M.parseDtcReply([0x59, 0x17, 0x01, 0x08, 0xCD, 0x8E, 0x40, 0x09], [0x17, 0x0C, 0x01], 'info');
+    assert.strictEqual(i.dtcs[0].status, 0x08);
+    // a mask of 0 is no mask: the status stays as sent
+    const z = M.parseDtcReply([0x59, 0x02, 0x00, 1, 2, 3, 0x09], [0x02, 0x0D], 'fault');
+    assert.strictEqual(z.dtcs[0].status, 0x09);
+});
 
 test('Check Control from the cluster\' own list: empty places, hints and unnamed messages', () => {
     const msg = (a, b, c) => ({ numberCheckControlMessage1: a, numberCheckControlMessage2: b, numberCheckControlMessage3: c });

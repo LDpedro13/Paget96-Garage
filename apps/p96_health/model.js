@@ -81,10 +81,14 @@ function parseDtcReply(uds, params, mem) {
     if (uds[0] === 0x7F) { out.nrc = uds[2] === undefined ? null : uds[2]; return out; }
     if (uds[0] !== 0x59 || uds[1] !== params[0]) return out;
     out.ok = true;
+    // the unit's availability mask: a status bit it does not support means nothing (ISO 14229), so it is dropped before
+    // anything reads the status; 0 or no mask at all is read as not given and the status kept as sent
+    const avail = uds.length > params.length && uds[params.length] ? uds[params.length] : 0xFF;
     for (let i = 1 + params.length; i + 4 <= uds.length; i += 4) {
+        const status = uds[i + 3] & avail;
         // only what was asked for: a unit that ignores the mask lists every code it knows, most of them no fault (status 40, 50)
-        if (!(uds[i + 3] & params[1])) continue;
-        out.dtcs.push({ code: hex6((uds[i] << 16) | (uds[i + 1] << 8) | uds[i + 2]), status: uds[i + 3], mem: mem || 'fault' });
+        if (!(status & params[1])) continue;
+        out.dtcs.push({ code: hex6((uds[i] << 16) | (uds[i + 1] << 8) | uds[i + 2]), status: status, mem: mem || 'fault' });
     }
     return out;
 }
