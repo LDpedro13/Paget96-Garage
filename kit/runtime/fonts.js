@@ -26,7 +26,7 @@ function family(name) {
 
 /** True when every character of text has a glyph in this baked size (the biggest sizes hold only numbers). */
 function covers(f, text) {
-    for (const ch of text) { const cp = ch.codePointAt(0); if (!f.glyphs[cp] && !(STAND_IN[cp] != null && f.glyphs[STAND_IN[cp]])) return false; }
+    for (const ch of text) { const cp = ch.codePointAt(0); const s = f.glyphs[cp] ? cp : standIn(cp); if (s == null || !f.glyphs[s]) return false; }
     return true;
 }
 
@@ -108,8 +108,21 @@ function has(name) { return !!family(name); }
  * A character's glyph: the baked one, else its plain stand-in (mgu-store PR 214: curly quotes, the no-break space and
  * hyphens drew as '?' where the font has no glyph for them), else '?'.
  */
-const STAND_IN = { 0x2018: 39, 0x2019: 39, 0x201A: 44, 0x201C: 34, 0x201D: 34, 0x201E: 34, 0x00A0: 32, 0x202F: 32, 0x2009: 32, 0x2010: 45, 0x2011: 45, 0x2212: 45 };
-function code(f, cp) { return f.glyphs[cp] ? cp : STAND_IN[cp] != null && f.glyphs[STAND_IN[cp]] ? STAND_IN[cp] : 63; }
+const STAND_IN = { 0x2018: 39, 0x2019: 39, 0x201A: 44, 0x201C: 34, 0x201D: 34, 0x201E: 34, 0x00A0: 32, 0x202F: 32, 0x2009: 32, 0x2010: 45, 0x2011: 45, 0x2212: 45,
+    0x0218: 83, 0x0219: 115, 0x021A: 84, 0x021B: 116 };
+/*
+ * An accented Latin letter the font lacks draws as its base letter (a road name "Königstraße" came out "K?nigstra?e",
+ * F339): one character per code from U+00C0 to U+017F, '.' where there is none. A table, because Node 8 on the head
+ * unit may have no ICU for normalize('NFD').
+ */
+const LATIN_BASE = 'AAAAAAACEEEEIIIIDNOOOOO.OUUUUY.saaaaaaaceeeeiiiidnooooo.ouuuuy.yAaAaAaCcCcCcCcDdDdEeEeEeEeEeGgGg' +
+    'GgGgHhHhIiIiIiIiIi..JjKkkLlLlLlLlLlNnNnNn.NnOoOoOoOoRrRrRrSsSsSsSsTtTtTtUuUuUuUuUuUuWwYyYZzZzZz.';
+function standIn(cp) {
+    if (STAND_IN[cp] != null) return STAND_IN[cp];
+    const b = cp >= 0xC0 && cp < 0x180 ? LATIN_BASE.charCodeAt(cp - 0xC0) : 46;
+    return b === 46 ? null : b;
+}
+function code(f, cp) { if (f.glyphs[cp]) return cp; const s = standIn(cp); return s != null && f.glyphs[s] ? s : 63; }
 function glyph(f, cp) { return f.glyphs[code(f, cp)]; }
 
 function measure(f, s) {
