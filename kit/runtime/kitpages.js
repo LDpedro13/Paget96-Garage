@@ -17,7 +17,23 @@ const G = require('./gauges');
 const W = 1600, TOP = 46, BOTTOM = 512, CONFIRM_MS = 5000;
 const RED = '#e5332a';
 const two = (n) => (n < 10 ? '0' : '') + n;
-const when = (ms) => { const d = new Date(ms); return d.getDate() + '.' + two(d.getMonth() + 1) + '. ' + two(d.getHours()) + ':' + two(d.getMinutes()); };
+// The car's wall clock, as the app's own pages show it: a Garage app carries lib/cartime.js as garage_time.js beside
+// its kit folder (the zone the driver picked, else the cluster's, else Central Europe while the head unit keeps UTC).
+// An app without it keeps Date's own time, which carclock.js sets from the cluster. Looked up at the first use, so
+// the app has set its zone source by then.
+let carTime = null;
+function carDate(ms) {
+    if (!carTime) {
+        carTime = (x) => new Date(x);
+        const places = ['../garage_time', '../../lib/cartime'];
+        for (let i = 0; i < places.length; i++) {
+            try { const T = require(places[i]); if (T && typeof T.carTime === 'function') { carTime = T.carTime; break; } }
+            catch (e) { /* not in this app */ }
+        }
+    }
+    return carTime(ms);
+}
+const when = (ms) => { const d = carDate(ms); return d.getDate() + '.' + two(d.getMonth() + 1) + '. ' + two(d.getHours()) + ':' + two(d.getMinutes()); };
 const STEPS = { start: 'while starting', background: 'in its background work', screen: 'drawing its first screen', running: 'soon after starting' };
 const WHO = { user: 'You', app: 'The app', rollback: 'Went back', reset: 'Reset to defaults', safe: 'Safe mode reset' };
 
@@ -203,4 +219,4 @@ function kitRows(o) {
     return { first: () => [stopRow], rows: () => [historyRow] };
 }
 
-module.exports = { safeSheet, safeFrame, historySheet, banner, valueText, changeText, kitRows };
+module.exports = { safeSheet, safeFrame, historySheet, banner, valueText, changeText, kitRows, when };

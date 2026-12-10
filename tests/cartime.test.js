@@ -146,6 +146,16 @@ test('the clock under the app name shows the car\'s time', () => {
     T.source('auto');
 });
 
+test('the kit\'s own pages (safe mode WHEN, Settings history) show the car\'s time, not the head unit\'s UTC (F327)', () => {
+    const KP = require(path.join(__dirname, '..', 'kit', 'runtime', 'kitpages'));
+    T.source('cet');
+    assert.strictEqual(KP.when(utc(2026, 11, 26, 19, 12)), '26.11. 20:12');
+    assert.strictEqual(KP.when(utc(2026, 7, 1, 22, 5)), '2.07. 00:05');        // summer time, and past midnight
+    T.source('useast');
+    assert.strictEqual(KP.when(utc(2026, 11, 26, 3, 30)), '25.11. 22:30');
+    T.source('auto');
+});
+
 test('the Display card has the Time zone row, every zone in its options, Auto by default', () => {
     const row = UI.DISPLAY_SETTINGS.filter((r) => r.key === 'timeZone')[0];
     assert.ok(row && row.list);
