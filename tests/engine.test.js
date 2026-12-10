@@ -200,4 +200,7 @@ test('the per-cylinder card fits 3, 4, 6, 8 and 12 cylinders inside its card', (
     const En = require('../lib/engine');
     assert.deepStrictEqual([0, 412, 4092, 4093, 4094, 4095, null].map(En.rangeKm), [0, 412, 4092, null, null, null, null], 'the cluster\' range: 4093 to 4095 say none');
     console.log('ok   the cluster\' range');
+    const avg = [0, 74, 1999, 2000, 2093, 65534, 65535, -1, null].map(En.fuelAvgL100).map((x) => (x == null ? x : Math.round(x * 10) / 10));
+    assert.deepStrictEqual(avg, [0, 7.4, 199.9, null, null, null, null, null, null], 'the cluster\' average consumption: 2093 and up say none (F358)');
+    console.log('ok   the cluster\' average consumption');
 }

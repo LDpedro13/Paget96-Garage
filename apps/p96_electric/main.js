@@ -161,8 +161,7 @@ mgu.run({
                 if (tank.reading(live.fuelL, now(), UI.T.carTime)) dirty = true;
             }, statusBordcomputerAverage: (v) => {
                 if (!v || !{ 1: true, VERBRAUCH_IN_L_S_100KM: true }[v.statusUnitOfMeasurementConsumptionBC]) return;
-                const c = v.consumptionAverage1BC1;
-                if (typeof c === 'number' && c < 65535) live.fuelAvg = c * 0.1;
+                live.fuelAvg = E.fuelAvgL100(v.consumptionAverage1BC1);   // 2093 and up: no value (F358)
             }, statusShowTimeDate: (v) => UI.T.cluster(v) }],   // the cluster's clock: Time zone Auto (lib/cartime.js)
             ['de.bmw.infrastructure.VehicleCondition', {
                 // 1 to 3: parked, nobody in the car; a car may send only one of the two fields (kit/sleep.js)
