@@ -101,6 +101,17 @@ check('the unit runs our binary with our conf and removes only our touch table',
     assert.ok(!/mgu_render|idrive7_render|mgu-render\b|idrive7-renderd/.test(unit.replace(/^#.*$/mg, '')));
     assert.ok(/StartLimitBurst=\d+/.test(unit), 'a failing renderer gives up');
 });
+// F341: a unit not on recmgr's restart list, or a crashing program not on the crash handler's, can restart the head
+// unit. mgu-deploy 0.8 lists every service unit and every shipped ELF by itself; `recmgr` names them for a Store
+// before that (names without ".service", into [Whitelist] and [WhitelistExitSuccess], read at boot).
+check('both units are on recmgr\'s restart list, and the renderer never fails while it waits for the compositor (F341)', () => {
+    const names = comp.units.map((u) => u.name).filter((n) => /\.service$/.test(n)).map((n) => n.replace(/\.service$/, ''));
+    assert.deepStrictEqual((comp.recmgr || []).slice().sort(), names.sort());
+    (comp.recmgr || []).forEach((n) => assert.ok(/^[A-Za-z0-9:._+@-]{1,255}$/.test(n), n));
+    assert.ok(!('crashNames' in comp), 'crashNames would replace the Store\'s built-in names; the ELF is listed by itself');
+    const exec = /^ExecStart=(.*)$/m.exec(unit)[1];
+    assert.ok(!/exit 1/.test(exec) && !/^ExecStartPre=/m.test(unit), 'no failing exit before the renderer runs');
+});
 // F331: the Store's deploy lays zz-mgu-deploy-limits.conf (20 starts in 600 s) over every tool unit, replacing
 // StartLimitBurst=5; ExecStart counts its own starts. Its shell is run here as systemd would hand it to sh ($$ and %%
 // unescaped), with the times file in a temporary folder and the binary replaced by a marker.

@@ -77,6 +77,10 @@
       "target": "hmi.service"
     }
   ],
+  "recmgr": [
+    "p96-renderd",
+    "p96-renderd-hmi"
+  ],
   "restart": [
     "p96-renderd.service"
   ],

@@ -22,8 +22,9 @@ Group=mgu_wayland
 Environment=XDG_RUNTIME_DIR=/run/wayland
 RuntimeDirectory=p96-renderd
 RuntimeDirectoryMode=0755
-# every start counts (a wait for the compositor that runs out too), then the renderer replaces the shell (exec)
-ExecStart=/bin/sh -c 'f=/run/p96-renderd.starts; now=$$(date +%%s); n=0; keep=; for t in $$(cat $$f 2>/dev/null); do case $$t in ""|*[!0-9]*) continue;; esac; a=$$((now - t)); if [ $$a -ge 0 ] && [ $$a -lt 600 ]; then n=$$((n + 1)); keep="$$keep $$t"; fi; done; if [ $$n -ge 5 ]; then echo "p96-renderd: started 5 times in 10 min, it stops trying: the apps draw through the Store renderer"; exit 0; fi; echo $$keep $$now > $$f; i=0; while [ ! -S /run/wayland/wayland-0 ]; do i=$$((i + 1)); [ $$i -gt 120 ] && exit 1; sleep 1; done; exec /var/opt/p96-renderd/current/p96-renderd -c /var/opt/p96-renderd/current/p96-renderd.conf'
+# every start counts, then it waits for the compositor as long as it takes (a unit that stops or fails can restart the
+# whole head unit on iDrive 8, F341: waiting costs nothing), then the renderer replaces the shell (exec)
+ExecStart=/bin/sh -c 'f=/run/p96-renderd.starts; now=$$(date +%%s); n=0; keep=; for t in $$(cat $$f 2>/dev/null); do case $$t in ""|*[!0-9]*) continue;; esac; a=$$((now - t)); if [ $$a -ge 0 ] && [ $$a -lt 600 ]; then n=$$((n + 1)); keep="$$keep $$t"; fi; done; if [ $$n -ge 5 ]; then echo "p96-renderd: started 5 times in 10 min, it stops trying: the apps draw through the Store renderer"; exit 0; fi; echo $$keep $$now > $$f; i=0; while [ ! -S /run/wayland/wayland-0 ]; do i=$$((i + 1)); [ $$i -eq 120 ] && echo "p96-renderd: no compositor socket after 120 s, still waiting"; sleep 1; done; exec /var/opt/p96-renderd/current/p96-renderd -c /var/opt/p96-renderd/current/p96-renderd.conf'
 # its output also goes to /run/p96-renderd/renderd.log, which every Garage app can read and show as a QR log
 # (owner 2026-12-03 12:53: the renderer's log next to the apps'). /run is cleared at each start of the unit;
 # a systemd too old for append: keeps the journal only.
