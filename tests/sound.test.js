@@ -20,7 +20,7 @@ function car(o) {
             if (/[Vv]olume/.test(method)) throw new Error('a volume was set');
             if (method === 'getListMainConnections') return { listConnections: Object.keys(joins).map((k) => ({ mainConnectionID: +k, sourceID: 1048, sinkID: 1024, connectionState: 2 })) };
             if (method === 'connect') { if (o.refuse) throw new Error('refused'); n++; joins[n] = true; return { mainConnectionID: n }; }
-            if (method === 'disconnect') { delete joins[args.mainConnectionID]; return {}; }
+            if (method === 'disconnect') { if (o.stuck && o.stuck.n-- > 0) throw new Error('timeout'); delete joins[args.mainConnectionID]; return {}; }
             if (method === 'playFile') { assert.ok(fs.existsSync(args.path)); return {}; }
             return {};
         },
@@ -42,6 +42,38 @@ test('a join a stop left open is closed at the next start, so the music is not l
     await new Sound({ signals: c.signals, dir: d, tmp: dir() }).start();
     assert.ok(c.calls.indexOf('disconnect') >= 0);
     assert.ok(!fs.existsSync(path.join(d, 'sound-open.json')));
+});
+test('a disconnect that fails is tried again; one that keeps failing leaves its note, so the next start closes it (F353)', async () => {
+    let d = dir(), c = car({ stuck: { n: 1 } });
+    const s = new Sound({ signals: c.signals, dir: d, tmp: dir() });
+    await s.start();
+    assert.strictEqual(await s.chime(), true);
+    assert.deepStrictEqual(Object.keys(c.joins), [], 'closed on the second try');
+    assert.ok(!fs.existsSync(path.join(d, 'sound-open.json')));
+    // the car never lets go: the note stays with the join's id
+    d = dir(); c = car({ stuck: { n: 99 } });
+    const s2 = new Sound({ signals: c.signals, dir: d, tmp: dir() });
+    await s2.start();
+    assert.strictEqual(await s2.chime(), true);
+    assert.deepStrictEqual(Object.keys(c.joins).map(Number), [41]);
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(d, 'sound-open.json'), 'utf8')).id, 41);
+    // the next start, the car answering again: closed, note gone
+    const again = car(); again.joins[41] = true;
+    await new Sound({ signals: again.signals, dir: d, tmp: dir() }).start();
+    assert.deepStrictEqual(Object.keys(again.joins), []);
+    assert.ok(!fs.existsSync(path.join(d, 'sound-open.json')));
+    // a left-over join the car no longer lists: the note goes although the disconnect fails
+    const gone = car({ stuck: { n: 99 } });
+    fs.writeFileSync(path.join(d, 'sound-open.json'), JSON.stringify({ id: 7 }));
+    await new Sound({ signals: gone.signals, dir: d, tmp: dir() }).start();
+    assert.ok(!fs.existsSync(path.join(d, 'sound-open.json')));
+});
+test('the chime file is readable by the car\'s player, another user (0644)', { skip: process.platform === 'win32' }, async () => {
+    const t = dir(), s = new Sound({ signals: car().signals, dir: dir(), tmp: t });
+    await s.start();
+    const was = process.umask(0o077);
+    try { await s.chime(); } finally { process.umask(was); }
+    assert.strictEqual(fs.statSync(path.join(t, 'p96-chime.wav')).mode & 0o777, 0o644);
 });
 test('refused or off here: no throw, no chime', async () => {
     const c = car({ refuse: true }), s = new Sound({ signals: c.signals, dir: dir(), tmp: dir() });
