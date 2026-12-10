@@ -327,6 +327,28 @@ test('wastegate: in the run trace, on the Boost page only when the car reports i
     assert(withWg.split(' ').length > without.split(' ').length, 'one more card with its (i): ' + without + ' / ' + withWg);
 });
 
+test('steering and sideways g that stopped coming are no value once quiet through a turn, a wheel held still is kept (F302)', () => {
+    const { Model } = require(path.join(APP, 'model'));
+    const vals = { demo: 'off' }, settings = { get: (k) => vals[k], set: (k, v) => { vals[k] = v; } };
+    const m = new Model({ settings, demo: () => false }), L = m.live;
+    const old = Date.now() - 3000;
+    Object.assign(L, { speed: 60, steer: 40, steerT: old, gLat: 0.2, gLatT: old, yaw: 12, yawT: Date.now() });
+    m.tick(1000); L.yawT = Date.now(); m.tick(1100);
+    assert.strictEqual(m.v.steer, 40, 'a steady corner with the wheel held: quiet is not old');
+    assert.strictEqual(m.v.gLat, 0.2);
+    L.yaw = 1; L.yawT = Date.now(); m.tick(1200);
+    assert.strictEqual(m.v.steer, undefined, 'quiet from the corner out onto the straight: gone');
+    assert.strictEqual(m.v.gLat, undefined);
+    L.yaw = 12; L.yawT = Date.now(); m.tick(1300);
+    assert.strictEqual(m.v.steer, undefined, 'stays gone until it comes again');
+    L.steer = 5; L.steerT = Date.now(); m.tick(1400);
+    assert.strictEqual(m.v.steer, 5, 'back with the next value'); assert.strictEqual(m.v.gLat, undefined);
+    const n = new Model({ settings, demo: () => false });
+    Object.assign(n.live, { speed: 60, steer: 40, gLat: 0.2, yaw: 1, yawT: Date.now() });
+    n.tick(1000); n.live.yaw = 15; n.live.yawT = Date.now(); n.tick(1100);
+    assert.strictEqual(n.v.steer, 40, 'no arrival time known: as before');
+});
+
 test('cockpit sets: Set 1 keeps the layout of the car\'s own; add, order, rename, tiles that fit, kept in a file', () => {
     const CKS = require(path.join(APP, 'cockpit'));
     assert.strictEqual(CKS.TILES.length, 23);

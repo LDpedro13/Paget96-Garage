@@ -29,7 +29,7 @@ const { Demo, seedRuns } = require('./demo');
 const { PullLog } = require('./dyno');
 const { Bottleneck } = require('./bottleneck');
 const { StartLights } = require('./startlights');
-const { Slide } = require('./slide');
+const { Slide, Quiet } = require('./slide');
 const { Laps } = require('./laps');
 const { LapDemo } = require('./lapdemo');
 function need(local, repo) {
@@ -67,6 +67,8 @@ class Model {
         this.o = o || {};
         this.settings = this.o.settings;
         this.live = { tyres: { p: {}, t: {}, target: {} } };
+        // steering and sideways g that stopped coming: gone once quiet through a turn (F302)
+        this.quiet = { steer: new Quiet(), gLat: new Quiet() };
         this.v = { tyres: { p: {}, t: {}, target: {} } };
         this.real = new RunLog({
             file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_runs.json') : null,
@@ -309,6 +311,12 @@ class Model {
             // unit's reads have none: pushed by the car, no read needed (F109)
             else if (typeof L.busBoost === 'number' && Date.now() - (L.busBoostT || 0) < 2000) v.boost = L.busBoost;
             if (!(Date.now() - (L.yawT || 0) < 1000)) v.yaw = undefined;
+            const now = Date.now();
+            ['steer', 'gLat'].forEach((k) => {
+                const q = this.quiet[k];
+                q.seen(L[k + 'T']); q.yaw(v.yaw);
+                if (q.gone(now)) v[k] = undefined;
+            });
             v.wheelsRaw = Date.now() - (L.wheelsT || 0) < 1500 ? L.wheelsRaw : null;
             this.v = v;
             this._derive(t);

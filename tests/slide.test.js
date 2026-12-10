@@ -8,7 +8,7 @@
 const assert = require('assert');
 const path = require('path');
 const APP = path.join(__dirname, '..', 'apps', 'p96_datalog');
-const { Slide, tapeAt, gradeOf, MULT_MAX } = require(path.join(APP, 'slide'));
+const { Slide, Quiet, tapeAt, gradeOf, MULT_MAX } = require(path.join(APP, 'slide'));
 const { StartLights } = require(path.join(APP, 'startlights'));
 let failed = 0;
 const test = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack)); } };
@@ -76,6 +76,16 @@ test('a drift before the directions are known does not teach them backwards (F30
     assert.notStrictEqual(s.learned().yaw, -1, 'counter-steer taught the wrong sign');
     corners(s, 10000, {});
     assert.strictEqual(s.learned().yaw, 1);
+});
+
+test('a quiet signal is gone only after 2 s through a change of turn, and back with its next value (F302)', () => {
+    const q = new Quiet();
+    assert(!q.gone(1e6), 'never seen: not judged');
+    q.seen(1000); [12, 12.5, 11.8].forEach((r) => q.yaw(r));
+    assert(!q.gone(9000), 'a steady corner, however long');
+    q.yaw(2);
+    assert(!q.gone(2900), 'not before 2 s'); assert(q.gone(3100));
+    q.seen(3200); assert(!q.gone(9000), 'arrived again');
 });
 
 test('the yaw sensor\'s own error is learned while standing', () => {

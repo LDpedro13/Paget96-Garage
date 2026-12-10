@@ -94,16 +94,16 @@ mgu.run({
         // what the car sends on its own (lib/bus.js); sideways and forward g come with the car object (accel), the outside
         // air with the watch above, so they are not watched twice (F111: each needs its app.json signals entry)
         const bus = Bus.start(ctx, log, ['pedal', 'boost', 'steer']);
-        bus.onChange((id, x) => { if (id === 'steer') L.steer = x; else if (id === 'boost') { L.busBoost = x; L.busBoostT = Date.now(); } });
+        bus.onChange((id, x) => { if (id === 'steer') { L.steer = x; L.steerT = Date.now(); } else if (id === 'boost') { L.busBoost = x; L.busBoostT = Date.now(); } });
         const fresh = (t) => typeof t === 'number' && Date.now() - t < 1500;
         car.onSample((d, t) => {
             if (d.demo) return;
             L.speedT = Date.now();
             m.lapSpeed(d.speed);
-            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.gearGuessed = !!d.gearGuessed; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat;
+            L.speed = d.speed; L.rpm = d.rpm; L.gear = d.gear; L.gearGuessed = !!d.gearGuessed; L.oil = d.oil; L.coolant = d.coolant; L.gLong = d.gLong; L.gLat = d.gLat; L.gLatT = car.at.gLat;
             // what the car sends on its own fills what the car object or the engine unit's reads did not bring (F109)
             const b = (k) => bus.get(k), num = (x) => typeof x === 'number';
-            if (num(b('steer'))) L.steer = b('steer');
+            if (num(b('steer'))) { L.steer = b('steer'); L.steerT = Date.now() - (bus.age('steer') || 0); }
             if (!fresh(L.dmeT) || !num(L.pedal)) { const pd = b('pedal'); if (num(pd)) L.pedal = pd; }
             if (num(b('boost'))) { L.busBoost = b('boost'); L.busBoostT = Date.now(); }
             // torque: the engine unit's own while it is read (the screen shown), else the car's torque signal

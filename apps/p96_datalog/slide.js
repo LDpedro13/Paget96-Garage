@@ -65,6 +65,22 @@ class Direction {
     }
 }
 
+/**
+ * Whether a signal has stopped (F302). Some cars send the steering angle or the sideways g only when it changes, so a
+ * quiet signal is not old by itself: a wheel held still sends nothing. It is gone once it stayed quiet QUIET_MS while the
+ * turn rate went from straight into a turn or back (QUIET_YAW degrees a second apart), which no working sensor sits through.
+ *   q.seen(t)    the signal arrived at t (ms, the same clock as gone())
+ *   q.yaw(r)     a fresh turn rate in degrees a second
+ *   q.gone(now)  true until the signal arrives again
+ */
+const QUIET_MS = 2000, QUIET_YAW = 8;
+class Quiet {
+    constructor() { this.t = null; this.lo = null; this.hi = null; }
+    seen(t) { if (!isNum(t) || t === this.t) return; this.t = t; this.lo = null; this.hi = null; }
+    yaw(r) { if (!isNum(r)) return; this.lo = this.lo === null ? r : Math.min(this.lo, r); this.hi = this.hi === null ? r : Math.max(this.hi, r); }
+    gone(now) { return this.t !== null && now - this.t > QUIET_MS && this.hi !== null && this.hi - this.lo > QUIET_YAW; }
+}
+
 class Slide {
     constructor(o) {
         const s = (o && o.saved) || {};
@@ -266,4 +282,4 @@ function tapeAt(tape, ms) {
     return out;
 }
 
-module.exports = { Slide, Direction, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO };
+module.exports = { Slide, Direction, Quiet, QUIET_MS, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO };
