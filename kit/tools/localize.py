@@ -38,8 +38,8 @@ def load_locale(language, app_id=None):
     if language not in languages():
         raise ValueError('Unknown language: ' + language)
     words = {} if language == 'en' else json.loads((LOCALES / (language + '.json')).read_text(encoding='utf-8'))
-    if language == 'zh-CN' and app_id:
-        overlay = LOCALES / 'apps' / app_id / 'zh-CN.json'
+    if app_id:
+        overlay = LOCALES / 'apps' / app_id / (language + '.json')
         if overlay.is_file():
             words.update(json.loads(overlay.read_text(encoding='utf-8')))
     return words
@@ -61,7 +61,7 @@ def localize_spec(spec, language):
     s = copy.deepcopy(spec)
     s['version'] = package_version(s['version'], language)
     s['title'] = text(s['title'], words)
-    if language == 'zh-CN' and isinstance(s.get('startWidget'), dict) and 'name' in s['startWidget']:
+    if isinstance(s.get('startWidget'), dict) and 'name' in s['startWidget']:
         s['startWidget']['name'] = text(s['startWidget']['name'], words)
     for screen in s.get('screens', []):
         if 'title' in screen:
