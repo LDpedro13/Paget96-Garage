@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.78",
+  "version": "0.1.79",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -32,8 +32,23 @@
       "vehicleConditionNoCrc": "s"
     },
     "de.bmw.infotainment.drivingexcitement.FES": {
-      "_optional": "the drive mode: it can change the ambient light's colour",
-      "statusFESVehicleDynamicSwitchHMI": "rs"
+      "_optional": "the drive mode (the ambient light's colour, the cluster picture only in Sport) and the engine's torque, for the cluster's six values",
+      "statusFESVehicleDynamicSwitchHMI": "rs",
+      "statusActualValueTorque2": "rs"
+    },
+    "de.bmw.infotainment.vehicle.CDS2": {
+      "_optional": "the car's g along and across, for the cluster's six values",
+      "statusLongitudinalAccelerationMassCenter": "rs",
+      "statusLateralAccelerationMassCenter": "rs"
+    },
+    "de.bmw.infrastructure.EnvironmentalInformation": {
+      "_optional": "the outside temperature (mirror sensor), for the cluster picture",
+      "ExteriorTemperature": "s"
+    },
+    "de.bmw.infotainment.vehicle.TPMS": {
+      "_optional": "tyre pressures and the car's own target, for the cluster's six values; listened to only",
+      "statusTyrePressure": "rs",
+      "statusTargetTyrePressure": "rs"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the app's colour",
@@ -243,6 +258,8 @@
       "default": 0
     },
     {"key": "speedAs", "label": "Speed", "type": "choice", "default": "true", "options": [["true", "True speed"], ["dash", "As the dashboard"]]},
+    {"key": "clusterLook", "label": "Instrument cluster", "type": "choice", "default": "off", "options": [["off", "BMW's own"], ["theme", "Our dials"], ["tiles", "Six values"]]},
+    {"key": "clusterWhen", "label": "Cluster picture in", "type": "choice", "default": "sport", "options": [["sport", "Sport only"], ["always", "Every mode"]]},
     {"key": "speedLimit", "label": "Speed limit", "type": "bool", "default": false},
     {"key": "limitOver", "label": "Limit in red over", "type": "choice", "default": 10, "options": [[5, "5 km/h"], [10, "10 km/h"], [15, "15 km/h"], [20, "20 km/h"]]},
     {"key": "units", "label": "Units", "type": "choice", "default": "metric", "options": [["metric", "Metric"], ["metric_psi", "Metric, psi"], ["uk", "Mph, °C"], ["imperial", "Imperial"]]}

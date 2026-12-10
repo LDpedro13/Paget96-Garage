@@ -26,6 +26,10 @@ const Cold = require('./cold');
 const { ShownSpeed } = require('./shownspeed');
 const { Limit } = require('./limit');
 const { MapGet } = require('./mapget');
+const { Panel } = require('./panel');
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
+const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();
+const { DriveMode, modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 
 mgu.run({
     async start(ctx) {
@@ -33,7 +37,7 @@ mgu.run({
         UI.attach(ctx);
         const val = (k) => { const v = settings.get(k); return v !== undefined && v !== null ? v : P.DEFAULTS[k]; };
         const now = () => Date.now(), t0 = now();
-        const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear']);
+        const car = new Car(ctx, ['rpm', 'speed', 'temps', 'gear', 'clusterGear', 'accel', 'torque']);
         const usingDemo = () => UI.demoOn(val('demo'));
         // the speed as the dashboard shows it (setting Speed): a car without the signal keeps the true speed
         const dash = new ShownSpeed();
@@ -139,6 +143,53 @@ mgu.run({
             try { glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f); } catch (e) { log.warn('hud: ' + e); }
         }, 33);
 
+        /* ---------- our picture on the instrument cluster (panel.js, I96 and I276, D71): off until the driver turns it on ---------- */
+        // the drive mode (theme only in Sport), the outside temperature and the tyres, listened to only
+        const driveMode = new DriveMode(), outer = { outside: null, tyres: { p: null, target: null } };
+        ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', {
+            statusFESVehicleDynamicSwitchHMI: (x) => { const raw = x && x.actualValueModeDrivingExperience; if (raw !== undefined && raw !== null && raw !== '') driveMode.fromCar(raw, modeClass(raw) !== null); },
+        }, log).catch((e) => log.warn('drive mode: ' + (e && e.message || e)));
+        ctx.signals.watch('de.bmw.infrastructure.EnvironmentalInformation', '1', {
+            ExteriorTemperature: (v) => { const raw = v && v.temperatureExterior; if (typeof raw === 'number' && raw !== 255) outer.outside = raw * 0.5 - 40; },
+        }, log).catch((e) => log.warn('outside temperature: ' + (e && e.message || e)));
+        ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
+            statusTyrePressure: (v) => { outer.tyres.p = { FL: Bus.tyreBar(v.actualValuePressureTyreFLH), FR: Bus.tyreBar(v.actualValuePressureTyreFRH), RL: Bus.tyreBar(v.actualValuePressureTyreRLH), RR: Bus.tyreBar(v.actualValuePressureTyreRRH) }; },
+            statusTargetTyrePressure: (v) => { outer.tyres.target = { FL: Bus.tyreBar(v.targetPressureTyreFLH), FR: Bus.tyreBar(v.targetPressureTyreFRH), RL: Bus.tyreBar(v.targetPressureTyreRLH), RR: Bus.tyreBar(v.targetPressureTyreRRH) }; },
+        }, log, { pollMs: 10000 }).catch((e) => log.warn('tyres: ' + (e && e.message || e)));
+        const panel = new Panel(log);
+        /** What the cluster shows now (panel-draw.js), from the car's values only: an unknown value is left out. */
+        function panelFrame(t) {
+            const f = frame(t), d = car.data() || {}, n = (x) => (typeof x === 'number' && isFinite(x) ? x : null), U = UNITS.of(val('units'));
+            const mode = driveMode.now(), cls = modeClass(mode), tyresIn = (q) => ({ FL: U.press(q.FL), FR: U.press(q.FR), RL: U.press(q.RL), RR: U.press(q.RR) });
+            const tiles = [
+                { label: 'Oil', value: U.temp(n(d.oil)), unit: U.tempU, kind: 'arc', k: n(d.oil) === null ? null : (d.oil - 20) / 110, warn: n(d.oil) !== null && d.oil >= 130 },
+                { label: 'Coolant', value: U.temp(n(d.coolant)), unit: U.tempU, kind: 'arc', k: n(d.coolant) === null ? null : (d.coolant - 20) / 100, warn: n(d.coolant) !== null && d.coolant >= 115 },
+                { label: 'Torque', value: U.torque(n(d.torque)), unit: U.torqueU, kind: 'bar', k: n(d.torque) === null ? null : d.torque / 600 },
+                { label: 'Side g', value: n(d.gLat) === null ? null : Math.abs(d.gLat), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLat) === null ? null : Math.abs(d.gLat) / 1.2 },
+                { label: 'Accel g', value: n(d.gLong), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLong) === null ? null : Math.abs(d.gLong) / 1.2 },
+                { label: 'Outside', value: U.temp(outer.outside), unit: U.tempU, kind: 'num' },
+            ];
+            return {
+                look: val('clusterLook') === 'tiles' ? 'tiles' : 'theme',
+                speed: n(f.speed) === null ? null : U.speed(f.speed), speedUnit: U.speedU, limit: f.limit && n(f.limit.limit) !== null && f.limit.limit !== 255 ? { value: Math.round(U.speed(f.limit.limit) / 5) * 5 } : null,
+                rpm: f.rpm, max: f.max, redline: f.cold ? f.cold.redline : f.redline, cold: f.cold ? { rpm: f.cold.rpm } : null,
+                oil: U.temp(n(d.oil)), coolant: U.temp(n(d.coolant)), outside: U.temp(outer.outside), tempUnit: U.tempU,
+                mode: cls === 'sport' ? 'Sport' : cls === 'eco' ? 'Eco Pro' : cls === 'comfort' ? 'Comfort' : null,
+                tiles: tiles, tyres: outer.tyres.p ? { p: tyresIn(outer.tyres.p), target: outer.tyres.target ? tyresIn(outer.tyres.target) : null, unit: U.pressU, lowBy: U.press(0.2) } : null,
+            };
+        }
+        const panelOn = () => {
+            const look = val('clusterLook');
+            if (look !== 'theme' && look !== 'tiles') return false;
+            if (!car.carPresent() || usingDemo()) return false;
+            // the theme only in Sport unless the driver wants it always (Comfort and Eco Pro give BMW's back)
+            return val('clusterWhen') === 'always' || modeClass(driveMode.now()) === 'sport';
+        };
+        setInterval(() => {
+            const on = panelOn();
+            try { panel.show(on, on ? panelFrame(now()) : null); } catch (e) { log.warn('cluster: ' + e); }
+        }, 1000 / 15);
+
         const st = { page: 'main', tab: 0, topic: 0, settings: {}, status: 'WAIT', statusColor: 'dim', demo: false };
         st.report = Report.forApp(ctx);
         const go = (i) => { st.page = 'main'; st.tab = (i + P.TABS.length) % P.TABS.length; };
@@ -171,12 +222,12 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
             const cd = car.data() || {};
-            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.navMute, st.scene, st.mapLine, cd.rpm, cd.speed, cd.gear]);
+            const sig = UI.frameSig([st.page, st.tab, st.topic, st.settings, st.status, st.demo, st.glass, st.panel, st.navMute, st.scene, st.mapLine, cd.rpm, cd.speed, cd.gear]);
             if (!UI.frameDue(sig, t)) return;
             const cv = UI.zoom(ctx.canvas(UI.RW, UI.RH));
             if (cv.chrome) cv.chrome.tabs = UI.menu(P.TABS, st.tab, st.page);

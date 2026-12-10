@@ -88,4 +88,28 @@ function startArt(cv, x, y, w, h, t) {
     say(cv, on ? 'the picture is there' : p < 1 ? 'the car starts' : 'waiting for the car\'s display: ' + Math.round(sec) + ' s', x + w / 2, y + h - 14, on ? C.green : C.soft);
 }
 
-module.exports = { limitArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3) };
+/** Our picture on the instrument cluster (panel-draw.js), drawn small: the dials, then the six values between BMW's. */
+function clusterArt(cv, x, y, w, h, t) {
+    const tiles = t % 10 >= 5, k = Math.min((w - 20) / 1920, (h - 40) / 720), ox = x + (w - 1920 * k) / 2, oy = y + Math.max(0, (h - 34 - 720 * k) / 2);
+    const X = (v) => ox + v * k, Y = (v) => oy + v * k, ICE = '#e8f1ff', DIMC = '#7f93ae', GL = '#6ccbff', EM = '#ff9a3c';
+    cv.roundRect(ox, oy, 1920 * k, 720 * k, 14 * k, '#000000');
+    const p = (t % 5) / 5, sp = tiles ? 64 : 60 + Math.round(40 * p), rpm = tiles ? 2200 : 2000 + 2600 * p;
+    // the speedometer: its sweep of light to the speed
+    cv.arc(X(400), Y(380), 286 * k, 296 * k, -135, 135, '#1c2838');
+    cv.arc(X(400), Y(380), 286 * k, 300 * k, -135, -135 + 270 * sp / 260, GL);
+    cv.text(String(sp), X(400), Y(420), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    // the revs as lamps round BMW's gear, amber past the cold limit
+    for (let i = 0; i < 35; i++) {
+        const v = i / 35 * 7000, a = -135 + 270 * i / 35, on = v < rpm;
+        cv.arc(X(1536), Y(358), 278 * k, 296 * k, a, a + 5.5, on ? (v >= 4200 && !tiles ? EM : ICE) : v >= 6500 ? '#a8322b' : v >= 4200 && !tiles ? '#4a3420' : '#2a3648');
+    }
+    cv.text('D', X(1536), Y(410), Math.max(14, 150 * k), ICE, { font: 'num', align: 'center', literal: true });
+    if (tiles) {
+        for (let i = 0; i < 6; i++) { const tx = X(704 + (i % 3) * 174), ty = Y(132 + Math.floor(i / 3) * 138); cv.roundRect(tx, ty, 164 * k, 128 * k, 10 * k, i === 2 ? '#3a2814' : '#0b1420'); cv.roundRect(tx + 12 * k, ty + 90 * k, 120 * k, 8 * k, 3 * k, i === 2 ? EM : GL); }
+    } else {
+        [['Oil', EM, 0.35], ['Coolant', GL, 0.7]].forEach((q, i) => { const ry = Y(250 + i * 104); cv.roundRect(X(742), ry, 436 * k, 8 * k, 3 * k, '#16202e'); cv.roundRect(X(742), ry, 436 * k * q[2], 8 * k, 3 * k, q[1]); });
+    }
+    say(cv, tiles ? 'six values between BMW\'s dials' : 'our dials: amber over the safe revs while cold', x + w / 2, y + h - 14, DIMC);
+}
+
+module.exports = { clusterArt, limitArt, glassArt, layoutArt, positionArt, showArt, startArt, driveArt: layoutOf(0), trackArt: layoutOf(1), turnArt: layoutOf(2), minimalArt: layoutOf(3) };

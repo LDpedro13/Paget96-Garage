@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+// Our picture on the instrument cluster (apps/p96_hud/panel.js, panel-draw.js; I96, I276, D71): BMW's gear and messages
+// cut out before anything is drawn, nothing without a renderer that cuts, nothing before the display is up two minutes,
+// only what changed after the first pictures, the whole ones a second apart, and nothing small.
+const assert = require('assert');
+const EventEmitter = require('events');
+const { Canvas } = require('../kit/runtime/canvas');
+const D = require('../apps/p96_hud/panel-draw');
+const PN = require('../apps/p96_hud/panel');
+
+const f = { look: 'theme', speed: 87, speedUnit: 'km/h', limit: { value: 90 }, rpm: 2900, max: 7000, redline: 6500, cold: { rpm: 4200 },
+    oil: 62, coolant: 89, outside: 7, tempUnit: '°C', mode: 'Sport' };
+
+// every region draws, opaque, and nothing of ours in BMW's places
+['theme', 'tiles'].forEach((look) => {
+    const q = Object.assign({}, f, { look: look, tiles: [{ label: 'Oil', value: 104, unit: '°C', kind: 'arc', k: 0.6 }], tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar' } });
+    Object.keys(D.REGIONS).forEach((n) => {
+        const r = D.REGIONS[n], cv = new Canvas(r.w, r.h);
+        D.draw(n, cv, q);
+        let lit = 0;
+        for (let i = 0; i < cv.d.length; i += 4) { assert.strictEqual(cv.d[i + 3], 255, n + ': opaque'); if (cv.d[i] + cv.d[i + 1] + cv.d[i + 2] > 200) lit++; }
+        assert.ok(lit > 500, look + ' ' + n + ': draws something');
+        // nothing lit where BMW's gear is (the cut-out shows it): our pixels there would be cut anyway, but none are meant
+        D.CUTS.forEach((c) => {
+            for (let y = Math.max(c.y, r.y); y < Math.min(c.y + c.h, r.y + r.h); y++) for (let x = Math.max(c.x, r.x); x < Math.min(c.x + c.w, r.x + r.w); x++) {
+                const i = ((y - r.y) * r.w + (x - r.x)) * 4;
+                assert.ok(cv.d[i] + cv.d[i + 1] + cv.d[i + 2] < 120, look + ' ' + n + ': nothing bright in BMW\'s place at ' + x + ',' + y);
+            }
+        });
+    });
+});
+console.log('ok   p96_hud panel: every region draws, opaque, BMW\'s places left dark');
+
+// nothing small: every text at least 24 px and every line at least 3 px (owner 2026-12-10)
+{
+    const sizes = [], widths = [];
+    const spy = (r) => { const cv = new Canvas(r.w, r.h), t = cv.text.bind(cv), l = cv.line.bind(cv); cv.text = (s, x, y, size, c, o) => { sizes.push(size); return t(s, x, y, size, c, o); }; cv.line = (a, b, c2, d, w, c) => { widths.push(w); return l(a, b, c2, d, w, c); }; return cv; };
+    ['theme', 'tiles'].forEach((look) => Object.keys(D.REGIONS).forEach((n) => D.draw(n, spy(D.REGIONS[n]), Object.assign({}, f, { look: look, tiles: [{ label: 'Side g', value: 0.4, decimals: 2, unit: 'g', kind: 'bar', k: 0.3, warn: true, note: 'high' }] }))));
+    assert.ok(sizes.length > 20 && Math.min.apply(null, sizes) >= D.MIN_TEXT, 'text at least 24 px, smallest ' + Math.min.apply(null, sizes));
+    assert.ok(Math.min.apply(null, widths) >= D.MIN_LINE, 'lines at least 3 px');
+    console.log('ok   p96_hud panel: nothing small on the cluster');
+}
+
+// an unknown value is left out, never a number made up
+{
+    const cv = new Canvas(D.REGIONS.centre.w, D.REGIONS.centre.h), seen = [];
+    const t = cv.text.bind(cv); cv.text = (s, x, y, size, c, o) => { seen.push(String(s)); return t(s, x, y, size, c, o); };
+    D.draw('centre', cv, { look: 'tiles', tiles: [{ label: 'Torque', value: null, unit: 'Nm' }, { label: 'Oil', value: 90, unit: '°C' }] });
+    assert.ok(seen.indexOf('Oil') >= 0 && seen.indexOf('Torque') < 0, 'a tile with no value is not drawn');
+    console.log('ok   p96_hud panel: unknown values left out');
+}
+
+function fakeRenderer(cuts) {
+    const cr = new EventEmitter(), live = new Set(), cutouts = [], sent = [];
+    let ref = 0;
+    Object.assign(cr, { ready: false, targets: 'panel:1920x720 hud:800x480', cuts: cuts, connect() {}, close() {}, set() {}, status() {},
+        image(o) { live.add(++ref); sent.push(['image', ref, o]); return ref; }, drop(r) { live.delete(r); },
+        pixels(r, rects, px) { sent.push(['pixels', r, rects ? rects.length : 'whole', px.length]); return true; },
+        cutout(c) { cutouts.push(c.id); sent.push(['cutout', c.id]); }, uncut(c) { cutouts.splice(cutouts.indexOf(c.id), 1); } });
+    return { cr, live, cutouts, sent, come() { cr.ready = true; cr.emit('ready'); } };
+}
+// the cut-outs go before any layer; nothing before the display is up two minutes; whole pictures a second apart
+{
+    const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(true);
+    p._client = () => r.cr;
+    p.show(true, f, 1000); r.come();
+    r.cr.emit('status', 'dcsm: Dcsm2 available for 40 s'); p.show(true, f, 1100);
+    assert.strictEqual(r.live.size, 0, 'the display up 40 s: nothing yet');
+    assert.strictEqual(p.says(), 'wait');
+    r.cr.emit('status', 'dcsm: Dcsm2 available for 125 s'); p.show(true, f, 1200);
+    assert.strictEqual(r.sent[0][0], 'cutout', 'the cut-outs first'); assert.strictEqual(r.sent[1][0], 'cutout');
+    assert.deepStrictEqual(r.cutouts.sort(), [1, 2]);
+    assert.strictEqual(r.live.size, 4, 'the black under it and three regions');
+    let whole = () => r.sent.filter((s) => s[0] === 'pixels' && s[2] === 'whole' && s[1] !== 1).length;
+    assert.strictEqual(whole(), 1, 'one whole region picture at a time');
+    p.show(true, f, 1300); assert.strictEqual(whole(), 1);
+    p.show(true, f, 2300); p.show(true, f, 3400); assert.strictEqual(whole(), 3, 'the three a second apart');
+    const n = r.sent.length;
+    p.show(true, Object.assign({}, f, { speed: 88 }), 3500);
+    const after = r.sent.slice(n);
+    assert.ok(after.length === 1 && after[0][2] !== 'whole' && after[0][3] < 300000 && after[0][2] > 1, 'a new speed sends only the left picture\'s changed boxes');
+    p.show(false);
+    assert.strictEqual(r.live.size, 0); assert.strictEqual(r.cutouts.length, 0, 'off: the cut-outs go too');
+    console.log('ok   p96_hud panel: cut-outs first, waits for the display, sends a little at a time');
+}
+// a renderer that cannot cut out: nothing at all, and the page says why
+{
+    const p = new PN.Panel({ info() {}, warn() {} }), r = fakeRenderer(false);
+    p._client = () => r.cr;
+    p.show(true, f, 0); r.come(); r.cr.emit('status', 'dcsm: Dcsm2 available for 300 s');
+    for (let t = 100; t < 5000; t += 100) p.show(true, f, t);
+    assert.strictEqual(r.sent.length, 0, 'no layer, no cut-out');
+    assert.strictEqual(p.says(), 'nocut');
+    console.log('ok   p96_hud panel: no cut-outs, no picture');
+}
+// the region keys: a region is drawn again only when what it shows changes
+assert.strictEqual(PN.keyOf('right', Object.assign({}, f, { rpm: 2910 })), PN.keyOf('right', Object.assign({}, f, { rpm: 2920 })));
+assert.notStrictEqual(PN.keyOf('left', f), PN.keyOf('left', Object.assign({}, f, { speed: 88 })));
+assert.strictEqual(PN.keyOf('left', f), PN.keyOf('left', Object.assign({}, f, { oil: 70 })));
+console.log('ok   p96_hud panel: regions drawn only when theirs change');

@@ -34,6 +34,8 @@ const APP_ROWS = [
     UNITS.ROW,
     { key: 'speedAs', label: 'Speed', hint: 'The dashboard reads a little above the true speed', type: 'choice', default: 'true', options: [['true', 'True speed'], ['dash', 'As the dashboard']] },
     // the road's limit from an OpenStreetMap map pack in the car (limit.js, T303): off until turned on, no cameras
+    { key: 'clusterLook', label: 'Instrument cluster', hint: 'Our own dials, or six values between BMW\'s. BMW\'s gear, lamps and messages stay', type: 'choice', default: 'off', options: [['off', 'BMW\'s own'], ['theme', 'Our dials'], ['tiles', 'Six values']] },
+    { key: 'clusterWhen', label: 'Cluster picture in', hint: 'Comfort and Eco Pro give BMW\'s cluster back', type: 'choice', default: 'sport', options: [['sport', 'Sport only'], ['always', 'Every mode']] },
     { key: 'speedLimit', label: 'Speed limit', hint: 'From an OpenStreetMap map in the car. No cameras', type: 'bool', default: false },
     { key: 'limitOver', label: 'Limit in red over', hint: 'How far over the limit the sign turns red', type: 'choice', default: 10, options: [[5, '5 km/h'], [10, '10 km/h'], [15, '15 km/h'], [20, '20 km/h']] },
 ];
@@ -72,6 +74,11 @@ const TOPICS = [
         text: 'With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.\n\nThe map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.\n\n' +
             'A red ring is a limit someone mapped. A grey ring is the country\'s usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).\n\n' +
             'Map limits can be wrong or out of date. The signs on the road always come first.\n\nMap data (c) OpenStreetMap contributors, ODbL.' },
+    { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
+        text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW\'s dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode.\n\n' +
+            'BMW\'s warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.\n\n' +
+            'While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.\n\n' +
+            'The picture comes two minutes after the car\'s display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.' },
     UI.DEMO_TOPIC,
 ];
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
@@ -117,6 +124,17 @@ function pageHud(cv, f, st, act) {
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
         : ['HUD: ' + g, C.amber];
     cv.text(on[0], L + 20, T + hh - 20, 14, on[1], lit);
+    // what the cluster says now (panel.js), while Instrument cluster is on
+    if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
+        const p = String(st.panel || 'off');
+        const cl = p === 'nocut' ? ['Cluster: this renderer cannot keep BMW\'s gear and messages free, so nothing is shown. Update Cluster renderer', C.amber]
+            : p === 'blocked' ? ['Cluster: the renderer turned pictures off. Update Cluster renderer in the Store', C.red]
+            : p === 'wait' ? ['Cluster: waiting for the car\'s display (two minutes after it is up)', C.amber]
+            : /^shown/.test(p) ? ['Cluster: our picture is on', C.green]
+            : p === 'off' ? ['Cluster: ' + (s.clusterWhen === 'always' ? 'waiting for the car' : 'shown in Sport'), C.dim]
+            : ['Cluster: ' + p, C.amber];
+        cv.text(cl[0], L + 20, T + hh - 40, 14, cl[1], lit);
+    }
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Layout', { info: INFO.layout });
     const n = LAYOUTS.length, tw = (w - 40 - 12 * (n - 1)) / n, th = Math.round((tw - 16) * H.IH / H.IW) + 72;

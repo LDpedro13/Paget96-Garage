@@ -9,6 +9,8 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | HUD, the Drive layout | ![](../../docs/media/p96_hud/hud.png) |
 | HUD, the Track layout | ![](../../docs/media/p96_hud/hud-track.png) |
 | Position | ![](../../docs/media/p96_hud/position.png) |
+| Instrument cluster, our dials | ![](../../docs/media/p96_hud/panel-theme.png) |
+| Instrument cluster, six values | ![](../../docs/media/p96_hud/panel-tiles.png) |
 | How to use | ![](../../docs/media/p96_hud/help.png) |
 
 ## Pages
@@ -31,6 +33,8 @@ the temperatures and the boost on the screen and on the glass follow it. The nex
 
 Speed (settings): the true speed, or as the dashboard shows it, which is a little higher. A car that does not send the
 dashboard's figure keeps the true speed. Not tried on a car yet.
+
+Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them) or six values between BMW's dials (oil, coolant, torque, side and forward g, outside, then the tyre pressures, a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear and the message window are cut out of every layer, and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px. Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
 
 Speed limit (settings, off by default): a round sign with the limit of the road you are on, in Drive, Turn and Minimal. It
 comes from an OpenStreetMap map pack stored in the car (`lib/speedlimit.js`, built on a PC with `tools/speedpack.js`), matched
@@ -86,12 +90,16 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>9. Speed limit</b><br><br>With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.<br><br>The map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.<br><br>A red ring is a limit someone mapped. A grey ring is the country's usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).<br><br>Map limits can be wrong or out of date. The signs on the road always come first.<br><br>Map data (c) OpenStreetMap contributors, ODbL.<br><br><b>Off until you turn it on. No speed cameras.</b></td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_hud/howto/instrument-cluster.gif" width="400" alt="Instrument cluster"></td>
+<td><b>10. Instrument cluster</b><br><br>Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW's dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode.<br><br>BMW's warning lamps, its gear and its Check Control messages always stay in sight: they are left free, and a renderer that cannot leave them free gets no picture from us. Nothing is drawn small.<br><br>While the oil is cold, the revs above the safe limit glow amber and the limit moves up as the oil warms, as on the HUD.<br><br>The picture comes two minutes after the car's display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.<br><br><b>Off until you turn it on. Not tried on a car yet.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/howto/demo-data.gif" width="400" alt="Demo data"></td>
-<td><b>10. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
+<td><b>11. Demo data</b><br><br>Demo data shows sample values, so every page can be seen without a car. It is Off unless you turn it on in Settings, Display: Paget96 Garage never turns it on by itself.<br><br>While it is on, the pill top right says DEMO in amber where LIVE sits, and every card says DEMO. Tap the DEMO pill (or press the knob on it) and the car's own values are back at once. Demo car, in Settings while the demo is on, picks the engine the samples show.<br><br><b>Demo Off and no answer from the car yet: the pill says WAIT and the cards stay empty.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>11. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>12. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
 </table>
 <!-- /howto -->
