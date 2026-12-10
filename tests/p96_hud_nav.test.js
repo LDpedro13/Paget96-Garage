@@ -199,6 +199,23 @@ ok(named.road === 'Example Street' && Nav.describe(named) === 'turn LEFT 450 m <
     ok(Nav.thenOf(ev('RIGHT', 300, 5000), { kind: 'follow', dir: 'x', dist: null, unit: null, dtd: null }) === null, 'an unknown kind after: no "then"');
 }
 
+// ---- F311: CarPlay with Google Maps lists "0 m straight on" just past a turn, then the real next turn ---------------
+{
+    const it = (dir, d, uid) => ({ intersection: Object.assign({ direction: dir, uid: uid }, d === null ? {} : { formattedDistance: fd(d, 'METER') }) });
+    const view = (list) => ({ viewContent: [{ eventsInView: list }] });
+    const T = Nav.Tracker();
+    T.field('carplay', 'projectedGuidanceActive', true, 0);
+    T.events(view([it('STRAIGHT_ON', '0', 5), it('LEFT', null, 6)]), 1000);
+    const s = T.view('route', 1000).show;
+    ok(s && s.dir === 'LEFT' && s.dist === null, 'the 0 m straight on is skipped, the left shown without a number (' + JSON.stringify(s && { dir: s.dir, dist: s.dist }) + ')');
+    const E = (dir, d) => ({ kind: 'turn', dir: dir, dist: d, unit: d === null ? null : 'm', dtd: null, road: '' });
+    ok(Nav.leadOf([E('STRAIGHT_ON', '5'), E('RIGHT', null)], [1, 2]) === 1, '5 m: skipped');
+    ok(Nav.leadOf([E('STRAIGHT_ON', '6'), E('RIGHT', null)], [1, 2]) === 0, '6 m: a real straight on, kept');
+    ok(Nav.leadOf([E('STRAIGHT_ON', '0'), E('RIGHT', null)], [3, 2]) === 0, 'the turn after it is the one just made: kept');
+    ok(Nav.leadOf([E('STRAIGHT_ON', '0'), E('STRAIGHT_ON', null)], [1, 2]) === 0, 'two straight ons: kept');
+    ok(Nav.leadOf([E('STRAIGHT_ON', '0')], [1]) === 0 && Nav.leadOf([E('LEFT', '0'), E('RIGHT', null)], [1, 2]) === 0, 'alone, or a real turn first: kept');
+}
+
 // ---- the tracker on a driven clock, asked as the HUD asks (every frame; here every 200 ms) ------------------------
 /** view() every 200 ms from..to (as the HUD's tick does); the last answer. */
 const drive = (T, from, to, mode) => { let v = null; for (let t = from; t <= to; t += 200) v = T.view(mode || 'route', t); return v; };

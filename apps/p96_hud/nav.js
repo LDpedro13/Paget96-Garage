@@ -290,6 +290,18 @@ function straightOn(m) {
     if (m.kind === 'roundabout' && typeof m.exitAngle === 'number') return Math.min(m.exitAngle, 360 - m.exitAngle) <= STRAIGHT_DEG;
     return false;
 }
+/**
+ * Which listed event to show first (F311): CarPlay with Google Maps lists a straight on of 0 m just past a turn, then
+ * the real next turn with no distance. A straight on of LEAD_M or less is skipped when the next listed event is a turn
+ * that is not straight on and not the one just made (its uid older). 0 or 1.
+ */
+const LEAD_M = 5;
+function leadOf(evs, uids) {
+    const a = evs && evs[0], b = evs && evs[1];
+    if (!a || !b || a.kind !== 'turn' || !straightOn(a) || b.kind === 'follow' || straightOn(b) || staleThen(uids)) return 0;
+    const m = metres(a);
+    return m !== null && m <= LEAD_M ? 1 : 0;
+}
 /** Whether the second event is older than the first (the turn just made, still listed): uids from decodeEvents. */
 function staleThen(uids) {
     return !!uids && typeof uids[0] === 'number' && typeof uids[1] === 'number' && uids[1] < uids[0];
@@ -424,7 +436,9 @@ function Tracker() {
             const r = decodeEvents(reply);
             if (!r.ok) { lastErr = r.error; return r; }
             lastErr = null; lastDataAt = now;
-            turn = r.events[0] ? Object.assign({}, r.events[0], { then: staleThen(r.uids) ? null : thenOf(r.events[0], r.events[1]) }) : null; turnAt = now;
+            const k = leadOf(r.events, r.uids), evs = r.events.slice(k), uids = r.uids ? r.uids.slice(k) : r.uids;
+            // a lead skipped (F311): the real turn comes with no distance of its own, so it is shown without a number
+            turn = evs[0] ? Object.assign({}, evs[0], k ? { dist: null, unit: null } : {}, { then: staleThen(uids) ? null : thenOf(evs[0], evs[1]) }) : null; turnAt = now;
             seen(turn, now);
             return r;
         },
@@ -625,5 +639,5 @@ class Nav {
     }
 }
 
-module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn,
+module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };
