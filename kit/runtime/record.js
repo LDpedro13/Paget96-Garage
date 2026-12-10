@@ -326,7 +326,9 @@ function triangulate(pts) {
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; }
     const sg = area < 0 ? -1 : 1, V = P.map((p, i) => i), out = [];
     const cross = (a, b, c) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) * sg;
-    const inside = (p, a, b, c) => cross(a, b, p) > 0 && cross(b, c, p) > 0 && cross(c, a, p) > 0;
+    // on an edge counts as inside: a vertex lying exactly on an ear's edge must block it, or the triangles overlap
+    // (every block arrow drawn from its tip did, F328)
+    const inside = (p, a, b, c) => cross(a, b, p) >= -1e-9 && cross(b, c, p) >= -1e-9 && cross(c, a, p) >= -1e-9;
     let i = 0, miss = 0;
     while (V.length > 3 && miss < V.length) {
         const ia = V[(i + V.length - 1) % V.length], ib = V[i % V.length], ic = V[(i + 1) % V.length];
