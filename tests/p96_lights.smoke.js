@@ -108,7 +108,14 @@ const ctx = {
     canvas: (w, h) => { drawn = []; return new Recorder(w, h); }, loop: (name, fps, fn) => { renderFn = fn; return { kick() {} }; }, onTab() {}, hideButton() {},
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const speed = (kmh) => watchers['de.bmw.infotainment.vehicle.Vehicle2'].statusCarSpeed2({ speedVehicleCentreOfGravity: kmh / 0.015625 });
+// the speed as the car gives it: the change, then the app's re-read every 2 s answering the same (pollMs, F342)
+let speedNow = null, speedPoll = null;
+const speed = (kmh) => {
+    speedNow = kmh;
+    const send = () => watchers['de.bmw.infotainment.vehicle.Vehicle2'].statusCarSpeed2({ speedVehicleCentreOfGravity: speedNow / 0.015625 });
+    send();
+    if (!speedPoll) { speedPoll = setInterval(send, 2000); speedPoll.unref(); }
+};
 async function frame() { lastCv = null; for (const end = Date.now() + 5000; !lastCv && Date.now() < end;) { await sleep(20); await renderFn(); } return lastCv; }
 async function tap(key) {
     let cv, t; const end = Date.now() + 5000;
