@@ -783,10 +783,13 @@ function found(caps, k, yes) {
     return was !== caps[k];
 }
 /** The pages this car has something for (indexes into the tab list: Overview, Faults, Battery, Service, Tyres, Fluids, History, Share, Engine, Drive check, Misfires). */
+/** The Charging page's index in view.js TABS (added last, so the others keep theirs). */
+const CHARGING_PAGE = 11;
 function pagesFor(caps, S) {
     const out = [0];
     if (has(caps, 'faults')) out.push(1);
     if (has(caps, 'volts') || has(caps, 'soc')) out.push(2);
+    if (has(caps, 'volts')) out.push(CHARGING_PAGE);   // Charging, beside Battery (owner 2026-12-10)
     if (has(caps, 'cbs') || (S && S.ours && S.ours.length)) out.push(3);
     if (has(caps, 'tpms')) out.push(4);
     if (has(caps, 'oilLevel') || has(caps, 'cc') || has(caps, 'oilTemp') || has(caps, 'coolantTemp')) out.push(5);
@@ -897,7 +900,7 @@ function derive(S, values, textOf) {
 module.exports = {
     ccListed, ccStayed, ccSays, CC_STAYS_MS,
     faultCost, UNIT_WEIGHT,
-    derive, CAPS, ALL_CAPS, has, found, pagesFor,
+    derive, CAPS, ALL_CAPS, has, found, pagesFor, CHARGING_PAGE,
     DAY, WEEK, UNITS, unitName, parseDtcReply, parsePermanent, faultState, statusWords, byUnit, listOf,
     fkey, addScan, markCleared, historyRows, EVENT_WORDS,
     batteryVerdict, restCharge, startVerdict,

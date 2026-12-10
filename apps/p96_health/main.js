@@ -53,11 +53,14 @@ const ClusterGear = require('./kit/cluster-gear');
 const PL = require('./plausible');          // each unit: answers in time, values that make sense (T55)
 const UN = require('./garage_units');
 const { HealthLink, ENGINE } = require('./diaglink');
+const CHG = require('./charging');         // how the 12 V battery is charged (owner 2026-12-10)
+const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();   // Comfort, Sport, Eco Pro
 
 const PT = 'de.bmw.powertrain.Powertrain', VI = 'de.bmw.infrastructure.VehicleInformation';
 const GEARS = { G1: 1, G2: 2, G3: 3, G4: 4, G5: 5, G6: 6, G7: 7, G8: 8, G9: 9, G10: 10, R: -1, N_OR_P: 0 };
 const gearOf = (x) => (typeof x === 'number' ? (x >= 3 && x <= 12 ? x - 2 : x === 1 ? -1 : x === 2 ? 0 : undefined) : GEARS[x]);
 const CDS = 'de.bmw.infotainment.vehicle.CDS', VEH = 'de.bmw.infotainment.vehicle.Vehicle2', TPMS = 'de.bmw.infotainment.vehicle.TPMS';
+const FES = 'de.bmw.infotainment.drivingexcitement.FES', MDRIVE = 'de.bmw.infotainment.misc.MDrive';
 const KOMBI = 'de.bmw.infotainment.KombiInterface_2', CCM = 'de.bmw.infotainment.checkcontrol.CheckControlMaster';
 const HOUR = 3600000, DAY = M.DAY;
 const REST_AFTER = 3 * HOUR;          // parked this long: the voltage is a resting voltage
@@ -79,6 +82,22 @@ mgu.run({
         /** What this car supports, remembered per car (by its VIN, read from the engine unit when the screen first shows). */
         const caps = () => (P.caps[P.carKey] = P.caps[P.carKey] || {});
         const found = (k, yes) => { if (M.found(caps(), k, yes)) { save(); changed(); } };
+        const charging = new CHG.Charging(P.charging);
+        /*
+         * The car slept: Health was last running more than REST_AFTER ago and the engine has not run since it started.
+         * The engine's stop is not always seen (the head unit may go down with it), so this counts as parked too; the
+         * resting voltage used to wait for a stop Health never saw and stayed -- (owner 2026-12-10).
+         */
+        // Also a head unit that was suspended without Health being started again: a tick that comes hours late.
+        let slept = !!(P.seenAt && t0 - P.seenAt > REST_AFTER), ranSinceStart = false, tickAt = t0, ticks = 0;
+        const parkedNow = () => !!((P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER) || (slept && !ranSinceStart));
+        // a tick a minute; a save every 5, so seenAt says when the car was last awake
+        setInterval(() => {
+            const now = Date.now();
+            if (now - tickAt > REST_AFTER) { slept = true; ranSinceStart = false; }
+            tickAt = now;
+            if (++ticks % 5 === 0) save();
+        }, 60000);
         /*
          * F111: "this car has none" was noted from a read that got no answer or a stray refusal (every app sees every
          * unit's replies), and a value noted so is never asked again, so whole pages and values stayed away on cars that
@@ -97,6 +116,7 @@ mgu.run({
             if (saveTimer) return;
             saveTimer = setTimeout(() => {
                 saveTimer = null;
+                P.charging = charging.toJSON(); P.seenAt = Date.now();
                 try { fs.writeFileSync(FILE + '.tmp', JSON.stringify(P)); fs.renameSync(FILE + '.tmp', FILE); } catch (e) { log.warn('save: ' + e); }
             }, 2000);
         };
@@ -119,7 +139,7 @@ mgu.run({
          * engine that was off (owner 2026-12-09 04:33: "motor ugasen, i dalje pokazuje da ugasim motor").
          */
         let carState = null;
-        const engineStopped = () => !(live.speed > 0.5) && (carState === 5 || carState === 7 ? !(live.rpm > 0 && Date.now() - live.rpmAt < 3000) : live.rpm === 0);
+        const engineStopped = () => !(live.speed > 0.5) && (carState != null && carState <= 7 ? !(live.rpm > 0 && Date.now() - live.rpmAt < 3000) : live.rpm === 0);
         const stateNow = (v) => { const n = Sleep.stateOf(v); if (n !== null) carState = n; };
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', { VehicleCondition: stateNow, vehicleConditionNoCrc: stateNow }, log, { pollMs: 2000 }).catch(() => {});
 
@@ -145,7 +165,10 @@ mgu.run({
         // one drive across a hybrid's engine stops and start-stop (T47): the Drive check and the warm-up go on with
         // the same drive; it ends once the engine is off and the car has stood still (E.DriveJoin)
         const join = new E.DriveJoin();
+        const driveMode = new DM.DriveMode();
         const bg = [
+            [FES, { statusFESVehicleDynamicSwitchHMI: (x) => { const raw = x && x.actualValueModeDrivingExperience; if (raw !== undefined && raw !== null && raw !== '' && raw !== 'SIGNAL_UNBEFUELLT') driveMode.fromCar(raw, DM.modeClass(raw) !== null); } }],
+            [MDRIVE, { controlDisplayMSystems: (x) => { driveMode.fromM(x); } }],
             // the gear, for the misfire log: the gearbox's own, else (a manual) the one the cluster shows
             [VI, { statusGearboxDrive: (x) => { const g = gearOf(x && x.statusActualGearDrive); if (g !== undefined) { live.gear = g; live.ownGear = true; } } }],
             [PT, { dataDisplayGearboxSecure: (x) => { if (live.ownGear) return; const g = ClusterGear.read(x); live.gear = g ? g.gear : null; } }],
@@ -155,7 +178,7 @@ mgu.run({
                     if (typeof r !== 'number' || r === 65535) return;
                     const rpm = r * 0.25 < ENGINE_STOPPED_RPM ? 0 : r * 0.25, was = live.rpm;
                     live.rpm = rpm; live.rpmAt = Date.now();
-                    if (rpm > 0) { P.lastDriveEnd = null; }
+                    if (rpm > 0) { P.lastDriveEnd = null; ranSinceStart = true; }
                     if (rpm === 0 && was > 0) { P.lastDriveEnd = Date.now(); join.stopped(P.lastDriveEnd); keepDrive(P.lastDriveEnd); save(); }
                     if (rpm > 0 && was === 0) {
                         const goOn = join.started(Date.now());
@@ -225,7 +248,7 @@ mgu.run({
 
         /** One cold tyre reading a day: parked for hours, or the coolant still cold, standing still. */
         function coldReading(p) {
-            const now = Date.now(), parked = P.lastDriveEnd && now - P.lastDriveEnd > REST_AFTER;
+            const now = Date.now(), parked = parkedNow();
             const cold = parked || (live.coolant != null && live.coolant < 35);
             if (!cold || live.speed > 0.5) return;
             const day = Math.floor(now / DAY);
@@ -417,10 +440,11 @@ mgu.run({
                 const v = await volts().read((unit, did) => reader.read(unit, [did]).then((o) => (link.shown ? o[did] : undefined)));
                 // "not on this car" only from the unit's confirmed refusal, never from a missed read (F111)
                 if (v != null) found('volts', true); else if (volts().none) found('volts', false);
+                const parked = parkedNow();
                 if (v != null) {
+                    live.voltsAt = Date.now(); live.voltsOff = engineStopped();
                     if (caps().voltSource !== volts().source.id) { caps().voltSource = volts().source.id; save(); }
                     live.volts = v;
-                    const parked = P.lastDriveEnd && Date.now() - P.lastDriveEnd > REST_AFTER;
                     if (engineStopped() && parked && settings.get('nightly') !== 'off') restReading(live.volts);
                 }
                 const ask = (k, did) => (caps()[k] === false ? null : got[did] || null);
@@ -654,6 +678,37 @@ mgu.run({
             if (!on && readyTimer) { clearInterval(readyTimer); readyTimer = null; }
         }
 
+        /* ---------- Charging (owner 2026-12-10): every 2 s while its page is shown ---------- */
+        let chargeTimer = null, chargeBusy = false;
+        function watchCharging() {
+            const on = shown && V.page === M.CHARGING_PAGE;
+            if (on && !chargeTimer) { readCharging(); chargeTimer = setInterval(readCharging, 2000); }
+            if (!on && chargeTimer) { clearInterval(chargeTimer); chargeTimer = null; }
+        }
+        async function readCharging() {
+            if (useDemo() || !shown || chargeBusy || reading) return;
+            chargeBusy = true;
+            try {
+                await getLink();
+                const c = caps(), keys = Object.keys(CHG.DIDS).filter((k) => c['chg_' + k] !== false);
+                const got = keys.length ? await reader.read(ENGINE, keys.map((k) => CHG.DIDS[k].did)) : {};
+                const v = await volts().read((unit, did) => reader.read(unit, [did]).then((o) => (link.shown ? o[did] : undefined)));
+                if (!shown) return;
+                if (v != null) { live.volts = v; live.voltsAt = Date.now(); live.voltsOff = engineStopped(); }
+                const val = {};
+                keys.forEach((k) => {
+                    const d = CHG.DIDS[k], x = M.decodeNum(d, d.did, got[d.did]);
+                    if (x != null) { val[k] = x; if (!c['chg_' + k]) found('chg_' + k, true); } else if (c['chg_' + k] !== true && reader.none(ENGINE, d.did)) found('chg_' + k, false);
+                });
+                charging.sample({ t: Date.now(), volts: v, current: val.current, alt: val.alt, temp: val.temp, rpm: engineStopped() ? 0 : live.rpm, speed: live.speed, mode: DM.modeClass(driveMode.now()) });
+            } catch (e) { log.warn('charging: ' + e); } finally { chargeBusy = false; changed(); }
+        }
+        function chargingState(now) {
+            const n = charging.now, fresh = n && now - n.t < 15000;
+            return { now: fresh ? n : null, table: charging.table(), tips: charging.tips(), sign: charging.sign, mode: DM.modeClass(driveMode.now()),
+                caps: { current: caps().chg_current === true, alt: caps().chg_alt === true, temp: caps().chg_temp === true }, soc: live.soc };
+        }
+
         /** One resting voltage a night (the first after the car slept), into the 14 night chart. */
         function restReading(v) {
             const now = Date.now(), day = Math.floor(now / DAY), last = P.nights[P.nights.length - 1];
@@ -715,12 +770,15 @@ mgu.run({
                     caps: caps(),
                     at: now, km: null, demo: false, live: live.rpm != null || link.available, units: live.units, log: P.log, cc: live.cc,
                     seen: seenFor(now), snapshots: {},
-                    battery: { rest: P.rest, restAt: P.restAt, startMin: P.startMin, soc: live.soc, nights: P.nights, starts: P.starts, socHist: P.socHist.map((p) => p[1]) },
+                    battery: { rest: P.rest, restAt: P.restAt, startMin: P.startMin, soc: live.soc, nights: P.nights, starts: P.starts, socHist: P.socHist.map((p) => p[1]),
+                        // the last voltage read with the engine off, when there is no resting one yet
+                        offNow: live.volts != null && live.voltsOff && now - live.voltsAt < 10 * 60000 ? live.volts : null },
+                    charging: chargingState(now),
                     cbs: live.cbs || [],
                     used: { oil: live.oilKm, plugs: live.plugKm, air: kmSince('air'), gearbox: kmSince('gearbox'),
                         coolant: done.coolant && done.coolant.t ? (now - done.coolant.t) / (365.25 * DAY) : null },
                     parts: P.parts, partsOff: P.partsOff,
-                    pressures: live.pressures, tyreTemps: Date.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: P.lastDriveEnd && now - P.lastDriveEnd > REST_AFTER,
+                    pressures: live.pressures, tyreTemps: Date.now() - live.tAt < 5 * 60000 ? live.tyreTemps : {}, cold: P.cold, coldNow: parkedNow(),
                     fluids: { oilCl: live.oilCl, oilTemp: live.oil, coolantTemp: live.coolant, coolantLow: coolantLow, washerLow: washerLow },
                     warm: P.warm ? { oil: P.warm.oil, coolant: P.warm.coolant, minutes: Math.max(1, P.warm.oil.length / 2), when: M.ago(P.warm.at, now) } : null,
                     scores: P.scores, changes: P.changes, obd: P.obd, eng: eng, misfires: misfires.list,
@@ -779,7 +837,7 @@ mgu.run({
         }
 
         const A = {
-            tab: (i) => { V.page = i; V.detail = null; watchReadiness(); watchEngine(); changed(); },
+            tab: (i) => { V.page = i; V.detail = null; watchReadiness(); watchEngine(); watchCharging(); changed(); },
             cyl: (k) => { V.cyl = k; changed(); },
             misfires: (off) => { V.mfOff = off; changed(); },
             mem: (m) => { V.mem = m; V.first = 0; V.detail = null; changed(); },
@@ -1140,11 +1198,12 @@ mgu.run({
             probeStart(on);
             watchReadiness();
             watchEngine();
+            watchCharging();
             clearInterval(engineTimer); engineTimer = null;
             if (on) {
                 getLink().then(() => {
                     if (!shown) return;
-                    scan().then(() => { lastScanAt = live.units ? Date.now() : lastScanAt; changed(); return readEngine(); }).then(() => probeEngine()).then(() => { if (shown) remindOnOpen(); });
+                    (parkedNow() && engineStopped() ? readEngine() : Promise.resolve()).then(() => scan()).then(() => { lastScanAt = live.units ? Date.now() : lastScanAt; changed(); return readEngine(); }).then(() => probeEngine()).then(() => { if (shown) remindOnOpen(); });
                     engineTimer = setInterval(() => { if (shown && !reading) readEngine(); }, 60000);
                 });
             } else { V.dialog = null; save(); }

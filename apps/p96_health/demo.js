@@ -12,6 +12,18 @@ function need(local, repo) {
 }
 const E = need('./garage_engine', '../../lib/engine');
 const DAY = M.DAY;
+const CHG = require('./charging');
+
+/** The Charging page in the demo: a few drives' averages per mode, and now driving in Comfort at 14.2 V. */
+function charging(now) {
+    const c = new CHG.Charging({ sign: 1 });
+    const feed = (n, speed, mode, v, a, alt) => { for (let i = 0; i < n; i++) c.sample({ t: now - 60000, volts: v + 0.15 * Math.sin(i), current: a + 2 * Math.sin(i * 1.7), alt: alt, temp: 24, rpm: speed ? 1800 : 750, speed: speed, mode: mode }); };
+    feed(60, 0, 'comfort', 13.2, 3, 48); feed(200, 60, 'comfort', 14.0, 9, 64); feed(120, 80, 'sport', 14.3, 12, 72);
+    feed(40, 0, 'sport', 13.4, 4, 50); feed(150, 70, 'eco', 13.5, 5, 55);
+    c.drive = { n: 0, low: 0, high: 0, startT: null };
+    c.sample({ t: now, volts: 14.21, current: 8.4, alt: 63, temp: 24, rpm: 1900, speed: 62, mode: 'comfort' });
+    return { now: c.now, table: c.table(), tips: c.tips(), sign: 1, mode: 'comfort', caps: { current: true, alt: true, temp: true }, soc: 82 };
+}
 
 const f = (code, status, mem) => ({ code: code, status: status, mem: mem || 'fault' });
 
@@ -123,6 +135,7 @@ function base(now) {
             starts: days(now, 14, (i) => 10.4 + 0.08 * wob(i, 1.3, 1)),
             socHist: [80, 81, 83, 84, 84, 83, 82, 81, 81, 82, 82, 82],
         },
+        charging: charging(now),
         cbs: [
             { id: 0x01, way: '4 200 km', date: '09/2027', colour: 3 },
             { id: 0x03, way: '', date: dueIn(now, 8), colour: 3 },

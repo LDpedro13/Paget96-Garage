@@ -28,6 +28,7 @@ and only the service items the car itself can reset get a Reset. The screenshots
 | Clear faults: the engine unit ticked, with its warning | ![](../../docs/media/p96_health/clear-engine.png) |
 | Clear faults: what came back | ![](../../docs/media/p96_health/cleared.png) |
 | Battery: resting voltage, start dip, charge, 14 nights | ![](../../docs/media/p96_health/battery.png) |
+| Charging: the voltage with what it says, battery and alternator current, battery temperature, standing and driving per mode, tips and problems | ![](../../docs/media/p96_health/charging.png) |
 | Service: the car's items, our intervals, your parts | ![](../../docs/media/p96_health/service.png) |
 | Service: add a part | ![](../../docs/media/p96_health/service-add.png) |
 | Service: reset one of the car's items | ![](../../docs/media/p96_health/service-reset.png) |
@@ -49,7 +50,7 @@ Every card's info popup is in [../../docs/media/p96_health/popups/](../../docs/m
 service list the cluster shows, and the Check Control messages (from the cluster's own list on a car whose head unit has no
 Check Control service). Over the head unit's diagnostic link, only while
 Health's screen is shown: the fault memory and info memory of every unit, the engine's permanent emission faults,
-a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
+while the Charging page is shown the battery sensor's current (5852) and temperature (5854) and the alternator's current (4604) every 2 s, a fault's freeze frame when you open it, the 12 V voltage (from the engine unit, or the gearbox or high-voltage battery unit on cars that have it only there), and
 from the engine unit the oil level and the km on the
 oil and spark plugs. While the Faults page is shown, the engine unit's OBD readiness (service 01, PID 01 and, when the
 car answers it, PID 41 for this drive): the engine light and each emission monitor the car has, ready or not. Nothing is read in the background over the diagnostic link.

@@ -336,7 +336,7 @@ test('capabilities: found once, a miss never takes a yes back, pages follow them
     const none = {}; M.ENGINE_CAPS.forEach((k) => { none[k] = false; });
     assert.deepStrictEqual(M.pagesFor(none, {}), [0, 6, 7]);
     assert.deepStrictEqual(M.pagesFor({ knock: true }, { engine: { engine: false } }), [0, 6, 7]);
-    assert.deepStrictEqual(M.pagesFor(M.ALL_CAPS, {}), [0, 1, 2, 3, 4, 5, 8, 9, 10, 6, 7]);
+    assert.deepStrictEqual(M.pagesFor(M.ALL_CAPS, {}), [0, 1, 2, 11, 3, 4, 5, 8, 9, 10, 6, 7]);
 });
 test('capabilities: what the car does not report is left out of items, score and report', () => {
     const s = DEMO.state(Date.now());
@@ -601,6 +601,31 @@ test('service parts per engine: glow plugs on a diesel, no engine parts on an EV
     assert.ok(M.partsFor(E.demoCar('b57')).Engine.indexOf('Glow plugs') >= 0);
     assert.strictEqual(M.partsFor(E.demoCar('ev')).Engine, undefined);
     assert.ok(M.partsFor(E.demoCar('b48')).Engine.indexOf('Spark plugs') >= 0);
+});
+
+test('Charging (owner 2026-12-10): the bands, the sensor\'s sign learned, standing and driving per mode, the problems', () => {
+    const CHG = require(path.join(APP, 'charging'));
+    assert(CHG.verdict(14.1, true).word === 'Charging' && CHG.verdict(13.1, true).word === 'Holding' && CHG.verdict(12.5, true).word === 'Not charging' && CHG.verdict(15.5, true).word === 'Too high', 'running bands');
+    assert(CHG.verdict(12.5, false).word === 'Good' && CHG.verdict(11.9, false).word === 'Low' && CHG.verdict(11.5, false).word === 'Very low', 'engine off bands');
+    // a sensor that counts charging as negative: learned from 10 moments above 14 V, then shown as into the battery
+    const c = new CHG.Charging();
+    for (let i = 0; i < 9; i++) c.sample({ t: i, volts: 14.3, current: -9, rpm: 1500, speed: 50, mode: 'sport' });
+    assert(c.sign === 0 && c.now.batt === null, 'no direction before it is sure');
+    c.sample({ t: 9, volts: 14.3, current: -9, rpm: 1500, speed: 50, mode: 'sport' });
+    assert(c.sign === -1 && c.now.batt === 9, 'learned: ' + c.sign + ' ' + c.now.batt);
+    for (let i = 0; i < 10; i++) c.sample({ t: 10 + i, volts: 13.0, current: -2, rpm: 750, speed: 0, mode: 'comfort' });
+    const tb = c.table();
+    assert(tb.drive.sport && Math.abs(tb.drive.sport.v - 14.3) < 0.01 && tb.idle.comfort && Math.abs(tb.idle.comfort.a - 2) < 0.01 && tb.drive.comfort === null, JSON.stringify(tb));
+    // a drive mostly below 12.8 V: the problem comes first
+    const d = new CHG.Charging({ sign: 1 });
+    for (let i = 0; i < 40; i++) d.sample({ t: i, volts: 12.4, current: -5, rpm: 2000, speed: 60, mode: 'comfort' });
+    assert(d.tips()[0].state === 'bad' && /not charged/.test(d.tips()[0].text), JSON.stringify(d.tips()[0]));
+    // engine off: no averages, the drive counters start again
+    d.sample({ t: 50, volts: 12.3, current: -20, rpm: 0, speed: 0 });
+    assert(d.drive.n === 0 && !d.now.running && d.now.v.word === 'OK', JSON.stringify(d.now.v));
+    // the page comes after Battery, only with the voltage
+    const pg = M.pagesFor({ volts: true }, {});
+    assert(pg.indexOf(M.CHARGING_PAGE) === pg.indexOf(2) + 1 && M.pagesFor({ soc: true }, {}).indexOf(M.CHARGING_PAGE) < 0, String(pg));
 });
 
 (async () => {

@@ -20,13 +20,14 @@ const UI = need('./garage_ui', '../../lib/ui');
 const M = require('./model');
 const T = require('./texts');
 const MF = require('./misfires');
+const CHGV = require('./charging');
 const E = need('./garage_engine', '../../lib/engine');
 const UNITS = need('./garage_units', '../../lib/units');
 const { artFor, setEngine } = require('./art');
 const QR = need('./kit/qr', '../../kit/runtime/qr');
 const C = UI.C, TOP = UI.CONTENT_TOP, X0 = UI.MARGIN, X1 = UI.W - UI.MARGIN;
 
-const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Misfires'];
+const TABS = ['Overview', 'Faults', 'Battery', 'Service', 'Tyres', 'Fluids', 'History', 'Share', 'Engine', 'Drive check', 'Misfires', 'Charging'];
 const COLK = { ok: 'green', warm: 'amber', bad: 'red', info: 'blue', dim: 'dim', accent: 'orange' };
 // a status by name in the theme's colour now (light has deeper shades)
 const col = (c) => (COLK[c] ? C[COLK[c]] : c || C.text);
@@ -459,8 +460,11 @@ function battery(cv, S, V, A, t) {
     const bv = M.batteryVerdict(b.rest, warn), sv = M.startVerdict(b.startMin);
     // the cards this car has, side by side over the width
     const cards = [];
-    if (volts) cards.push((x, w) => UI.stat(cv, x, TOP, w, ch, { label: 'Resting voltage', value: b.rest, decimals: 2, unit: 'V', sub: b.rest != null ? 'after the night, ' + bv.word.toLowerCase() : 'open Health before starting',
-        color: bv.color, history: nights, slots: 14, minSpan: 2, spanLabel: '-14 d', nowLabel: 'today', info: info('rest') }));
+    // no resting voltage yet: the engine-off voltage now, said as such (owner 2026-12-10: it showed only --)
+    const offV = b.rest == null && b.offNow != null ? CHGV.verdict(b.offNow, false) : null;
+    if (volts) cards.push((x, w) => UI.stat(cv, x, TOP, w, ch, { label: 'Resting voltage', value: b.rest != null ? b.rest : b.offNow, decimals: 2, unit: 'V',
+        sub: b.rest != null ? 'after the night, ' + bv.word.toLowerCase() : offV ? 'now, engine off: ' + offV.word.toLowerCase() : 'not yet: open Health before you start, after 3 h parked',
+        color: offV ? offV.color : bv.color, history: nights, slots: 14, minSpan: 2, spanLabel: '-14 d', nowLabel: 'today', info: info('rest') }));
     if (volts && b.startMin != null) cards.push((x, w) => UI.stat(cv, x, TOP, w, ch, { label: 'Lowest at start', value: b.startMin, decimals: 1, unit: 'V', sub: sv.text, color: sv.color,
         history: starts, slots: 14, minSpan: 2, spanLabel: '-14 d', nowLabel: 'today', info: info('start') }));
     if (soc) cards.push((x, w) => UI.stat(cv, x, TOP, w, ch, { label: 'Charge (car)', value: b.soc, decimals: 0, unit: '%', sub: 'what the car reports', color: b.soc == null ? 'dim' : b.soc >= 70 ? 'ok' : 'warm',
@@ -480,6 +484,69 @@ function battery(cv, S, V, A, t) {
         { name: warn.toFixed(1) + ' V: charge it', color: 'warm', values: new Array(n).fill(warn) },
     ], { label: 'Resting voltage, last 14 nights', info: info('nights'), min: 12.0, max: 12.8, yTicks: 4, yUnit: 'V', legend: 'right', fill: false,
         xLabels: ['-14 d', '-12', '-10', '-8', '-6', '-4', '-2', 'today'] });
+}
+
+/* ---------- Charging (owner 2026-12-10) ---------- */
+/*
+ * How the battery is charged: the voltage on a ring with what it says, the battery's current, the alternator's, the
+ * battery's temperature and charge (only what the car answered), the averages standing and driving per mode, and the
+ * tips with the problems first (charging.js).
+ */
+const MODE_WORD = { comfort: 'Comfort', sport: 'Sport', eco: 'Eco Pro' };
+function chargingPage(cv, S, V, A, t) {
+    const c = S.charging || {}, n = c.now, cp = c.caps || {}, gap = 14, hh = UI.hh();
+    const U = UNITS.of((S.values || {}).units);
+    const v = n ? n.volts : null, vd = CHGV.verdict(v, n ? n.running : false);
+    // the ring: the voltage now
+    const w1 = 330;
+    UI.card(cv, X0, TOP, w1, hh, n && n.running ? 'Charging now' : 'Battery now', { info: info('charging') });
+    UI.ring(cv, X0 + w1 / 2, TOP + 178, 112, { value: v, min: 11.5, max: 15.5, decimals: 2, unit: 'V', color: vd.color === 'bad' ? 'warm' : vd.color, scale: [12, 13, 14, 15], target: 13.6 });
+    cv.text(vd.word, X0 + w1 / 2, TOP + 330, 24, col(vd.color), { font: 'bold', align: 'center', literal: true });
+    UI.wrap(cv, n ? vd.text : 'Waiting for the engine unit.', 14, w1 - 40).slice(0, 2).forEach((ln, i) => cv.text(ln, X0 + w1 / 2, TOP + 354 + i * 19, 14, C.dim, { align: 'center', literal: true }));
+    // the values beside it, only those the car gave
+    const tiles = [];
+    if (cp.current) tiles.push(['Battery current', n && n.current != null ? (n.batt != null ? Math.abs(n.batt).toFixed(1) : Math.abs(n.current).toFixed(1)) : '--', 'A',
+        n && n.batt != null ? (n.batt > 0.5 ? 'into the battery' : n.batt < -0.5 ? 'out of the battery' : 'about nothing') : 'direction: learning', n && n.batt != null && n.batt < -0.5 && n.running ? C.amber : C.text, 'chgcurrent']);
+    if (cp.alt) tiles.push(['Alternator', n && n.alt != null ? n.alt.toFixed(0) : '--', 'A', n && n.running ? 'for the car and the battery' : 'engine off', C.text, 'chgalt']);
+    if (cp.temp) tiles.push(['Battery temperature', n && n.temp != null ? String(Math.round(U.temp(n.temp))) : '--', U.tempU, n && n.temp != null && n.temp >= 55 ? 'hot' : n && n.temp != null && n.temp <= 0 ? 'cold' : 'normal', n && n.temp != null && (n.temp >= 55 || n.temp <= 0) ? C.amber : C.text, 'charge']);
+    if (c.soc != null) tiles.push(['Charge (car)', String(Math.round(c.soc)), '%', c.soc >= 70 ? 'normal: kept below full' : 'low: it charges all the time', c.soc >= 70 ? C.text : C.amber, 'charge']);
+    const x2 = X0 + w1 + gap, w2 = tiles.length ? 290 : 0, th = tiles.length ? Math.floor((hh - gap * (tiles.length - 1)) / tiles.length) : 0;
+    tiles.forEach((tl, i) => {
+        const y = TOP + i * (th + gap);
+        UI.card(cv, x2, y, w2, th, tl[0], { info: info(tl[5]) });
+        const vw = cv.text(tl[1], x2 + 20, y + th - 22, Math.min(40, th - 44), tl[4], { font: 'num', literal: true });
+        cv.text(tl[2], x2 + 28 + vw, y + th - 24, 16, C.dim, { literal: true });
+        UI.fitText(cv, tl[3], x2 + w2 - 20, y + th - 24, 14, C.dim, { align: 'right', literal: true }, w2 - 60 - vw);
+    });
+    // standing and driving, per mode
+    const x3 = x2 + (w2 ? w2 + gap : 0), w3 = X1 - x3, h3 = 176;
+    UI.card(cv, x3, TOP, w3, h3, 'Standing and driving', { info: info('chgtable') });
+    const tb = c.table || { idle: {}, drive: {} }, cols = ['comfort', 'sport', 'eco'], cw = Math.floor((w3 - 150) / 3);
+    cols.forEach((m, i) => cv.text(MODE_WORD[m] + (c.mode === m ? '  now' : ''), x3 + 150 + i * cw, TOP + 66, 14, c.mode === m ? C.text : C.dim, { font: 'bold', literal: true }));
+    [['idle', 'Standing'], ['drive', 'Driving']].forEach((r, j) => {
+        const y = TOP + 104 + j * 46;
+        cv.text(r[1], x3 + 20, y, 17, C.text, { font: 'bold', literal: true });
+        cols.forEach((m, i) => {
+            const x = tb[r[0]][m];
+            if (!x) { cv.text('--', x3 + 150 + i * cw, y, 17, C.dim, { literal: true }); return; }
+            const vc = x.v > CHGV.HIGH || x.v < CHGV.HOLD ? C.amber : C.green;
+            const vw = cv.text(x.v.toFixed(1) + ' V', x3 + 150 + i * cw, y, 17, vc, { font: 'bold', literal: true });
+            if (x.a != null) cv.text((x.a >= 0 ? '+' : '') + x.a.toFixed(0) + ' A', x3 + 160 + i * cw + vw, y, 14, C.dim, { literal: true });
+        });
+        if (j === 0) rule(cv, x3 + 20, y + 20, w3 - 40);
+    });
+    // what it says
+    const y4 = TOP + h3 + gap, h4 = hh - h3 - gap;
+    UI.card(cv, x3, y4, w3, h4, 'What it says', { info: info('chgtips') });
+    let yy = y4 + 62;
+    (c.tips || []).forEach((tp) => {
+        const lines = UI.wrap(cv, tp.text, 14, w3 - 70);
+        if (yy + (lines.length - 1) * 18 > y4 + h4 - 12) return;
+        const k = tp.state === 'bad' ? C.red : tp.state === 'watch' ? C.amber : tp.state === 'ok' ? C.green : C.blue;
+        cv.circle(x3 + 28, yy - 5, 5, k);
+        lines.forEach((ln, i) => cv.text(ln, x3 + 44, yy + i * 18, 14, tp.state === 'tip' ? C.soft : C.text, { literal: true }));
+        yy += lines.length * 18 + 10;
+    });
 }
 
 /* ---------- Service ---------- */
@@ -949,7 +1016,7 @@ function appRowsFor(S) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, misfirePage];
+const PAGES = [overview, faults, battery, service, tyres, fluids, history, share, engine, driveCheck, misfirePage, chargingPage];
 
 /** Records one frame of Health on cv. t: seconds (for the animations). */
 function draw(cv, S, V, A, t) {
