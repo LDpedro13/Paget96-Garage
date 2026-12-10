@@ -3,6 +3,7 @@
 'use strict';
 // A request the transport rejects or fails ends at once with no answer instead of waiting out its whole
 // timeout (kit/runtime/diag.js physical()); a rejection from before the transport took the request is not its own.
+// The read only link paces on a steady clock, so a wall clock set back never stalls it (readonly-diag.js).
 //   node tests/diag_refuse.test.js
 const assert = require('assert');
 const path = require('path');
@@ -58,6 +59,20 @@ test('an answer still comes as before, and silence still waits its timeout', asy
     const r = await timed(q.physical(0x12, 0x22, [0x58, 0x53], 300));
     assert.strictEqual(r.v, null);
     assert.ok(r.ms >= 250, 'ended after ' + r.ms + ' ms');
+});
+
+test('a wall clock set back an hour does not stall the read only link (F306)', async () => {
+    const { ReadOnlyDiag } = require(path.join(__dirname, '..', 'kit', 'runtime', 'readonly-diag'));
+    const ro = new ReadOnlyDiag(pretend(answer), quiet);
+    await ro.init();
+    assert.ok(await ro.read(0x12, 0x5853, 500));
+    const real = Date.now, back = real() - 3600e3;
+    Date.now = () => back;                       // a time step from the car or GPS
+    try {
+        const r = await Promise.race([ro.read(0x12, 0x5853, 500), new Promise((res) => setTimeout(() => res('stalled'), 1500))]);
+        assert.notStrictEqual(r, 'stalled');
+        assert.ok(r && r[0] === 0x62);
+    } finally { Date.now = real; }
 });
 
 (async function () {

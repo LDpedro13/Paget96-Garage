@@ -54,6 +54,8 @@ function check(target, sid, data, functional) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** ms on a steady clock: pacing on the wall clock stalled every read for as long as a clock set back went back (F306). */
+function steady() { const t = process.hrtime(); return t[0] * 1e3 + t[1] / 1e6; }
 
 class ReadOnlyDiag {
     constructor(signals, log, opts) {
@@ -70,7 +72,8 @@ class ReadOnlyDiag {
         this.misses = {};             // address -> requests in a row without an answer
         this.stats = { sent: 0, replies: 0, missed: 0, silent: 0, blocked: 0, ms: 0, timed: 0 };
         this.chain = Promise.resolve();
-        this.next = 0;                // the earliest time the next request may go
+        this.now = (opts && opts.now) || steady;   // the clock the pacing goes by, never the wall clock
+        this.next = 0;                // the earliest time (this.now()) the next request may go
         this.gen = 0;                 // cancel() counts it up: older queued requests are dropped
         // units that went quiet with the car are asked again once it is in use
         diag.sleep.onWake(() => this.wake());
@@ -99,9 +102,9 @@ class ReadOnlyDiag {
             // parked and left: not sent, and no miss of the unit's
             if (LINKS.get(this).sleep.held()) { LINKS.get(this).sleep.skip(); return null; }
             this.stats.sent++;
-            const t0 = Date.now();
+            const t0 = this.now();
             const uds = await LINKS.get(this).physical(target, sid, d, timeoutMs || 1500, accept);
-            if (uds) { this.stats.ms += Date.now() - t0; this.stats.timed++; }
+            if (uds) { this.stats.ms += this.now() - t0; this.stats.timed++; }
             if (!uds) {
                 this.stats.missed++;
                 this.misses[target] = (this.misses[target] || 0) + 1;
@@ -110,7 +113,7 @@ class ReadOnlyDiag {
             }
             this.misses[target] = 0;
             this.stats.replies++;
-            if (uds[0] === 0x7F && uds[2] === 0x21) this.next = Math.max(this.next, Date.now() + 1000);      // busy: give it a second
+            if (uds[0] === 0x7F && uds[2] === 0x21) this.next = Math.max(this.next, this.now() + 1000);      // busy: give it a second
             return uds;
         });
     }
@@ -161,10 +164,10 @@ class ReadOnlyDiag {
         const gen = this.gen;
         const run = async () => {
             if (gen !== this.gen) return undefined;
-            const wait = Math.max(0, this.next - Date.now());
+            const wait = Math.max(0, this.next - this.now());
             if (wait) await sleep(wait);
             if (gen !== this.gen) return undefined;
-            try { return await fn(); } finally { this.next = Math.max(this.next, Date.now() + this.gapMs); }
+            try { return await fn(); } finally { this.next = Math.max(this.next, this.now() + this.gapMs); }
         };
         const p = this.chain.then(run, run);
         this.chain = p.catch(() => {});
