@@ -520,6 +520,19 @@ test('demo values per car: a diesel cooler and with AdBlue, an EV without engine
     assert.strictEqual(DEMO.setupFor(E.demoCar('ev')).opf, 'none');
 });
 
+test('Care: what keeps the filter healthy, judged only from what the app saw (owner 2026-12-10)', () => {
+    const now = 100 * M.DAY, d = (mins, ago) => ({ start: now - ago, mins: mins });
+    const empty = M.care({ now: now, withAsh: false });
+    assert(empty.every((x) => x.state === 'none' || x.state === 'tip'), 'nothing seen, nothing judged: ' + JSON.stringify(empty));
+    assert(!empty.some((x) => x.key === 'ash'), 'no ash item without the ash value');
+    const short = M.care({ now: now, drives: [d(3, 1e5), d(4, 2e5), d(6, 3e5), d(2, 4e5)], regens: [{ start: now - M.DAY, cut: true }], withAsh: true, ash: [[0, 2], [20000, 30], [40000, 40]] });
+    const by = {}; short.forEach((x) => { by[x.key] = x; });
+    assert(by.drives.state === 'watch' && by.steady.state === 'watch' && by.regen.state === 'watch' && by.ash.state === 'watch', JSON.stringify(short));
+    const good = M.care({ now: now, drives: [d(25, 1e5), d(30, 2e5)], regens: [{ start: now - M.DAY, mins: 12 }] });
+    const g = {}; good.forEach((x) => { g[x.key] = x; });
+    assert(g.drives.state === 'ok' && g.steady.state === 'ok' && g.regen.state === 'ok', JSON.stringify(good));
+});
+
 (async function () {
     let failed = 0;
     for (let i = 0; i < tests.length; i++) {

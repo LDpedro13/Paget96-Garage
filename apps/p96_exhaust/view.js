@@ -594,56 +594,68 @@ function opf(cv, S, V, A, t) {
 }
 
 /* ---------- Filter care ---------- */
+/*
+ * Care (owner 2026-12-10 01:36: "strasno kako prosto izgleda ... vise informacija, sve sto je jako bitno za care"): the
+ * week's drives and the ash on top, and under them what keeps the filter healthy, each judged from what the app saw
+ * (M.care): long enough drives, a steady drive a week, regenerations that finish, the ash, short cold starts, the oil.
+ */
+const careCol = (st) => (st === 'ok' ? C.green : st === 'watch' ? C.amber : st === 'tip' ? C.blue : C.dim);
 function care(cv, S, V, A, t) {
-    const lw = UI.pw(760), dv = M.drives(S.drives, S.at), withAsh = has(S, 'ash');
-    const w = withAsh ? lw : X1 - X0;
-    UI.card(cv, X0, TOP, w, UI.hh(), 'Your drives and the ' + fname(), { info: info('drives') });
-    const bx = X0 + 20, bw = w - 40;
-    const warn = dv.warn, c = warn ? [255, 186, 70] : [70, 210, 130];
-    cv.roundRect(bx, TOP + 52, bw, 80, 4, c.concat([34]));
-    cv.text(!dv.total ? 'No drives counted yet' : warn ? 'Mostly short drives this week' : 'Long enough drives this week', bx + 20, TOP + 88, 22, warn ? C.amber : C.green, { font: 'bold', literal: true });
-    cv.text(dv.total ? dv.short + ' of ' + dv.total + ' drives were under 10 min' + (warn ? ': the filter fills but cannot clean itself.' : '.') : 'Every drive with the head unit on counts.', bx + 20, TOP + 116, 15, C.text, { literal: true });
-    const max = Math.max(1, Math.max.apply(null, dv.counts)), cw = Math.floor(bw / 5), base = TOP + 322;
+    const dv = M.drives(S.drives, S.at), withAsh = has(S, 'ash'), gap = 14, hh = UI.hh();
+    const lw = Math.round((X1 - X0 - gap) * 0.42), h1 = withAsh ? Math.round((hh - gap) / 2) : hh;
+    // the week's drives by length
+    UI.card(cv, X0, TOP, lw, h1, 'Your drives this week', { info: info('drives') });
+    const bx = X0 + 20, bw = lw - 40, warn = dv.warn;
+    cv.text(!dv.total ? 'none yet' : dv.short + ' of ' + dv.total + ' under 10 min', bx, TOP + 74, 16, !dv.total ? C.dim : warn ? C.amber : C.green, { font: 'bold', literal: true });
+    const max = Math.max(1, Math.max.apply(null, dv.counts)), cw = Math.floor(bw / 5), base = TOP + h1 - 34, top = TOP + 96, bh = base - top - 20;
     dv.counts.forEach((n, i) => {
-        const h = UI.glide('ex|drv|' + i, n / max * 130, null, 10), x = bx + i * cw;
-        if (h > 4) cv.roundRect(x + 18, base - h, cw - 36, h, 14, i < 2 ? C.amber : C.green);
-        cv.text(String(n), x + cw / 2, base - h - 12, 16, C.text, { font: 'bold', align: 'center', literal: true });
+        const h = UI.glide('ex|drv|' + i, n / max * bh, null, 10), x = bx + i * cw;
+        if (h > 4) cv.roundRect(x + 16, base - h, cw - 32, h, 10, i < 2 ? C.amber : C.green);
+        cv.text(String(n), x + cw / 2, base - h - 8, 15, n ? C.text : C.dim, { font: 'bold', align: 'center', literal: true });
         cv.text(dv.labels[i], x + cw / 2, base + 22, 14, C.dim, { align: 'center', literal: true });
     });
     cv.fillRect(bx, base, bw, 1, C.hair);
-    UI.fitText(cv, 'Tip: one steady drive of 15 to 20 minutes lets it regenerate.', bx, TOP + UI.hh() - 16, 15, C.green, { literal: true }, bw);
-    if (!withAsh) return;
-    // ash over km, the line to "about full" (an estimate)
-    const rx = X0 + lw + 14, rw = X1 - rx, af = M.ashFuture(S.ash, M.ASH_FULL);
-    UI.card(cv, rx, TOP, rw, UI.hh(), fname() + ' life (ash)', { info: info('ash') });
-    const px = rx + 70, pw = rw - 330, py = TOP + 60, ph = 196, lo = 0, hi = 60, kmMax = Math.max(1000, S.kmNow || 1000);
-    for (let g = 0; g <= 60; g += 15) {
+    if (withAsh) ashCard(cv, S, X0, TOP + h1 + gap, lw, hh - h1 - gap);
+    // what keeps it healthy, each with how it stands now (M.care)
+    const items = M.care({ drives: S.drives, regens: S.regens, ash: S.ash, starts: S.starts, now: S.at, withAsh: withAsh });
+    const rx = X0 + lw + gap, rw = X1 - rx, row = Math.floor((hh - 66) / items.length);
+    UI.card(cv, rx, TOP, rw, hh, 'What keeps the ' + fname() + ' healthy', { info: info('drives') });
+    items.forEach((it, i) => {
+        const y = TOP + 58 + i * row, col = careCol(it.state), mark = it.state === 'ok' ? 'v' : it.state === 'watch' ? '!' : it.state === 'tip' ? 'i' : '-';
+        cv.circle(rx + 34, y + 16, 12, col);
+        cv.text(mark, rx + 34, y + 21, 14, C.dark, { font: 'bold', align: 'center', literal: true });
+        cv.text(it.title, rx + 58, y + 22, 18, C.text, { font: 'bold', literal: true });
+        cv.text(it.word, rx + rw - 24, y + 22, 16, col, { font: 'bold', align: 'right', literal: true });
+        UI.fitText(cv, it.detail, rx + 58, y + 44, 14, C.soft, { literal: true }, rw - 82);
+        if (i < items.length - 1) rule(cv, rx + 58, y + row - 5, rw - 82);
+    });
+}
+/** The ash over km, the line to "about full" (an estimate), and how long until full. */
+function ashCard(cv, S, rx, ry, rw, rh) {
+    const af = M.ashFuture(S.ash, M.ASH_FULL);
+    UI.card(cv, rx, ry, rw, rh, fname() + ' life (ash)', { info: info('ash') });
+    const px = rx + 56, pw = rw - 300, py = ry + 58, ph = rh - 100, hi = 60, kmMax = Math.max(1000, S.kmNow || 1000);
+    for (let g = 0; g <= 60; g += 30) {
         const yy = py + ph - g / hi * ph;
         cv.fillRect(px, Math.round(yy), pw, 1, C.line);
         cv.text(g + (g === 60 ? ' g' : ''), px - 10, yy + 5, 13, C.dim, { align: 'right', literal: true });
     }
     const fy = py + ph - M.ASH_FULL / hi * ph;
     cv.line(px, fy, px + pw, fy, 2, C.red);
-    cv.text('about full (' + M.ASH_FULL + ' g, an estimate)', px + 6, fy - 8, 13, C.red, { literal: true });
-    // the axis in the chosen distance unit; the points stay placed by km
-    for (let k = 0; k <= 4; k++) cv.text(k === 4 ? R.thousands(U.dist(kmMax) / 1000) + 'k ' + U.distU : R.thousands(U.dist(kmMax * k / 4) / 1000) + (k ? 'k' : ''), px + pw * k / 4, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
+    cv.text('about full, ' + M.ASH_FULL + ' g (an estimate)', px + 6, fy - 8, 13, C.red, { literal: true });
+    for (let k = 0; k <= 4; k += 2) cv.text(k === 4 ? R.thousands(U.dist(kmMax) / 1000) + 'k ' + U.distU : R.thousands(U.dist(kmMax * k / 4) / 1000) + (k ? 'k' : ''), px + pw * k / 4, py + ph + 22, 13, C.dim, { align: 'center', literal: true });
     const pts = (S.ash || []).map((p) => [px + pw * Math.min(1, p[0] / kmMax), py + ph - Math.min(hi, p[1]) / hi * ph]);
     if (pts.length > 1) UI.curve(cv, pts, 3, '#9fb0c8');
     if (af && af.kmLeft != null && pts.length) {
         const end = pts[pts.length - 1];
-        // the trend dots stay inside the chart, clear of the numbers beside it
         for (let i = 1; i <= 6 && end[0] + i * 10 <= px + pw; i++) cv.circle(end[0] + i * 10, end[1] - i * 1.2, 2.5, C.green);
     }
-    const tx = px + pw + 30;
-    cv.text(af ? Math.round(af.now) + ' g now' : '--', tx, TOP + 98, 24, C.text, { font: 'bold', literal: true });
-    if (af && af.per1000 != null) {
-        cv.text('grows about ' + (af.per1000 / U.dist(1)).toFixed(1) + ' g', tx, TOP + 126, 15, C.dim, { literal: true });
-        cv.text('per 1 000 ' + U.distU, tx, TOP + 146, 15, C.dim, { literal: true });
-    }
-    cv.text('Full of ash in', tx, TOP + 192, 15, C.dim, { literal: true });
-    cv.text(af && af.kmLeft != null ? 'about ' + dist(af.kmLeft) : 'not known yet', tx, TOP + 220, 21, af && af.kmLeft != null ? C.green : C.dim, { font: 'bold', literal: true });
-    cv.text('An estimate from how fast the ash grew so far (distance counted by the app). Ash never', rx + 20, TOP + 330, 14, C.dim, { literal: true });
-    cv.text('burns off; a filter full of ash is cleaned or replaced at a workshop.', rx + 20, TOP + 352, 14, C.dim, { literal: true });
+    const tx = px + pw + 30, tw = rx + rw - 20 - tx;
+    cv.text(af ? Math.round(af.now) + ' g now' : '--', tx, ry + 84, 24, C.text, { font: 'bold', literal: true });
+    if (af) UI.bar(cv, tx, ry + 98, tw, 8, Math.min(1, af.now / M.ASH_FULL), af.now >= M.ASH_FULL * 0.75 ? 'warm' : 'ok', 'ex|ashbar');
+    if (af && af.per1000 != null) UI.fitText(cv, '+' + (af.per1000 / U.dist(1)).toFixed(1) + ' g per 1 000 ' + U.distU, tx, ry + 128, 14, C.dim, { literal: true }, tw);
+    cv.text('Full of ash in', tx, ry + 154, 14, C.dim, { literal: true });
+    UI.fitText(cv, af && af.kmLeft != null ? 'about ' + dist(af.kmLeft) : 'not known yet', tx, ry + 178, 20, af && af.kmLeft != null ? C.green : C.dim, { font: 'bold', literal: true }, tw);
 }
 
 /* ---------- Cold start ---------- */

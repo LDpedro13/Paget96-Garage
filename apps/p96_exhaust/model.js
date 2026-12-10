@@ -271,6 +271,38 @@ function ashFuture(samples, full) {
     return { now: now, per1000: slope * 1000, kmLeft: Math.max(0, Math.round((full - now) / slope / 1000) * 1000), full: full };
 }
 
+/**
+ * The Care page's checklist: what keeps the filter healthy, each with how it stands now from what the app saw.
+ * o = { drives, regens, ash (samples), starts, now, withAsh }. Returns [{ key, title, state: 'ok' | 'watch' | 'none', word, detail }].
+ * Only what the app measured is judged; the oil is advice (state 'tip'), never a verdict.
+ */
+function care(o) {
+    const now = o.now, dv = drives(o.drives, now), week = (o.drives || []).filter((d) => now - d.start <= WEEK && d.mins > 0.5);
+    const longest = week.reduce((m, d) => Math.max(m, d.mins), 0), out = [];
+    out.push(!dv.total ? { key: 'drives', title: 'Long enough drives', state: 'none', word: 'no drives yet', detail: 'Every drive with the head unit on counts.' }
+        : { key: 'drives', title: 'Long enough drives', state: dv.warn ? 'watch' : 'ok', word: dv.warn ? 'mostly short' : 'good',
+            detail: dv.short + ' of ' + dv.total + ' drives this week were under 10 min' + (dv.warn ? ': it fills but cannot clean itself.' : '.') });
+    out.push(!dv.total ? { key: 'steady', title: 'A steady drive a week', state: 'none', word: 'not known yet', detail: '15 to 20 min above 2 000 rpm lets it clean itself.' }
+        : { key: 'steady', title: 'A steady drive a week', state: longest >= 15 ? 'ok' : 'watch', word: longest >= 15 ? 'done' : 'still to do',
+            detail: 'The longest this week: ' + Math.round(longest) + ' min. 15 to 20 min above 2 000 rpm lets it clean itself.' });
+    const seen = (o.regens || []).filter((r) => !r.unseen), last = (o.regens || [])[0];
+    out.push(!last ? { key: 'regen', title: 'Regenerations finish', state: 'none', word: 'none seen yet', detail: 'The app keeps each one it sees while it is open.' }
+        : last.cut ? { key: 'regen', title: 'Regenerations finish', state: 'watch', word: 'last one cut short', detail: 'The engine was switched off during it. Next time keep driving until it ends.' }
+            : { key: 'regen', title: 'Regenerations finish', state: 'ok', word: 'good', detail: 'The last one finished, ' + ago(last.start, now) + '.' + (seen.length > 1 ? ' ' + seen.filter((r) => r.cut).length + ' of the last ' + Math.min(5, seen.length) + ' were cut short.' : '') });
+    if (o.withAsh) {
+        const af = ashFuture(o.ash, ASH_FULL);
+        out.push(!af ? { key: 'ash', title: 'Ash', state: 'none', word: 'not known yet', detail: 'The engine unit counts it; the app keeps how it grows.' }
+            : { key: 'ash', title: 'Ash', state: af.now >= ASH_FULL * 0.75 ? 'watch' : 'ok', word: Math.round(af.now / ASH_FULL * 100) + ' % of about ' + ASH_FULL + ' g',
+                detail: af.now >= ASH_FULL * 0.75 ? 'Near full: a workshop cleans or replaces the filter.' : 'Ash never burns off. It grows slowly with the oil the engine burns.' });
+    }
+    const cw = coldWeek(o.starts, now);
+    out.push({ key: 'cold', title: 'Short cold starts', state: cw.short >= 3 ? 'watch' : cw.count ? 'ok' : 'none', word: cw.short >= 3 ? cw.short + ' this week' : cw.count ? 'good' : 'none this week',
+        detail: 'A cold engine switched off within 5 min makes the most soot and fuel in the oil.' });
+    out.push({ key: 'oil', title: 'The right oil', state: 'tip', word: 'tip',
+        detail: 'Ash comes from oil. The oil your manual names, kept between min and max, makes the least.' });
+    return out;
+}
+
 /* ---------- cold start ---------- */
 
 /** The catalyst works from about this exhaust temperature (light-off, unsure: 250 to 350 °C for a petrol catalyst). */
@@ -534,6 +566,6 @@ function kindsFor(caps) {
 }
 
 module.exports = {
-    levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, ashFuture, ASH_FULL, lightOff,
+    levelAt, migrateSetup, CT, CATALOG, CATALOG_DIESEL, catalogFor, regenAsked, untilByAverage, burntText, decode, Regen, untilNext, averageGap, REGEN_HOT, REGEN_COOL, drives, BUCKETS, care, ashFuture, ASH_FULL, lightOff,
     LIGHT_OFF, COLD_COOLANT, keepDrive, coldWeek, SETUP, SETUP_DEFAULT, sound, tips, flapWeek, hm, ago, clock, fmtThousands, loadDays,
     CAPS, ALL_CAPS, has, found, TABS, HOME, tabsFor, pagesFor, groupsFor, kindsFor, capsForCar, engineFor, DAY, WEEK, MIN };
