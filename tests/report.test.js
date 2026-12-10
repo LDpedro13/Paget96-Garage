@@ -81,6 +81,23 @@ test('the QR log: a crash says where too (kit/runtime/qrlog.js, F348)', () => {
     assert.ok(lines.indexOf('18:00:03 exit code 1') >= 0, 'an info line takes no place');
 });
 
+test('the QR log keeps the SDK lines on making the screens, and the no screens error names the start reason (F335)', () => {
+    const QL = require(path.join(ROOT, 'kit', 'runtime', 'qrlog'));
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96qrlog-')), 'app.log');
+    fs.writeFileSync(f, '2026-12-10T18:00:01.000Z SDK_INFO conditionalLoading: CONFIG_STATE, resources not loaded\n' +
+        '2026-12-10T18:00:01.100Z SDK_INFO _createRhmiApplication skipped\n' +
+        '2026-12-10T18:00:01.200Z SDK_INFO some other chatter\n' +
+        '2026-12-10T18:00:01.300Z SDK_WARN resource slow\n' +
+        '2026-12-10T18:00:02.000Z ERROR the SDK created no RHMI application (start reason CONFIG_STATE, 900 ms), so ...\n');
+    const t = QL.logText(f);
+    assert.ok(/SDK_INFO conditionalLoading: CONFIG_STATE/.test(t), t);
+    assert.ok(/SDK_INFO _createRhmiApplication skipped/.test(t), t);
+    assert.ok(/SDK_WARN resource slow/.test(t), t);
+    assert.ok(!/other chatter/.test(t), 'the SDK\'s other info stays out');
+    const src = fs.readFileSync(path.join(ROOT, 'kit', 'runtime', 'mgu.js'), 'utf8');
+    assert.ok(/created no RHMI application \(start reason ' \+ \(app\.startReason/.test(src), 'the error names the start reason');
+});
+
 test('settings: only the ones changed from their defaults', () => {
     const f = facts({ get: (k) => ({ fps: 30, units: 'imperial', renderer: 'auto', layout: 'full' })[k] });
     assert.deepStrictEqual(f.changed, [['fps', 30], ['units', 'imperial']]);

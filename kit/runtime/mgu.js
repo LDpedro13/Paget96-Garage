@@ -793,7 +793,7 @@ async function runInner(impl) {
     if (!app.rhmiApplication) {
         // The SDK did not create the app's screens: nothing can be shown. Stay up (idle) rather than throw: a
         // crash makes CorruptAppsHandler wipe the app's data, and a second one uninstalls it (issue #39).
-        log.error('the SDK created no RHMI application, so the app has no screens and does not start. ' +
+        log.error('the SDK created no RHMI application (start reason ' + (app.startReason || 'not known') + ', ' + upMs() + ' ms), so the app has no screens and does not start. ' +
             'Causes: the SDK config has rhmiLoadingEnabled off (an SDK extracted from a newer donor app; build.py ' +
             'turns it on - rebuild the app), a CONFIG_STATE start, or the HMI could not load the app\'s resources ' +
             '(see the SDK_ lines above). Idle until MainApp stops it.');

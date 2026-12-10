@@ -40,6 +40,7 @@ function dictionary() {
     return dict || null;
 }
 const MAX_PAGES = 8, LINE_MAX = 300, SDK_MAX = 160, TAIL_BYTES = 128 * 1024;
+const SDK_SCREENS = /conditionalLoading|_createRhmiApplication|rhmiLoading/;
 
 /**
  * A stack line's place as "file.js:line" ("    at f (/data/apps/x/main.js:120:7)" -> "main.js:120"), or null for
@@ -75,9 +76,11 @@ function logText(file) {
         }
         err = null;
         if (/^(loop MAIN|display: \d)/.test(m[4])) return; // frame-rate lines
-        // BMW's SDK: its errors only, cut short (they run to whole stack dumps); its warnings and info left out
-        if (/^SDK_/.test(m[3]) && m[3] !== 'SDK_ERROR') return;
-        const msg = m[4].slice(0, m[3] === 'SDK_ERROR' ? SDK_MAX : LINE_MAX);
+        // BMW's SDK: its errors and warnings, cut short (they run to whole stack dumps); of its info only the lines on
+        // making the app's screens, which say why an app got none (F335)
+        const sdk = /^SDK_/.test(m[3]);
+        if (sdk && m[3] !== 'SDK_ERROR' && m[3] !== 'SDK_WARN' && !SDK_SCREENS.test(m[4])) return;
+        const msg = m[4].slice(0, sdk ? SDK_MAX : LINE_MAX);
         if (msg === last) return;                          // the same line again
         last = msg;
         if (m[1] !== day) { day = m[1]; out.push('-- ' + day + ' (UTC)'); }
