@@ -203,6 +203,9 @@ const ok = (s) => console.log('ok   ' + s);
     if (fs.existsSync('/tmp')) await until('the other apps are told', () => { const o = says(); return !!o && o.rgb.join() === M.sport.join(); });
     drive('ECO_PRO_EFFICIENT');
     await until('Eco Pro', () => vals().every((c) => is(c, M.eco)));
+    // a mode of a moment does not colour anything (owner 2026-12-10: every app red for about 7 s with no change)
+    const steady = (ms) => (async () => { for (const end = Date.now() + ms; Date.now() < end;) { await sleep(50); await renderFn(); assert.ok(vals().every((c) => is(c, M.eco)), 'a flick to Sport changed the cabin'); const o = says(); assert.ok(!o || o.rgb.join() !== M.sport.join(), 'a flick to Sport was told to the other apps'); } })();
+    drive('SPORT_DYNAMIC'); const watch = steady(5000); await sleep(1500); drive('ECO_PRO_EFFICIENT'); await watch;
     await tap('p96button|lmodesdone');
     ok('a change of drive mode colours the whole cabin, a region with its own colour too');
 

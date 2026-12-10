@@ -214,9 +214,25 @@ mgu.run({
         V.modes = Object.assign({}, P.MODE_COLOURS, settings.get('modeColours') || {});
         const driveMode = new DM.DriveMode(), modeNow = () => DM.modeClass(driveMode.now());
         const keepModes = () => { try { settings.set('modeColours', V.modes, 'app'); } catch (e) { /* not saved */ } };
-        let modeOn = null;
-        const modeColour = (force) => {
-            const m = modeNow(), was = modeOn;
+        let modeOn = null, modePend = null;
+        /*
+         * A new drive mode counts once it holds MODE_HOLD_MS, as in lib/ambient.js (owner 2026-12-10 01:34: in Comfort with no
+         * change every app went red for about 7 s and back). A value of a moment (M Drive's engine setting or the usual mode
+         * flicking while the car starts something) turned the cabin and every app to that mode's colour and back. The
+         * first mode after the start, and a colour picked by hand (force), go at once.
+         */
+        const MODE_HOLD_MS = 3000;
+        const modeColour = (force, held) => {
+            const m = modeNow();
+            if (!force && !held && m && modeOn && m !== modeOn) {
+                if (modePend && modePend.m === m) return;
+                if (modePend) clearTimeout(modePend.t);
+                log.info('lights: drive mode ' + m + ' seen, waiting ' + MODE_HOLD_MS / 1000 + ' s for it to hold');
+                modePend = { m: m, t: setTimeout(() => { modePend = null; if (modeNow() === m) modeColour(false, true); }, MODE_HOLD_MS) };
+                return;
+            }
+            if (modePend && m === modeOn) { clearTimeout(modePend.t); log.info('lights: drive mode ' + modePend.m + ' did not hold'); modePend = null; }
+            const was = modeOn;
             if (m) modeOn = m;
             if (!V.modes.on || !m || (m === was && !force)) return;
             const rgb = V.modes[m], up = V.scene.upper, regions = Object.keys(V.regionColours);
