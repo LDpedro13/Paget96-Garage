@@ -54,7 +54,8 @@ and an "Electric modes" rule (Hybrid Eco, Electric, Electric individual: close) 
 The exhaust flap, the way upstream's
 [Engine Config](https://github.com/cauliflowermossgrape/idrive7-apps/tree/main/apps/live_adjustments) does it:
 BMW's own flap control on the engine unit (2F 60 FD: open at 10 %, close at 90 %, hand back), sent again every
-15 s because the engine unit lets a tester's command go after about 20 s. It works at once, there is no arming
+15 s because the engine unit lets a tester's command go after about 20 s. When the engine unit answers "not now"
+(for example while driving), the hold goes on and the command goes again 15 s later. It works at once, there is no arming
 step; CAR hands the flap back to the car. Opening the app sends nothing by itself; a command
 leaves only on a button press, a change of what your rules decide, or the car coming up with OPEN, CLOSE or AUTO
 kept. What was asked, whether the engine unit took it and what was read back are shown apart, and a request is

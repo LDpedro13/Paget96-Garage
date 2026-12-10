@@ -97,7 +97,8 @@ function fakeLink(opts) {
         if (armed !== true) throw new Error('not armed');
         link.sent.push(unit.addr.toString(16) + ' ' + kind);
         link.pct = kind === 'open' ? 10 : kind === 'closed' ? 90 : 50;
-        return new Promise((r) => setTimeout(() => r({ ok: o.refuse !== true, detail: o.refuse ? 'not now (conditions)' : 'accepted' }), o.delay || 0));
+        const refuse = typeof o.refuse === 'function' ? o.refuse() : o.refuse === true;
+        return new Promise((r) => setTimeout(() => r({ ok: !refuse, detail: refuse ? 'not now (conditions)' : 'accepted', notNow: refuse }), o.delay || 0));
     }, readFlap() { return Promise.resolve(o.noRead ? null : link.pct); } };
     return link;
 }
@@ -160,6 +161,23 @@ test('hold: OPEN sent again every hold period while armed, stops on CAR', async 
     await new Promise((r) => setTimeout(r, 50));
     assert.strictEqual(link.sent.length, m);
     c.stop();
+});
+test('hold: a "not now" from the engine unit keeps the hold, it goes again next period (F254)', async () => {
+    let n = 0;
+    const link = fakeLink({ refuse: () => ++n <= 2 }), c = new F.FlapControl({ link: link, armed: () => true, hold: () => true, holdMs: 15 });
+    c.setUnits([{ addr: 0x12, el: true }]);
+    await c.set('both', 'OPEN', true);
+    assert.strictEqual(c.view('both').accepted, false);
+    const t0 = Date.now();
+    while (link.sent.length < 3 && Date.now() - t0 < 2000) await new Promise((r) => setTimeout(r, 10));
+    assert.ok(link.sent.length >= 3, 'sent again ' + link.sent.length);
+    assert.strictEqual(c.view('both').accepted, true, 'taken once the car allows it');
+    c.stop();
+    const l2 = fakeLink({ refuse: true }), c2 = new F.FlapControl({ link: l2, armed: () => true, hold: () => false, holdMs: 15 });
+    c2.setUnits([{ addr: 0x12, el: true }]);
+    await c2.set('both', 'OPEN', true);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.strictEqual(l2.sent.length, 1, 'Hold off: not sent again');
 });
 test('hold: nothing is sent again once engine and ignition are off; it goes again when the car is on', async () => {
     let on = true;
@@ -262,6 +280,12 @@ test('through an MHD map: MHD\'s own control first, held while driving; a unit w
     assert.strictEqual(v.mhd, false, 'refused once: not asked again');
     await b.l.send(v, 'open', true, { mhd: true });
     assert.deepStrictEqual(b.sent, ['2 2', '60 fd 3 23 28', '60 fd 3 3 e8']);
+    const n = mk(false);
+    n.l.testDiag.physical = async (addr, sid, data) => { n.sent.push(data.map((b) => b.toString(16)).join(' ')); return [0x7F, 0x2F, 0x22]; };
+    const x = { addr: 0x12, el: true }, rn = await n.l.send(x, 'open', true, { mhd: true });
+    assert.ok(!rn.ok && rn.notNow && rn.via === 'mhd', 'not now from MHD');
+    assert.ok(x.mhd !== false, '"not now" is no proof there is no MHD (F254)');
+    assert.deepStrictEqual(n.sent, ['2 1'], 'the BMW override is not tried in its place');
     const c = mk(true), w = { addr: 0x12, el: true };
     await c.l.send(w, 'open', true, {});
     assert.deepStrictEqual(c.sent, ['60 fd 3 3 e8'], 'the setting off: never MHD');

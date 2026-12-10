@@ -171,7 +171,8 @@ class ExLink {
      * Sends one flap request ('open', 'closed' or 'oem') to one unit. armed must be true (the setting, checked again
      * by the caller); a refused 60 FD goes to the controlled flap (61 1E) where the unit has one, and a hand back goes
      * to what took the flap. o.mhd (the setting Through an MHD map): MHD's own control first, BMW's where the unit
-     * refuses it. Resolves { ok, detail, via }.
+     * refuses it. Resolves { ok, detail, via, notNow }: notNow when the unit said "not now" (NRC 22, for example a write
+     * while driving), which is no proof that it cannot (F254).
      */
     async send(unit, kind, armed, o) {
         o = o || {};
@@ -184,7 +185,7 @@ class ExLink {
             const echo = data.slice(0, 3);
             const u = await diag.physical(unit.addr, 0x2F, data, 3000, (x) => (x[0] === 0x6F && echo.every((b, i) => x[i + 1] === b)) || (x[0] === 0x7F && x[1] === 0x2F));
             if (!u) return { ok: false, detail: 'no answer' };
-            if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')' };
+            if (u[0] === 0x7F) return { ok: false, detail: NRC[u[2]] || 'refused (' + hex2(u[2]) + ')', notNow: u[2] === 0x22 };
             return { ok: true, detail: 'accepted' };
         };
         let r = null, via = 'el';
@@ -197,6 +198,8 @@ class ExLink {
         if (kind !== 'oem' && o.mhd && unit.mhd !== false) {
             const m = await go(REQ.mhd[kind]);
             if (m.ok) { unit.mhd = true; unit.viaMhd = true; return { ok: true, detail: m.detail, via: 'mhd' }; }
+            // "not now" says nothing about MHD: asked again next time, and BMW's override is not tried in its place
+            if (m.notNow) return { ok: false, detail: m.detail, via: 'mhd', notNow: true };
             if (m.detail !== 'no answer') { unit.mhd = false; this.log.info('flap: no MHD on ' + hex2(unit.addr) + ' (' + m.detail + '), BMW\'s control'); }
         }
         if (kind === 'oem') {
@@ -208,7 +211,7 @@ class ExLink {
             if (!(r && r.ok) && unit.ger) {
                 const first = r;
                 r = await go(REQ.ger[kind]); via = 'ger'; unit.viaGer = !!r.ok;
-                if (!r.ok && first) r = { ok: false, detail: '60FD ' + first.detail + ', 611E ' + r.detail };
+                if (!r.ok && first) r = { ok: false, detail: '60FD ' + first.detail + ', 611E ' + r.detail, notNow: !!(first.notNow || r.notNow) };
             }
         }
         return Object.assign({ via: via }, r || { ok: false, detail: 'no flap on this unit' });
