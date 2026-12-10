@@ -12,6 +12,7 @@
  *   cr.on('layer', (ref, state, reason) => { ... });   // shown, waiting, suspended, stalled, hidden, error
  *   cr.on('target', (name, state, holder, reason, guideDisabled, disabled) => { ... });
  *   cr.on('budget', (capKb, maxKb, reason) => { ... });
+ *   cr.on('quarantine', (reason) => { ... });   // held off until the next ignition, nothing sent
  *   cr.on('ready', () => cr.pixels(badge, null, rgba));   // after every (re)connect
  *   cr.connect();
  *   ...
@@ -206,6 +207,7 @@ class ClusterRender extends EventEmitter {
 
     _event(ev) {
         if (ev.ev === 'hello') {
+            this.quarantined = null;
             this.backend = ev.backend;
             this.targets = ev.targets;
             this.ready = true;
@@ -222,13 +224,21 @@ class ClusterRender extends EventEmitter {
             this.emit('refused', ev.op, ev.ref, ev.reason);
         } else if (ev.ev === 'status') {
             this.emit('status', ev.text);
+        } else if (ev.ev === 'quarantine') {
+            /* The service holds this app off until the next ignition (its
+             * layers made the cluster restart twice): nothing is sent but a
+             * hello at a reconnect, which a hello answer clears. */
+            this.quarantined = String(ev.reason || 'quarantined');
+            this.ready = false;
+            this.emit('quarantine', this.quarantined);
         }
     }
 
-    _send(obj) { this._write(jsonMessage(obj)); }
+    _send(obj) { this._write(jsonMessage(obj), obj && obj.op === 'hello'); }
 
-    _write(m) {
+    _write(m, hello) {
         if (!this.sock || !this.connected) return;
+        if (this.quarantined && !hello) return;
         if (!this.sock.write(m)) this.blocked = true;
     }
 

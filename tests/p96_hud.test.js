@@ -109,6 +109,37 @@ console.log('ok   p96_hud glass');
     assert.strictEqual(g.says(), 'off');
     console.log('ok   p96_hud says why the renderer will not draw');
 }
+// F194: cluster-render holds the app off until the next ignition ({"ev":"quarantine"} in place of the hello): the client
+// sends nothing but a hello, the page says why, a hello clears it
+{
+    const EventEmitter = require('events');
+    const { ClusterRender } = require('../apps/p96_hud/cluster_render_client');
+    const c = new ClusterRender('p96_test'), sent = [];
+    c.sock = { write(m) { sent.push(m); return true; } }; c.connected = true;
+    let heard = null;
+    c.on('quarantine', (r) => { heard = r; });
+    c._event({ ev: 'quarantine', reason: 'two cluster restarts in 10 min' });
+    assert.strictEqual(heard, 'two cluster restarts in 10 min');
+    assert.strictEqual(c.ready, false);
+    c._send({ op: 'set', ref: 1 }); c._write(Buffer.from([1, 2, 3]));
+    assert.strictEqual(sent.length, 0, 'nothing sent while held off');
+    c._send({ op: 'hello', app: 'p96_test' });
+    assert.strictEqual(sent.length, 1, 'a hello still goes at a reconnect');
+    c._event({ ev: 'hello', backend: 'gl', targets: 'hud' });
+    c._send({ op: 'set', ref: 1 });
+    assert.strictEqual(sent.length, 2, 'a hello answer ends it');
+    c.sock = null; c.removeAllListeners();
+    const g = new G.Glass({ info() {}, warn() {} }), cr = new EventEmitter();
+    Object.assign(cr, { ready: false, targets: '', connect() {}, close() {}, set() {}, status() {}, pixels: () => true, image: () => 1, drop() {} });
+    g._client = () => cr;
+    g.show('on', {}, Object.assign(D.frameAt(1000), { layout: 'drive' }), 1000);
+    cr.emit('quarantine', 'two cluster restarts in 10 min');
+    assert.ok(/^refused: held off until the next drive/.test(g.says()), g.says());
+    cr.targets = 'hud:800x480'; cr.ready = true; cr.emit('ready');
+    assert.strictEqual(g.says(), 'off', 'a hello clears it');
+    g.show('off');
+    console.log('ok   p96_hud quarantine: nothing sent, the reason shown');
+}
 // T81: nothing on the HUD until the car's display is up for a while; the renderer turned it off: said, nothing sent
 {
     const R = require('../apps/p96_hud/ready'), EventEmitter = require('events');

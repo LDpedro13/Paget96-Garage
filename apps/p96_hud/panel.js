@@ -99,6 +99,11 @@ class Panel {
             if (op === 'cutout') this._drop();
         });
         this.cr.on('budget', (capKb) => { this.capKb = capKb > 0 ? capKb : null; });
+        // held off until the next ignition (F194): the client sends nothing more, the page says why
+        this.cr.on('quarantine', (reason) => {
+            this.state = 'held off until the next drive (' + String(reason || 'cluster restarts') + ')';
+            this.log.warn('cluster: quarantined by cluster-render: ' + reason);
+        });
         this.cr.connect();
     }
     _drop() {

@@ -144,6 +144,12 @@ class Glass {
             this.log.warn('hud: refused ' + op + ': ' + reason);
             if (op === 'hello' || !this.cr.ready || (ref && ref === this.layer)) this.why = String(reason || op || 'no reason given');
         });
+        // held off until the next ignition (F194: our layers made the cluster restart twice in 10 min): the client sends
+        // nothing more, the page says why
+        this.cr.on('quarantine', (reason) => {
+            this.why = 'held off until the next drive (' + String(reason || 'cluster restarts') + ')';
+            this.log.warn('hud: quarantined by cluster-render: ' + reason);
+        });
         this.cr.on('layer', (ref, state, reason) => {
             if (!ref || ref !== this.layer) return;
             if (state === 'error') { this.why = String(reason || 'layer error'); this.log.warn('hud: layer error: ' + this.why); } else this.why = '';
