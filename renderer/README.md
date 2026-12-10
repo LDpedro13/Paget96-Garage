@@ -44,7 +44,9 @@ another program's unit, no install script, no HMI page template (`embed = 0`), n
 the one another tool installed, if any), no community socket. It does not say it "provides a renderer", so the Store
 never lets the Store's own renderer be removed because of it. While it runs it holds a socket in `/run/p96-renderd`
 and, only while one of our apps claims touch, the nft table `p96_render`; the unit removes that table when it stops.
-After five failed starts in ten minutes it stops trying, and the apps draw through the Store's renderer.
+After five starts in ten minutes it stops trying, and the apps draw through the Store's renderer. The unit counts
+them itself (`/run/p96-renderd.starts`), because the Store's deploy replaces every tool unit's start limit with 20
+starts in ten minutes.
 
 ## What is different from the upstream renderer
 

@@ -94,11 +94,51 @@ check('popup watch in log mode (the car run reports which popups it sees)', () =
     assert.strictEqual(ours.popup_watch, 'log');
 });
 check('the unit runs our binary with our conf and removes only our touch table', () => {
-    assert.ok(unit.indexOf('ExecStart=/var/opt/p96-renderd/current/p96-renderd -c /var/opt/p96-renderd/current/p96-renderd.conf') >= 0);
+    assert.ok(/^ExecStart=\/bin\/sh -c '.*; exec \/var\/opt\/p96-renderd\/current\/p96-renderd -c \/var\/opt\/p96-renderd\/current\/p96-renderd\.conf'$/m.test(unit));
+    assert.strictEqual((unit.match(/^ExecStart=/mg) || []).length, 1);
     assert.ok(unit.indexOf('RuntimeDirectory=p96-renderd') >= 0);
     assert.ok(/nft delete table ip p96_render\b/.test(unit));
     assert.ok(!/mgu_render|idrive7_render|mgu-render\b|idrive7-renderd/.test(unit.replace(/^#.*$/mg, '')));
     assert.ok(/StartLimitBurst=\d+/.test(unit), 'a failing renderer gives up');
+});
+// F331: the Store's deploy lays zz-mgu-deploy-limits.conf (20 starts in 600 s) over every tool unit, replacing
+// StartLimitBurst=5; ExecStart counts its own starts. Its shell is run here as systemd would hand it to sh ($$ and %%
+// unescaped), with the times file in a temporary folder and the binary replaced by a marker.
+const sh = cp.spawnSync('sh', ['-c', 'exit 0']);
+if (sh.error || sh.status !== 0) console.log('skip the start count: no sh here');
+else check('the sixth start within 600 s ends with success at once, older and wrong times do not count (F331)', () => {
+    const line = /^ExecStart=\/bin\/sh -c '(.*)'$/m.exec(unit)[1];
+    const os = require('os');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'p96-starts-'));
+    const file = path.join(dir, 'starts').replace(/\\/g, '/');
+    const script = line.replace(/\$\$/g, '$').replace(/%%/g, '%')
+        .split('/run/p96-renderd.starts').join(file)
+        .split('/run/wayland/wayland-0').join(file)                    // a file, not a socket: use -e below
+        .replace('[ ! -S ', '[ ! -e ')
+        .replace(/exec \/var\/opt\/p96-renderd\/current\/p96-renderd -c \S+/, 'echo RENDERER');
+    const now = Math.floor(Date.now() / 1000);
+    function run(times) {
+        fs.writeFileSync(file, times.join(' ') + '\n');
+        const r = cp.spawnSync('sh', ['-c', script], { encoding: 'utf8' });
+        return { status: r.status, out: r.stdout, kept: fs.readFileSync(file, 'utf8').trim().split(/\s+/).filter(Boolean) };
+    }
+    try {
+        let r = run([]);
+        assert.strictEqual(r.status, 0); assert.ok(/RENDERER/.test(r.out), 'the first start runs the renderer');
+        assert.strictEqual(r.kept.length, 1);
+        r = run([now - 500, now - 400, now - 300, now - 200]);
+        assert.ok(/RENDERER/.test(r.out), 'the fifth start within 600 s still runs it');
+        assert.strictEqual(r.kept.length, 5);
+        r = run([now - 500, now - 400, now - 300, now - 200, now - 100]);
+        assert.strictEqual(r.status, 0, 'success, so Restart=on-failure does not start it again');
+        assert.ok(!/RENDERER/.test(r.out) && /stops trying/.test(r.out), 'the sixth gives up: ' + r.out);
+        r = run([now - 900, now - 700, now - 300, now - 200, now - 100]);
+        assert.ok(/RENDERER/.test(r.out), 'starts older than 600 s do not count');
+        assert.strictEqual(r.kept.length, 4, 'and are dropped from the file');
+        r = run([now + 5000, now + 4000, now + 3000, now + 2000, now + 1000, 'x1', '']);
+        assert.ok(/RENDERER/.test(r.out), 'times ahead of the clock (it went back) and junk do not count');
+        assert.strictEqual(r.kept.length, 1);
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);

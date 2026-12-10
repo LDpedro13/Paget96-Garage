@@ -8,7 +8,10 @@
 Description=Paget96 Garage renderer (p96-renderd)
 After=winston.service
 RequiresMountsFor=/var/opt
-# a renderer that keeps failing stops trying: the apps then draw through the Store's renderer as before
+# a renderer that keeps failing stops trying: the apps then draw through the Store's renderer as before. The Store's
+# deploy lays a drop-in over every tool unit (zz-mgu-deploy-limits.conf: 20 starts in 600 s) that replaces these two
+# lines, so ExecStart counts its own starts too: the sixth within 600 s ends at once with success, so on-failure does
+# not start it again. The times are kept in /run/p96-renderd.starts (gone at reboot); one from a clock gone back is dropped.
 StartLimitIntervalSec=600
 StartLimitBurst=5
 
@@ -19,8 +22,8 @@ Group=mgu_wayland
 Environment=XDG_RUNTIME_DIR=/run/wayland
 RuntimeDirectory=p96-renderd
 RuntimeDirectoryMode=0755
-ExecStartPre=/bin/sh -c 'i=0; while [ ! -S /run/wayland/wayland-0 ]; do i=$$((i+1)); [ $$i -gt 120 ] && exit 1; sleep 1; done'
-ExecStart=/var/opt/p96-renderd/current/p96-renderd -c /var/opt/p96-renderd/current/p96-renderd.conf
+# every start counts (a wait for the compositor that runs out too), then the renderer replaces the shell (exec)
+ExecStart=/bin/sh -c 'f=/run/p96-renderd.starts; now=$$(date +%%s); n=0; keep=; for t in $$(cat $$f 2>/dev/null); do case $$t in ""|*[!0-9]*) continue;; esac; a=$$((now - t)); if [ $$a -ge 0 ] && [ $$a -lt 600 ]; then n=$$((n + 1)); keep="$$keep $$t"; fi; done; if [ $$n -ge 5 ]; then echo "p96-renderd: started 5 times in 10 min, it stops trying: the apps draw through the Store renderer"; exit 0; fi; echo $$keep $$now > $$f; i=0; while [ ! -S /run/wayland/wayland-0 ]; do i=$$((i + 1)); [ $$i -gt 120 ] && exit 1; sleep 1; done; exec /var/opt/p96-renderd/current/p96-renderd -c /var/opt/p96-renderd/current/p96-renderd.conf'
 # its output also goes to /run/p96-renderd/renderd.log, which every Garage app can read and show as a QR log
 # (owner 2026-12-03 12:53: the renderer's log next to the apps'). /run is cleared at each start of the unit;
 # a systemd too old for append: keeps the journal only.
