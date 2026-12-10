@@ -35,6 +35,7 @@ try { allInTurn(require('./kit/diag').Diag); } catch (e) { /* no kit here (previ
 const AMB = (function () { try { return require('./garage_ambient'); } catch (e) { return require('../../lib/ambient'); } })();
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
+const { Silent } = require('./silent');
 
 
 mgu.run({
@@ -570,7 +571,26 @@ mgu.run({
         }
         stalkSetup();
         settings.onChange(() => stalkSetup());
-        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (on) { frontSoon(500); if (armed()) link(); } if (!on) stopShow('the app left the screen'); });
+        // a car that never says its state (F316): left after 15 minutes without driving or anyone using the app
+        const silent = new Silent(now());
+        const silentLeft = (l) => {
+            if (l === left) return;
+            left = l;
+            log.info(l ? 'lights: the car says no vehicle state and was not driven or used for 15 minutes: counted as left' : 'lights: in use again');
+        };
+        setInterval(() => {
+            if (vstate !== null) return;
+            const t = now();
+            if (shown || moving() || V.run) silent.use(t);
+            silentLeft(silent.left(t));
+        }, 1000);
+        ui.onVisible((name, on) => {
+            if (name !== 'MAIN') return;
+            shown = !!on;
+            if (on && vstate === null) { silent.use(now()); silentLeft(false); }
+            if (on) { frontSoon(500); if (armed()) link(); }
+            if (!on) stopShow('the app left the screen');
+        });
         // a show started standing still stops when the car moves, and when its speed stops coming (F342)
         setInterval(() => { if (V.run && armed() && moving() !== false) stopShow(moving() ? 'the car moves' : still.why()); }, 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));

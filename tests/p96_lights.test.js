@@ -47,5 +47,17 @@ test('Stop all shows only while something of ours runs', () => {
     assert.ok(keys({ lamps: { running: 'sequence' } }).indexOf('lstopall') >= 0);
     assert.ok(keys({ lamps: { running: null } }).indexOf('lstopall') < 0);
 });
+// a car that never says its state (F316): left after 15 minutes without driving or use, in use again at once
+{
+    const { Silent, SILENT_MS } = require('../apps/p96_lights/silent');
+    const s = new Silent(0);
+    assert.strictEqual(s.left(SILENT_MS - 1), false);
+    assert.strictEqual(s.left(SILENT_MS), true, '15 minutes without driving or use: left');
+    s.use(SILENT_MS + 10);
+    assert.strictEqual(s.left(SILENT_MS + 20), false, 'used again: not left');
+    assert.strictEqual(s.left(5), false, 'the clock set back: counted from then');
+    assert.strictEqual(s.left(5 + SILENT_MS), true);
+    console.log('ok   p96_lights a silent car is left after 15 minutes (F316)');
+}
 console.log(failed ? failed + ' failed' : 'all passed');
 process.exit(failed ? 1 : 0);
