@@ -315,5 +315,9 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
 <td><b>18. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
+<tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>
+<td><b>19. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+</tr>
 </table>
 <!-- /howto -->

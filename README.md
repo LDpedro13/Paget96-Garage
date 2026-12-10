@@ -90,6 +90,7 @@ of our own after BMW's, not BMW software: see the [Disclaimer](#disclaimer).
 - [Gallery](#gallery)
 - [How every app works](#how-every-app-works)
 - [Send a report](#send-a-report)
+- [Your data](#your-data)
 - [Our renderer](#our-renderer)
 - [Building](#building)
 - [Contributing](#contributing)
@@ -865,6 +866,15 @@ module against another encoder and read back with a QR decoder in the tests.
 | ![](docs/media/report/settings.png) | ![](docs/media/report/explain.png) | ![](docs/media/report/qr.png) |
 
 You can also open an issue by hand with the [report template](.github/ISSUE_TEMPLATE/report.md).
+
+## Your data
+
+The apps read your car to show it to you, keep what they learn on the head unit, and send nothing anywhere by
+themselves: no account, no analytics, no ads, no tracking. Your position (Datalog's lap timer, the HUD's Speed limit)
+and the VIN stay in the car. Only two things use the internet, each only when you ask and through your phone: Health's
+Describe faults and the HUD's speed limit map download, and neither sends anything about the car. The whole page,
+with what the apps read and what they may change on the car: [docs/DATA.md](docs/DATA.md). Every app's How to use has
+the short version, topic **Your data**.
 
 ## Our renderer
 

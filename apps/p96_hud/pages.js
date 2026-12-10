@@ -81,7 +81,7 @@ const TOPICS = [
             'The picture comes two minutes after the car\'s display is up, to protect the cluster. It needs Cluster renderer from the Store. With its usual settings the cluster and the HUD share one place, so the HUD picture may wait while ours is on the cluster.' },
     UI.DEMO_TOPIC,
 ];
-const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */
 const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014 };

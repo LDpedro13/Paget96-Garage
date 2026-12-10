@@ -19,7 +19,7 @@ const START = VT;
 Date.now = () => VT;
 const UI = require(path.join(ROOT, 'lib', 'ui'));
 const app = (id, f) => require(path.join(ROOT, 'apps', id, f));
-const withReport = (list) => (list.indexOf(UI.REPORT_TOPIC) >= 0 ? list : list.concat([UI.REPORT_TOPIC]));
+const withReport = (list) => list.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC].filter((tp) => list.indexOf(tp) < 0));
 
 /** The topics each app's own page shows. */
 const APPS = {

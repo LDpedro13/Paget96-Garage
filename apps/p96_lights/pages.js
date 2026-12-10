@@ -637,7 +637,7 @@ const TOPICS = [
         text: 'A colour, an effect or a show goes to the car as soon as you choose it, the way a workshop tester switches the lights, and the car gets its own lights back when the app stops (The car\'s own colour, or leaving a show). Light shows and flashes only while the car stands still.' },
     UI.DEMO_TOPIC,
 ];
-const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 const PAGES = [pageAmbient, pageParty, pageOutside];
 
 function head(cv, st, act) {

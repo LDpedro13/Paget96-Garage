@@ -430,7 +430,7 @@ const TOPICS = [
 ];
 
 // How to use: Standby's topics, then Send a report (the same in every app)
-const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 const PAGES = [pageClock, pageGlance, pageDrive, pageTrips];
 

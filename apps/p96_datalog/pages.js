@@ -1519,7 +1519,7 @@ function draw(cv, m, t) {
     const ui = m.ui;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
-        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
+        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
         if (ui.topic >= topics.length) ui.topic = 0;
         UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });

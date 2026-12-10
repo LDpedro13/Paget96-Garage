@@ -993,7 +993,7 @@ function share(cv, S, V, A, t) {
 
 let topics = null;
 function helpTopics() {
-    if (!topics) topics = T.TOPICS.map((tp) => Object.assign({}, tp, { draw: artFor(tp.art, { art: tp.art }) })).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC]);
+    if (!topics) topics = T.TOPICS.map((tp) => Object.assign({}, tp, { draw: artFor(tp.art, { art: tp.art }) })).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
     return topics;
 }
 

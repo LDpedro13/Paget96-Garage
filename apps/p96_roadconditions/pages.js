@@ -329,7 +329,7 @@ const TOPICS = [
     // the shared topic without its Demo car line: the demo here is the same for every engine
     Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),
 ];
-const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 const APP_ROWS = [
     { key: 'iceAt', label: 'Ice risk at and below', hint: 'The ice line: ICE RISK from this outside temperature down', type: 'choice', default: Ice.LINE,

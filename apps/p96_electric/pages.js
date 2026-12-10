@@ -544,7 +544,7 @@ const TOPICS = [
         text: 'The range model and many of the battery unit\'s identifiers come from eDrive in idrive7-apps by cauliflowermossgrape (MIT), the electric car identifiers from the OBDb captures (CC BY-SA 4.0).' },
     UI.DEMO_TOPIC,
 ];
-const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC]);
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 function draw(cv, S, V, t, A) {
     U = UNITS.of((S.settings || {}).units);
