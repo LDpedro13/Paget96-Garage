@@ -49,6 +49,38 @@ test('the log: warnings and errors only, first line of each, times short, a VIN 
     assert.strictEqual(many.warn, 19);
 });
 
+test('the log: a crash says where, the first two places in the app\'s files beside the error (F348)', () => {
+    const crash = line('18:00', 'FATAL', 'uncaught: TypeError: Cannot read property \'rpm\' of undefined') +
+        '    at Model.feed (/data/mgu-apps/p96_datalog/model.js:325:31)\n' +
+        '    at Timeout._onTimeout (/data/mgu-apps/p96_datalog/main.js:120:9)\n' +
+        '    at listOnTimeout (internal/timers.js:549:17)\n' +
+        '    at C:\\apps\\p96_datalog\\third.js:7:2\n' +
+        line('18:00', 'INFO', 'exit code 1') + '    at not.js:1:1 (an info line takes no place)\n';
+    const s = R.logSummary(crash, 6);
+    assert.strictEqual(s.error, 1);
+    assert.strictEqual(s.lines.length, 1);
+    assert.ok(/ \(at model\.js:325, main\.js:120\)$/.test(s.lines[0]), s.lines[0]);
+    assert.strictEqual(R.frameOf('    at process._tickCallback (node:internal/process/next_tick.js:68:7)'), null);
+    assert.strictEqual(R.frameOf('    at Module._compile (module.js:653:30)'), null);
+    assert.strictEqual(R.frameOf('    at /data/x/main.js:5:1'), 'main.js:5');
+    assert.strictEqual(R.frameOf('just text: 1:2'), null);
+});
+
+test('the QR log: a crash says where too (kit/runtime/qrlog.js, F348)', () => {
+    const QL = require(path.join(ROOT, 'kit', 'runtime', 'qrlog'));
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'p96qrlog-')), 'app.log');
+    fs.writeFileSync(f, '2026-12-10T18:00:01.123Z INFO started\n' +
+        '2026-12-10T18:00:02.456Z FATAL uncaught: TypeError: x is null\n' +
+        '    at Model.feed (/data/mgu-apps/p96_datalog/model.js:325:31)\n' +
+        '    at emitOne (events.js:116:13)\n' +
+        '    at Timeout._onTimeout (/data/mgu-apps/p96_datalog/kit/mgu.js:640:5)\n' +
+        '    at /data/mgu-apps/p96_datalog/third.js:1:1\n' +
+        '2026-12-10T18:00:03.000Z INFO exit code 1\n    at /data/x/not.js:1:1\n');
+    const lines = QL.logText(f).split('\n');
+    assert.ok(lines.indexOf('18:00:02 FATAL uncaught: TypeError: x is null (at model.js:325, mgu.js:640)') >= 0, lines.join(' | '));
+    assert.ok(lines.indexOf('18:00:03 exit code 1') >= 0, 'an info line takes no place');
+});
+
 test('settings: only the ones changed from their defaults', () => {
     const f = facts({ get: (k) => ({ fps: 30, units: 'imperial', renderer: 'auto', layout: 'full' })[k] });
     assert.deepStrictEqual(f.changed, [['fps', 30], ['units', 'imperial']]);

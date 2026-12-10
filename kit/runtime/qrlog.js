@@ -41,7 +41,20 @@ function dictionary() {
 }
 const MAX_PAGES = 8, LINE_MAX = 300, SDK_MAX = 160, TAIL_BYTES = 128 * 1024;
 
-/** The log made short for the codes: the last TAIL_BYTES, times as hh:mm:ss, stack and noise lines left out. */
+/**
+ * A stack line's place as "file.js:line" ("    at f (/data/apps/x/main.js:120:7)" -> "main.js:120"), or null for
+ * any other line and for Node's own frames (node:..., internal/..., a name without a folder such as events.js).
+ */
+function frameOf(ln) {
+    const m = /^\s+at (?:.*?\()?([^()\s]+?):(\d+):\d+\)?\s*$/.exec(String(ln));
+    if (!m || /^(node:|internal[\/\\])/.test(m[1]) || !/[\/\\]/.test(m[1])) return null;
+    return m[1].replace(/^.*[\/\\]/, '') + ':' + m[2];
+}
+
+/**
+ * The log made short for the codes: the last TAIL_BYTES, times as hh:mm:ss, stack and noise lines left out; an
+ * ERROR or FATAL line gets the first two places of its stack in the app's files, "(at main.js:120, model.js:40)".
+ */
 function logText(file) {
     let raw = '';
     try {
@@ -51,11 +64,16 @@ function logText(file) {
         raw = buf.toString('utf8');
         if (n < st.size) raw = raw.slice(raw.indexOf('\n') + 1);          // a whole first line
     } catch (e) { return ''; }
-    let day = '', last = null;
+    let day = '', last = null, err = null;               // err: the error line a stack's places go on, { i, line, at }
     const out = [];
     raw.split('\n').forEach((l) => {
         const m = /^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.\d+Z (\w+) (.*)$/.exec(l);
-        if (!m) return;                                    // stack lines and wrapped SDK dumps
+        if (!m) {                                          // stack lines and wrapped SDK dumps: left out, but
+            const at = err && err.at.length < 2 ? frameOf(l) : null;   // where an error happened is kept (F348)
+            if (at) { err.at.push(at); out[err.i] = err.line + ' (at ' + err.at.join(', ') + ')'; }
+            return;
+        }
+        err = null;
         if (/^(loop MAIN|display: \d)/.test(m[4])) return; // frame-rate lines
         // BMW's SDK: its errors only, cut short (they run to whole stack dumps); its warnings and info left out
         if (/^SDK_/.test(m[3]) && m[3] !== 'SDK_ERROR') return;
@@ -65,6 +83,7 @@ function logText(file) {
         if (m[1] !== day) { day = m[1]; out.push('-- ' + day + ' (UTC)'); }
         const lvl = m[3] === 'INFO' ? '' : m[3] + ' ';
         out.push(m[2] + ' ' + lvl + msg);
+        if (m[3] === 'ERROR' || m[3] === 'FATAL') err = { i: out.length - 1, line: out[out.length - 1], at: [] };
     });
     // a VIN (17 characters, no I O Q) is not needed to read a log
     return out.join('\n').replace(/\b[A-HJ-NPR-Z0-9]{17}\b/g, '<VIN>');
