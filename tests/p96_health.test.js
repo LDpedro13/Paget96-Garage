@@ -200,6 +200,17 @@ test('our intervals: left, colours, a setting overrides the default', () => {
     assert.strictEqual(o[2].leftText, '--');
     assert.strictEqual(o[4].leftText, '2 years');
 });
+test('oil intervals in Settings: 1000 km steps, short lists for the car menu; a value set in between is kept (F352)', () => {
+    const rows = JSON.parse(fs.readFileSync(path.join(APP, 'app.json'), 'utf8')).settings;
+    ['ivOil', 'fvOil'].forEach((k) => {
+        const r = rows.filter((x) => x.key === k)[0];
+        assert.ok(r.steps.length <= 30, k + ' has ' + r.steps.length + ' values');
+        assert.ok(r.steps.every((v) => v % 1000 === 0), k + ' in steps of 1000 km');
+        assert.ok(r.steps.indexOf(r.default) >= 0, k + ' default is a step');
+    });
+    const o = M.ourItems({ ivOil: 7500 }, { oil: 7200 });
+    assert.strictEqual(o[0].leftText, '300 km', 'a 500 km value from the service dialog stays as it was');
+});
 test('distances follow the shared Units setting; km stay inside (T52)', () => {
     assert.strictEqual(M.distText(4200), '4 200 km');
     assert.strictEqual(M.distText(4200, 'metric_psi'), '4 200 km');
