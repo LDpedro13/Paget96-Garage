@@ -225,6 +225,26 @@ console.log('ok   p96_hud glass');
     assert.ok(/moving\.step\(car\.data\(\)\.speed[\s\S]{0,120}settings\.set\('demo', 'off'/.test(src), 'main.js does not end the demo');
     console.log('ok   p96_hud demo ends when the car drives');
 }
+// warm-up minutes (lib/warmup.js tracker, F332): no silly hours from a slow climb, no rate taken across a data gap
+{
+    const Wm = require('../lib/warmup');
+    let tr = Wm.tracker();
+    // 0.25 °C a minute with 50 °C to go: 200 min, no estimate
+    for (let s = 0; s <= 120; s++) tr.feed(s * 1000, { oil: 40 + 0.25 * s / 60 });
+    assert.strictEqual(tr.eta().oil, null, 'a 200 min estimate is shown: ' + tr.eta().oil);
+    // 2 °C a minute, at 54 °C after two minutes: 18 min, shown
+    tr = Wm.tracker();
+    for (let s = 0; s <= 120; s++) tr.feed(s * 1000, { oil: 50 + 2 * s / 60 });
+    assert.strictEqual(tr.eta().oil, 18);
+    // a 10 minute gap in the readings while the oil sat (the car was off): the rate is not taken across the gap
+    tr = Wm.tracker();
+    for (let s = 0; s <= 60; s++) tr.feed(s * 1000, { oil: 40 });
+    tr.feed(660000, { oil: 70 });
+    tr.feed(661000, { oil: 70 });
+    // a single reading after the gap: the typical rate of the first half minute (3 °C a minute, 20 °C to go)
+    assert.strictEqual(tr.eta().oil, 7, 'the rate was taken across the gap: ' + tr.eta().oil);
+    console.log('ok   warm-up minutes capped at 45, window starts again after a gap');
+}
 // cold oil: the red zone and the cues start at the one warm-up model's safe limit (D34), warm the scale is untouched
 {
     const C = require('../apps/p96_hud/cold');
