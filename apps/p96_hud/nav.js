@@ -157,8 +157,9 @@ function decodeEvent(e) {
         m.exitAngle = isFinite(a) && a >= -360 && a <= 720 ? ((a % 360) + 360) % 360 : null;
         // driveDirection: the traffic side (LEFT: drive on the left, clockwise roundabouts; seen: LEFT on the drive, in
         // Australia, with a lane for right turns and U-turns). exitAngle: degrees clockwise from straight on (hud-nav.js)
-        // missing or unknown: left (the only side seen on a car yet; the arrow still points at the exit's angle)
-        m.side = enumOf('Side', b.driveDirection) === 'RIGHT' ? 'right' : 'left';
+        // missing or unknown: right, as in most countries (F312: taken as left, a right hand country's exit at 136 to 224
+        // degrees drew as the wrong U-turn); a car that says LEFT keeps it
+        m.side = enumOf('Side', b.driveDirection) === 'LEFT' ? 'left' : 'right';
         break;
     }
     case 'alongMainRoad':

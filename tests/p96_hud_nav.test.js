@@ -111,6 +111,12 @@ ok(Nav.decodeEvent({ intersection: { formattedDistance: fd('100', 'METER') } }).
 ok(Nav.decodeEvent({ intersection: { direction: 'WIGGLE', formattedDistance: fd('100', 'METER') } }).dir === 'NONE' && Nav.decodeEvent({ intersection: { direction: 42, formattedDistance: fd('100', 'METER') } }).dir === 'NONE', 'an unknown direction (name or number): NONE');
 ok(Nav.decodeEvent({ branch: { formattedDistance: fd('100', 'METER') } }).dir === 'NONE', 'a branch with no type: NONE');
 ok(Nav.decodeEvent({ roundabout: { exitNumber: 1, exitAngle: 90, driveDirection: 2, formattedDistance: fd('100', 'METER') } }).side === 'right', 'driveDirection 2 = RIGHT');
+// F312: no driveDirection is right hand traffic (most countries), so an exit behind is a U-turn to the left
+{
+    const none = Nav.decodeEvent({ roundabout: { exitNumber: 4, exitAngle: 180, formattedDistance: fd('100', 'METER') } });
+    ok(none.side === 'right' && Nav.arrowOf(none) === 'UTURN_LEFT', 'no traffic side: right, the U-turn to the left (' + none.side + ', ' + Nav.arrowOf(none) + ')');
+    ok(Nav.decodeEvent({ roundabout: { exitNumber: 1, exitAngle: 90, driveDirection: 1, formattedDistance: fd('100', 'METER') } }).side === 'left', 'driveDirection 1 = LEFT kept');
+}
 ok(Nav.decodeLanes({ rows: [{ lanes: [{ directionToFollow: 5, otherDirections: [1, 99], isHighlighted: true, additionalLaneInfo: 9 }] }] }).lanes[0].follow === 'RIGHT' &&
     Nav.decodeLanes({ rows: [{ lanes: [{ directionToFollow: 5, otherDirections: [1, 99], isHighlighted: true, additionalLaneInfo: 9 }] }] }).lanes[0].others.join() === 'STRAIGHT_ON' &&
     Nav.decodeLanes({ rows: [{ lanes: [{ directionToFollow: 5, otherDirections: [1, 99], isHighlighted: true, additionalLaneInfo: 9 }] }] }).lanes[0].info === 'BLOCKED', 'lanes with numbers: 5 = RIGHT, 1 = STRAIGHT_ON, 99 dropped, info 9 = BLOCKED');
