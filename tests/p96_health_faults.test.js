@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+/**
+ * The fault words in faults/: every file is named after a unit address, and every entry passes the app's own
+ * filter, so none is dropped silently on the car. Plain node, Node 8 compatible:
+ *
+ *   node tests/p96_health_faults.test.js
+ */
+const assert = require('assert');
+const path = require('path');
+const fs = require('fs');
+const DIR = path.join(__dirname, '..', 'faults');
+const { clean } = require(path.join(__dirname, '..', 'apps', 'p96_health', 'online'));
+
+let n = 0, failed = 0;
+function t(name, fn) {
+    n++;
+    try { fn(); } catch (e) { failed++; console.log('FAIL ' + name + ': ' + e.message); }
+}
+
+const files = fs.readdirSync(DIR).filter((f) => /\.json$/.test(f)).sort();
+
+t('there are fault files', () => assert.ok(files.length > 0));
+
+files.forEach((f) => {
+    const text = fs.readFileSync(path.join(DIR, f), 'utf8');
+    t(f + ': named after a unit address', () => assert.ok(/^[0-9A-F]{2}\.json$/.test(f), 'two upper case hex digits'));
+    t(f + ': is JSON', () => JSON.parse(text));
+    t(f + ': every entry passes the app filter', () => {
+        const raw = JSON.parse(text), kept = clean(text);
+        const lost = Object.keys(raw).filter((k) => !(k in kept));
+        assert.strictEqual(lost.length, 0, lost.length + ' dropped, first ' + lost.slice(0, 5).join(', '));
+    });
+    t(f + ': codes are three bytes', () => {
+        const bad = Object.keys(JSON.parse(text)).filter((k) => !/^[0-9A-F]{6}$/.test(k));
+        assert.strictEqual(bad.length, 0, 'not six hex digits: ' + bad.slice(0, 5).join(', '));
+    });
+    t(f + ': no empty words', () => {
+        const raw = JSON.parse(text);
+        const bad = Object.keys(raw).filter((k) => !raw[k][0].trim() || !raw[k][1].trim());
+        assert.strictEqual(bad.length, 0, 'empty: ' + bad.slice(0, 5).join(', '));
+    });
+    t(f + ': no long dashes', () => assert.ok(!/[–—]/.test(text)));
+});
+
+console.log((n - failed) + '/' + n + ' passed');
+if (failed) process.exit(1);
