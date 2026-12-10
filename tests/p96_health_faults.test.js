@@ -41,7 +41,7 @@ files.forEach((f) => {
         const bad = Object.keys(raw).filter((k) => !raw[k][0].trim() || !raw[k][1].trim());
         assert.strictEqual(bad.length, 0, 'empty: ' + bad.slice(0, 5).join(', '));
     });
-    t(f + ': no long dashes', () => assert.ok(!/[–—]/.test(text)));
+    t(f + ': no long dashes', () => assert.ok(!new RegExp('[' + String.fromCharCode(0x2013, 0x2014) + ']').test(text)));
 });
 
 console.log((n - failed) + '/' + n + ' passed');
