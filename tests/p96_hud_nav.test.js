@@ -358,6 +358,34 @@ const drive = (T, from, to, mode) => { let v = null; for (let t = from; t <= to;
     ok(!W.mute(130500), 'a turn came: no longer');
     W.field('carplay', 'projectedGuidanceActive', false, 200000);
     ok(!W.mute(300000), 'the route ended');
+    // F330: Waze guides with projectedGuidanceMetadataAvailable false, and the car's event list and lanes still hold
+    // the last route's turns: none of them is shown, the page says why at once; a phone that hands turns again shows them
+    ['carplay', 'androidauto'].forEach((src) => {
+        const Z = Nav.Tracker();
+        Z.field(src, 'projectedGuidanceActive', true, 0);
+        Z.events(replies[0].v, 1000, 900);
+        ok(drive(Z, 1000, 1400).show !== null, src + ': turns handed: shown');
+        Z.field(src, 'projectedGuidanceMetadataAvailable', false, 2000);
+        ok(drive(Z, 2000, 2400).show === null, src + ': the phone stops handing turns: the old arrow goes at once');
+        Z.events(replies[0].v, 2600, 1900);
+        Z.events(replies[0].v, 3000, 2900);
+        Z.field('phone', 'currentLaneGuiding', null, 3000);
+        ok(drive(Z, 3000, 9000).show === null, src + ': the old route still in the event list: never shown');
+        ok(Z.mute(3000) && Z.routing(), src + ': said at once, the route still counts');
+        Z.field(src, 'projectedGuidanceMetadataAvailable', true, 10000);
+        Z.events(replies[0].v, 10500, 9900);
+        ok(drive(Z, 10500, 10500).show === null, src + ': a reply asked before the turns came back: dropped');
+        Z.events(replies[0].v, 11000, 10900);
+        ok(drive(Z, 11000, 11200).show !== null && !Z.mute(11200), src + ': turns handed again: shown');
+    });
+    {
+        // a car that never sends the flag: as before
+        const N = Nav.Tracker();
+        N.field('carplay', 'projectedGuidanceActive', true, 0);
+        N.field('carplay', 'projectedGuidanceMetadataAvailable', null, 0);
+        N.events(replies[0].v, 1000, 900);
+        ok(drive(N, 1000, 1400).show !== null, 'no metadata flag sent: turns shown as before');
+    }
     // never read (a route whose turns the event list doesn't give): gives way, back after BACK_MS of silence
     const U2 = Nav.Tracker(), empty = { GuidanceEventListError: 'NO_ERROR', viewContent: [{ eventsInView: [] }] };
     U2.field('guidance', 'guidanceState', 'ACTIVE', 0);

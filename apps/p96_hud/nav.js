@@ -378,6 +378,10 @@ function Tracker() {
         const p = route.provider && route.provider !== 'NONE' && route.provider !== 0 ? String(route.provider) : 'BMW';
         return phoneOff(p) ? 'BMW' : p;
     };
+    // whether the phone hands the car its turns (projectedGuidanceMetadataAvailable): Waze guides with it false, and
+    // the car then still holds the last route's turns and lanes (F330). Only a sent false counts; null: not known
+    const meta = { carplay: null, androidauto: null };
+    const noTurns = () => { const g = guide(); return (g === 'CAR_PLAY' && meta.carplay === false) || (g === 'ANDROID_AUTO' && meta.androidauto === false); };
     const keyOf = (m) => (m ? [m.kind, m.dir, m.geom, m.exit, m.exitAngle, m.road].join('|') : '');
     const seen = (m, now) => {
         if (!m) return;
@@ -396,17 +400,18 @@ function Tracker() {
     const self = {
         /** A field of one of the sources (navlog.js's names): guidance / phone / carplay / androidauto; 'available'. */
         field(src, name, v, now) {
-            const was = routing(), wasSure = routeSure(route), oldProvider = route.provider;
+            const was = routing(), wasSure = routeSure(route), oldProvider = route.provider, wasMuted = noTurns();
             if (name === 'available') {
                 // a source gone: its route flags with it (the car may not send "not guiding" first)
                 if (v !== false) return;
-                if (src === 'carplay') route.carplay = false;
-                else if (src === 'androidauto') route.aa = false;
+                if (src === 'carplay') { route.carplay = false; meta.carplay = null; }
+                else if (src === 'androidauto') { route.aa = false; meta.androidauto = null; }
                 else if (src === 'guidance') { route.state = null; route.provider = null; dart = null; }
             } else if (src === 'guidance' && name === 'guidanceState') route.state = v;
             // by name or number (the catalog's ProjectedModeGuidingProvider); something else kept as it came
             else if (src === 'guidance' && name === 'guidingProvider') route.provider = v === null || v === undefined ? null : enumOf('ProjectedModeGuidingProvider', v) || String(v);
             else if (name === 'projectedGuidanceActive') route[src === 'carplay' ? 'carplay' : 'aa'] = v === true;
+            else if (name === 'projectedGuidanceMetadataAvailable') meta[src === 'carplay' ? 'carplay' : 'androidauto'] = v === true ? true : v === false ? false : null;
             else if (name === 'conclusiveDart') { dart = decodeDart(v); dartAt = now; seen(dart, now); }
             else if (name === 'currentLaneGuiding') { lanes = decodeLanes(v); lanesAt = now; }
             if (routeSure(route)) route.sureSeen = true;
@@ -426,7 +431,8 @@ function Tracker() {
                 // another provider took the route (BMW to the phone, or back): its turns may be readable, so giving
                 // way starts over and counts from now
                 else if (route.provider !== oldProvider) { gaveWay = false; route.sureSince = now; }
-            }
+            // the phone stopped (or started again) handing its turns: what was read before goes, and a reply in flight
+            } else if (noTurns() !== wasMuted) reset(now);
         },
         /**
          * A queryContent reply; askedAt: when it was asked. One asked before the route ended or changed hands
@@ -437,6 +443,8 @@ function Tracker() {
             const r = decodeEvents(reply);
             if (!r.ok) { lastErr = r.error; return r; }
             lastErr = null; lastDataAt = now;
+            // the phone hands no turns (F330): the list holds an old route's, never read as this route's
+            if (noTurns()) { turn = null; turnAt = now; return r; }
             const k = leadOf(r.events, r.uids), evs = r.events.slice(k), uids = r.uids ? r.uids.slice(k) : r.uids;
             // a lead skipped (F311): the real turn comes with no distance of its own, so it is shown without a number
             turn = evs[0] ? Object.assign({}, evs[0], k ? { dist: null, unit: null } : {}, { then: staleThen(uids) ? null : thenOf(evs[0], evs[1]) }) : null; turnAt = now;
@@ -450,6 +458,8 @@ function Tracker() {
         current(now) {
             // BMW's own turn is only sent when it changes (standing at the lights it doesn't): fresh while its
             // guidance is active
+            // the phone guides without handing its turns (Waze): what the car holds is an old route's
+            if (noTurns()) return null;
             const dartOk = dart && (now - dartAt <= STALE_MS || route.state === 'ACTIVE' || route.state === 2);
             let m = turn && now - turnAt <= STALE_MS ? turn : dartOk ? dart : null;
             if (!m) return null;
@@ -492,7 +502,8 @@ function Tracker() {
         /** The phone guides for certain, but no turn can be read from it (Waze on CarPlay sends none): there is no arrow to show. */
         mute(now) {
             const g = guide();
-            return routeSure(route) && (g === 'CAR_PLAY' || g === 'ANDROID_AUTO') && !self.current(now) && now - Math.max(route.sureSince || 0, lastTurnAt) >= MUTE_MS;
+            // said at once when the phone itself says it hands no turns, else after MUTE_MS without one
+            return routeSure(route) && (g === 'CAR_PLAY' || g === 'ANDROID_AUTO') && !self.current(now) && (noTurns() || now - Math.max(route.sureSince || 0, lastTurnAt) >= MUTE_MS);
         },
         error: () => lastErr,
     };
