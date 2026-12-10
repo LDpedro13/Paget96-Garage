@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+/**
+ * Video's pages: pure drawing from the state, no car wiring, so the same code draws the head unit's screen and the
+ * pictures on a PC.
+ *
+ *   draw(cv, S, V, t, act)
+ *     S:   { links (model.Links), status, statusColor, demo, now, settings, park: 'parked' | 'driving' | 'unknown',
+ *            phone: { address, on, why }, added: { ok, why, name, at } | null, player: { ready, why }, report }
+ *     V:   { page: 'main' | 'help' | 'settings' | 'video', tab, filter, more, sel, topic, ask }
+ *     act: { tab(i), help(), settings(), back(), topic(i), set(k, v), demoOff(), filter(name), more(d), open(id), close(),
+ *            fav(id), remove(id), play(id) }
+ *     t:   seconds, for the illustrations
+ *
+ * The picture shows only while parked; while driving the sound goes on and the page says the picture comes back when
+ * the car stands. There is no switch for the picture while driving.
+ */
+const UI = (function () { try { return require('./garage_ui'); } catch (e) { return require('../../lib/ui'); } })();
+const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
+const QR = (function () { try { return require('./garage_qr'); } catch (e) { return require('../../lib/qr'); } })();
+const M = require('./model');
+const C = UI.C, T = UI.CONTENT_TOP, L = UI.MARGIN, R = UI.W - UI.MARGIN;
+const TITLE = 'VIDEO';
+const TABS = ['My links', 'Add a link'];
+const lit = { literal: true }, right = { align: 'right', literal: true }, mid = { align: 'center', literal: true };
+const PER_PAGE = 8;
+
+/* ---------- the pictures in place of a video's own (the player draws the real one) ---------- */
+
+const SKY = [['#2b1d4f', '#f08a4b', '#1c1330', '#2c1b45'], ['#0d3b66', '#8fd3f4', '#0b2b3d', '#14506b'], ['#06121f', '#1f4e79', '#040b12', '#0c2438'],
+    ['#5b2333', '#f7c59f', '#2a1018', '#4a1a28'], ['#12372a', '#b5d99c', '#0a2018', '#1b4d38']];
+const hash = (s) => { let h = 7; String(s).split('').forEach((c) => { h = (h * 31 + c.charCodeAt(0)) % 9973; }); return h; };
+/** Sky, sun and two hills: few shapes, so a page of tiles stays cheap. */
+function scene(cv, x, y, w, h, n) {
+    const s = SKY[n % SKY.length], st = 12;
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    for (let i = 0; i < st; i++) { const a = Math.round(h * i / st); cv.fillRect(x, y + a, w, Math.ceil(h / st) + 1, UI.mix(s[0], s[1], i / st)); }
+    const sx = x + w * (n % 2 ? 0.78 : 0.2), sy = y + h * 0.5;
+    cv.circle(sx, sy, h * 0.14, UI.withAlpha('#ffe9c4', 0.2));
+    cv.circle(sx, sy, h * 0.08, UI.withAlpha('#ffe9c4', 0.95));
+    cv.fillRect(x, y + Math.round(h * 0.62), w, h - Math.round(h * 0.62), s[3]);
+    cv.fillRect(x, y + Math.round(h * 0.8), w, h - Math.round(h * 0.8), s[2]);
+}
+function playMark(cv, x, y, r) {
+    cv.circle(x, y, r, UI.withAlpha('#000000', 0.45));
+    cv.fill([[x - r * 0.3, y - r * 0.45], [x - r * 0.3, y + r * 0.45], [x + r * 0.5, y]], '#ffffff');
+}
+/** A five pointed star, for a favourite. */
+function star(cv, x, y, r, c) {
+    // five convex kites round the centre: a fill of the concave outline is not drawn the same by every renderer
+    const pt = (i, q) => { const a = -Math.PI / 2 + i * Math.PI / 5; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; };
+    for (let k = 0; k < 5; k++) cv.fill([[x, y], pt(k * 2 - 1, r * 0.45), pt(k * 2, r), pt(k * 2 + 1, r * 0.45)], c);
+}
+function badge(cv, x, y, s, red) {
+    const w = cv.textWidth(s, 15, lit) + 18;
+    cv.roundRect(x - w, y, w, 24, 6, red ? '#b3261e' : UI.withAlpha('#000000', 0.7));
+    cv.text(s, x - w / 2, y + 18, 15, '#ffffff', mid);
+}
+
+/* ---------- My links ---------- */
+
+function tile(cv, x, y, w, h, l, act) {
+    const ph = h - 72;
+    UI.card(cv, x, y, w, h, '');
+    scene(cv, x + 10, y + 10, w - 20, ph - 10, hash(l.id + l.url));
+    playMark(cv, x + w / 2, y + 5 + ph / 2, 22);
+    if (l.live) badge(cv, x + w - 18, y + ph - 32, 'LIVE', true);
+    else if (l.dur) badge(cv, x + w - 18, y + ph - 32, M.fmtTime(l.dur));
+    if (!l.live && l.dur && l.pos) {
+        cv.roundRect(x + 10, y + ph - 4, w - 20, 4, 2, UI.withAlpha('#ffffff', 0.3));
+        cv.roundRect(x + 10, y + ph - 4, Math.max(4, (w - 20) * M.clamp(l.pos / l.dur, 0, 1)), 4, 2, C.accent);
+    }
+    if (l.fav) star(cv, x + 32, y + 32, 11, C.amber);
+    UI.fitText(cv, l.name, x + 18, y + ph + 26, 20, C.text, lit, w - 36);
+    cv.text(l.label, x + 18, y + ph + 52, 16, C.dim, lit);
+    if (cv.target) cv.target(x, y, w, h, () => act.open(l.id), 'vlink|' + l.id);
+}
+function pageLinks(cv, S, V, act) {
+    const fs = S.links.filters(), f = fs.indexOf(V.filter) >= 0 ? V.filter : 'All', list = S.links.shown(f);
+    if (fs.length > 1) UI.textTabs(cv, L, T, Math.min(760, fs.length * 150), fs, fs.indexOf(f), (i) => act.filter(fs[i]), 'vf');
+    const n = S.links.list.length;
+    cv.text(n === 1 ? '1 link, kept in the car' : n + ' links, kept in the car', R, T + 28, 18, C.dim, right);
+    if (!list.length) {
+        const h = UI.hh() - 58;
+        UI.card(cv, L, T + 58, R - L, h, 'No links yet');
+        cv.text('Open Add a link and scan its code with your phone.', L + (R - L) / 2, T + 58 + h / 2, 22, C.text, mid);
+        cv.text('Video files, live streams, whole lists and YouTube. They stay in the car.', L + (R - L) / 2, T + 58 + h / 2 + 34, 18, C.dim, mid);
+        UI.button(cv, L + (R - L) / 2 - 80, T + 58 + h / 2 + 70, 'Add a link', () => act.tab(1), { filled: true, key: 'vadd' });
+        return;
+    }
+    const pages = Math.ceil(list.length / PER_PAGE), p = M.clamp(V.more || 0, 0, pages - 1), shown = list.slice(p * PER_PAGE, p * PER_PAGE + PER_PAGE);
+    const cols = 4, g = 14, top = T + 58, h = (UI.hh() - 58 - 14) / 2, w = (R - L - g * (cols - 1)) / cols;
+    shown.forEach((l, i) => tile(cv, L + (i % cols) * (w + g), top + Math.floor(i / cols) * (h + g), w, h, l, act));
+    if (pages > 1) {
+        const by = T + 6;
+        if (p > 0) UI.button(cv, R - 420, by, 'Back', () => act.more(-1), { key: 'vprev' });
+        cv.text((p + 1) + ' of ' + pages, R - 300, by + 30, 17, C.dim, lit);
+        if (p < pages - 1) UI.button(cv, R - 220, by, 'More', () => act.more(1), { key: 'vnext' });
+    }
+}
+
+/* ---------- Add a link ---------- */
+
+function pageAdd(cv, S, V, act, t) {
+    const h = UI.hh(), lw = UI.pw(430), x = L + lw + 14, w = R - x;
+    UI.card(cv, L, T, lw, h, 'Scan with your phone', { info: INFO.phone });
+    const a = S.phone && S.phone.address;
+    if (a) {
+        const q = QR.encode(a, { ecl: 'M' }), px = Math.max(2, Math.floor((h - 120) / (q.size + 8))), qw = (q.size + 8) * px;
+        cv.roundRect(L + (lw - qw) / 2, T + 54, qw, qw, 12, '#ffffff');
+        QR.draw(cv, q, L + (lw - qw) / 2 + 4 * px, T + 54 + 4 * px, px);
+        cv.text('phone and car on the same Wi-Fi', L + lw / 2, T + h - 20, 17, C.dim, mid);
+    } else {
+        UI.fitText(cv, (S.phone && S.phone.why) || 'The car has no local network now.', L + 22, T + 110, 20, C.text, lit, lw - 44);
+        UI.fitText(cv, 'Connect the car to Wi-Fi or a phone\'s hotspot, then open this page again.', L + 22, T + 180, 17, C.dim, lit, lw - 44);
+    }
+    UI.card(cv, x, T, w, h, 'What plays', { info: INFO.kinds });
+    const rows = [['YouTube', 'a video, a playlist or a channel'], ['Video files', 'MP4, MKV, WebM, from a link'], ['Live streams', 'm3u8'],
+        ['Whole lists', 'm3u, each entry its own video']];
+    rows.forEach((r, i) => {
+        cv.circle(x + 32, T + 82 + i * 44, 6, C.green);
+        cv.text(r[0], x + 50, T + 89 + i * 44, 20, C.text, lit);
+        cv.text(r[1], x + 230, T + 89 + i * 44, 17, C.dim, lit);
+    });
+    cv.circle(x + 32, T + 82 + 4 * 44, 6, C.red);
+    UI.fitText(cv, 'Netflix, HBO, Disney+, Prime and other protected services do not play.', x + 50, T + 89 + 4 * 44, 17, C.dim, lit, w - 74);
+    const ad = S.added;
+    if (ad && S.now - ad.at < 20000) {
+        const col = ad.ok ? C.green : C.amber;
+        cv.roundRect(x + 22, T + h - 74, w - 44, 52, 10, UI.withAlpha(col, 0.18));
+        UI.fitText(cv, ad.ok ? 'Saved: ' + ad.name : ad.why, x + 40, T + h - 41, 18, C.text, lit, w - 80);
+    }
+}
+
+/* ---------- one link: play it, the picture only while parked ---------- */
+
+function controls(cv, x, y, w, l, act) {
+    const dur = l.dur || 0, pos = Math.min(l.pos || 0, dur), f = dur ? pos / dur : 0;
+    cv.roundRect(x, y, w, 6, 3, UI.withAlpha(C.text, 0.25));
+    if (dur) { cv.roundRect(x, y, Math.max(6, w * f), 6, 3, C.accent); cv.circle(x + w * f, y + 3, 10, C.accent); }
+    cv.text(l.live ? 'LIVE' : M.fmtTime(pos), x, y + 38, 18, l.live ? C.red : C.text, lit);
+    if (dur) cv.text(M.fmtTime(dur), x + w, y + 38, 18, C.dim, right);
+}
+function pageVideo(cv, S, V, act, t) {
+    const l = S.links.get(V.sel);
+    if (!l) return;
+    const h = UI.hh(), w = R - L, parked = S.park === 'parked';
+    UI.card(cv, L, T, w, h, parked ? l.name : 'Sound only while driving', { info: INFO.park });
+    const pw = parked ? Math.min(560, w - 420) : 330, ph = Math.round(pw * 9 / 16);
+    scene(cv, L + 24, T + 62, pw, ph, hash(l.id + l.url));
+    if (!parked) cv.fillRect(L + 24, T + 62, pw, ph, UI.withAlpha('#000000', 0.35));
+    const tx = L + 24 + pw + 30, tw = R - 24 - tx;
+    UI.fitText(cv, l.name, tx, T + 106, parked ? 30 : 36, C.text, lit, tw);
+    cv.text(l.label, tx, T + 140, 18, C.dim, lit);
+    let say;
+    if (!S.player.ready) say = S.player.why;
+    else if (S.park === 'driving') say = 'The picture comes back when you park.';
+    else if (S.park === 'unknown') say = 'The car sends no speed now: sound only, to be safe.';
+    else say = S.settings.resume !== false && S.links.resumeAt(l.id) ?'Continues at ' + M.fmtTime(l.pos) + '.' : '';
+    if (say) UI.fitText(cv, say, tx, T + 186, 19, C.text, lit, tw);
+    const by = T + 230;
+    let bx = tx;
+    bx += UI.button(cv, bx, by, 'Play', () => act.play(l.id), { filled: true, key: 'vplay', disabled: !S.player.ready }) + 12;
+    bx += UI.button(cv, bx, by, l.fav ? 'Unfavourite' : 'Favourite', () => act.fav(l.id), { key: 'vfav' }) + 12;
+    UI.button(cv, bx, by, V.ask === l.id ? 'Tap again to remove' : 'Remove', () => act.remove(l.id), { key: 'vdel' });
+    UI.button(cv, tx, by + 66, 'Back to my links', () => act.close(), { key: 'vback' });
+    controls(cv, L + 24, T + h - 70, w - 48, l, act);
+}
+
+/* ---------- illustrations for How to use and the (i) popups ---------- */
+
+function phoneArt(cv, x, y, w, h, t) {
+    const cx = x + w / 2, k = (t % 4) / 4;
+    cv.roundRect(cx - 170, y + 40, 120, 200, 18, '#1d2633');
+    cv.roundRect(cx - 160, y + 56, 100, 160, 8, '#2c3a52');
+    cv.roundRect(cx - 150, y + 120, 80, 16, 4, UI.withAlpha('#ffffff', 0.7));
+    cv.roundRect(cx + 40, y + 70, 140, 140, 8, '#ffffff');
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i * 7 + j * 3) % 4 < 2) cv.fillRect(cx + 52 + i * 20, y + 82 + j * 20, 16, 16, '#000000');
+    const dx = cx - 40 + k * 70;
+    cv.line(cx - 40, y + 140, dx, y + 140, 4, C.accent);
+    cv.text('the link goes from your phone to the car', cx, y + h - 26, 15, C.dim, mid);
+}
+function parkArt(cv, x, y, w, h, t) {
+    const moving = Math.floor(t / 3) % 2 === 1, cx = x + w / 2;
+    scene(cv, cx - 200, y + 30, 240, 135, 1);
+    if (moving) { cv.fillRect(cx - 200, y + 30, 240, 135, UI.withAlpha('#000000', 0.75)); cv.text('sound only', cx - 80, y + 104, 20, '#ffffff', mid); }
+    cv.text(moving ? '50 km/h' : 'standing', cx + 130, y + 100, 28, moving ? C.amber : C.green, Object.assign({ font: 'bold' }, mid));
+    cv.text('the picture only while the car stands', cx, y + h - 26, 15, C.dim, mid);
+}
+function kindsArt(cv, x, y, w, h, t) {
+    const k = Math.floor(t / 1.5) % 5, items = [['MP4', C.green], ['m3u8', C.green], ['m3u', C.green], ['YouTube', C.green], ['Netflix', C.red]];
+    items.forEach((q, i) => {
+        const bx = x + 30 + i * ((w - 60) / 5), on = i === k;
+        cv.roundRect(bx, y + h / 2 - 40, (w - 60) / 5 - 12, 80, 12, UI.withAlpha(q[1], on ? 0.5 : 0.18));
+        cv.text(q[0], bx + ((w - 60) / 5 - 12) / 2, y + h / 2 + 8, 18, C.text, mid);
+    });
+    cv.text('protected services never play', x + w / 2, y + h - 26, 15, C.dim, mid);
+}
+function resumeArt(cv, x, y, w, h, t) {
+    const f = 0.2 + 0.6 * ((t % 5) / 5), bx = x + 40, bw = w - 80, by = y + h / 2;
+    cv.roundRect(bx, by, bw, 8, 4, UI.withAlpha(C.text, 0.25));
+    cv.roundRect(bx, by, bw * f, 8, 4, C.accent);
+    cv.circle(bx + bw * f, by + 4, 12, C.accent);
+    cv.text('continues where you stopped', x + w / 2, y + h - 26, 15, C.dim, mid);
+}
+
+const INFO = {
+    phone: { label: 'Scan with your phone', title: 'Adding a link with your phone', draw: phoneArt,
+        text: 'While this page is open, the car shows a small page on its local network. Scan the code, paste the link, give it a name if you like, and it is saved in the car.\n\n' +
+            'The phone and the car must be on the same network: the car on your Wi-Fi, or your phone\'s hotspot. The code is new every time and the page closes when you leave this one.' },
+    kinds: { label: 'What plays', title: 'Which links play', draw: kindsArt,
+        text: 'Video files (MP4, MKV, WebM) from a link, live streams (m3u8), whole lists (m3u) and YouTube videos, playlists and channels.\n\n' +
+            'Netflix, HBO, Disney+, Prime and other protected services do not play: their video is encrypted and needs a licensed player. A link does not change that.' },
+    park: { label: 'Sound only while driving', title: 'The picture only while parked', draw: parkArt,
+        text: 'The picture shows only while the car stands, by its own speed, for a few seconds. As soon as it moves, the picture goes and the sound goes on. There is no switch for the picture while driving.\n\n' +
+            'When the car sends no speed, the app stays on the safe side: sound only.' },
+};
+
+/* ---------- How to use and Settings ---------- */
+
+const TOPICS = [
+    { title: 'Your links', draw: resumeArt,
+        text: 'Video keeps your links in the car: a video file, a live stream, a whole list or YouTube. Each one has its name, its folder and a star for your favourites, and it continues where you stopped.\n\n' +
+            'My links shows them as tiles; the filters on top show Live streams, your folders and Favourites once there are some.' },
+    { title: 'Adding a link', draw: phoneArt, text: INFO.phone.text },
+    { title: 'What plays', draw: kindsArt, text: INFO.kinds.text + '\n\nYouTube can stop working for a while when YouTube changes something, until the app is updated.' },
+    { title: 'Only while parked', draw: parkArt, text: INFO.park.text },
+    { title: 'Internet', draw: phoneArt,
+        text: 'Links play over the car\'s internet: its own, your Wi-Fi or a phone\'s hotspot. Without it nothing from a link can play.\n\n' +
+            'The app sends nothing about you anywhere: the links stay in the car.' },
+    // the shared topic without its Demo car line: the demo links are the same for every car
+    Object.assign({}, UI.DEMO_TOPIC, { text: UI.DEMO_TOPIC.text.replace(/ Demo car, in Settings[^.]*\./, '') }),
+];
+const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
+
+const APP_ROWS = [
+    { key: 'resume', label: 'Continue where I stopped', hint: 'A video starts where you stopped it last time', type: 'bool', default: true },
+    UNITS.ROW,
+];
+
+/* ---------- the frame ---------- */
+
+function tabsWidth(cv) { return TABS.reduce((s, x) => s + Math.ceil(cv.textWidth(x, 20, { font: 'bold' })) + 64, 0) - 8 + 20; }
+function draw(cv, S, V, t, act) {
+    if (V.page === 'help') {
+        UI.howToUse(cv, HELP_TOPICS, V.topic || 0, t, { title: TITLE, onSelect: act.topic, onBack: act.back, onSettings: act.settings });
+    } else if (V.page === 'settings' && S.report && S.report.active()) {
+        UI.reportPage(cv, S.report, t, { title: TITLE, onHelp: () => { S.report.close(); act.help(); } });
+    } else if (V.page === 'settings') {
+        UI.settingsPage(cv, APP_ROWS, S.settings, act.set, { title: TITLE, appLabel: 'Video', onBack: act.back, onHelp: act.help,
+            onReport: S.report ? () => S.report.open() : null, onLog: S.report ? () => S.report.openLog() : null });
+    } else {
+        UI.background(cv);
+        UI.tabs(cv, TABS, V.tab || 0, { w: tabsWidth(cv), onSelect: act.tab });
+        UI.title(cv, TITLE, null, null, { clock: false });
+        if (UI.clock && !(UI.standard && UI.standard(cv))) UI.clock(cv, UI.MARGIN, UI.CLOCK_CY, S.now);
+        UI.header(cv, { status: S.status, statusColor: S.statusColor, demo: !!S.demo, onDemo: act.demoOff, onHelp: act.help, onSettings: act.settings });
+        if (V.page === 'video') pageVideo(cv, S, V, act, t);
+        else if ((V.tab || 0) === 1) pageAdd(cv, S, V, act, t);
+        else pageLinks(cv, S, V, act);
+    }
+    UI.overlay(cv, t);
+}
+
+const DEFAULTS = {};
+UI.DISPLAY_SETTINGS.concat(APP_ROWS).forEach((r) => { DEFAULTS[r.key] = r.default; });
+
+module.exports = { draw, TABS, TOPICS, APP_ROWS, INFO, DEFAULTS, TITLE, PER_PAGE };
