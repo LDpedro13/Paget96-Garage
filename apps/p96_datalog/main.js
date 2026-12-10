@@ -359,6 +359,24 @@ mgu.run({
         render = async function () { holdCheck(); return render0(); };
         ctx.loop(SCREEN, 60, render);   // the most; render() paces itself (UI.frameFps)
 
+        /*
+         * The warning chime (lib/sound.js, I98, off by default): while the engine is cold, one chime from the speakers when
+         * the revs pass the safe limit Warm-up shows; again only after they came back down, and at most every 10 s.
+         * Never from the demo. The audio manager is asked for only once the setting is on.
+         */
+        const SND = (function () { try { return require('./garage_sound'); } catch (e) { return require('../../lib/sound'); } })();
+        let snd = null, revsOver = false, chimedAt = 0;
+        setInterval(() => {
+            if (settings.get('warmChime') !== 'on' || UI.demoOn(settings.get('demo'))) { revsOver = false; return; }
+            if (!snd) { snd = new SND.Sound({ signals: ctx.signals, log, dir: ctx.dataDir }); snd.start(); }
+            const rpm = m.v && m.v.rpm, st = typeof rpm === 'number' ? m.warmup() : null;
+            if (!st || !st.cold || !(st.rpm > 0)) { revsOver = false; return; }
+            if (!revsOver && rpm > st.rpm + 100) {
+                revsOver = true;
+                if (Date.now() - chimedAt > 10000) { chimedAt = Date.now(); log.info('chime: ' + Math.round(rpm) + ' rpm over the safe ' + st.rpm); snd.chime(); }
+            } else if (revsOver && rpm < st.rpm - 300) revsOver = false;
+        }, 250);
+
         /* ---------- the home-screen widget (T45): the safe rev limit now, from m.warmup() ---------- */
         if (ctx.widget) {
             const wcan = {};

@@ -232,7 +232,7 @@ test('the link lets only the flap requests through', () => {
     Object.keys(REQ).forEach((k) => Object.keys(REQ[k]).forEach((a) => assert.ok(check(0x12, 0x2F, REQ[k][a]))));
     assert.ok(check(0x13, 0x2F, REQ.el.open));
     const no = [[0x12, 0x2F, [0x60, 0xFD, 0x03, 0x13, 0x88]], [0x12, 0x2E, [0x60, 0xFD, 0x00]], [0x12, 0x31, [0x01, 0x02]], [0x40, 0x2F, REQ.el.open],
-        [0xDF, 0x2F, REQ.el.oem], [0x12, 0x14, [0xFF, 0xFF, 0xFF]], [0x12, 0x2F, [0x02, 0x01]], [0x12, 0x2F, [0x60, 0xFD, 0x03, 0x03]]];
+        [0xDF, 0x2F, REQ.el.oem], [0x12, 0x14, [0xFF, 0xFF, 0xFF]], [0x12, 0x2F, [0x02, 0x05]], [0x12, 0x2F, [0x01, 0x00]], [0x12, 0x2F, [0x60, 0xFD, 0x03, 0x03]]];
     no.forEach((q) => assert.throws(() => check(q[0], q[1], q[2])));
 });
 test('the link refuses to send when not armed', async () => {
@@ -241,6 +241,31 @@ test('the link refuses to send when not armed', async () => {
     let threw = false;
     try { await l.send({ addr: 0x12, el: true }, 'open', false); } catch (e) { threw = !!e.blocked; }
     assert.ok(threw);
+});
+test('through an MHD map: MHD\'s own control first, held while driving; a unit without MHD goes BMW\'s way (I76)', async () => {
+    const mk = (mhd) => {
+        const l = Object.create(ExLink.prototype), sent = [];
+        l.log = { info() {}, warn() {} };
+        l.testDiag = { physical: async (addr, sid, data) => {
+            check(addr, sid, data); sent.push(data.map((b) => b.toString(16)).join(' '));
+            if (data[0] === 0x02) return mhd ? [0x6F].concat(data) : [0x7F, 0x2F, 0x31];
+            return [0x6F].concat(data.slice(0, 3));
+        } };
+        return { l, sent };
+    };
+    const a = mk(true), u = { addr: 0x12, el: true };
+    assert.strictEqual((await a.l.send(u, 'open', true, { mhd: true })).via, 'mhd');
+    assert.strictEqual((await a.l.send(u, 'oem', true, { mhd: true })).via, 'mhd');
+    assert.deepStrictEqual(a.sent, ['2 1', '2 0'], 'only MHD\'s own requests');
+    const b = mk(false), v = { addr: 0x12, el: true };
+    assert.strictEqual((await b.l.send(v, 'closed', true, { mhd: true })).via, 'el');
+    assert.strictEqual(v.mhd, false, 'refused once: not asked again');
+    await b.l.send(v, 'open', true, { mhd: true });
+    assert.deepStrictEqual(b.sent, ['2 2', '60 fd 3 23 28', '60 fd 3 3 e8']);
+    const c = mk(true), w = { addr: 0x12, el: true };
+    await c.l.send(w, 'open', true, {});
+    assert.deepStrictEqual(c.sent, ['60 fd 3 3 e8'], 'the setting off: never MHD');
+    assert.ok(require(path.join(APP, 'view')).APP_ROWS.some((r) => r.key === 'mhdFlap' && r.default === 'off'), 'off by default');
 });
 test('the flap probe: a sleeping engine unit is no proof, a refusal is (F111)', async () => {
     const { ExLink } = require(path.join(APP, 'exlink'));

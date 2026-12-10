@@ -794,6 +794,9 @@ function helpTopics() {
 /** Exhaust's own Settings rows (after the Display block). */
 const APP_ROWS = [
     { key: 'hold', group: 'Flap control', label: 'Hold OPEN and CLOSE', hint: 'Sent again every 15 s; off: the car takes it back after 20 s', type: 'bool', default: true },
+    // MHD's own flap control (exlink.js REQ.mhd): held while driving on a car with an MHD map; off until turned on (D69)
+    { key: 'mhdFlap', group: 'Flap control', label: 'Through an MHD map', hint: 'With an MHD map the flap stays as set while driving. Without MHD the car\'s own control, as before', type: 'choice', default: 'off',
+        options: [['off', 'Off'], ['on', 'On']] },
     { key: 'closeLimit', group: 'Flap control', label: 'Keep CLOSED up to', hint: 'Above this engine speed the car gets the flap back and opens it under load (less back pressure). Never: stays closed', type: 'choice', default: '4000',
         options: [['3000', '3 000'], ['4000', '4 000'], ['5000', '5 000'], ['0', 'Never']] },
     // a favourite button (or anything that opens the app) as the flap's own button (owner 2026-11-27 22:20)
@@ -804,7 +807,7 @@ const APP_ROWS = [
     UNITS.ROW,
 ];
 function appRowsFor(S) {
-    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
+    return (S.demo ? [E.DEMO_ROW] : []).concat(APP_ROWS.filter((r) => (r.key === 'leftIs' ? has(S, 'flap2') : r.key === 'arm' || r.key === 'hold' || r.key === 'mhdFlap' || r.key === 'closeLimit' || r.key === 'openAction' ? has(S, 'flap') : true)));
 }
 
 /* ---------- one frame ---------- */

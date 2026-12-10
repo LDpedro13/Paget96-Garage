@@ -74,6 +74,7 @@ class FlapControl {
         this.link = o.link;
         this.armed = o.armed || (() => false);
         this.hold = o.hold || (() => true);
+        this.mhd = o.mhd || (() => false);           // the setting Through an MHD map (exlink.js REQ.mhd)
         this.awake = o.awake || (() => true);
         this.settleMs = o.settleMs === undefined ? SETTLE_MS : o.settleMs;
         this.log = o.log || { info() {}, warn() {} };
@@ -136,14 +137,14 @@ class FlapControl {
             } else {
                 f.confirmed = 'UNKNOWN';
                 const kind = action === 'OPEN' ? 'open' : action === 'CLOSED' ? 'closed' : 'oem';
-                const r = await this.link.send(f.unit, kind, true);
+                const r = await this.link.send(f.unit, kind, true, { mhd: this.mhd() === true });
                 f.accepted = !!r.ok; f.detail = r.detail || '';
                 if (!r.ok) f.error = r.detail || 'refused';
                 // confirmed only by reading it back: what the engine unit drives the flap to
                 if (r.ok && this.link.readFlap) {
                     const pct = await this.link.readFlap(f.unit).catch(() => null);
                     // a command the controlled flap took is not what 22 62 FD tells about
-                    f.confirmed = r.via === 'ger' ? 'UNKNOWN' : confirmFrom(pct, action);
+                    f.confirmed = r.via === 'ger' || r.via === 'mhd' ? 'UNKNOWN' : confirmFrom(pct, action);
                 }
                 if (r.ok && f.unit.ger && this.link.readPosition) {
                     await new Promise((done) => setTimeout(done, this.settleMs));

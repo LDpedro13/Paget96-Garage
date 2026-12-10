@@ -120,6 +120,10 @@ class Model {
         this.mono = this.o.mono || Date.now;
         this.realLaps = new Laps({ file: this.o.dataDir ? path.join(this.o.dataDir, 'datalog_laps.json') : null, log: this.o.log });
         this.demoLaps = null; this.lapDemo = null;
+        // the roads under the track (lapmap.js): a map pack in Datalog's maps/ or the HUD's (its speed limit pack)
+        const LM = require('./lapmap'), dd = this.o.dataDir;
+        this.lapMap = new LM.LapMap({ log: this.o.log, dirs: [path.join(__dirname, 'maps'), dd ? path.join(dd, 'maps') : null,
+            path.join(__dirname, '..', 'p96_hud', 'maps'), path.join(__dirname, '..', 'p96_hud', 'data', 'maps')].filter(Boolean) });
         this.gTrail = [];
         this.ui = { page: 'Now', view: 'main', topic: 0, logSession: 0, logOff: 0, logRun: null, cmpA: null, cmpB: null };
     }
@@ -414,6 +418,9 @@ const APP_ROWS = [
     { key: 'mhdEthanol', group: 'Fuel mix', label: 'Ethanol from an MHD map', type: 'bool', default: false,
         hint: 'Off: nothing is sent. On: a temporary read block in the engine unit, cleared when you leave' },
     // the last minute saved on a hard brake or a large g (T58, I48): Off by default, nothing kept while Off
+    // the warning chime (lib/sound.js, I98): off until the driver turns it on (D69)
+    { key: 'warmChime', label: 'Chime over the safe revs', hint: 'While the oils warm, a chime from the speakers once the revs pass the safe limit. The volume knob sets it while it plays', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
+    { key: 'lapMap', label: 'Map under the track', hint: 'The roads round a learned track, from the OpenStreetMap pack the HUD keeps for its speed limit', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     { key: 'clipRec', label: 'Clip recording', hint: 'The last minute, saved on a hard brake or a large g', type: 'choice', default: 'off', options: [['off', 'Off'], ['on', 'On']] },
     // the one Units choice of every Garage app (lib/units.js, T52)
     U.ROW,

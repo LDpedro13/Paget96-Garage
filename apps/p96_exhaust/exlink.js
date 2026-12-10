@@ -39,7 +39,16 @@ const REQ = {
     el: { open: [0x60, 0xFD, 0x03, 0x03, 0xE8], closed: [0x60, 0xFD, 0x03, 0x23, 0x28], oem: [0x60, 0xFD, 0x00] },
     ger: { open: [0x61, 0x1E, 0x03, 0x20, 0x00], closed: [0x61, 0x1E, 0x03, 0x00, 0x00], oem: [0x61, 0x1E, 0x00] },
 };
-const ALLOWED = [].concat(Object.keys(REQ.el).map((k) => REQ.el[k]), Object.keys(REQ.ger).map((k) => REQ.ger[k]));
+/*
+ * MHD's own flap control (I76, D69 item 5, off until the driver turns it on), on an engine unit with an MHD map:
+ *   2F 02 01 -> 6F 02 01   open      2F 02 02 -> 6F 02 02   closed      2F 02 00 -> 6F 02 00   back to the tune
+ * the same short scheme as MHD's map switch (2F 01) and Max Cooling (2F 03), from a capture of MHD's own app on an
+ * S58 and confirmed on a G80 by its owner (IterioDev/car-apps issue 3). BMW's 60 FD and 61 1E are diagnostic
+ * overrides the engine unit drops once the car moves; MHD holds its own until told otherwise. A unit without MHD
+ * refuses 2F 02 (7F 2F), and the flap then goes BMW's way as before.
+ */
+REQ.mhd = { open: [0x02, 0x01], closed: [0x02, 0x02], oem: [0x02, 0x00] };
+const ALLOWED = [].concat(Object.keys(REQ.el).map((k) => REQ.el[k]), Object.keys(REQ.ger).map((k) => REQ.ger[k]), Object.keys(REQ.mhd).map((k) => REQ.mhd[k]));
 const byte = (b) => Number.isInteger(b) && b >= 0 && b <= 0xFF;
 const hex2 = (n) => (n < 16 ? '0' : '') + n.toString(16).toUpperCase();
 const NRC = { 0x10: 'refused', 0x11: 'not supported', 0x12: 'not supported', 0x13: 'wrong length', 0x22: 'not now (conditions)',
@@ -161,12 +170,14 @@ class ExLink {
     /**
      * Sends one flap request ('open', 'closed' or 'oem') to one unit. armed must be true (the setting, checked again
      * by the caller); a refused 60 FD goes to the controlled flap (61 1E) where the unit has one, and a hand back goes
-     * to what took the flap. Resolves { ok, detail, via }.
+     * to what took the flap. o.mhd (the setting Through an MHD map): MHD's own control first, BMW's where the unit
+     * refuses it. Resolves { ok, detail, via }.
      */
-    async send(unit, kind, armed) {
+    async send(unit, kind, armed, o) {
+        o = o || {};
         if (armed !== true) { const e = new Error('the flap control is not armed'); e.blocked = true; throw e; }
         if (!REQ.el[kind]) throw new Error('exhaust: no such flap request');
-        const diag = PRIVATE.get(this).diag;
+        const p = PRIVATE.get(this), diag = p ? p.diag : this.testDiag;     // testDiag: the tests' engine unit, never in the app
         const go = async (data) => {
             check(unit.addr, 0x2F, data);
             this.log.info('flap -> ' + hex2(unit.addr) + ': 2F ' + data.map(hex2).join(' '));
@@ -177,6 +188,17 @@ class ExLink {
             return { ok: true, detail: 'accepted' };
         };
         let r = null, via = 'el';
+        // MHD first while the setting is on and this unit has not refused it; a hand back goes to MHD where MHD took it
+        if (kind === 'oem' && unit.viaMhd) {
+            const m = await go(REQ.mhd.oem);
+            unit.viaMhd = false;
+            if (m.ok) return { ok: true, detail: m.detail, via: 'mhd' };
+        }
+        if (kind !== 'oem' && o.mhd && unit.mhd !== false) {
+            const m = await go(REQ.mhd[kind]);
+            if (m.ok) { unit.mhd = true; unit.viaMhd = true; return { ok: true, detail: m.detail, via: 'mhd' }; }
+            if (m.detail !== 'no answer') { unit.mhd = false; this.log.info('flap: no MHD on ' + hex2(unit.addr) + ' (' + m.detail + '), BMW\'s control'); }
+        }
         if (kind === 'oem') {
             if (unit.el) r = await go(REQ.el.oem);
             if (unit.ger && (unit.viaGer || !(r && r.ok))) { const g = await go(REQ.ger.oem); if (!(r && r.ok)) { r = g; via = 'ger'; } }

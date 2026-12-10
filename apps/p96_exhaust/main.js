@@ -364,7 +364,8 @@ mgu.run({
         // engine running or ignition on; a car that does not say its state goes by its engine speed, where it sends one
         const carState = Sleep.of(ctx.signals, log);
         const awake = () => fresh('rpm') > 0 || (carState.ignition() === null ? !at.rpm : carState.ignition());
-        const control = new F.FlapControl({ link: link, armed: armed, awake: awake, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off', log: log, onChange: changed });
+        const control = new F.FlapControl({ link: link, armed: armed, awake: awake, hold: () => settings.get('hold') !== false && settings.get('hold') !== 'off',
+            mhd: () => settings.get('mhdFlap') === 'on', log: log, onChange: changed });
         const demoControl = new F.FlapControl({ link: null, armed: () => false, log: { info() {}, warn() {} }, onChange: changed });
         let demoFlaps = 1;
         demoControl.setUnits([{ addr: 0x12, el: true }]);
