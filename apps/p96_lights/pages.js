@@ -599,6 +599,64 @@ function hsv(h) {
 
 // How to use (owner 2026-12-02 00:07: as OS X, and as the app is now): the same 3D car as the pages
 const helpBox = (x, y, w, h) => ({ x: x + 10, y: y + 10, w: w - 20, h: h - 60 });
+/**
+ * A show from the stalk (owner 2026-12-10 23:40: the show stays on the stalk, and the app shows people it can): the car
+ * from the front, the stalk beside it. Five quick pulls (each flashes the high beam, as the car's own flasher does), the
+ * Flash show runs, the stalk held 2 s stops it. One round is 10 s (the README GIF loops at most 10 s).
+ */
+const STALK_PULLS = 5, PULL_S = 1, SHOW_S = 2.6, HOLD_S = 2, ROUND_S = 10;
+function stalkHowTo(cv, x, y, w, h, t) {
+    const C3 = car3d(), p = t % ROUND_S, showAt = STALK_PULLS * PULL_S, holdAt = showAt + SHOW_S, endAt = holdAt + HOLD_S;
+    let pulled = 0, count = 0, high = 0, held = 0, say;
+    if (p < showAt) {
+        const q = p % PULL_S, i = Math.floor(p / PULL_S);
+        // in for 0.3 s: the flasher lights the high beam while the stalk is pulled
+        pulled = q < 0.15 ? q / 0.15 : q < 0.45 ? 1 : q < 0.6 ? 1 - (q - 0.45) / 0.15 : 0;
+        high = q >= 0.15 && q < 0.45 ? 1 : 0;
+        count = i + (q >= 0.45 ? 1 : 0);
+        say = 'pull ' + Math.min(STALK_PULLS, i + 1) + ' of ' + STALK_PULLS + ', quickly';
+    } else if (p < endAt) {
+        count = STALK_PULLS;
+        // the Flash show: both high beams every other beat of 300 ms
+        high = Math.floor((p - showAt) / 0.3) % 2 === 0 ? 1 : 0;
+        if (p >= holdAt) {
+            const q = p - holdAt;
+            pulled = Math.min(1, q / 0.15);
+            held = Math.min(1, q / HOLD_S);
+        }
+        say = p < holdAt ? 'the Flash show runs' : 'hold the stalk 2 s to stop';
+    } else {
+        say = 'stopped, the car has its lights back';
+    }
+    // the car from the front, big, its high beams as the show switches them
+    const carH = Math.round((h - 50) * 0.64);
+    if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, { x: x + 10, y: y + 4, w: w - 20, h: carH }, { yaw: 172, pitch: 72 }, { lamps: high ? { high: LAMP_COL.high.concat([1]) } : {}, fit: true, pools: true });
+    // under it the stalk: the column's hub, the stalk out to the right, pulled towards the driver (down on the picture)
+    const gap = 26, len = Math.max(80, Math.min(150, w * 0.32)), span = 30 + len + 56 + (STALK_PULLS - 1) * gap + 8, px = x + (w - span) / 2 + 30, py = y + carH + (h - 50 - carH) * 0.42;
+    const a = (12 - 26 * pulled) * Math.PI / 180, ex = px + len * Math.cos(a), ey = py - len * Math.sin(a);
+    cv.arc(px, py, 22, 30, 0, 360, UI.withAlpha(C.soft, 0.5));
+    cv.line(px, py, ex, ey, 11, UI.withAlpha(C.text, 0.85));
+    cv.circle(ex, ey, 10, C.text);
+    if (pulled > 0.05 && !held) {
+        // an arrow along the pull
+        const ax = px + len + 24, ay0 = py - 22, ay1 = py + 20;
+        cv.line(ax, ay0, ax, ay1, 3, C.accent);
+        cv.stroke([[ax - 8, ay1 - 10], [ax, ay1], [ax + 8, ay1 - 10]], 3, C.accent);
+    }
+    // the pulls counted, then the hold filling up, right of the stalk
+    const d0 = px + len + 56, dy = py;
+    for (let k = 0; k < STALK_PULLS; k++) {
+        cv.arc(d0 + k * gap, dy, 6, 8, 0, 360, UI.withAlpha(C.soft, 0.7));
+        if (k < count) cv.circle(d0 + k * gap, dy, 8, C.accent);
+    }
+    if (held > 0) {
+        const bw = (STALK_PULLS - 1) * gap + 16, bx = d0 - 8, by = dy + 20;
+        cv.roundRect(bx, by, bw, 8, 4, UI.withAlpha(C.soft, 0.35));
+        cv.roundRect(bx, by, Math.max(8, bw * held), 8, 4, C.accent);
+    }
+    cv.text(say, x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
+}
+
 const TOPICS = [
     { title: 'Ambient light', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d(), rgb = hsv((t * 40) % 360), lit = {};
@@ -614,6 +672,8 @@ const TOPICS = [
         cv.text(p.name + ', beat ' + (Math.floor(t * 4) % PF.BEATS + 1) + ' of ' + PF.BEATS, x + w / 2, y + h - 18, 17, C.soft, { font: 'label', align: 'center', literal: true });
     },
         text: 'Shows: ready made light shows over the car\'s own lamps (Flash, Party, Rear, Strobe) and your own (Yours): copy one, then switch each lamp and the cabin\'s colour on each of 16 beats. - and + set the speed.\n\nThe car on the page plays the show as it runs; turn it with a finger. Only while the car stands still.' },
+    { title: 'A show from the stalk', draw: (cv, x, y, w, h, t) => stalkHowTo(cv, x, y, w, h, t),
+        text: 'No screen needed: parked, pull the high beam stalk towards you a few times quickly and the Flash show you played last starts (the first one if you have not played one). Hold the stalk pulled for 2 s and the show stops.\n\nSettings, Flashes from the stalk: Off, or 2 to 5 pulls. Light control must be Armed. A pull counts only when it is short and the next comes soon after; a long pull is the high beam itself. Only while the car stands still: it stops as soon as the car moves.' },
     { title: 'Outside lights', draw: (cv, x, y, w, h, t) => {
         const C3 = car3d();
         if (C3.hasSet && C3.hasSet('side')) C3.drawCar(cv, helpBox(x, y, w, h), { yaw: 35 + t * 20, pitch: 72 }, { lamps: { drl: [255, 250, 235, 1], parkL: [255, 245, 230, 1], parkR: [255, 245, 230, 1] }, fit: true });
