@@ -28,6 +28,7 @@ const Cold = require('./cold');
 const { ShownSpeed } = require('./shownspeed');
 const { CarSign } = require('./carsign');
 const { Limit } = require('./limit');
+const HudMap = require('./hudmap');
 const { MapGet } = require('./mapget');
 const { Panel } = require('./panel');
 const { Guard } = require('./guard');
@@ -74,13 +75,21 @@ mgu.run({
             return ['Speed limits: the map of your region is fetched once when you drive there with the internet on.', 'info'];
         };
         const limitOn = () => val('speedLimit') === true && val('hudOn') !== 'off' && !usingDemo();
+        // the Map layout (hudmap.js, owner 2026-12-10) reads the same pack and the same position, only while it is chosen
+        const mapOn = () => val('hudLayout') === 'map' && val('hudOn') !== 'off' && !usingDemo();
+        const heading = new HudMap.Heading();
+        let mapShown = { t: 0, v: null };
         ctx.signals.watch('de.bmw.infotainment.navigation.positioning.Positioning', 'Main_Instance', {
-            currentLocation: (v) => { if (limitOn() && v && v.coordinatesValid !== false) limit.fix(v.latitude, v.longitude, v.heading); },
+            currentLocation: (v) => {
+                if (!(limitOn() || mapOn()) || !v || v.coordinatesValid === false) return;
+                limit.fix(v.latitude, v.longitude, v.heading);
+                if (mapOn()) heading.feed({ lat: v.latitude, lon: v.longitude, heading: v.heading }, car.carPresent() ? car.data().speed : null);
+            },
         }, log).then((s) => log.info('signal Positioning ' + (s.error ? 'error: ' + s.error : 'subscribed')));
         let limitWas = false;
         setInterval(guard.wrap('speed limit', () => {
-            const on = limitOn();
-            if (!on) { if (limitWas) limit.reset(); limitWas = false; return; }
+            const on = limitOn() || mapOn();
+            if (!on) { if (limitWas) { limit.reset(); mapShown = { t: 0, v: null }; } limitWas = false; return; }
             limitWas = true;
             if (car.carPresent()) limit.step(car.data().speed);
         }), 500);
@@ -116,6 +125,17 @@ mgu.run({
         ui.onVisible((name, on) => { if (name === 'MAIN') shown = on; });
         if (ui.isVisible('MAIN')) shown = true;
 
+        /** The Map layout's roads, made at most 4 times a second (the position comes about once a second). */
+        function mapNow(t) {
+            if (t - mapShown.t < 250) return mapShown.v;
+            const m = limit.mapNow(), h = heading.h;
+            let v;
+            if (!m) v = { roads: [], why: limit.pos ? 'No map of this region in the car yet' : 'Waiting for the position' };
+            else if (h === null) v = { roads: [], why: 'Drive a few metres to know the way' };
+            else v = HudMap.view(m.pack, m.pos, h, m.way);
+            mapShown = { t: t, v: v };
+            return v;
+        }
         /** The frame the HUD shows now: the car's values, or the demo drive. */
         function frame(t) {
             const r = rev();
@@ -140,6 +160,7 @@ mgu.run({
                 lap: { name: 'Lap', time: null, delta: null }, turn: nav.view() || { dir: null, dist: null, road: null },
                 // the sign against the true speed: the margin is the driver's, the dashboard's lead is not added to it
                 limit: limitOn() ? limit.view(n(d.speed), Number(val('limitOver')) || 10) : null,
+                map: mapOn() ? mapNow(t) : null,
             };
         }
 
@@ -168,7 +189,7 @@ mgu.run({
             // while a route runs and its turn can be read, the Turn layout (setting: the next turn while a route runs)
             const nv = val('navTurn') !== false && live ? nav.view() : null;
             // the glass shows the shared Units choice (T52) like the screen
-            const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv ? 'turn' : val('hudLayout') });
+            const f = Object.assign(P.shown(frame(t), val('units')), { layout: nv && val('hudLayout') !== 'map' ? 'turn' : val('hudLayout') });
             glass.show(mode, { size: val('hudSize'), x: val('hudX'), y: val('hudY'), keep: val('navTurn') !== false }, f);
         }, true), 33);
 
@@ -268,7 +289,7 @@ mgu.run({
             last = t;
             keys.forEach((k) => { st.settings[k] = val(k); });
             const d = usingDemo(), on = d || car.carPresent();
-            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : glass.mode === 'away' ? 'held: call' : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true ? mapLine() : null;
+            st.demo = d; st.status = on ? 'LIVE' : 'WAIT'; st.statusColor = on ? 'ok' : 'dim'; st.glass = guard.tripped() ? 'held: errors' : gate.holds() ? 'held: ' + gate.holds() : glass.mode === 'away' ? 'held: call' : glass.says(); st.panel = panel.says(); st.navMute = !d && val('hudOn') !== 'off' && val('navTurn') !== false && nav.mute(); st.scene = glass.scene; st.mapLine = val('speedLimit') === true || val('hudLayout') === 'map' ? mapLine() : null;
             if (!st.tileFrame) st.tileFrame = D.frameAt(3600);
             // draw only what changed (D36): the page's state; the moving preview keeps drawing while it moves
             // rpm and speed in the signature: a new value draws on the next frame, not after the 200 ms rest (owner 2026-12-05)
