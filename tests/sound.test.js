@@ -2,7 +2,21 @@
 // Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
 'use strict';
 // The warning chime (lib/sound.js, I98): joins the overlay source to the speakers, plays, leaves; never a volume (F258).
-const test = require('node:test');
+// node:test where there is one; on Node 8 (the head unit's) the same calls run in order here
+const test = (function () {
+    try { return require('node:test'); } catch (e) { /* Node 8 */ }
+    const list = [];
+    setImmediate(async () => {
+        let bad = 0;
+        for (const t of list) {
+            if (t.o.skip) { console.log('skip ' + t.name); continue; }
+            try { await t.fn(); console.log('ok   ' + t.name); } catch (e) { bad++; console.log('FAIL ' + t.name + ': ' + (e && e.stack || e)); }
+        }
+        console.log(list.length + ' tests, ' + bad + ' failed');
+        if (bad) process.exitCode = 1;
+    });
+    return (name, o, fn) => { if (typeof o === 'function') { fn = o; o = {}; } list.push({ name: name, o: o || {}, fn: fn }); };
+})();
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');

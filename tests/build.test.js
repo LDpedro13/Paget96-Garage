@@ -13,6 +13,8 @@ const os = require('os');
 const path = require('path');
 const assert = require('assert');
 const cp = require('child_process');
+// a folder and the ones above it (Node 8's mkdirSync has no recursive)
+const mkdirs = (d) => { if (fs.existsSync(d)) return; mkdirs(path.dirname(d)); fs.mkdirSync(d); };
 
 const ROOT = path.join(__dirname, '..');
 let failed = 0;
@@ -28,9 +30,9 @@ const KEEP = ['main.js', 'app.json', 'pages.js', 'thumbs.js', '.keep', 'icon.png
 check('tools/build.py stages an app without OS junk, at any depth, and without README.md', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'p96build-'));
     const app = path.join(tmp, 'apps', 'p96_x');
-    fs.mkdirSync(path.join(app, 'data', 'deep'), { recursive: true });
-    fs.mkdirSync(path.join(tmp, 'lib'), { recursive: true });
-    fs.mkdirSync(path.join(tmp, 'kit'), { recursive: true });
+    mkdirs(path.join(app, 'data', 'deep'));
+    mkdirs(path.join(tmp, 'lib'));
+    mkdirs(path.join(tmp, 'kit'));
     fs.writeFileSync(path.join(app, 'app.json'), '{}');
     KEEP.concat(JUNK, ['README.md']).forEach((n) => fs.writeFileSync(path.join(app, n), 'x'));
     JUNK.concat(['table.json']).forEach((n) => fs.writeFileSync(path.join(app, 'data', 'deep', n), 'x'));

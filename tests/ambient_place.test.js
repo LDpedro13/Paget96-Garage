@@ -8,12 +8,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const A = require('../lib/ambient');
+// a folder and the ones above it (Node 8's mkdirSync has no recursive)
+const mkdirs = (d) => { if (fs.existsSync(d)) return; mkdirs(path.dirname(d)); fs.mkdirSync(d); };
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'p96-amb-')), tmp = path.join(root, 'tmp');
 fs.mkdirSync(tmp);
 let T = 1e12;
 function app(id) {
     const cb = {}, dir = path.join(root, 'apps', id, 'data'), said = [];
-    fs.mkdirSync(dir, { recursive: true }); try { fs.mkdirSync(path.join(root, 'apps')); } catch (e) { /* there */ }
+    mkdirs(dir); try { fs.mkdirSync(path.join(root, 'apps')); } catch (e) { /* there */ }
     const real = global.setInterval; global.setInterval = () => 0;
     const a = A.follow({ spec: { id: id }, dataDir: dir, log: { info() {}, warn() {} }, signals: { watch: (i, n, h) => { Object.assign(cb, h); return Promise.resolve(); } } }, { changed: (h) => said.push(h), now: () => T, tmp: tmp, holdMs: 0 });
     global.setInterval = real;
