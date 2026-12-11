@@ -67,7 +67,7 @@ function t(value) {
             (language === 'zh-CN' || language === 'zh-TW') ? s.replace(/\bmin(?=\s+-?\d)/g, '最小').replace(/\bmax(?=\s+-?\d)/g, '最大')
             .replace(/\bAVG(?=\s+[+-]?\d)/g, '平均').replace(/\bACC\b/g, '加速') :
             language === 'ru' ? s.replace(/\bmin(?=\s+-?\d)/g, 'мин.').replace(/\bmax(?=\s+-?\d)/g, 'макс.')
-                .replace(/\bAVG(?=\s+[+-]?\d)/g, 'СРЕД.').replace(/\bACC\b/g, 'РАЗГОН') :
+                .replace(/\bAVG(?=\s+[+-]?\d)/g, 'СРЕД.').replace(/\bACC\b/g, 'РАЗГОН').replace(/(\d+)\s+months?\s+left\b/gi, ' мес. осталось').replace(/(\d+(?:\.\d+)?)\s+g\s+soot\b/gi, ' г сажи').replace(/(\d+)\s+lights?\s+found\b/gi, 'найдено ламп: ').replace(/(\d+(?:\.\d+)?)\s+bar\s+low\b/gi, 'ниже на  бар').replace(/(\d+(?:\.\d+)?)\s+bar\s+above\b/gi, 'выше на  бар') :
             language === 'es' ? s.replace(/\bmin(?=\s+-?\d)/g, 'mín.').replace(/\bmax(?=\s+-?\d)/g, 'máx.')
                 .replace(/\bAVG(?=\s+[+-]?\d)/g, 'MED.').replace(/\bACC\b/g, 'ACEL.')
                 // "2 of 3" -> "2 de 3"; "5 min ago" (or a number before a translated "min atrás") -> "hace 5 min"
