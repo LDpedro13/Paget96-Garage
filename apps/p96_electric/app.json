@@ -117,7 +117,7 @@
       "key": "renderer",
       "label": "Renderer",
       "type": "choice",
-      "default": "auto",
+      "default": "store",
       "aliases": {
         "garage": "auto"
       },
@@ -274,7 +274,7 @@
     },
     {
       "key": "range20",
-      "label": "Range when full at 20 \u00b0C",
+      "label": "Range when full at 20 °C",
       "type": "number",
       "unit": "km",
       "default": 50,
@@ -493,7 +493,7 @@
         ],
         [
           "uk",
-          "Mph, \u00b0C"
+          "Mph, °C"
         ],
         [
           "imperial",

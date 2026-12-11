@@ -103,7 +103,7 @@
       "key": "renderer",
       "label": "Renderer",
       "type": "choice",
-      "default": "auto",
+      "default": "store",
       "aliases": {
         "garage": "auto"
       },
@@ -461,7 +461,7 @@
         ],
         [
           "uk",
-          "Mph, \u00b0C"
+          "Mph, °C"
         ],
         [
           "imperial",

@@ -77,7 +77,7 @@
       "key": "renderer",
       "label": "Renderer",
       "type": "choice",
-      "default": "auto",
+      "default": "store",
       "aliases": {
         "garage": "auto"
       },
@@ -329,31 +329,31 @@
       "options": [
         [
           0,
-          "0 \u00b0C"
+          "0 °C"
         ],
         [
           1,
-          "1 \u00b0C"
+          "1 °C"
         ],
         [
           2,
-          "2 \u00b0C"
+          "2 °C"
         ],
         [
           3,
-          "3 \u00b0C"
+          "3 °C"
         ],
         [
           4,
-          "4 \u00b0C"
+          "4 °C"
         ],
         [
           5,
-          "5 \u00b0C"
+          "5 °C"
         ],
         [
           6,
-          "6 \u00b0C"
+          "6 °C"
         ]
       ]
     },
@@ -373,7 +373,7 @@
         ],
         [
           "uk",
-          "Mph, \u00b0C"
+          "Mph, °C"
         ],
         [
           "imperial",
