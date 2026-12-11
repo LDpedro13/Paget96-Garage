@@ -228,7 +228,7 @@ test('app.json: a draft for iDrive 7, its settings are the pages\' defaults, no 
     assert.strictEqual(SPEC.draft, true, 'stays a draft until the player is there and the owner says so');
     assert.deepStrictEqual(SPEC.mguHmi, ['ID7']);
     P.APP_ROWS.forEach((r) => assert.ok(SPEC.settings.some((s) => s.key === r.key && s.default === r.default), r.key));
-    assert.ok(!/[–—]/.test(JSON.stringify(SPEC)));
+    assert.ok(!/[\u2013\u2014]/.test(JSON.stringify(SPEC)));
 });
 
 let failed = 0;
