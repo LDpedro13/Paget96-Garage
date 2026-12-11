@@ -171,8 +171,12 @@ class Settings {
      */
     static writeWhole(file, text) {
         const tmp = file + '.' + process.pid + '.tmp';
-        fs.writeFileSync(tmp, text);
+        const fd = fs.openSync(tmp, 'w');
+        try { fs.writeSync(fd, String(text)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }      // on the disk first (F215)
         fs.renameSync(tmp, file);
+        let dir = null;
+        try { dir = fs.openSync(require('path').dirname(file), 'r'); fs.fsyncSync(dir); } catch (e) { /* a folder cannot be flushed here */ }
+        finally { if (dir !== null) try { fs.closeSync(dir); } catch (e) { /* closed */ } }
     }
 
     /**

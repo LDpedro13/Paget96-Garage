@@ -73,11 +73,8 @@ const VIN_TRIES = 5, VIN_RETRY_MS = 2000;
 const ASK_MS = 1500;
 const hex2 = (b) => (b < 16 ? '0' : '') + b.toString(16).toUpperCase();
 
-function writeWhole(file, text) {
-    const tmp = file + '.' + process.pid + '.tmp';
-    fs.writeFileSync(tmp, text);
-    fs.renameSync(tmp, file);
-}
+/** Write a file whole or not at all, on the disk before it counts (durable.js, F215). */
+function writeWhole(file, text) { require('./durable').writeWhole(file, text); }
 
 class TwinDme {
     /** link: () => link or a link (anything with physical()); opts: { dataDir, log } */
