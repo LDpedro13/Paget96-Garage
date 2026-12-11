@@ -7,7 +7,7 @@ must be modern, never as plain as the upstream iDrive apps."
 Reference, drawn as the target: ![Reference](design/ui-B-final.png)
 (the first version without scrolling tabs and buttons: [ui-B-toptabs.png](design/ui-B-toptabs.png))
 
-The same page drawn by `lib/ui.js` (`node tools/ui_demo.js`, the head unit's software path):
+The same page drawn by `lib/ui.js` (`node tools/ui_demo.js --write`, the head unit's software path):
 ![lib/ui.js](design/ui-demo.png)
 
 The other standard pieces, drawn the same way:
