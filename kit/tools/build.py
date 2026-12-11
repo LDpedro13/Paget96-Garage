@@ -205,7 +205,7 @@ def fetch_assets(adir, assets):
         open(dst, 'wb').write(data)
 
 
-def build_ui(spec, language='en', hmi='ID7'):
+def build_ui(spec, language='ru', hmi='ID7'):
     """screens/settings -> (application.xml, uiDescription.json, strings, screen meta) for hmi 'ID7' or 'ID8'
     (the same ids and names on both)"""
     id8 = hmi == 'ID8'
@@ -526,7 +526,7 @@ def make_icon(spec, out):
 WIDGET_COMPONENT_ID = 501
 
 
-def build_start_widget(spec, app_id, icon_src, out, pkg_out=None, language='en'):
+def build_start_widget(spec, app_id, icon_src, out, pkg_out=None, language='ru'):
     """app.json "startWidget" -> rhmiDataStartWidget/ (installed format), the home-screen widget.
 
     With pkg_out, also the package format inside source/ (application.json with uiDescriptions
@@ -601,7 +601,7 @@ def build_start_widget(spec, app_id, icon_src, out, pkg_out=None, language='en')
     return {'component': comp, 'layout': ui['containers']['500']['components'][str(WIDGET_COMPONENT_ID)]['cells']['Widget']['value']}
 
 
-def build(app_id, language='en', preview_only=False):
+def build(app_id, language='ru', preview_only=False):
     language = normalize_language(language)
     if not preview_only and not all(os.path.isfile(os.path.join(SDK, name)) for name in ('index.js', 'package.json')):
         raise SystemExit('BMW oap-sdk is missing. Extract it from your own head unit with kit/tools/extract_sdk.js, '
@@ -863,7 +863,7 @@ def gz_header_free(path):
 def main():
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--language', type=normalize_language, choices=languages(), default='en',
+    parser.add_argument('--language', type=normalize_language, choices=languages(), default='ru',
                         help='UI language; Korean also accepts ko-KR, ko-kr and ko_KR, Spanish es-ES and es_ES')
     parser.add_argument('--preview-only', action='store_true', help='stage an offline preview without BMW SDK or installable archives')
     parser.add_argument('apps', nargs='*')
