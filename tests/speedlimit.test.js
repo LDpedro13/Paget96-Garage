@@ -94,6 +94,31 @@ test('a closer road that is still a candidate takes over only after winning two 
     assert.strictEqual(v.way, 2, 'the second win switches');
 });
 
+test('F310: a parallel road with another limit about as near shows no limit, a clear gap shows it again', () => {
+    // a 50 road and a 70 road 8 m apart, both two way, going east
+    const two = [
+        { pts: [P(0, 0), P(500, 0)], cls: C('primary'), flags: S.FLAG.urban, fwd: 50, back: 50, srcFwd: 1, srcBack: 1, way: 11 },
+        { pts: [P(0, 8), P(500, 8)], cls: C('primary'), fwd: 70, back: 70, srcFwd: 1, srcBack: 1, way: 12 },
+    ];
+    const m = new S.Matcher(new S.Pack(S.build(two, meta)));
+    let v, t = 0;
+    for (let e = 10; e <= 100; e += 15) v = m.update(fix(t += 500, e, 3, 50, 90));
+    assert.strictEqual(v.way, 11, 'the nearer road is still the one taken');
+    assert.strictEqual(v.limit, 0, 'no limit while the other is only 2 m further');
+    assert.strictEqual(v.unsure, true);
+    assert.strictEqual(S.over(90, v.limit, 0), false, 'never red while unsure');
+    // the second road is 20 m further: not tied any more, its own limit shows
+    const far = [two[0], Object.assign({}, two[1], { pts: [P(0, 22), P(500, 22)] })];
+    const m2 = new S.Matcher(new S.Pack(S.build(far, meta)));
+    for (let e = 10; e <= 100; e += 15) v = m2.update(fix(t += 500, e, 1, 50, 90));
+    assert.strictEqual(v.way, 11); assert.strictEqual(v.limit, 50); assert.ok(!v.unsure);
+    // the same limit on both: nothing to choose between, the limit shows
+    const same = [two[0], Object.assign({}, two[1], { fwd: 50, back: 50 })];
+    const m3 = new S.Matcher(new S.Pack(S.build(same, meta)));
+    for (let e = 10; e <= 100; e += 15) v = m3.update(fix(t += 500, e, 3, 50, 90));
+    assert.strictEqual(v.limit, 50); assert.ok(!v.unsure);
+});
+
 test('the one way side road is no candidate driving against it', () => {
     const m = new S.Matcher(pack());
     let v, t = 0;
