@@ -6,7 +6,9 @@
  * temperatures did during it, and keeps the saved runs.
  *
  *   const log = new RunLog({ file, length: () => 402, air: () => ({ ... }) });
- *   log.sample(tMs, { speed, rpm, torque })   every speed / rpm sample (20 Hz or more)
+ *   log.sample(tMs, { speed, rpm, torque, speedAt })   every speed / rpm sample (20 Hz or more); speedAt: when the
+ *                                             speed itself came (optional; during a run a speed not newer than the
+ *                                             last one is not timed, F334)
  *   log.idle(tMs)                             every 50 ms between samples (a standing car sends nothing new)
  *   log.state                                 'wait' (moving or not stopped yet), 'ready', 'run'
  *   log.elapsed(tMs)                          the time on the timer
@@ -84,6 +86,12 @@ class RunLog {
         else if (d.speed < 0.5) this.spin.stand(d.gLong);
         this.tLast = t;
         this.vLast = d.speed;
+        // F334: an rpm sample carries the last speed. While a run is timed only a speed newer than the last one fed goes
+        // to the timer, so a speed that stalls and then jumps is interpolated over the whole gap instead of putting the
+        // crossing on the jump (a run's speed changes all the time; the 40 s end is counted by idle())
+        const known = typeof d.speedAt === 'number';
+        if (this.timer.state === 'run' && known && this.speedFed != null && d.speedAt <= this.speedFed) return;
+        if (known) this.speedFed = d.speedAt;
         this.timer.feed(t, d.speed);
         if (this.timer.state === 'run' && this.trace && this.timer.t0 !== null) {
             const rt = (t - this.timer.t0) / 1000, tr = this.trace;

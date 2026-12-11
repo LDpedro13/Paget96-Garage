@@ -353,6 +353,21 @@ function tyreArt(cv, x, y, w, h, t) {
     lbl(cv, f < 0.3 ? 'cold' : f > 0.7 ? 'hot: about 0.2 bar more' : 'warming', cx, y + h - 14, f > 0.7 ? C.green : C.amber, 16, true);
 }
 
+/* ---------- xDrive (pageXdrive): the drivetrain from above, the front axle joining in and going quiet ---------- */
+function xdriveArt(cv, x, y, w, h, t) {
+    const cx = x + w / 2, cy = y + h / 2 - 8, k = Math.min(0.9, (h - 40) / 320), on = (t % 5) < 3;
+    UI.carTop(cv, cx, cy, k);
+    const fy = cy - 98 * k, ry = cy + 96 * k, tc = cy - 10 * k, half = 66 * k, dim = UI.withAlpha(C.soft, 0.45);
+    cv.line(cx, tc, cx, ry, 6 * k, C.accent);
+    cv.line(cx - half, ry, cx + half, ry, 6 * k, C.accent);
+    cv.line(cx, tc, cx, fy, 5 * k, on ? C.accent : dim);
+    cv.line(cx - half, fy, cx + half, fy, 5 * k, on ? C.accent : dim);
+    cv.roundRect(cx - 16 * k, tc - 12 * k, 32 * k, 24 * k, 6 * k, on ? C.accent : dim);
+    // off: a cross over the front axle, so the picture says it without the words too
+    if (!on) { const r = 12 * k; cv.line(cx - r, fy - r, cx + r, fy + r, 4 * k, C.amber); cv.line(cx - r, fy + r, cx + r, fy - r, 4 * k, C.amber); }
+    lbl(cv, on ? 'xDrive normal: front and rear' : 'xDrive off: the rear alone', cx, y + h - 14, on ? C.green : C.amber, 16, true);
+}
+
 /* ---------- a temperature and its zones ---------- */
 
 /** A bar with the zones (warming, ok, warm, too hot) of a temperature kind, a marker sweeping over it. */
@@ -516,4 +531,4 @@ function heatSoakArt(cv, x, y, w, h, t) {
     cv.circle(bx + 120, y + 40, 6, C.amber); cv.text('charge air', bx + 132, y + 45, 14, C.dim, { literal: true });
 }
 
-module.exports = { setEngine, warmLimitArt, warmEtaArt, warmAdviceArt, heatSoakArt, airPath, boostArt, wastegateArt, runArt, splitsArt, correctionArt, pressureArt, tyreArt, thermoArt, logArt, compareArt, dynoArt, miniGauge };
+module.exports = { xdriveArt, setEngine, warmLimitArt, warmEtaArt, warmAdviceArt, heatSoakArt, airPath, boostArt, wastegateArt, runArt, splitsArt, correctionArt, pressureArt, tyreArt, thermoArt, logArt, compareArt, dynoArt, miniGauge };

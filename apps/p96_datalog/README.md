@@ -64,6 +64,7 @@ value (remembered for this car). Demo data shows everything a car of the chosen 
 | Bottleneck: what holds the car back under hard load, what to upgrade first | ![](../../docs/media/p96_datalog/bottleneck.png) |
 | Correction: three air temperatures, pressure, the SAE factor | ![](../../docs/media/p96_datalog/correction.png) |
 | Tyres: pressure and temperature, cold to hot | ![](../../docs/media/p96_datalog/tyres.png) |
+| xDrive: the drivetrain, xDrive normal or off as the DSC says, each wheel and both axles; only on a car whose transfer case answers | ![](../../docs/media/p96_datalog/xdrive.png) |
 | Boost: manifold minus outside, target and peak, the wastegate | ![](../../docs/media/p96_datalog/boost.png) |
 | Temps: oil, coolant, gearbox, air, exhaust, 10 minutes | ![](../../docs/media/p96_datalog/temps.png) |
 | Fuel mix: the ethanol share when the engine reports it, else the E85 blend calculator | ![](../../docs/media/p96_datalog/fuel-mix.png) |
@@ -90,7 +91,10 @@ read only diagnostic link) and only while Datalog's screen is shown: the intake 
 before the throttle, the intake manifold pressure, the outside air pressure, the boost target, the engine's own torque
 figure, the accelerator pedal, the exhaust gas temperature model, knock control, lambda, the fuel rail pressure and,
 on engines with an electric wastegate, its position and the duty cycle at its actuator. The ethanol share in the tank (Fuel mix page, petrol engines) is read with the standard OBD read (service 01, PID 52) when the engine unit lists that PID as supported, else from the unit's own value (22 55 0D), which some flex fuel kits fill in and where 0 % counts as no reading; most engines have neither, and then the page says so and offers the E85 blend calculator, for a full tank or a level you set (tank size in Settings, the rest on the page). A share is never guessed. When Datalog is not on the screen nothing goes on
-the bus; runs are still timed from the broadcasts.
+the bus; runs are still timed from the broadcasts. While the engine unit is not read, the pedal tile shows the
+car's own accelerator pedal broadcast, scaled as raw x 0.025 %; that scaling is not confirmed on a car (one car
+showed 60 to 96 % at a light touch), so the tile is a guide only; Dyno and Bottleneck use the engine unit's pedal
+alone.
 
 **xDrive off by Cancel hold (Settings, xDrive).** Off by default. While it is Off the key is not read, the DSC is not
 asked and nothing is sent. Turning it on first shows a warning that must be confirmed: with xDrive off the car is
@@ -292,32 +296,36 @@ The same steps and moving pictures are in the app: tap **?** (How to use).
 <td><b>12. Tyres and temps</b><br><br>Tyres shows each tyre's pressure and temperature from the car's tyre sensors, and how much each grew from cold to hot this session.<br><br>Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.<br><br><b>Set pressures cold, check them hot.</b></td>
 </tr>
 <tr>
+<td width="400"><img src="../../docs/media/p96_datalog/howto/xdrive.gif" width="400" alt="xDrive"></td>
+<td><b>13. xDrive</b><br><br>xDrive shows the drivetrain from above: the rear axle always driven, the front axle through the transfer case while xDrive is normal, each wheel's speed, and whether the DSC says xDrive is normal or off.<br><br>The page is there only when the car's transfer case answers, so a rear-wheel drive car never shows it.<br><br><b>Reads only: this page never changes the car.</b></td>
+</tr>
+<tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/cockpit-sets.gif" width="400" alt="Cockpit sets"></td>
-<td><b>13. Cockpit sets</b><br><br>Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.<br><br>Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.<br><br><b>Your sets are kept on the head unit.</b></td>
+<td><b>14. Cockpit sets</b><br><br>Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.<br><br>Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. There, drag any of the tiles onto the cockpit, or tap it; drag a tile to move it, x takes it away.<br><br><b>Your sets are kept on the head unit.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/clips.gif" width="400" alt="Clips"></td>
-<td><b>14. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
+<td><b>15. Clips</b><br><br>Clip recording keeps the last minute of driving in memory and saves it when you brake hard or the g forces pass 1 g. The Clips page lists the saved minutes with their highest speed, g and boost, and plays one back.<br><br><b>Clip recording is off until you turn it on in Settings.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/fuel-mix.gif" width="400" alt="Fuel mix"></td>
-<td><b>15. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
+<td><b>16. Fuel mix</b><br><br>Fuel mix shows the ethanol share in the tank when your engine reports it. Most do not; then it says so. With an MHD map, Ethanol from an MHD map in Settings reads it from the map (off until you turn it on).<br><br>The E85 blend calculator tells you how many litres of E85 and of petrol to add to reach the share you want when you fill up. Set the tank size with the first row; it is kept.<br><br><b>Only run a blend your engine and its tune are made for.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/log-and-compare.gif" width="400" alt="Log and compare"></td>
-<td><b>16. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
+<td><b>17. Log and compare</b><br><br>Log keeps every run, by session. Tap a run to open it, then pick it as A or B.<br><br>Compare puts the two runs side by side: every split, their boost and charge air, and the air difference.<br><br><b>Demo runs are never saved.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/what-the-car-must-report.gif" width="400" alt="What the car must report"></td>
-<td><b>17. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads, except the switches in Settings that stay off until you turn them on.</b></td>
+<td><b>18. What the car must report</b><br><br>Speed, rpm, oil, coolant, gearbox, outside temperature and the tyres come from the car's own signals.<br><br>Intake air, charge air, manifold pressure and the outside pressure are read from the engine unit, and only while Datalog is on the screen. A value your car does not report shows as --.<br><br><b>Datalog only reads, except the switches in Settings that stay off until you turn them on.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/howto/send-a-report.gif" width="400" alt="Send a report"></td>
-<td><b>18. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
+<td><b>19. Send a report</b><br><br>Something wrong, or a value missing? Settings, Send a report. First a screen shows every line that goes in: the app and its version, iDrive and firmware, the engine as the app found it, your changed settings and the last warnings and errors of the app. No location, nothing about your phone, and the VIN only if you tick it.<br><br>Then a QR code: scan it with your phone camera, sign in to GitHub (free), check the text and press Submit. The car needs no internet and no account, and every report helps us fix things faster.<br><br><b>Nothing is sent until you press Submit on your phone.</b></td>
 </tr>
 <tr>
 <td width="400"><img src="../../docs/media/p96_datalog/howto/your-data.gif" width="400" alt="Your data"></td>
-<td><b>19. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
+<td><b>20. Your data</b><br><br>Everything the app reads or works out stays in its own folder on the head unit: settings, runs, trips, faults and its log. No account, no analytics, no ads, no tracking.<br><br>Your position is used only by Datalog's lap timer and the HUD's Speed limit, kept in the car and never sent. The VIN stays in the car and goes into a report only if you tick it. Only Health (Describe faults) and the HUD (a speed limit map) use the internet, through your phone and only when you ask, and they send nothing about the car.<br><br><b>The whole page: docs/DATA.md on github.com/Paget96/Paget96-Garage.</b></td>
 </tr>
 </table>
 <!-- /howto -->

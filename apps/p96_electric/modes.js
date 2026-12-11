@@ -74,8 +74,9 @@ class ModeSwitch {
             this.did = a.why; this.ask = null;
             this.log.info('mode: ' + nameOf(n) + ' is on');
         } else if (this.readyAt !== null && !(n === HYBRID && t - this.readyAt < RESET_MS)) {
-            // someone else changed it: the driver. Nothing at the start any more; an open request is dropped
-            this.startDone = true;
+            // someone else changed it: the driver. Nothing more on this drive, at the start or at a low charge (F313);
+            // an open request is dropped
+            this.startDone = true; this.lowDone = true;
             if (a) { this.ask = null; this.log.info('mode: the driver chose another one, left alone'); }
         }
     }

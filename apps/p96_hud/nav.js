@@ -157,8 +157,9 @@ function decodeEvent(e) {
         m.exitAngle = isFinite(a) && a >= -360 && a <= 720 ? ((a % 360) + 360) % 360 : null;
         // driveDirection: the traffic side (LEFT: drive on the left, clockwise roundabouts; seen: LEFT on the drive, in
         // Australia, with a lane for right turns and U-turns). exitAngle: degrees clockwise from straight on (hud-nav.js)
-        // missing or unknown: left (the only side seen on a car yet; the arrow still points at the exit's angle)
-        m.side = enumOf('Side', b.driveDirection) === 'RIGHT' ? 'right' : 'left';
+        // missing or unknown: right, as in most countries (F312: taken as left, a right hand country's exit at 136 to 224
+        // degrees drew as the wrong U-turn); a car that says LEFT keeps it
+        m.side = enumOf('Side', b.driveDirection) === 'LEFT' ? 'left' : 'right';
         break;
     }
     case 'alongMainRoad':
@@ -290,6 +291,18 @@ function straightOn(m) {
     if (m.kind === 'roundabout' && typeof m.exitAngle === 'number') return Math.min(m.exitAngle, 360 - m.exitAngle) <= STRAIGHT_DEG;
     return false;
 }
+/**
+ * Which listed event to show first (F311): CarPlay with Google Maps lists a straight on of 0 m just past a turn, then
+ * the real next turn with no distance. A straight on of LEAD_M or less is skipped when the next listed event is a turn
+ * that is not straight on and not the one just made (its uid older). 0 or 1.
+ */
+const LEAD_M = 5;
+function leadOf(evs, uids) {
+    const a = evs && evs[0], b = evs && evs[1];
+    if (!a || !b || a.kind !== 'turn' || !straightOn(a) || b.kind === 'follow' || straightOn(b) || staleThen(uids)) return 0;
+    const m = metres(a);
+    return m !== null && m <= LEAD_M ? 1 : 0;
+}
 /** Whether the second event is older than the first (the turn just made, still listed): uids from decodeEvents. */
 function staleThen(uids) {
     return !!uids && typeof uids[0] === 'number' && typeof uids[1] === 'number' && uids[1] < uids[0];
@@ -349,6 +362,10 @@ function mono() { const t = process.hrtime(); return t[0] * 1000 + t[1] / 1e6; }
 function Tracker() {
     const route = { state: null, provider: null, carplay: false, aa: false, since: null, sureSince: -Infinity, resetAt: -Infinity, sureSeen: false };
     let turn = null, turnAt = 0, dart = null, dartAt = 0, lanes = null, lanesAt = -Infinity, lastErr = null;
+    // whose lanes show (F345): BMW's guidance and the phone's both send rows into the car, and an old row from one could
+    // win over the other's. Guidance wins once it has sent a row this route (Apple Maps fills it on a G21); the phone's
+    // rows count only until then. A source's empty row clears only its own lanes.
+    let laneSrc = null;
     // the last readable turn (giving way counts from it), the last reply of any kind, the current turn's identity
     let lastTurnAt = -Infinity, lastDataAt = -Infinity, turnKey = '';
     // given way for this route; when the directions were last asked for (coming back on after a pause restarts the count)
@@ -365,6 +382,10 @@ function Tracker() {
         const p = route.provider && route.provider !== 'NONE' && route.provider !== 0 ? String(route.provider) : 'BMW';
         return phoneOff(p) ? 'BMW' : p;
     };
+    // whether the phone hands the car its turns (projectedGuidanceMetadataAvailable): Waze guides with it false, and
+    // the car then still holds the last route's turns and lanes (F330). Only a sent false counts; null: not known
+    const meta = { carplay: null, androidauto: null };
+    const noTurns = () => { const g = guide(); return (g === 'CAR_PLAY' && meta.carplay === false) || (g === 'ANDROID_AUTO' && meta.androidauto === false); };
     const keyOf = (m) => (m ? [m.kind, m.dir, m.geom, m.exit, m.exitAngle, m.road].join('|') : '');
     const seen = (m, now) => {
         if (!m) return;
@@ -379,23 +400,30 @@ function Tracker() {
     };
     /** Showing needs a route: once CarPlay / Android Auto / BMW said for certain, that; else the provider will do. */
     const routing = () => (route.sureSeen ? routeSure(route) : routingOf(route));
-    const reset = (now) => { turn = null; dart = null; lanes = null; turnKey = ''; route.resetAt = now; };
+    const reset = (now) => { turn = null; dart = null; lanes = null; laneSrc = null; turnKey = ''; route.resetAt = now; };
     const self = {
         /** A field of one of the sources (navlog.js's names): guidance / phone / carplay / androidauto; 'available'. */
         field(src, name, v, now) {
-            const was = routing(), wasSure = routeSure(route), oldProvider = route.provider;
+            const was = routing(), wasSure = routeSure(route), oldProvider = route.provider, wasMuted = noTurns();
             if (name === 'available') {
                 // a source gone: its route flags with it (the car may not send "not guiding" first)
                 if (v !== false) return;
-                if (src === 'carplay') route.carplay = false;
-                else if (src === 'androidauto') route.aa = false;
+                if (src === 'carplay') { route.carplay = false; meta.carplay = null; }
+                else if (src === 'androidauto') { route.aa = false; meta.androidauto = null; }
                 else if (src === 'guidance') { route.state = null; route.provider = null; dart = null; }
             } else if (src === 'guidance' && name === 'guidanceState') route.state = v;
             // by name or number (the catalog's ProjectedModeGuidingProvider); something else kept as it came
             else if (src === 'guidance' && name === 'guidingProvider') route.provider = v === null || v === undefined ? null : enumOf('ProjectedModeGuidingProvider', v) || String(v);
             else if (name === 'projectedGuidanceActive') route[src === 'carplay' ? 'carplay' : 'aa'] = v === true;
+            else if (name === 'projectedGuidanceMetadataAvailable') meta[src === 'carplay' ? 'carplay' : 'androidauto'] = v === true ? true : v === false ? false : null;
             else if (name === 'conclusiveDart') { dart = decodeDart(v); dartAt = now; seen(dart, now); }
-            else if (name === 'currentLaneGuiding') { lanes = decodeLanes(v); lanesAt = now; }
+            else if (name === 'currentLaneGuiding') {
+                const row = decodeLanes(v);
+                if (row ? src === 'guidance' || laneSrc !== 'guidance' : laneSrc === null || laneSrc === src) {
+                    lanes = row; lanesAt = now;
+                    if (row) laneSrc = src;
+                }
+            }
             if (routeSure(route)) route.sureSeen = true;
             // the phone named as the provider says it isn't guiding (CarPlay can stay the provider after a cancel,
             // also when Redline starts after it): its flag counts from now on, the provider alone no longer does
@@ -413,7 +441,8 @@ function Tracker() {
                 // another provider took the route (BMW to the phone, or back): its turns may be readable, so giving
                 // way starts over and counts from now
                 else if (route.provider !== oldProvider) { gaveWay = false; route.sureSince = now; }
-            }
+            // the phone stopped (or started again) handing its turns: what was read before goes, and a reply in flight
+            } else if (noTurns() !== wasMuted) reset(now);
         },
         /**
          * A queryContent reply; askedAt: when it was asked. One asked before the route ended or changed hands
@@ -424,7 +453,11 @@ function Tracker() {
             const r = decodeEvents(reply);
             if (!r.ok) { lastErr = r.error; return r; }
             lastErr = null; lastDataAt = now;
-            turn = r.events[0] ? Object.assign({}, r.events[0], { then: staleThen(r.uids) ? null : thenOf(r.events[0], r.events[1]) }) : null; turnAt = now;
+            // the phone hands no turns (F330): the list holds an old route's, never read as this route's
+            if (noTurns()) { turn = null; turnAt = now; return r; }
+            const k = leadOf(r.events, r.uids), evs = r.events.slice(k), uids = r.uids ? r.uids.slice(k) : r.uids;
+            // a lead skipped (F311): the real turn comes with no distance of its own, so it is shown without a number
+            turn = evs[0] ? Object.assign({}, evs[0], k ? { dist: null, unit: null } : {}, { then: staleThen(uids) ? null : thenOf(evs[0], evs[1]) }) : null; turnAt = now;
             seen(turn, now);
             return r;
         },
@@ -435,6 +468,8 @@ function Tracker() {
         current(now) {
             // BMW's own turn is only sent when it changes (standing at the lights it doesn't): fresh while its
             // guidance is active
+            // the phone guides without handing its turns (Waze): what the car holds is an old route's
+            if (noTurns()) return null;
             const dartOk = dart && (now - dartAt <= STALE_MS || route.state === 'ACTIVE' || route.state === 2);
             let m = turn && now - turnAt <= STALE_MS ? turn : dartOk ? dart : null;
             if (!m) return null;
@@ -477,7 +512,8 @@ function Tracker() {
         /** The phone guides for certain, but no turn can be read from it (Waze on CarPlay sends none): there is no arrow to show. */
         mute(now) {
             const g = guide();
-            return routeSure(route) && (g === 'CAR_PLAY' || g === 'ANDROID_AUTO') && !self.current(now) && now - Math.max(route.sureSince || 0, lastTurnAt) >= MUTE_MS;
+            // said at once when the phone itself says it hands no turns, else after MUTE_MS without one
+            return routeSure(route) && (g === 'CAR_PLAY' || g === 'ANDROID_AUTO') && !self.current(now) && (noTurns() || now - Math.max(route.sureSince || 0, lastTurnAt) >= MUTE_MS);
         },
         error: () => lastErr,
     };
@@ -603,10 +639,15 @@ class Nav {
     }
     start() {
         if (this.p) return;
-        const T = this.T;
+        const T = this.T, laneSaid = {};
         const tap = (src, name, v, askedAt) => {
             const now = mono();
             if (src === 'events') { if (name === 'reply') T.events(v, now, askedAt); else if (name === 'error') T.failed(v); return; }
+            // both lane sources in the log, each when its row changes, for a drive to show which one the car fills (F345)
+            if (name === 'currentLaneGuiding') {
+                const row = decodeLanes(v), said = row ? row.lanes.map((l) => (l.hi ? '*' : '') + l.follow).join(',') + ' rec ' + row.rec : 'none';
+                if (laneSaid[src] !== said) { laneSaid[src] = said; this.log.info('nav: lanes from ' + src + ': ' + said); }
+            }
             T.field(src, name, v, now);
         };
         this.p = probe(this.ctx, this.log, tap, { wanted: this.opts.wanted, routing: () => T.routing() });
@@ -625,5 +666,5 @@ class Nav {
     }
 }
 
-module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn,
+module.exports = { Nav, Tracker, probe, arrowOf, mono, decodeEvent, decodeEvents, decodeLanes, decodeDart, metres, describe, routingOf, thenOf, staleThen, straightOn, leadOf,
     SKIP, MUTE_MS, STALE_MS, GIVE_WAY_MS, BACK_MS, THEN_M, eventQuery };

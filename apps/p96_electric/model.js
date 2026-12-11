@@ -406,14 +406,19 @@ function dataOf(reply, did) {
     if (!reply || reply[0] !== 0x62 || ((reply[1] << 8) | reply[2]) !== d) return null;
     return reply.slice(3);
 }
-/** A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max } } } on one reply: { name: value or null }. */
+/**
+ * A candidate { did, fields: { name: { at, bytes, factor, offset, signed, min, max, long } } } on one reply: { name: value or
+ * null }. long { from, at }: a reply of at least `from` data bytes carries the value at `at` instead (F344: 6335's four
+ * byte answer has the health in its fourth byte).
+ */
 function decodeFields(reply, c) {
     const data = dataOf(reply, c.did);
     if (!data) return null;
     const out = {};
     let any = false;
     Object.keys(c.fields || {}).forEach((k) => {
-        const f = c.fields[k], raw = rawAt(data, f.at || 0, f.bytes || 1, f.signed);
+        const f = c.fields[k], at = f.long && data.length >= f.long.from ? f.long.at : f.at || 0;
+        const raw = rawAt(data, at, f.bytes || 1, f.signed);
         const v = raw === null ? null : raw * (f.factor == null ? 1 : f.factor) + (f.offset || 0);
         out[k] = v === null || (f.min != null && v < f.min) || (f.max != null && v > f.max) ? null : v;
         if (out[k] !== null) any = true;
@@ -472,18 +477,31 @@ const COLD_C = 60, COLD_RPM = 4000;   // an engine under 60 °C oil or coolant i
 /**
  * Every drive split into electric km and engine km (a plug-in hybrid's engine on: above 400 rpm), the engine's starts
  * while moving, the battery's net kWh and the regen. feed(t, { speed, rpm, kw }) many times a second; a drive ends
- * after NEW_DRIVE_MS standing. st (persisted): { list: [{ start, end, km, evKm, starts, kwh, regen, fuelL }] }.
+ * after NEW_DRIVE_MS standing. st (persisted): { list: [{ start, end, km, evKm, starts, kwh, regen, fuelL }], open }.
+ * The drive under way is kept in st.open, so the minute saves hold it: switching off sends the app no exit (F204), and
+ * at the next start an open drive is closed, or taken up again when the car moves on within NEW_DRIVE_MS.
+ * The head unit's clock can start on a wrong date (its build date, before 2025): a drive started then takes the
+ * first right time as its start.
  */
+const CLOCK_OK = Date.UTC(2025, 0, 1);
 class Drives {
-    constructor(st) { this.st = st || {}; if (!Array.isArray(this.st.list)) this.st.list = []; this.cur = null; this.lastT = 0; this.wasOn = null; }
+    constructor(st) {
+        this.st = st || {}; if (!Array.isArray(this.st.list)) this.st.list = [];
+        this.cur = this.st.open && typeof this.st.open === 'object' && isNum(this.st.open.end) ? this.st.open : null;
+        if (!this.cur) delete this.st.open;
+        this.lastT = 0; this.wasOn = null;
+    }
     feed(t, o) {
         const speed = o.speed, moving = isNum(speed) && speed > 3, engine = isNum(o.rpm) ? o.rpm > 400 : null;
+        // the first reading after a start: the drive left open last time ends unless it goes on now
+        if (!this.lastT && this.cur && (t < this.cur.end || t - this.cur.end > NEW_DRIVE_MS)) this.finish();
         const dt = this.lastT ? clamp(t - this.lastT, 0, 2000) : 0;
         this.lastT = t;
         if (this.cur && !moving && t - this.cur.end > NEW_DRIVE_MS) this.finish();
-        if (moving && !this.cur) this.cur = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, regen: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
+        if (moving && !this.cur) this.cur = this.st.open = { start: t, end: t, km: 0, evKm: 0, starts: 0, cold: 0, kwh: 0, regen: 0, fuel0: isNum(o.fuelL) ? o.fuelL : null };
         const c = this.cur;
         if (!c) { this.wasOn = engine; return; }
+        if (c.start < CLOCK_OK && t >= CLOCK_OK) c.start = t;
         if (moving) c.end = t;
         if (isNum(speed) && dt) {
             const km = speed * dt / 3600000;
@@ -516,7 +534,7 @@ class Drives {
     finish() {
         const c = this.cur;
         if (c && this.run) this._runEnd(c);
-        this.cur = null;
+        this.cur = null; delete this.st.open;
         if (c && c.km >= 0.2) { this.st.list = this.st.list.concat([c]).slice(-DRIVES_MAX); return true; }
         return false;
     }

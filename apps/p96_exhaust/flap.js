@@ -17,7 +17,8 @@
  *             under way goes right after it.
  *   hold      the engine unit lets a tester's command go after about 20 s, so OPEN and CLOSE are sent again every 15 s,
  *             only with the engine running or the ignition on (awake()): a car that is switched off is left to sleep,
- *             and what is wanted goes again when it is on.
+ *             and what is wanted goes again when it is on. A "not now" from the engine unit (NRC 22, for example
+ *             while driving) keeps the hold: it goes again at the next period instead of being given up (F254).
  *   position  a controlled flap (exlink.js, ger) also tells where it is (22 65 1E). Shown as it is read and logged
  *             beside every command; which end is open is not settled, so it never confirms OPEN or CLOSED.
  *   rpm guard Close is handed back (CAR) above the "Keep CLOSED up to" engine speed and resumes 500 rpm below it;
@@ -125,7 +126,7 @@ class FlapControl {
     }
 
     async _send(f, action) {
-        f.requested = action; f.accepted = null; f.error = null; f.busy = true; f.rest = false; f.pos = null;
+        f.requested = action; f.accepted = null; f.error = null; f.busy = true; f.rest = false; f.pos = null; f.notNow = false;
         this._stopHold(f);
         const armed = this.armed() === true;
         try {
@@ -138,7 +139,7 @@ class FlapControl {
                 f.confirmed = 'UNKNOWN';
                 const kind = action === 'OPEN' ? 'open' : action === 'CLOSED' ? 'closed' : 'oem';
                 const r = await this.link.send(f.unit, kind, true, { mhd: this.mhd() === true });
-                f.accepted = !!r.ok; f.detail = r.detail || '';
+                f.accepted = !!r.ok; f.detail = r.detail || ''; f.notNow = !r.ok && r.notNow === true;
                 if (!r.ok) f.error = r.detail || 'refused';
                 // confirmed only by reading it back: what the engine unit drives the flap to
                 if (r.ok && this.link.readFlap) {
@@ -157,7 +158,7 @@ class FlapControl {
             f.accepted = false; f.error = e && e.blocked ? String(e.message) : 'no answer';
             this.log.warn('flap ' + f.name + ' ' + action + ': ' + (e && e.message || e));
         } finally { f.busy = false; }
-        if (armed && f.accepted && action !== 'OEM' && this.hold()) this._schedule(f);
+        if (armed && (f.accepted || f.notNow) && action !== 'OEM' && this.hold()) this._schedule(f);
         this.onChange();
     }
 

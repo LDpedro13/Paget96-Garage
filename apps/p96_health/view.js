@@ -47,7 +47,7 @@ function info(key) {
 /* ---------- small parts ---------- */
 
 /** A thin divider inside a card. */
-const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.line);
+const rule = (cv, x, y, w) => cv.fillRect(x, y, w, 1, C.hair);
 /** Text that never runs past maxW: shortened with "..." (cached per string by the UI's wrap). */
 function fit(cv, s, size, maxW, font) {
     // never cut (owner 2026-12-01 22:12): the whole text, every time; fitText() makes it fit

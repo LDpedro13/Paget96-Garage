@@ -34,9 +34,7 @@ class SafeBoot {
     }
     _write() {
         try {
-            const tmp = this.file + '.' + process.pid + '.tmp';
-            fs.writeFileSync(tmp, JSON.stringify(this.state));
-            fs.renameSync(tmp, this.file);
+            require('./durable').writeWhole(this.file, JSON.stringify(this.state));      // on the disk (F215)
         } catch (e) { /* data folder not writable (host preview) */ }
     }
 

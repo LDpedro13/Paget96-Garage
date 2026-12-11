@@ -193,8 +193,18 @@ def _roadconditions(d, c, s, w, col, acc):
         poly(d, [(c - r * math.cos(t), cy - r * math.sin(t)), (c + r * math.cos(t), cy + r * math.sin(t))], aw, acc)
 
 
+def _video(d, c, s, w, col, acc):
+    # Video: a screen on its stand, a play triangle on it as light
+    x0, x1, y0, y1 = c - s * 1.0, c + s * 1.0, c - s * 0.72, c + s * 0.5
+    d.rounded_rectangle([x0, y0, x1, y1], radius=s * 0.14, outline=col, width=w)
+    poly(d, [(c - s * 0.42, c + s * 0.9), (c + s * 0.42, c + s * 0.9)], w, col)
+    poly(d, [(c, y1 + w * 0.5), (c, c + s * 0.9)], int(w * 0.85), col)
+    ty = (y0 + y1) / 2
+    d.polygon([(c - s * 0.24, ty - s * 0.32), (c + s * 0.36, ty), (c - s * 0.24, ty + s * 0.32)], fill=acc)
+
+
 # name -> draw(d, centre, radius, stroke, ink, detail); add new apps' glyphs here
-GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric, 'roadconditions': _roadconditions}
+GLYPHS = {'garage': _garage, 'datalog': _datalog, 'health': _health, 'exhaust': _exhaust, 'standby': _standby, 'lights': _lights, 'hud': _hud, 'electric': _electric, 'roadconditions': _roadconditions, 'video': _video}
 
 
 def _draw(fn, s):

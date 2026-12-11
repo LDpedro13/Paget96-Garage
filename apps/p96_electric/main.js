@@ -118,8 +118,9 @@ mgu.run({
             } }],
             ['de.bmw.infotainment.vehicle.CDS', { statusEngineTemperature: (v) => {
                 const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
-                if (typeof o === 'number' && o !== 255) live.oil = o - 48;
-                if (typeof c === 'number' && c !== 255) live.coolant12 = c - 48;
+                const oc = E.engineTemp(o, 'oil'), cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
+                if (oc !== null) live.oil = oc;
+                if (cc !== null) live.coolant12 = cc;
             }, statusEngineSpeed2: (v) => {
                 if (kind() === 'bev') { live.rpm = null; return; }
                 const r = sc('rpm', v && v.actualValueRPMEngineCrankshaft);
@@ -161,15 +162,15 @@ mgu.run({
                 if (tank.reading(live.fuelL, now(), UI.T.carTime)) dirty = true;
             }, statusBordcomputerAverage: (v) => {
                 if (!v || !{ 1: true, VERBRAUCH_IN_L_S_100KM: true }[v.statusUnitOfMeasurementConsumptionBC]) return;
-                const c = v.consumptionAverage1BC1;
-                if (typeof c === 'number' && c < 65535) live.fuelAvg = c * 0.1;
+                live.fuelAvg = E.fuelAvgL100(v.consumptionAverage1BC1);   // 2093 and up: no value (F358)
             }, statusShowTimeDate: (v) => UI.T.cluster(v) }],   // the cluster's clock: Time zone Auto (lib/cartime.js)
             ['de.bmw.infrastructure.VehicleCondition', {
                 // 1 to 3: parked, nobody in the car; a car may send only one of the two fields (kit/sleep.js)
                 VehicleCondition: carState, vehicleConditionNoCrc: carState,
             }],
         ];
-        const POLL = { Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000, Efficiencytainment2: 30000 };
+        // Vehicle2: the car sends its speed only when it changes, so at a steady speed the km went uncounted (F315)
+        const POLL = { Vehicle2: 1000, Climate: 15000, SteeringWheelClimate: 15000, ClimateMaster: 10000, Climate2: 10000, KombiIF: 15000, Efficiencytainment2: 30000 };
         const subs = [];
         watches.forEach((w) => {
             const short = w[0].split('.').pop();

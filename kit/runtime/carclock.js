@@ -69,7 +69,7 @@ function init(dataDir, log) {
 function save(m) {
     const text = JSON.stringify({ offsetMin: m, at: Date.now() }) + '\n';
     [file, SHARED].filter(Boolean).forEach((f) => {
-        try { fs.writeFileSync(f + '.tmp', text, { mode: 0o644 }); fs.renameSync(f + '.tmp', f); } catch (e) { /* a read-only place: kept in the other */ }
+        try { require('./durable').writeWhole(f, text, { mode: 0o644 }); } catch (e) { /* a read-only place: kept in the other */ }
     });
 }
 

@@ -34,6 +34,7 @@ function kit(n) {
 const ALL = 0xDF, ENGINE = 0x12, KOMBI = 0x60;
 const READ_19 = [0x02, 0x17, 0x03, 0x04, 0x06];
 const GRANT_MS = 15000;
+const BUSY_WAIT_MS = 350;           // a clear the unit answered busy (NRC 21) is sent once more after this (F333)
 const byte = (b) => Number.isInteger(b) && b >= 0 && b <= 0xFF;
 
 /**
@@ -197,8 +198,15 @@ class HealthLink {
                 // longer than its 15 s and the rest failed (the engine started: the rest is not cleared)
                 if (!(this.opts.engineStopped && this.opts.engineStopped() === true)) { failed.push({ addr: a, why: 'the engine was started' }); continue; }
                 grant.until = Date.now() + GRANT_MS;
-                const ask = () => (info ? this._send('clear', a, 0x31, [0x01, 0x0F, 0x06], { timeoutMs: 8000 }, grant)
+                const send = () => (info ? this._send('clear', a, 0x31, [0x01, 0x0F, 0x06], { timeoutMs: 8000 }, grant)
                     : this._send('clear', a, 0x14, [0xFF, 0xFF, 0xFF], { timeoutMs: 8000 }, grant));
+                // a unit that says busy (7F xx 21) is asked once more after a short wait, not reported as refused (F333)
+                const ask = async () => {
+                    const r1 = await send();
+                    if (!(r1 && r1[0] === 0x7F && r1[2] === 0x21)) return r1;
+                    await new Promise((res) => setTimeout(res, BUSY_WAIT_MS));
+                    return (await send()) || r1;
+                };
                 let r = (await ask()) || (await ask());
                 if (r && r[0] === 0x7F && [0x22, 0x31, 0x33, 0x7E, 0x7F].indexOf(r[2]) >= 0) {
                     const ext = await this._send('clear', a, 0x10, [0x03], { timeoutMs: 3000 }, grant);
@@ -209,6 +217,7 @@ class HealthLink {
                 }
                 if (r && r[0] === ok) cleared.push(a);
                 else failed.push({ addr: a, why: !r ? 'no answer' : r[0] === 0x7F && r[2] === 0x22 ? 'refused now (engine on?)'
+                    : r[0] === 0x7F && r[2] === 0x21 ? 'busy, try again'
                     : info && r[0] === 0x7F && (r[2] === 0x31 || r[2] === 0x11 || r[2] === 0x12) ? 'it has no info memory clear' : 'refused' });
             }
         } finally { this.grants.delete(grant); }

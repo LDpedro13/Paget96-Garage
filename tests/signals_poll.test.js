@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (c) 2026 Danijel Markov (Paget96). Paget96 Garage. See NOTICE.
+'use strict';
+// kit/runtime/signals.js watch() with pollMs (F324): a provider that does not answer gets one read per field in
+// flight, not one more every poll; an answer that comes after the provider went away is dropped, and once it is back
+// a new read goes at once.
+//   node tests/signals_poll.test.js
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const Module = require('module');
+
+const IFACE = 'test.p96.Poll';
+const CFG = JSON.stringify({ fields: { level: { getter: true }, quiet: {} } });
+const realRead = fs.readFileSync;
+fs.readFileSync = function (f) {
+    if (String(f).indexOf(IFACE.replace(/\./g, '_') + '.json') >= 0) return CFG;
+    return realRead.apply(fs, arguments);
+};
+let proxy = null;
+const native = { buildProxy: () => Promise.resolve(proxy) };
+const realLoad = Module._load;
+Module._load = function (name) { return name === 'someip' ? native : realLoad.apply(this, arguments); };
+const signals = require(path.join(__dirname, '..', 'kit', 'runtime', 'signals'));
+Module._load = realLoad;
+
+/** A pretend provider: every getValue waits until answer(value) or fail() settles the oldest one still open. */
+function provider() {
+    const p = { asked: 0, open: [], avail: null,
+        init: () => Promise.resolve(),
+        isAvailable: () => true,
+        subscribeToAvailability(fn) { p.avail = fn; },
+        subscribe() {},
+        shutdown() {},
+        getValue(f) { p.asked++; return new Promise((res, rej) => p.open.push({ res, rej })); },
+        answer(v) { p.open.shift().res(v); } };
+    return p;
+}
+const tick = (ms) => new Promise((r) => setTimeout(r, ms || 0));
+
+(async function () {
+    let failed = 0;
+    const test = async (name, fn) => {
+        try { await fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e && e.stack || e)); }
+    };
+    await test('a provider that hangs gets one read per field, not one each poll', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v), quiet: () => {} }, null, { pollMs: 20 });
+        await tick(130);
+        assert.strictEqual(proxy.asked, 1, 'reads sent: ' + proxy.asked);
+        proxy.answer(7);
+        await tick(60);
+        assert.deepStrictEqual(got, [7]);
+        assert.ok(proxy.asked >= 2, 'the next poll reads again');
+        await w.shutdown();
+    });
+    await test('an answer from before the provider went away is dropped, and a new read goes when it is back', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v) }, null);
+        await tick(10);
+        assert.strictEqual(proxy.asked, 1);
+        proxy.avail(false);
+        proxy.avail(true);
+        await tick(10);
+        assert.strictEqual(proxy.asked, 2, 'asked again at once, the old read still open');
+        proxy.answer('old');
+        proxy.answer('new');
+        await tick(10);
+        assert.deepStrictEqual(got, ['new']);
+        await w.shutdown();
+    });
+    await test('nothing is delivered after shutdown', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v) }, null, { pollMs: 20 });
+        await tick(10);
+        await w.shutdown();
+        proxy.answer(1);
+        await tick(60);
+        assert.deepStrictEqual(got, []);
+        assert.strictEqual(proxy.asked, 1);
+    });
+    await test('a read that never settles does not hold its field for good, and its late answer is dropped', async () => {
+        proxy = provider();
+        const got = [];
+        const w = await signals.watch(IFACE, '1', { level: (v) => got.push(v) }, null, { stuckMs: 400 });
+        await tick(10);
+        w.refresh(); await tick(10);
+        assert.strictEqual(proxy.asked, 1, 'held while young');
+        await tick(450);
+        w.refresh(); await tick(10);
+        assert.strictEqual(proxy.asked, 2, 'reads sent: ' + proxy.asked);
+        proxy.answer('stuck');
+        proxy.answer('fresh');
+        await tick(10);
+        assert.deepStrictEqual(got, ['fresh']);
+        await w.shutdown();
+    });
+    console.log('4 tests, ' + failed + ' failed');
+    process.exit(failed ? 1 : 0);
+})();

@@ -27,7 +27,7 @@ const lit = { literal: true };
 const TITLE = 'HUD';
 const TABS = ['HUD', 'Position'];
 
-const LAYOUTS = [['drive', 'Drive', 'Gear and values'], ['track', 'Track', 'Shift lights, lap'], ['turn', 'Turn', 'The next turn'], ['minimal', 'Minimal', 'Gear and speed']];
+const LAYOUTS = [['drive', 'Drive', 'Your values'], ['track', 'Track', 'Shift lights'], ['turn', 'Turn', 'Next turn'], ['minimal', 'Minimal', 'Gear, speed'], ['map', 'Map', 'Roads']];
 // no rev settings (owner 2026-12-02 01:54): the redline, the scale and the shift point come from the engine found
 const APP_ROWS = [
     // the one Units choice of every Garage app (lib/units.js, T52)
@@ -47,10 +47,10 @@ const INFO = {
         text: 'The HUD as you see it through the windscreen: everything is light and black is clear glass.\n\n' +
             'Calls, messages and the lists you open with the steering wheel come first: the app steps aside and comes back a moment after.\n\n' +
             'After a start it comes about half a minute after the car\'s display. How to use says more.' },
-    layout: { label: 'Layout', title: 'Four ways to use the glass', draw: ART.layoutArt,
+    layout: { label: 'Layout', title: 'Five ways to use the glass', draw: ART.layoutArt,
         text: 'Drive: the gear, up to four values and the revs with your shift point.\n\n' +
             'Track: twelve shift lights, the gear, the lap time and the delta to your best.\n\n' +
-            'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.' },
+            'Turn: the next turn with its distance and street, while a route runs.\n\nMinimal: the gear and the speed.\n\nMap: the roads round you from OpenStreetMap, the speed, the limit sign and the next turn.' },
     position: { label: 'Position', title: 'Where it sits on the glass', draw: ART.positionArt,
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently. Move the picture and change its size until all of it is in view and it does not cover BMW\'s own speed and limit sign.' },
 };
@@ -64,15 +64,17 @@ const TOPICS = [
     { title: 'Turn', draw: ART.turnArt,
         text: 'While a route runs (BMW\'s navigation, Android Auto or CarPlay): the next turn, its distance and its street.\n\nThe switch The next turn while a route runs, on the HUD page, turns it on and off.' },
     { title: 'Minimal', draw: ART.minimalArt, text: 'The gear and the speed, with the revs as a fine scale under them. For when less is more.' },
+    { title: 'Map', draw: ART.mapArt, note: 'New: not tried on a car yet.',
+        text: 'Our own map on the glass: the roads round you, the way you drive always up, the road you are on in light blue. On the right the speed, the limit sign when Speed limit is on, and the next turn while a route runs.\n\nThe roads come from the same OpenStreetMap map the speed limit reads; the app fetches your region once when you drive there with the internet on. CarPlay and Android Auto keep their own map: a phone\'s picture never reaches an app.' },
     { title: 'Calls come first', draw: ART.glassArt,
-        text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
+        text: 'Calls, messages and the lists you open with the steering wheel (the media source, playlists, recent calls) come first: our picture steps aside and comes back a moment after. While a call rings it stays off until 2 seconds after the ringing stops; during the call it is back.\n\nWhile The next turn is on, our picture stays during a route; off, the car\'s or the phone\'s own turn card has the HUD.\n\niDrive 8 picks by itself what it shows. If it does not bring our picture back, the app offers it again after 8 seconds, then less and less often.' },
     { title: 'Where it sits', draw: ART.positionArt,
         text: 'Every HUD shows a slightly different part of its picture, and every driver sits a little differently.\n\nSet Show on the HUD to Test, open Position, and move the picture and change its size until all of it is in view and BMW\'s own speed and limit sign stay free. Back to the middle starts again.\n\niDrive 8 gives apps only one part of the HUD, over its own speed, not the whole width. The picture fills that part.' },
     { title: 'After the car starts', draw: ART.startArt,
-        text: 'The picture comes about half a minute after the car\'s display is up.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
+        text: 'The picture comes about half a minute after the car\'s display is up. It goes as soon as the car switches off, and none comes while the car is starting or switching off.\n\nIf that display drops out twice just after something was put on the HUD, Cluster renderer turns the HUD off to protect the car, until it is updated in the Store. The line under the picture then says so.' },
     { title: 'Speed limit', draw: ART.limitArt, note: 'Off until you turn it on. No speed cameras.',
         text: 'With Speed limit on in Settings, a round sign shows the limit of the road you are on, from an OpenStreetMap map stored in the car. Your position stays in memory and is never logged.\n\nThe map of your region is fetched once, the first time you drive there with the internet on (a phone by USB or its hotspot, through the MGU Store). Only the map is asked for; nothing about the car is sent. The HUD page says how it goes.\n\n' +
-            'A red ring is a limit someone mapped. A grey ring is the country\'s usual limit for that kind of road, because nobody mapped one. The number turns red when you are over it by the margin you set (Limit in red over).\n\n' +
+            'A red ring is a limit someone mapped. A grey ring is the country\'s usual limit for that kind of road, because nobody mapped one, or a limit that changes with the time or the weather. The number turns red when you are over it by the margin you set (Limit in red over).\n\n' +
             'Map limits can be wrong or out of date. The signs on the road always come first.\n\nMap data (c) OpenStreetMap contributors, ODbL.' },
     { title: 'Instrument cluster', draw: ART.clusterArt, note: 'Off until you turn it on. Not tried on a car yet.',
         text: 'Instrument cluster in Settings puts our own picture on the cluster: our dials (Our dials), or six values between BMW\'s dials with the tyre pressures under them (Six values). Cluster picture in says when: in Sport only, or in every mode.\n\n' +
@@ -84,7 +86,7 @@ const TOPICS = [
 const HELP_TOPICS = TOPICS.concat([UI.REPORT_TOPIC, UI.DATA_TOPIC]);
 
 /** A layout's picture on a dark tile: the HUD picture as it is, black being the glass. */
-const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014 };
+const TILE_ID = { drive: 0x6b0d0011, track: 0x6b0d0012, turn: 0x6b0d0013, minimal: 0x6b0d0014, map: 0x6b0d0015 };
 const tileKey = {};
 function layoutTile(cv, x, y, w, h, id, name, sub, on, f, onPress) {
     const key = JSON.stringify(f);
@@ -119,11 +121,16 @@ function pageHud(cv, f, st, act) {
     const on = s.hudOn === 'off' ? ['Off: shown here only', C.dim]
         : g === 'blocked' ? ['The renderer turned the HUD off. Update Cluster renderer in the Store', C.red]
         : g === 'wait' ? ['Waiting for the car\'s display to be ready', C.amber]
+        : g === 'held: switching off' ? ['Off while the car switches off', C.dim]
+        : g === 'held: starting' ? ['Waiting for the car to be ready to drive', C.amber]
+        : g === 'held: call' ? ['Giving way to a ringing call', C.amber]
+        : g === 'held: errors' ? ['Stopped after repeated errors: turn Show on the HUD off and on', C.red]
+        : /^refused: /.test(g) ? ['Cluster renderer will not draw: ' + g.slice(9), C.red]
         : /^shown/.test(g) ? [s.hudOn === 'test' ? 'Test pattern on the HUD' : 'On the HUD now', C.green]
         : /yield|^parked/.test(g) ? ['Giving way to the car\'s own HUD content', C.amber]
         : g === 'off' ? ['Waiting for cluster-render (Store: Cluster renderer)', C.amber]
         : ['HUD: ' + g, C.amber];
-    cv.text(on[0], L + 20, T + hh - 20, 14, on[1], lit);
+    UI.fitText(cv, on[0], L + 20, T + hh - 20, 14, on[1], lit, lw - 40);
     // what the cluster says now (panel.js), while Instrument cluster is on
     if (s.clusterLook === 'theme' || s.clusterLook === 'tiles') {
         const p = String(st.panel || 'off');
@@ -133,7 +140,7 @@ function pageHud(cv, f, st, act) {
             : /^shown/.test(p) ? ['Cluster: our picture is on', C.green]
             : p === 'off' ? ['Cluster: ' + (s.clusterWhen === 'always' ? 'waiting for the car' : 'shown in Sport'), C.dim]
             : ['Cluster: ' + p, C.amber];
-        cv.text(cl[0], L + 20, T + hh - 40, 14, cl[1], lit);
+        UI.fitText(cv, cl[0], L + 20, T + hh - 40, 14, cl[1], lit, lw - 40);
     }
     const x = L + lw + 14, w = R - x;
     UI.card(cv, x, T, w, hh, 'Layout', { info: INFO.layout });

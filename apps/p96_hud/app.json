@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.82",
+  "version": "0.1.110",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -32,8 +32,12 @@
         "sendTasuResponse"
       ]
     },
+    "de.bmw.infotainment.connectivity.telephony.ConnectivityAggregator": {
+      "_optional": "a call ringing: the HUD picture gives way to BMW's call card until 2 s after it stops",
+      "aggregatedCallState": "rs"
+    },
     "de.bmw.infrastructure.VehicleCondition": {
-      "_optional": "the car parked and left: nothing is sent to it, so it can sleep",
+      "_optional": "the car parked and left: nothing is sent to it, so it can sleep; the HUD picture comes down at switch-off and waits while the car starts",
       "VehicleCondition": "s",
       "vehicleConditionNoCrc": "s"
     },
@@ -52,9 +56,14 @@
       "ExteriorTemperature": "s"
     },
     "de.bmw.infotainment.vehicle.TPMS": {
-      "_optional": "tyre pressures and the car's own target, for the cluster's six values; listened to only",
+      "_optional": "tyre pressures, temperatures and the car's own target, for the cluster's values; listened to only",
       "statusTyrePressure": "rs",
+      "statusTyreTemperature": "rs",
       "statusTargetTyrePressure": "rs"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "gearbox oil temperature, for the cluster's gearbox value; listened to only",
+      "basicDataSet": "s"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the app's colour",
@@ -75,8 +84,14 @@
       "currentLocation": "rs"
     },
     "de.bmw.infotainment.displaydataserver.DisplayDataServer": {
-      "_optional": "the speed as the dashboard shows it (setting Speed)",
+      "_optional": "the speed as the dashboard shows it (setting Speed); the car's own limit and cruise speed in it are only logged",
       "functionalLibraryData": "rs"
+    },
+    "de.bmw.dass.TrafficSignRecognition": {
+      "_optional": "the limit the car's camera read, only logged until a drive shows what the values mean",
+      "presentClassLimitSpeed": "rs",
+      "nextClassLimitSpeed": "rs",
+      "recognitionNoPassing": "rs"
     },
     "de.bmw.powertrain.Powertrain": {
       "_optional": "the gear the cluster shows (a manual has no other)",
@@ -258,6 +273,10 @@
         [
           "minimal",
           "Minimal"
+        ],
+        [
+          "map",
+          "Map"
         ]
       ]
     },

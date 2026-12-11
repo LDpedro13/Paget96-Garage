@@ -182,8 +182,13 @@ class Builder {
             const q = part[Math.floor(part.length / 2)], a = part[Math.max(0, Math.floor(part.length / 2) - 1)];
             return this.urbanAt((q[0] + a[0]) / 2, (q[1] + a[1]) / 2, mid[0]);
         };
-        const zs = this.zones, both = speed(t.maxspeed, zs), f = t['maxspeed:forward'] ? speed(t['maxspeed:forward'], zs) : both,
+        const zs = this.zones, both = speed(t.maxspeed, zs);
+        let f = t['maxspeed:forward'] ? speed(t['maxspeed:forward'], zs) : both,
             b = t['maxspeed:backward'] ? speed(t['maxspeed:backward'], zs) : both;
+        // a limit that changes with the time or the weather (a school street, a night limit): the base number is not
+        // certain, so the piece is variable and the sign shows it as not certain (F309)
+        if (t['maxspeed:conditional'] || t['maxspeed:forward:conditional']) f = { kmh: f.kmh, src: S.SRC.variable };
+        if (t['maxspeed:conditional'] || t['maxspeed:backward:conditional']) b = { kmh: b.kmh, src: S.SRC.variable };
         const line = reverse ? pts.slice().reverse() : pts;
         cut(line, PIECE_M * 10 / g).forEach((part) => this.out.push({ pts: part, cls: cls, flags: flags | (urban(part) ? S.FLAG.urban : 0),
             fwd: reverse ? b.kmh : f.kmh, back: reverse ? f.kmh : b.kmh, srcFwd: reverse ? b.src : f.src, srcBack: reverse ? f.src : b.src, way: id }));

@@ -81,10 +81,14 @@ function parseDtcReply(uds, params, mem) {
     if (uds[0] === 0x7F) { out.nrc = uds[2] === undefined ? null : uds[2]; return out; }
     if (uds[0] !== 0x59 || uds[1] !== params[0]) return out;
     out.ok = true;
+    // the unit's availability mask: a status bit it does not support means nothing (ISO 14229), so it is dropped before
+    // anything reads the status; 0 or no mask at all is read as not given and the status kept as sent
+    const avail = uds.length > params.length && uds[params.length] ? uds[params.length] : 0xFF;
     for (let i = 1 + params.length; i + 4 <= uds.length; i += 4) {
+        const status = uds[i + 3] & avail;
         // only what was asked for: a unit that ignores the mask lists every code it knows, most of them no fault (status 40, 50)
-        if (!(uds[i + 3] & params[1])) continue;
-        out.dtcs.push({ code: hex6((uds[i] << 16) | (uds[i + 1] << 8) | uds[i + 2]), status: uds[i + 3], mem: mem || 'fault' });
+        if (!(status & params[1])) continue;
+        out.dtcs.push({ code: hex6((uds[i] << 16) | (uds[i + 1] << 8) | uds[i + 2]), status: status, mem: mem || 'fault' });
     }
     return out;
 }
@@ -468,7 +472,7 @@ const DRIVE_DIDS = {
     chargeAir: { did: 0x59D4, t: 'u16', k: 0.0234375, min: -40, max: 250, off: -273.15 },
     manifold: { did: 0x4A2D, t: 'u16', k: 0.078125 / 1000, min: 0.2, max: 4 },
     ambient: { did: 0x4201, t: 'u16', k: 0.0390625 / 1000, min: 0.5, max: 1.2 },
-    boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4 },
+    boostTargetAbs: { did: 0x4AB0, t: 'u16', k: 0.0390625 / 1000, min: 0.2, max: 4, invalid: 0xFFFF },   // FFFF: the ceiling, no value (F308)
     vanosInTarget: { did: 0x452B, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
     vanosExTarget: { did: 0x452A, t: 's16', k: 0.1, min: -100, max: 150, needs: 'vanos' },
     lambdaTarget: { did: 0x5816, t: 'u16', k: 0.000244140625, min: 0.5, max: 2.5, needs: 'lambda' },
@@ -491,12 +495,16 @@ function cylinderReads(p) {
     }
     return out;
 }
-/** The value in a 22 reply (62 <did> <data>) with fmt, or null. */
+/** The value in a 22 reply (62 <did> <data>) with fmt, or null (also when the raw bytes, unsigned, are fmt.invalid). */
 function decodeNum(fmt, did, r) {
     if (!r || r[0] !== 0x62 || ((r[1] << 8) | r[2]) !== did || r.length < 4) return null;
     let raw;
-    if (fmt.t === 'u8' || fmt.t === 's8') { raw = r[3]; if (fmt.t === 's8' && raw & 0x80) raw -= 0x100; }
-    else { if (r.length < 5) return null; raw = (r[3] << 8) | r[4]; if (fmt.t === 's16' && raw & 0x8000) raw -= 0x10000; }
+    const wide = !(fmt.t === 'u8' || fmt.t === 's8');
+    if (wide && r.length < 5) return null;
+    raw = wide ? (r[3] << 8) | r[4] : r[3];
+    if (fmt.invalid != null && raw === fmt.invalid) return null;
+    if (fmt.t === 's8' && raw & 0x80) raw -= 0x100;
+    if (fmt.t === 's16' && raw & 0x8000) raw -= 0x10000;
     const v = raw * fmt.k + (fmt.off || 0);
     return v < fmt.min || v > fmt.max ? null : v;
 }
@@ -572,7 +580,7 @@ const WHEELS = ['FL', 'FR', 'RL', 'RR'];
 const WHEEL_NAMES = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 'Rear right' };
 /**
  * Tyres: which one is low now (warn bar below the average of the others) and which one loses air over the weeks
- * while the others hold. cold: { FL: [[t, bar]] ... } daily cold pressures. Returns
+ * faster than the other three (the weather moves all four alike). cold: { FL: [[t, bar]] ... } daily cold pressures. Returns
  * { low: wheel | null, lowBy, leak: wheel | null, perWeek, slopes, color, text, hint }.
  */
 function tyreCheck(now, cold, warn) {
@@ -589,18 +597,22 @@ function tyreCheck(now, cold, warn) {
         if (by >= warn - 1e-9) { out.low = worst; out.lowBy = Math.round(by * 100) / 100; }
     }
     WHEELS.forEach((w) => { out.slopes[w] = slopePerWeek(cold && cold[w]); });
+    // each wheel against the other three (F329): colder weather lowers all four alike, so a wheel counts as leaking
+    // when it falls 0.02 bar a week or more faster than the middle of the others, and those three move together
     let leak = null, rate = 0;
     WHEELS.forEach((w) => {
         const s = out.slopes[w];
-        if (s == null || s > -0.02) return;
-        const others = WHEELS.filter((x) => x !== w).map((x) => out.slopes[x]).filter((x) => x != null);
-        if (others.length && others.every((x) => x > -0.01) && s < rate) { rate = s; leak = w; }
+        if (s == null) return;
+        const others = WHEELS.filter((x) => x !== w).map((x) => out.slopes[x]).filter((x) => x != null).sort((a, b) => a - b);
+        if (!others.length || others[others.length - 1] - others[0] > 0.01) return;
+        const rel = s - others[Math.floor(others.length / 2)];
+        if (rel <= -0.02 && rel < rate) { rate = rel; leak = w; }
     });
     if (leak) { out.leak = leak; out.perWeek = Math.round(-rate * 100) / 100; }
     if (!have.length) return out;
     if (out.leak) {
         out.color = 'warm';
-        out.text = 'Losing about ' + out.perWeek.toFixed(2) + ' bar a week while the others hold.';
+        out.text = 'Losing about ' + out.perWeek.toFixed(2) + ' bar a week more than the others.';
         out.hint = 'A slow leak is likely: check the valve and tread for a nail.';
     } else if (out.low) {
         out.color = 'warm';

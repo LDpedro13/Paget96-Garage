@@ -32,7 +32,8 @@ const DIDS = {
     '59D4': { name: 'charge', bytes: 2, factor: 0.0234375, offset: -273.15 },             // charge air before the throttle, °C
     '4A2D': { name: 'manifold', bytes: 2, factor: 0.078125 / 1000 },                       // intake manifold pressure, hPa -> bar abs
     '4201': { name: 'kPa', bytes: 2, factor: 0.0390625 / 10 },                             // IPUMG: outside pressure, hPa -> kPa
-    '4AB0': { name: 'boostTargetAbs', bytes: 2, factor: 0.0390625 / 1000 },                // boost target, hPa -> bar abs
+    // boost target, hPa -> bar abs; raw FFFF is the ceiling (2.56 bar abs), not a target: no value (F308)
+    '4AB0': { name: 'boostTargetAbs', bytes: 2, factor: 0.0390625 / 1000, invalid: 0xFFFF },
     '5891': { name: 'torque', bytes: 2, signed: true, factor: 0.5 },                       // IMOKU: actual clutch torque, Nm
     '5814': { name: 'pedal', bytes: 2, signed: true, factor: 0.01220703 },                 // accelerator pedal, %
     '5896': { name: 'egt', bytes: 2, signed: true, factor: 0.1, offset: -273.14 },         // exhaust gas after the catalyst (the engine unit's model), °C

@@ -39,7 +39,7 @@ const Clip = need('./garage_clip', '../../lib/clip');
 const NAME = 'DATALOG';
 // Compare lives inside Log (owner, 2026-11-26 23:56): pick A and B in the list, compare right there
 // Warm-up second, under Now (owner, Q7 and Q8, 2026-12-02)
-const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Laps', 'Lap times', 'Drift', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
+const TABS = ['Now', 'Warm-up', 'Cockpit', 'Runs', 'Laps', 'Lap times', 'Drift', 'Dyno', 'Bottleneck', 'Correction', 'Tyres', 'xDrive', 'Boost', 'Temps', 'Fuel mix', 'Log', 'Clips'];
 /** Warm-up needs a combustion engine that reports its engine oil, its gearbox oil or its coolant. */
 function hasWarmup(m) {
     const p = m.car ? m.car() : null;
@@ -70,6 +70,8 @@ function tabsFor(m) {
         Drift: () => m.has('slip'),
         // Fuel mix (I49): a petrol engine; never a diesel, an electric car or one whose fuel is not known yet
         'Fuel mix': () => hasPetrol(m),
+        // xDrive (owner 2026-12-10): only a car whose transfer case answered (xdview.js); never a rear wheel drive car
+        xDrive: () => m.isDemo() || !!(m.xdv && m.xdv.view().has === true),
         // Clips (T58): while Clip recording is on, or when clips are saved
         Clips: () => m.isDemo() || m.setting('clipRec') === 'on' || (m.clips && m.clips().length > 0),
     };
@@ -948,6 +950,65 @@ function pageTyres(cv, m) {
         .forEach((ln, i) => ltext(cv, ln, x + 20, ny + 112 + i * 25, 17, C.dim));
 }
 
+/* ---------- xDrive (owner 2026-12-10): the drivetrain, only on a car whose transfer case answers (xdview.js) ---------- */
+
+const XV = require('./xdview');
+/** The xDrive page's values: the car's (xdview.js and the wheels), or the demo's. */
+function xdNow(m) {
+    if (m.isDemo()) return { has: true, vtg: '0F2A10', dsc: '0F2850', state: 'normal' };
+    return m.xdv ? m.xdv.view() : { has: null, vtg: null, dsc: null, state: null };
+}
+function pageXdrive(cv, m, t) {
+    const U = units(m), v = m.v, x0 = xdNow(m), ax = XV.axles(v.wheels, v.speed), on = x0.state === 'normal', off = x0.state === 'off';
+    // left: the drivetrain from above: the engine and gearbox, the rear axle always driven, the front axle through the
+    // transfer case while xDrive is normal; each wheel's speed at its corner
+    const lw = UI.pw(700);
+    UI.card(cv, L, T, lw, UI.hh(), 'Drivetrain', { info: INFO.xdriveTrain });
+    const cx = L + lw / 2, cy = T + Math.round(UI.hh() / 2) + 10, k = Math.min(1.25, (UI.hh() - 70) / 320);
+    UI.carTop(cv, cx, cy, k);
+    const fy = cy - 98 * k, ry = cy + 96 * k, tc = cy - 10 * k, half = 66 * k;
+    const live = C.accent, dim = UI.withAlpha(C.soft, 0.45), pulse = 0.65 + 0.35 * Math.sin(t * 4);
+    const front = on ? UI.withAlpha(live, pulse) : off ? UI.withAlpha(C.red, 0.7) : dim;
+    // the rear: prop shaft from the transfer case, the rear axle
+    cv.line(cx, tc, cx, ry, 8 * k, UI.withAlpha(live, pulse));
+    cv.line(cx - half, ry, cx + half, ry, 8 * k, UI.withAlpha(live, pulse));
+    // the front: the shaft forward from the transfer case, the front axle
+    cv.line(cx, tc, cx, fy, 7 * k, front);
+    cv.line(cx - half, fy, cx + half, fy, 7 * k, front);
+    // the transfer case
+    cv.roundRect(cx - 16 * k, tc - 12 * k, 32 * k, 24 * k, 6 * k, on ? C.accent : off ? C.red : dim);
+    const big = 26;
+    M.WHEELS.forEach((w, i) => {
+        const left = i % 2 === 0, wy = i < 2 ? fy : ry, tx = left ? cx - half - 36 * k : cx + half + 36 * k;
+        const ws = v.wheels && isNum(v.wheels[w]) ? Math.round(UI.glide('dlxdw|' + w, U.speed(v.wheels[w]))) : null;
+        cv.text(ws === null ? '--' : String(ws), tx, wy + 9, big, C.strong, { font: 'bold', align: left ? 'right' : 'left', literal: true });
+        cv.text(w, tx, wy + 32, 15, C.dim, { font: 'label', align: left ? 'right' : 'left', literal: true });
+    });
+    cv.text(v.wheels ? U.speedU + ', each wheel' : 'wheel speeds come once the car drives', cx, T + UI.hh() - 14, 15, C.dim, { font: 'label', align: 'center', literal: true });
+    // right top: xDrive's state as the DSC says it
+    const x = L + lw + 14, w = R - x, h1 = Math.round(UI.hh() * 0.33);
+    UI.card(cv, x, T, w, h1, 'State of xDrive', { info: INFO.xdriveState });
+    cv.text(on ? 'Normal' : off ? 'Off' : '--', x + 20, T + 86, 44, on ? C.green : off ? C.red : C.dim, { font: 'bold', literal: true });
+    ltext(cv, on ? 'all four wheels can be driven' : off ? 'rear-wheel drive until it is back' : 'asking the DSC', x + 20, T + 116, 17, C.dim, 'label', w - 40);
+    // right middle: the axles
+    const y2 = T + h1 + 14, h2 = Math.round(UI.hh() * 0.26);
+    UI.card(cv, x, y2, w, h2, 'Front and rear axle', { info: INFO.xdriveAxles });
+    if (ax) {
+        const d = U.speed(ax.diff), dd = Math.abs(d) < 0.5 ? 'the same' : (d > 0 ? '+' : '') + d.toFixed(1) + ' ' + U.speedU;
+        ltext(cv, 'Front ' + Math.round(U.speed(ax.front)) + ' ' + U.speedU + ', rear ' + Math.round(U.speed(ax.rear)) + ' ' + U.speedU, x + 20, y2 + 60, 20, C.text, 'label', w - 40);
+        ltext(cv, 'Front minus rear: ' + dd, x + 20, y2 + 88, 18, C.dim, 'label', w - 40);
+    } else {
+        ltext(cv, 'Shown while the car drives over ' + Math.round(U.speed(10)) + ' ' + U.speedU + '.', x + 20, y2 + 64, 18, C.dim, 'label', w - 40);
+    }
+    // right bottom: the units found, and the xDrive off switch
+    const y3 = y2 + h2 + 14, h3 = UI.bottom() - y3;
+    UI.card(cv, x, y3, w, h3, 'Units', { info: INFO.xdriveUnits });
+    const dv = x0.dsc && XD.VARIANTS[x0.dsc];
+    ltext(cv, 'Transfer case: ' + (x0.vtg || '--'), x + 20, y3 + 64, 17, C.text, 'label', w - 40);
+    ltext(cv, 'DSC: ' + (x0.dsc ? (dv ? dv.name + ' (' + x0.dsc + ')' : x0.dsc) : '--'), x + 20, y3 + 92, 17, C.text, 'label', w - 40);
+    ltext(cv, 'xDrive off by Cancel hold: ' + (m.setting(XD.SETTING) === true ? 'On' : 'Off') + ' (Settings)', x + 20, y3 + 120, 17, C.dim, 'label', w - 40);
+}
+
 /* ---------- Bottleneck (T36): what holds the car back under hard load ---------- */
 
 const BN_COL = { limit: C.red, watch: C.amber, ok: C.green, nodata: C.dim };
@@ -1512,14 +1573,14 @@ function dscWarning(m) {
 
 /* ---------- one frame ---------- */
 
-const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
+const PAGES = { Now: pageNow, 'Warm-up': pageWarmup, Cockpit: pageCockpit, Runs: pageRuns, Laps: pageLaps, 'Lap times': pageLapTimes, Drift: pageDrift, Dyno: pageDyno, Bottleneck: pageBottleneck, Correction: pageCorrection, Tyres: pageTyres, xDrive: pageXdrive, Boost: pageBoost, Temps: pageTemps, 'Fuel mix': pageFuel, Log: pageLog, Compare: pageCompare, Clips: pageClips };
 
 /** Draw one frame of what model.ui shows. t: seconds (the animations). */
 function draw(cv, m, t) {
     const ui = m.ui;
     ART.setEngine(m.car());
     if (ui.view === 'help') {
-        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
+        const topics = TOPICS.filter((tp) => !tp.needs || (tp.needs === 'warmup' ? hasWarmup(m) : tp.needs === 'petrol' ? hasPetrol(m) : tp.needs === 'xdrive' ? tabsFor(m).indexOf('xDrive') >= 0 : m.has(tp.needs))).concat([UI.DEMO_TOPIC, UI.REPORT_TOPIC, UI.DATA_TOPIC]);
         if (ui.topic >= topics.length) ui.topic = 0;
         UI.howToUse(cv, topics, ui.topic, t, { title: NAME, onSelect: (i) => { ui.topic = i; },
             onBack: () => { ui.view = 'main'; }, onSettings: () => { ui.view = 'settings'; } });

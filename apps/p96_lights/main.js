@@ -28,12 +28,14 @@ const CH = require('./charge');
 const { Search } = require('./search');
 const CO = require('./comfort');
 const DR = require('./door');
+const STILL = require('./still');
 const { turns, allInTurn } = require('./turns');
 // every link to the car in this app in one turn, the library's paint read too (F192)
 try { allInTurn(require('./kit/diag').Diag); } catch (e) { /* no kit here (previews): nothing is sent */ }
 const AMB = (function () { try { return require('./garage_ambient'); } catch (e) { return require('../../lib/ambient'); } })();
 const DM = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
 const E = (function () { try { return require('./garage_engine'); } catch (e) { return require('../../lib/engine'); } })();
+const { Silent } = require('./silent');
 
 
 mgu.run({
@@ -48,15 +50,16 @@ mgu.run({
         const armed = () => !usingDemo();
 
         /* ---------- the car: speed, locked and left ---------- */
-        let speed = null, left = false, ignition = null, shown = false, vstate = null;      // ignition: null until the car says it
+        let left = false, ignition = null, shown = false, vstate = null;      // ignition: null until the car says it
+        const still = STILL.gate(now);       // the speed, with its age: an old 0 is no standing still (F342)
         ctx.signals.watch('de.bmw.infotainment.vehicle.Vehicle2', '1', {
-            statusCarSpeed2: (v) => { const k = v && v.speedVehicleCentreOfGravity; if (typeof k === 'number' && k !== 65535) speed = k * 0.015625; },
+            statusCarSpeed2: (v) => still.take(v),
         }, log, { pollMs: 2000 }).catch(() => {});
         ctx.signals.watch('de.bmw.infrastructure.VehicleCondition', '1', {
             VehicleCondition: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; vstate = n; } },
             vehicleConditionNoCrc: (v) => { const n = Sleep.stateOf(v); if (n !== null) { left = n <= 3; ignition = n >= 7; vstate = n; } },
         }, log).catch(() => {});
-        const moving = () => (speed === null ? null : speed > 3);
+        const moving = () => still.moving();
         // the car's own Ambient light menu: which colour slot it is on (read only, shown on the Ambient page)
         let carAmbient = null;
         ctx.signals.watch('de.bmw.infotainment.misc.ComfortFunctionIuK', '1', {
@@ -85,7 +88,7 @@ mgu.run({
         const allowed = (what) => {
             if (!armed()) return 'simulated';
             if (left) return 'the car is locked and left';
-            if (what !== 'ambient' && moving() !== false) return moving() ? 'the car is moving' : 'no speed from the car yet';
+            if (what !== 'ambient' && moving() !== false) return moving() ? 'the car is moving' : still.why();
             // the front fogs one side at a time answered only with the ignition on and the engine off (state 7, PRUEFEN_ANALYSE_DIAGNOSE)
             if (what === 'fogs' && vstate !== 7) return vstate >= 8 ? 'the engine is running (it works only with the engine off)' : 'the ignition is off (switch it on without starting the engine)';
             return null;
@@ -568,8 +571,28 @@ mgu.run({
         }
         stalkSetup();
         settings.onChange(() => stalkSetup());
-        ui.onVisible((name, on) => { if (name !== 'MAIN') return; shown = !!on; if (on) { frontSoon(500); if (armed()) link(); } if (!on) stopShow('the app left the screen'); });
-        setInterval(() => { if (V.run && moving()) stopShow('the car moves'); }, 500);
+        // a car that never says its state (F316): left after 15 minutes without driving or anyone using the app
+        const silent = new Silent(now());
+        const silentLeft = (l) => {
+            if (l === left) return;
+            left = l;
+            log.info(l ? 'lights: the car says no vehicle state and was not driven or used for 15 minutes: counted as left' : 'lights: in use again');
+        };
+        setInterval(() => {
+            if (vstate !== null) return;
+            const t = now();
+            if (shown || moving() || V.run) silent.use(t);
+            silentLeft(silent.left(t));
+        }, 1000);
+        ui.onVisible((name, on) => {
+            if (name !== 'MAIN') return;
+            shown = !!on;
+            if (on && vstate === null) { silent.use(now()); silentLeft(false); }
+            if (on) { frontSoon(500); if (armed()) link(); }
+            if (!on) stopShow('the app left the screen');
+        });
+        // a show started standing still stops when the car moves, and when its speed stops coming (F342)
+        setInterval(() => { if (V.run && armed() && moving() !== false) stopShow(moving() ? 'the car moves' : still.why()); }, 500);
         ui.onClick('BTN_PAGE', () => go(st.tab + 1));
         ui.onClick('BTN_PREV', () => go(st.tab - 1));
         ui.onClick('BTN_SETTINGS', () => { st.page = st.page === 'settings' ? 'main' : 'settings'; });

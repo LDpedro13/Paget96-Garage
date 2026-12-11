@@ -123,8 +123,7 @@ mgu.run({
                 statusBordcomputerAverage: (v) => {
                     // only in l/100 km: the page writes that unit
                     if (!v || !CONS_L100[v.statusUnitOfMeasurementConsumptionBC]) return;
-                    const c = v.consumptionAverage1BC1;
-                    if (typeof c === 'number' && c < 65535) live.fuelAvg = c * 0.1;
+                    live.fuelAvg = E.fuelAvgL100(v.consumptionAverage1BC1);   // 2093 and up: no value (F358)
                 },
                 statusShowTimeDate: (v) => UI.T.cluster(v),   // the cluster's clock: Time zone Auto (lib/cartime.js)
             }],

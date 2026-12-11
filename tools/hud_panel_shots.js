@@ -24,6 +24,11 @@ const shots = {
     'panel-theme': base,
     'panel-tiles': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null, tiles: tiles,
         tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar' } }),
+    // the gearbox tile, and the tyres' temperatures (shown 4 s in turn with the pressures)
+    'panel-tiles-temps': Object.assign({}, base, { look: 'tiles', speed: 64, rpm: 2200, cold: null, limit: null,
+        tiles: [tiles[0], tiles[1], { label: 'Gearbox', value: 71, unit: '°C', kind: 'arc', k: 0.46 }, tiles[2], tiles[3], tiles[4]],
+        tyres: { p: { FL: 2.4, FR: 2.4, RL: 2.1, RR: 2.4 }, target: { FL: 2.4, FR: 2.4, RL: 2.4, RR: 2.4 }, unit: 'bar',
+            temps: { FL: 31, FR: 32, RL: 29, RR: 30, unit: '°C' } } }),
 };
 // the display's shape under the hood (the corners are hidden)
 const hood = (x, y) => (y < 273 - x * 273 / 340) || (y < (x - 1580) * 240 / 340);

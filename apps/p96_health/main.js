@@ -8,7 +8,7 @@
  * Where the values come from:
  *   broadcast (always, also in the background, nothing is sent to the car):
  *     CDS statusEngineSpeed2, statusEngineTemperature, statusBattery2 (12 V charge %); Vehicle2 statusCarSpeed2 (the
- *     km Health counts itself); TPMS statusTyrePressure (read every 10 s, as BMW's own x_call does)
+ *     km Health counts itself, also read every second); TPMS statusTyrePressure (read every 10 s, as BMW's own x_call does)
  *   broadcast, only while the screen is shown (watching the cluster unasked disturbed other apps upstream):
  *     KombiInterface_2 cbsDataServiceList (service items), ccList / newCCMessage (Check Control names);
  *     CheckControlMaster basicList (the messages on now)
@@ -188,8 +188,9 @@ mgu.run({
                 },
                 statusEngineTemperature: (v) => {
                     const o = v && v.temperatureEngineOilDrive, c = v && v.temperatureEngineDrive;
-                    if (typeof o === 'number' && o !== 255) { live.oil = o - 48; if (!caps().oilTemp) found('oilTemp', true); }
-                    if (typeof c === 'number' && c !== 255) { live.coolant = c - 48; if (!caps().coolantTemp) found('coolantTemp', true); }
+                    const oc = E.engineTemp(o, 'oil'), cc = E.engineTemp(c, 'coolant');   // F307: out of range is no value
+                    if (oc !== null) { live.oil = oc; if (!caps().oilTemp) found('oilTemp', true); }
+                    if (cc !== null) { live.coolant = cc; if (!caps().coolantTemp) found('coolantTemp', true); }
                 },
                 statusBattery2: (v) => {
                     const c = v && v.conditionBatteryChargingCondition;
@@ -242,7 +243,9 @@ mgu.run({
                 },
             }],
         ];
-        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, b[0] === TPMS ? { pollMs: 10000 } : b[0] === CDS ? { pollMs: 2000 } : undefined)))
+        // re-read as often: the car sends its speed only when it changes, so at a steady speed the km went uncounted (F315)
+        const POLL = {}; POLL[TPMS] = 10000; POLL[CDS] = 2000; POLL[VEH] = 1000;
+        Promise.all(bg.map((b) => ctx.signals.watch(b[0], '1', b[1], log, POLL[b[0]] ? { pollMs: POLL[b[0]] } : undefined)))
             .then((all) => log.info('signals: ' + all.map((s) => s.iface.split('.').pop() + (s.error ? ' (' + s.error + ')' : '')).join(', ')))
             .catch((e) => log.warn('signals: ' + e));
 
@@ -1110,7 +1113,7 @@ mgu.run({
             const due = [];
             (S0.service || []).forEach((s) => { if (s.color !== 'ok') due.push(s.name + ': ' + s.left); });
             (S0.ours || []).forEach((o) => { if (o.remindText) due.push(o.name + ': ' + o.remindText); else if (o.frac != null && o.frac < 0.1) due.push(o.name + ' (your interval): ' + o.leftText); });
-            if (S0.tyres && S0.tyres.leak) due.push(M.WHEEL_NAMES[S0.tyres.leak] + ' tyre: losing about ' + S0.tyres.perWeek.toFixed(2) + ' bar a week');
+            if (S0.tyres && S0.tyres.leak) due.push(M.WHEEL_NAMES[S0.tyres.leak] + ' tyre: losing about ' + S0.tyres.perWeek.toFixed(2) + ' bar a week more than the others');
             const bv = M.batteryVerdict(S0.battery && S0.battery.rest, S0.values.batteryWarn);
             if (bv.color === 'warm' || bv.color === 'bad') due.push('12 V battery: ' + bv.word.toLowerCase());
             return due;

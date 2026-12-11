@@ -19,12 +19,8 @@
 const fs = require('fs');
 const path = require('path');
 
-/** Write a file whole or not at all: a temp file renamed over it (a reader or a power cut never sees half). */
-function writeWhole(file, text) {
-    const tmp = file + '.' + process.pid + '.tmp';
-    fs.writeFileSync(tmp, text);
-    fs.renameSync(tmp, file);
-}
+/** Write a file whole or not at all, on the disk before it counts (durable.js, F215). */
+function writeWhole(file, text) { require('./durable').writeWhole(file, text); }
 
 // scaleMax = the Auto scale for the profile's own redline (see scaleMax())
 const PROFILES = { diesel: { scaleMax: 6000, redline: 5000 }, petrol: { scaleMax: 8000, redline: 7000 } };

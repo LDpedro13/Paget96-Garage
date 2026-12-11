@@ -14,7 +14,9 @@
  *
  * It also times a frame recording of the main page, the part the GPU path pays every frame.
  *
- *   node tools/ui_demo.js [out-dir]
+ *   node tools/ui_demo.js             draws and checks every page, writes nothing (the check before a commit)
+ *   node tools/ui_demo.js --write     also writes the pictures into docs/design
+ *   node tools/ui_demo.js <out-dir>   also writes the pictures into out-dir
  */
 const fs = require('fs');
 const path = require('path');
@@ -163,22 +165,26 @@ function settingsPage(cv) {
     UI.settingsPage(cv, APP_ROWS, { demo: 'on' }, () => {}, { title: 'RACE DAY', appLabel: 'Race Day', onBack: () => {}, onHelp: () => {}, onReport: () => {} });
 }
 
-function render(draw, file, t) {
+function render(draw, name, t) {
     const rec = UI.zoom(new Recorder(UI.RW, UI.RH));
     draw(rec, t || 0);
     const cv = new Canvas(UI.RW, UI.RH);
     play(rec.words(), cv);
-    fs.writeFileSync(file, cv.png(9));
+    const png = cv.png(9);
+    if (!png || !png.length) throw new Error(name + ': no picture');
+    if (dir) fs.writeFileSync(path.join(dir, name), png);
     return rec;
 }
 
-const dir = process.argv[2] || path.join(__dirname, '..', 'docs', 'design');
-render(mainPage, path.join(dir, 'ui-demo.png'));
-render(chartPage, path.join(dir, 'ui-demo-chart.png'));
-const pRec = render(popupPage, path.join(dir, 'ui-demo-popup.png'), 0.3);
+// a plain run leaves docs/design alone, so a check run never leaves changed pictures behind
+const arg = process.argv[2];
+const dir = arg === '--write' ? path.join(__dirname, '..', 'docs', 'design') : arg || null;
+render(mainPage, 'ui-demo.png');
+render(chartPage, 'ui-demo-chart.png');
+const pRec = render(popupPage, 'ui-demo-popup.png', 0.3);
 if (pRec.targets.map((q) => q.key).join(',') !== 'p96popx,p96popok') throw new Error('popup: the page under it can still be pressed');
-render(helpPage, path.join(dir, 'ui-demo-help.png'), 2.6);
-const sRec = render(settingsPage, path.join(dir, 'ui-demo-settings.png'));
+render(helpPage, 'ui-demo-help.png', 2.6);
+const sRec = render(settingsPage, 'ui-demo-settings.png');
 // one section at a time (D30): the section list, and a target per control of the section shown
 if (sRec.targets.length < 10) throw new Error('settings page: expected the sections and a target per control, got ' + sRec.targets.length);
 
@@ -188,4 +194,4 @@ mainPage(rec);
 const N = 200, t0 = process.hrtime();
 for (let i = 0; i < N; i++) { rec.reset(); mainPage(rec); }
 const dt = process.hrtime(t0), ms = (dt[0] * 1e3 + dt[1] / 1e6) / N;
-console.log('%s: 5 pages drawn; the main page records in %s ms (%d words, %d targets)', dir, ms.toFixed(3), rec.words().length, rec.targets.length);
+console.log('%s: 5 pages drawn; the main page records in %s ms (%d words, %d targets)', dir || 'not written (--write for docs/design)',ms.toFixed(3), rec.words().length, rec.targets.length);

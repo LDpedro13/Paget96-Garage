@@ -148,9 +148,12 @@ function iceRisk(t) {
 /* DoorsWindowsRoofMirrors.CentralLockingSystemAndPanelStatus: each door's switch is 1 or ..._OFFEN when open (as
  * upstream's Ambient config reads it). The windows are found by name (any field with Window in it) and only shown once
  * the car has sent one (unsure); the lock and the lids below. */
-const DOORS = { statusDoorSwitchDRD: 'driver', statusDoorSwitchPSD: 'passenger', statusDoorSwitchDRDR: 'rear left', statusDoorSwitchPSDR: 'rear right' };
+const DOORS = { statusDoorSwitchDRD: 'driver', statusDoorSwitchPSD: 'passenger', statusDoorSwitchDRDR: 'driver rear', statusDoorSwitchPSDR: 'passenger rear' };
+// DRDR and PSDR are the driver's and the passenger's side, not left and right: a right hand drive car has them the other way (F356)
 const OPEN = /(^|_)(OFFEN|GEOEFFNET|OPEN|OPENED|AUF)$/;
 const isOpen = (x) => x === 1 || x === true || OPEN.test(String(x));
+// a window part way down (FENSTER_ZWISCHENSTELLUNG, I125) is open too (F357)
+const PART_OPEN = /(^|_)(ZWISCHENSTELLUNG|PARTLY_OPEN|PARTIAL|INTERMEDIATE)$/;
 /** The doors as a list of the open ones, or null when the struct has no door field. */
 function doorsOf(v) {
     if (!v || typeof v !== 'object') return null;
@@ -164,7 +167,7 @@ function windowsOf(v) {
     const keys = Object.keys(v).filter((k) => /window/i.test(k) && (typeof v[k] === 'number' || typeof v[k] === 'string'));
     if (!keys.length) return null;
     // a position (0 closed, more is open) or an open / closed name
-    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 && x < 255 : isOpen(x); });
+    const open = keys.filter((k) => { const x = v[k]; return typeof x === 'number' ? x > 0 && x < 255 : isOpen(x) || PART_OPEN.test(String(x)); });
     return { open: open.length, of: keys.length };
 }
 const LOCKED = /(VERRIEGELT|GESICHERT|LOCKED|SECURED)$/, UNLOCKED = /(ENTRIEGELT|UNLOCKED|UNSECURED)$/;
@@ -233,6 +236,10 @@ const MOVING = 2;             // km/h: above this the car is driving
 const END_MS = 3 * 60000;     // a drive ends after the car stood this long
 const GAP_MS = 10000;         // samples further apart than this are not integrated (no data in between)
 const TRACK_MS = 60000;       // one point of the today chart a minute
+const JUMP_MS = 86400000;     // the clock stepped this far ahead between two samples: it was set, no time went by
+// the head unit's clock at a cold start can be its firmware's build time or the last switch-off, and is set a few seconds
+// later; it can step back after a battery reset and jump years ahead (F204): nothing is dated by a clock before 2025
+const sane = (ms) => isNum(ms) && new Date(ms).getUTCFullYear() >= 2025;
 const dayKey = (ms) => { const d = CT.carTime(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
 
 /**
@@ -246,13 +253,22 @@ class Drives {
         this.list = [];
         this.cur = null;
         this.last = null;            // [t, speed] of the last sample
-        if (saved && Array.isArray(saved.list)) this.list = saved.list.filter((x) => x && isNum(x.start));
+        // a drive the head unit did not see to its end is kept as it was last saved; a roll in the car park that never
+        // ended and a drive dated by a clock not yet set are dropped
+        if (saved && Array.isArray(saved.list)) this.list = saved.list.filter((x) => x && sane(x.start) && !(x.km < 0.05));
     }
     /** One speed sample (km/h) at t, with the outside temperature and the trip average (either may be null). */
     feed(t, speed, outside, fuelAvg) {
         if (!isNum(speed)) { this.last = null; return; }
-        const prev = this.last;
+        let prev = this.last;
         this.last = [t, speed];
+        // the clock was set while the car ran (back, far ahead, or out of a year before 2025): the drive under way moves
+        // with it, so its time stays what went by
+        if (prev && (t < prev[0] - 1000 || t - prev[0] > JUMP_MS || (!sane(prev[0]) && sane(t)))) {
+            const dt = t - prev[0], c = this.cur;
+            if (c) { c.start += dt; c.end += dt; c.track.forEach((q) => { q[0] += dt; }); }
+            prev = null;
+        }
         const moving = speed > MOVING;
         if (moving && !this.cur) {
             this.cur = { start: t, end: t, km: 0, lo: null, hi: null, fuel: null, track: [[t, 0]] };
@@ -274,12 +290,15 @@ class Drives {
         if (!c) return;
         c.track.push([c.end, Math.round(c.km * 100) / 100]);
         this.cur = null;
-        if (c.km < 0.05) this.list.splice(this.list.indexOf(c), 1);    // a roll in the car park is no drive
+        // a roll in the car park is no drive; a drive the clock never dated (before 2025 to its end) is not kept
+        if (c.km < 0.05 || !sane(c.start)) this.list.splice(this.list.indexOf(c), 1);
     }
     /** The drive under way, else the last one. */
     latest() { return this.cur || (this.list.length ? this.list[this.list.length - 1] : null); }
     /** Today's drives (local time), oldest first. Older days are dropped. */
     today(now) {
+        // a clock not yet set says nothing about today: nothing is dropped
+        if (!sane(now)) return this.list;
         const k = dayKey(now);
         this.list = this.list.filter((x) => dayKey(x.start) === k || x === this.cur);
         return this.list;
@@ -377,7 +396,7 @@ const Demo = {
 };
 
 module.exports = {
-    isNum, timeText, dateText, shortTime, digitSlots,
+    isNum, sane, timeText, dateText, shortTime, digitSlots,
     isNight, nightOf, nightFigure, nightLine, mixColour,
     MENU_FADE_MS, menuAlpha, ICE_AT, iceRisk,
     doorsOf, windowsOf, lockOf, hoodOf, trunkOf, seatLevel, one,

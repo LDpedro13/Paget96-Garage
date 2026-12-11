@@ -15,6 +15,7 @@
  *   draw(name, cv, f)               one region's picture on a canvas of its size
  *   f = { look: 'theme' | 'tiles', speed, speedUnit, limit, rpm, max, redline, cold: null | { rpm }, oil, coolant,
  *         outside, tempUnit, mode, tiles: [{ label, value, unit, warn, kind: 'arc' | 'bar' | 'num', k }], tyres }
+ *         tyres: { p, target, unit, lowBy, temps: null | { FL, FR, RL, RR, unit } (shown in place of the pressures) }
  *   A value of null is not known: its row or tile is not drawn, never a made-up number.
  *
  * Node 8: no optional chaining, no object spread, no class fields.
@@ -148,9 +149,12 @@ function centreTiles(cv, f) {
     cv.roundRect(cx - 82, cy - 30, 164, 60, 26, [18, 28, 42, 255]); cv.strokeRoundRect(cx - 82, cy - 30, 164, 60, 26, MIN_LINE, [40, 52, 68, 255]);
     cv.roundRect(cx - 34, cy - 22, 62, 44, 12, [10, 17, 27, 255]);
     [['FL', -56, -36], ['FR', 56, -36], ['RL', -56, 36], ['RR', 56, 36]].forEach((w) => cv.roundRect(cx + w[1] - 16, cy + w[2] - 7, 32, 14, 6, low(w[0]) ? EMB : [92, 111, 136, 255]));
+    // every 4 s the tyres' temperatures in place of the pressures (main.js), where the car sends them
+    const tt = ty.temps, showT = !!(tt && ['FL', 'FR', 'RL', 'RR'].some((w) => num(tt[w])));
     [['FL', -100, -14], ['FR', 100, -14], ['RL', -100, 54], ['RR', 100, 54]].forEach((w) => {
-        if (!num(p[w[0]])) return;
-        const s = p[w[0]].toFixed(1), unit = ty.unit || 'bar', o = w[1] < 0 ? 'right' : 'left', c = low(w[0]) ? EMB : ICE;
+        const v = showT ? tt[w[0]] : p[w[0]];
+        if (!num(v)) return;
+        const s = showT ? String(Math.round(v)) : v.toFixed(1), unit = showT ? tt.unit || '°C' : ty.unit || 'bar', o = w[1] < 0 ? 'right' : 'left', c = !showT && low(w[0]) ? EMB : ICE;
         if (o === 'right') { const uw = cv.textWidth(unit, 24, { literal: true }); T(cv, unit, cx + w[1], cy + w[2], 24, DIM, { align: 'right' }); T(cv, s, cx + w[1] - uw - 6, cy + w[2], 34, c, { align: 'right', font: 'num' }); }
         else { const sw = cv.textWidth(s, 34, { literal: true, font: 'num' }); T(cv, s, cx + w[1], cy + w[2], 34, c, { font: 'num' }); T(cv, unit, cx + w[1] + sw + 6, cy + w[2], 24, DIM); }
     });

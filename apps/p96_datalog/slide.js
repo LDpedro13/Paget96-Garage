@@ -58,9 +58,27 @@ class Direction {
     add(a, b) {
         const p = a * b;
         this.sum += p; this.all += Math.abs(p); this.n++;
-        if (this.n >= 60 && Math.abs(this.sum) > 0.8 * this.all) this.sign = this.sum > 0 ? 1 : -1;
+        // a sign already known (or saved) is turned round only by many more samples than it took to learn one
+        const way = this.sum > 0 ? 1 : -1, need = this.sign && way !== this.sign ? 600 : 60;
+        if (this.n >= need && Math.abs(this.sum) > 0.8 * this.all) this.sign = way;
         if (this.n >= 2000) { this.sum /= 2; this.all /= 2; this.n /= 2; }
     }
+}
+
+/**
+ * Whether a signal has stopped (F302). Some cars send the steering angle or the sideways g only when it changes, so a
+ * quiet signal is not old by itself: a wheel held still sends nothing. It is gone once it stayed quiet QUIET_MS while the
+ * turn rate went from straight into a turn or back (QUIET_YAW degrees a second apart), which no working sensor sits through.
+ *   q.seen(t)    the signal arrived at t (ms, the same clock as gone())
+ *   q.yaw(r)     a fresh turn rate in degrees a second
+ *   q.gone(now)  true until the signal arrives again
+ */
+const QUIET_MS = 2000, QUIET_YAW = 8;
+class Quiet {
+    constructor() { this.t = null; this.lo = null; this.hi = null; }
+    seen(t) { if (!isNum(t) || t === this.t) return; this.t = t; this.lo = null; this.hi = null; }
+    yaw(r) { if (!isNum(r)) return; this.lo = this.lo === null ? r : Math.min(this.lo, r); this.hi = this.hi === null ? r : Math.max(this.hi, r); }
+    gone(now) { return this.t !== null && now - this.t > QUIET_MS && this.hi !== null && this.hi - this.lo > QUIET_YAW; }
 }
 
 class Slide {
@@ -98,10 +116,14 @@ class Slide {
         // a little sideways g while standing is the road's slope; 0.15 g and more is the sensor (some cars read 0.6 g)
         const yaw = d.yaw - this.bias;
         if (Math.abs(this.latOff) > 0.15) d = Object.assign({}, d, { gLat: d.gLat - this.latOff });
-        // ordinary corners teach the directions
-        if (d.speed > 15 && Math.abs(d.steer) > 20 && Math.abs(d.steer) < 220 && Math.abs(d.gLat) < 0.45 && Math.abs(yaw) > 3) {
+        // ordinary corners teach the directions: gentle ones (0.5 to 2.5 m/s² sideways), steered about as much as a car
+        // that grips needs for its turn rate, and never in a slide, where counter-steer points the other way (F300)
+        const v0 = d.speed / 3.6, gripSteer = Math.abs(yaw) * (BASE + UNDER * v0 * v0) / Math.max(1, v0) * RATIO, steerK = Math.abs(d.steer) / Math.max(1e-6, gripSteer);
+        const sliding = !!this.live || (this.now && Math.abs(this.now.angle) >= OFF_DEG);
+        if (d.speed > 15 && Math.abs(d.steer) > 20 && Math.abs(d.steer) < 220 && Math.abs(d.gLat) > 0.05 && Math.abs(d.gLat) < 0.255 && Math.abs(yaw) > 3
+            && steerK > 0.6 && steerK < 1.8 && !sliding) {
             this.yawDir.add(d.steer, yaw);
-            if (Math.abs(d.gLat) > 0.05) this.latDir.add(yaw, d.gLat);
+            this.latDir.add(yaw, d.gLat);
         }
         if (!this.ready) { this.now = null; return; }
         // a gap in the samples: start again from a car without a slide
@@ -260,4 +282,4 @@ function tapeAt(tape, ms) {
     return out;
 }
 
-module.exports = { Slide, Direction, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO };
+module.exports = { Slide, Direction, Quiet, QUIET_MS, WHEELS, ON_DEG, MIN_KMH, SPIN_DEG, MULT_MAX, GRADES, gradeOf, tapeAt, TAPE, RATIO };
