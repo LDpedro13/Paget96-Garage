@@ -210,6 +210,35 @@ const INFO = {
         text: 'Manifold pressure (absolute), the outside pressure and the boost (the gap between them), second by second over the last run.',
         note: 'boost = manifold minus outside.',
     },
+    xdriveTrain: {
+        label: 'xDrive', title: 'The drivetrain', draw: A.xdriveArt,
+        text: 'The car from above: the engine and gearbox drive the rear axle all the time, and the transfer case in the middle ' +
+            'sends part of the torque forward to the front axle while xDrive is normal. Beside each wheel its speed, from the ' +
+            'car\'s own wheel sensors.\n\nThis page is only on a car whose transfer case answers: a rear-wheel drive car never shows it.',
+        note: 'How the torque is split at a given moment is the transfer case\'s own decision; the car does not report it, so it is not shown.',
+    },
+    xdriveState: {
+        label: 'xDrive', title: 'xDrive normal or off', draw: A.xdriveArt,
+        text: 'Read from the DSC every 2 seconds while this page is open (its xDrive function, LMV): Normal, all four wheels can ' +
+            'be driven, or Off, rear-wheel drive until it is back. Nothing is written from this page.\n\nSwitching xDrive off is a ' +
+            'separate switch in Settings (xDrive off by Cancel hold), only on the DSCs where other drivers confirmed it.',
+        note: 'Off by itself, without the switch: the car has a fault or is in a workshop mode; Health reads its faults.',
+    },
+    xdriveAxles: {
+        label: 'Axles', title: 'Front and rear axle speed', draw: A.xdriveArt,
+        text: 'The average speed of the two front wheels and of the two rear wheels, from the car\'s own wheel sensors, while the ' +
+            'car drives over 10 km/h.\n\nThrough a bend the front axle turns a little faster, it goes the longer way. On a straight ' +
+            'road at a steady speed the two should be about the same: a steady difference there can mean tyres of different size ' +
+            'or wear front and rear, which the transfer case has to work against.',
+        note: 'A short difference while pulling away on a slippery road is the wheels slipping, not a fault.',
+    },
+    xdriveUnits: {
+        label: 'Units', title: 'The units this page reads', draw: A.xdriveArt,
+        text: 'Transfer case: its identity (SGBD index) as it answered when the app started; that answer is what shows this page. ' +
+            'DSC: its identity and, where known, its variant name.\n\nOnly reads (UDS 22), and only while this page is open, apart ' +
+            'from the one check at the start.',
+        note: 'Reads only. Nothing on this page changes the car.',
+    },
     tyresNow: {
         label: 'Tyres', title: 'Pressure and temperature of each tyre', draw: A.tyreArt,
         text: 'The car\'s own tyre sensors (TPMS) send each tyre\'s pressure and temperature, about once a minute.\n\n' +
@@ -399,6 +428,10 @@ const TOPICS = [
         text: 'Tyres shows each tyre\'s pressure and temperature from the car\'s tyre sensors, and how much each grew from ' +
             'cold to hot this session.\n\n' +
             'Temps shows oil, coolant, gearbox and the air, green when ready, red when too hot.' },
+    { title: 'xDrive', needs: 'xdrive', draw: A.xdriveArt, note: 'Reads only: this page never changes the car.',
+        text: 'xDrive shows the drivetrain from above: the rear axle always driven, the front axle through the transfer case ' +
+            'while xDrive is normal, each wheel\'s speed, and whether the DSC says xDrive is normal or off.\n\n' +
+            'The page is there only when the car\'s transfer case answers, so a rear-wheel drive car never shows it.' },
     { title: 'Cockpit sets', draw: HW.cockpitArt, note: 'Your sets are kept on the head unit.',
         text: 'Cockpit has sets of tiles, named above them: tap a name to show that set, + makes a new one.\n\n' +
             'Hold a name (or tap Arrange) to put the sets in the order you like, rename them, delete one or open its tiles. ' +

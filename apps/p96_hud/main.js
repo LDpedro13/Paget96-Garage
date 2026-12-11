@@ -34,6 +34,7 @@ const { Guard } = require('./guard');
 const UNITS = (function () { try { return require('./garage_units'); } catch (e) { return require('../../lib/units'); } })();
 const Bus = (function () { try { return require('./garage_bus'); } catch (e) { return require('../../lib/bus'); } })();
 const { DriveMode, modeClass } = (function () { try { return require('./garage_drivemode'); } catch (e) { return require('../../lib/drivemode'); } })();
+const { GearOil } = (function () { try { return require('./garage_gearoil'); } catch (e) { return require('../../lib/gearoil'); } })();
 
 mgu.run({
     async start(ctx) {
@@ -180,7 +181,13 @@ mgu.run({
 
         /* ---------- our picture on the instrument cluster (panel.js, I96 and I276, D71): off until the driver turns it on ---------- */
         // the drive mode (theme only in Sport), the outside temperature and the tyres, listened to only
-        const driveMode = new DriveMode(), outer = { outside: null, tyres: { p: null, target: null } };
+        const driveMode = new DriveMode(), outer = { outside: null, gearbox: null, tyres: { p: null, target: null, t: null } };
+        // the gearbox oil for the cluster's tiles: the car's broadcast only (lib/gearoil.js); a car that never fills it
+        // shows no gearbox tile (the gearbox unit is not asked from here: the cluster is a glance, not Datalog)
+        const gearOil = new GearOil();
+        ctx.signals.watch('de.bmw.infrastructure.analytics.BasicDataSet', '1', {
+            basicDataSet: (v) => { gearOil.broadcast(v && v.valueTemperatureTransmissionOil, (car.data() || {}).oil); outer.gearbox = gearOil.sure(Date.now()); },
+        }, log).catch((e) => log.warn('gearbox oil: ' + (e && e.message || e)));
         ctx.signals.watch('de.bmw.infotainment.drivingexcitement.FES', '1', {
             statusFESVehicleDynamicSwitchHMI: (x) => { const raw = x && x.actualValueModeDrivingExperience; if (raw !== undefined && raw !== null && raw !== '') driveMode.fromCar(raw, modeClass(raw) !== null); },
         }, log).catch((e) => log.warn('drive mode: ' + (e && e.message || e)));
@@ -189,6 +196,7 @@ mgu.run({
         }, log).catch((e) => log.warn('outside temperature: ' + (e && e.message || e)));
         ctx.signals.watch('de.bmw.infotainment.vehicle.TPMS', '1', {
             statusTyrePressure: (v) => { outer.tyres.p = { FL: Bus.tyreBar(v.actualValuePressureTyreFLH), FR: Bus.tyreBar(v.actualValuePressureTyreFRH), RL: Bus.tyreBar(v.actualValuePressureTyreRLH), RR: Bus.tyreBar(v.actualValuePressureTyreRRH) }; },
+            statusTyreTemperature: (v) => { outer.tyres.t = { FL: Bus.tyreTemp(v.actualValueTemperatureTyreFLH), FR: Bus.tyreTemp(v.actualValueTemperatureTyreFRH), RL: Bus.tyreTemp(v.actualValueTemperatureTyreRLH), RR: Bus.tyreTemp(v.actualValueTemperatureTyreRRH) }; },
             statusTargetTyrePressure: (v) => { outer.tyres.target = { FL: Bus.tyreBar(v.targetPressureTyreFLH), FR: Bus.tyreBar(v.targetPressureTyreFRH), RL: Bus.tyreBar(v.targetPressureTyreRLH), RR: Bus.tyreBar(v.targetPressureTyreRRH) }; },
         }, log, { pollMs: 10000 }).catch((e) => log.warn('tyres: ' + (e && e.message || e)));
         const panel = new Panel(log);
@@ -199,6 +207,7 @@ mgu.run({
             const tiles = [
                 { label: 'Oil', value: U.temp(n(d.oil)), unit: U.tempU, kind: 'arc', k: n(d.oil) === null ? null : (d.oil - 20) / 110, warn: n(d.oil) !== null && d.oil >= 130 },
                 { label: 'Coolant', value: U.temp(n(d.coolant)), unit: U.tempU, kind: 'arc', k: n(d.coolant) === null ? null : (d.coolant - 20) / 100, warn: n(d.coolant) !== null && d.coolant >= 115 },
+                { label: 'Gearbox', value: U.temp(n(outer.gearbox)), unit: U.tempU, kind: 'arc', k: n(outer.gearbox) === null ? null : (outer.gearbox - 20) / 110, warn: n(outer.gearbox) !== null && outer.gearbox >= 125 },
                 { label: 'Torque', value: U.torque(n(d.torque)), unit: U.torqueU, kind: 'bar', k: n(d.torque) === null ? null : d.torque / 600 },
                 { label: 'Side g', value: n(d.gLat) === null ? null : Math.abs(d.gLat), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLat) === null ? null : Math.abs(d.gLat) / 1.2 },
                 { label: 'Accel g', value: n(d.gLong), decimals: 2, unit: 'g', kind: 'bar', k: n(d.gLong) === null ? null : Math.abs(d.gLong) / 1.2 },
@@ -210,7 +219,9 @@ mgu.run({
                 rpm: f.rpm, max: f.max, redline: f.cold ? f.cold.redline : f.redline, cold: f.cold ? { rpm: f.cold.rpm } : null,
                 oil: U.temp(n(d.oil)), coolant: U.temp(n(d.coolant)), outside: U.temp(outer.outside), tempUnit: U.tempU,
                 mode: cls === 'sport' ? 'Sport' : cls === 'eco' ? 'Eco Pro' : cls === 'comfort' ? 'Comfort' : null,
-                tiles: tiles, tyres: outer.tyres.p ? { p: tyresIn(outer.tyres.p), target: outer.tyres.target ? tyresIn(outer.tyres.target) : null, unit: U.pressU, lowBy: U.press(0.2) } : null,
+                tiles: tiles, tyres: outer.tyres.p ? { p: tyresIn(outer.tyres.p), target: outer.tyres.target ? tyresIn(outer.tyres.target) : null, unit: U.pressU, lowBy: U.press(0.2),
+                    // the tyres' temperatures in turn with the pressures, 4 s each, where the car sends them
+                    temps: outer.tyres.t && Math.floor(t / 4000) % 2 === 1 ? { FL: U.temp(outer.tyres.t.FL), FR: U.temp(outer.tyres.t.FR), RL: U.temp(outer.tyres.t.RL), RR: U.temp(outer.tyres.t.RR), unit: U.tempU } : null } : null,
             };
         }
         const panelOn = () => {

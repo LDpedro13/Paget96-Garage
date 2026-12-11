@@ -2,7 +2,7 @@
   "id": "p96_hud",
   "title": "HUD",
   "description": "The head-up display in the OS X look: the gear, your values and the revs with a shift point, shift lights for the track, the next turn; shown here as the driver sees it",
-  "version": "0.1.106",
+  "version": "0.1.107",
   "vendor": "custom",
   "loggingId": "PGH1",
   "internet": true,
@@ -50,9 +50,14 @@
       "ExteriorTemperature": "s"
     },
     "de.bmw.infotainment.vehicle.TPMS": {
-      "_optional": "tyre pressures and the car's own target, for the cluster's six values; listened to only",
+      "_optional": "tyre pressures, temperatures and the car's own target, for the cluster's values; listened to only",
       "statusTyrePressure": "rs",
+      "statusTyreTemperature": "rs",
       "statusTargetTyrePressure": "rs"
+    },
+    "de.bmw.infrastructure.analytics.BasicDataSet": {
+      "_optional": "gearbox oil temperature, for the cluster's gearbox value; listened to only",
+      "basicDataSet": "s"
     },
     "de.bmw.infotainment.misc.ComfortFunctionIuK": {
       "_optional": "the ambient light's colour, for the app's colour",

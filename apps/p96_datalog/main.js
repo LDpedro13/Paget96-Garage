@@ -240,6 +240,22 @@ mgu.run({
             if (car && car.refresh && !m.isDemo() && t - xdAsked >= 1000) { xdAsked = t; car.refresh(); }
             xd.poll();
         }, XD.POLL_MS);
+        /* ---------- the xDrive page (xdview.js): reads only; the page only on a car whose transfer case answers ---------- */
+        const XV = require('./xdview');
+        const xvFile = path.join(ctx.dataDir, 'xdview.json');
+        const xv = m.xdv = new XV.XDriveView({ log,
+            link: async () => { if (!xdLink) { xdLink = new XdLink(ctx.signals, log); await xdLink.init(); } return xdLink; },
+            record: {
+                get: () => { try { return JSON.parse(fs.readFileSync(xvFile, 'utf8')); } catch (e) { return null; } },
+                set: (r) => { fs.writeFileSync(xvFile, JSON.stringify(r) + '\n'); },
+            } });
+        setInterval(() => {
+            if (m.isDemo()) return;
+            const had = xv.view().has;
+            xv.detect().then(() => { if (xv.view().has !== had) UI.frameWake(); });
+            const was = xv.view().state;
+            xv.poll(shown && m.ui.view === 'main' && m.ui.page === 'xDrive').then(() => { if (xv.view().state !== was) UI.frameWake(); });
+        }, 1000);
 
         /* ---------- the ethanol share from an MHD map (T326, mhd.js): Off by default, nothing sent while Off ---------- */
         const MHD = require('./mhd');

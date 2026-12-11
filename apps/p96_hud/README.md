@@ -11,6 +11,7 @@ A head-up display in the OS X look. It draws only our own picture on the HUD: th
 | Position | ![](../../docs/media/p96_hud/position.png) |
 | Instrument cluster, our dials | ![](../../docs/media/p96_hud/panel-theme.png) |
 | Instrument cluster, six values | ![](../../docs/media/p96_hud/panel-tiles.png) |
+| Instrument cluster, the gearbox and the tyre temperatures | ![](../../docs/media/p96_hud/panel-tiles-temps.png) |
 | How to use | ![](../../docs/media/p96_hud/help.png) |
 
 ## Pages
@@ -37,7 +38,7 @@ numbers while you drive; the car's own values come back at once.
 Speed (settings): the true speed, or as the dashboard shows it, which is a little higher. A car that does not send the
 dashboard's figure keeps the true speed. Not tried on a car yet.
 
-Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them) or six values between BMW's dials (oil, coolant, torque, side and forward g, outside, then the tyre pressures, a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear and the message window are cut out of every layer, and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px. Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
+Instrument cluster (settings, off by default; D71): our own picture on the cluster through Cluster renderer's 'panel' target, iDrive 7 only: our dials (a sweep of light for the speed, the revs as lamps round BMW's own gear, the cold-oil limit glowing amber as on the HUD, oil, coolant and outside temperature between them) or six values between BMW's dials (oil, coolant, the gearbox oil where the car sends it, torque, side and forward g, outside, the first six the car has; then the tyre pressures, and every 4 s the tyre temperatures in their place where the car sends them; a tile amber past its limit). In Sport only, or in every mode. BMW's lamps, gear and Check Control messages stay in sight: the gear and the message window are cut out of every layer, and a renderer that cannot cut out gets no picture. Text at least 24 px, lines at least 3 px. Image layers only, no shader, only the changed boxes, under 2.5 MB/s, and nothing until the car's display has been up two minutes (F245). With Cluster renderer's usual settings the panel and the HUD share one scene, so the HUD picture may wait while ours is on the cluster (F214). Not tried on a car yet.
 
 Speed limit (settings, off by default): a round sign with the limit of the road you are on, in Drive, Turn and Minimal. It
 comes from an OpenStreetMap map pack stored in the car (`lib/speedlimit.js`, built on a PC with `tools/speedpack.js`), matched
